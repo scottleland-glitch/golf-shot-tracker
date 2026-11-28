@@ -289,7 +289,7 @@
     if (cur.wk >= 1) { var cr = rs(cur);
       // v269 (Scott): tournament rounds counted as practice. v279 (Scott: "real practice added on to the outside"): tournament days are the
       // striped core, your own practice builds outward from it in solid blue, and the outer line is the total – so the shape keeps growing with volume
-      if (cur.tw >= 1) { var hid = 'tourhatch' + (++HATCH_N), tr = cur.spokes.map(function (s) { return Math.max(R * 0.03, R * Math.sqrt(Math.min(CAP, s.target ? (s.tw || 0) / s.target : 0))); });
+      if (cur.tw >= 1 && !opts.plainTour) { var hid = 'tourhatch' + (++HATCH_N), tr = cur.spokes.map(function (s) { return Math.max(R * 0.03, R * Math.sqrt(Math.min(CAP, s.target ? (s.tw || 0) / s.target : 0))); });
         o += '<polygon class="pcur" points="' + poly(cr) + '" fill="rgba(47,111,201,.25)" stroke="#2f6fc9" stroke-width="2.5"/>';
         o += tourHatchDefs(hid, '#2f6fc9') + '<polygon class="ptourbg" points="' + poly(tr) + '" fill="#fff" stroke="none"/><polygon class="ptour" points="' + poly(tr) + '" fill="url(#' + hid + ')" fill-opacity=".75" stroke="#2f6fc9" stroke-width="1.5" stroke-dasharray="4 3"/>'; }
       else o += '<polygon class="pcur" points="' + poly(cr) + '" fill="rgba(47,111,201,.25)" stroke="#2f6fc9" stroke-width="2.5"/>';

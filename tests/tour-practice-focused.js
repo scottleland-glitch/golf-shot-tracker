@@ -39,15 +39,18 @@ ok('Trends: ' + at(B.total, 4).h.toFixed(2) + ' → ' + at(B.total, 1).h.toFixed
       localStorage.setItem('golfsg.mybench.v1', JSON.stringify({ Scott: 'd1w' })); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); localStorage.setItem('golfsg.practice.v1', JSON.stringify(P)); }, [R, logs]); await page.reload();
     // My Game → My Practice spider: still striped
     await page.click('#tbmygame'); await page.waitForSelector('#prcard');
-    const sp = await page.$eval('#prpages .prpage[data-p="30d"]', p => ({ tour: p.querySelectorAll('polygon.ptour').length, cur: p.querySelectorAll('polygon.pcur').length, lede: p.querySelector('.prlede2').textContent, leg: p.querySelector('.mglegend').textContent }));
+    const sp = await page.$eval('#prpages .prpage[data-p="week"]', p => ({ tour: p.querySelectorAll('polygon.ptour').length, cur: p.querySelectorAll('polygon.pcur').length, lede: p.querySelector('.prlede2').textContent, leg: p.querySelector('.mglegend').textContent }));
     assert.ok(sp.tour === 1 && sp.cur === 1, JSON.stringify(sp));
     // v279: tournament days are the striped core, your own practice builds outward – the solid total shape is drawn first and reaches further out on every spoke
-    const lay = await page.$eval('#prpages .prpage[data-p="30d"] svg', s => { const P = s.querySelectorAll('polygon'), ci = [...P].findIndex(p => p.classList.contains('pcur')), ti = [...P].findIndex(p => p.classList.contains('ptour'));
+    const lay = await page.$eval('#prpages .prpage[data-p="week"] svg', s => { const P = s.querySelectorAll('polygon'), ci = [...P].findIndex(p => p.classList.contains('pcur')), ti = [...P].findIndex(p => p.classList.contains('ptour'));
       const pts = p => p.getAttribute('points').split(' ').map(x => x.split(',').map(Number)), r = q => Math.hypot(q[0], q[1]), c = pts(P[ci]), t = pts(P[ti]);
       return { order: ci < ti, out: c.every((q, i) => r(q) >= r(t[i]) - 0.01), more: c.some((q, i) => r(q) > r(t[i]) + 1) }; });
-    assert.ok(lay.order && lay.out && lay.more, JSON.stringify(lay)); assert.match(sp.lede, /Includes .+ a week for tournament days \(your average from the two weeks before\)\./); assert.match(sp.leg, /Tournament days/);
+    assert.ok(lay.order && lay.out && lay.more, JSON.stringify(lay));
+    // v279 (Scott): 30 days and 3 months – no stripes; the tournament time is in the plain blue total
+    for (const pid of ['30d', '3m']) { const q = await page.$eval('#prpages .prpage[data-p="' + pid + '"]', p => ({ tour: p.querySelectorAll('polygon.ptour').length, cur: p.querySelectorAll('polygon.pcur').length, leg: p.querySelector('.mglegend').textContent, lede: p.querySelector('.prlede2').textContent }));
+      assert.ok(q.tour === 0 && q.cur === 1 && !/Tournament days/.test(q.leg) && /tournament days/.test(q.lede), pid + ' ' + JSON.stringify(q)); } assert.match(sp.lede, /Includes .+ for tournament days \(your average from the two weeks before\)\./); assert.match(sp.leg, /Tournament days/);
     await page.$eval('#prcard', e => e.scrollIntoView()); await page.screenshot({ path: OUT + '/01-mypractice.png' });
-    ok('My Practice: tournament days the striped core, your own practice built outward on top to the total, "' + sp.lede.replace(/^.*?Includes/, 'Includes') + '"');
+    ok('My Practice: This week – tournament days the striped core, own practice built outward to the total; 30 days / 3 months plain blue (time included), "' + sp.lede.replace(/^.*?Includes/, 'Includes') + '"');
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1')).filter(e => e.kind === 'tour').length); assert.strictEqual(saved, 0, 'credit is never saved');
     // Practice tab: normal colours, dots
     await page.click('#tbpractice'); await page.waitForSelector('#weekcard'); if (await page.$('#waclose')) await page.click('#waclose');
