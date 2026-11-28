@@ -160,7 +160,8 @@
 // v275: Stats › Approach split by distance (All · 30–60 · 60–100 · 100+ yd) with where the approach strokes go and proximity by distance; the 0 line is solid and the all-rounds average black dotted, with a legend when comparing.
 // v276: Stats › Approach distance chips stay pinned under the top bar; switching distance keeps the same chart in view.
 // v277: Dispersion › Rounds: a distance with 1–2 approaches keeps the map (note: 3+ needed); the rails keep their place; Choose folds up after a tournament is picked; tap a ball for its shot card and ▶ Replay this hole.
-const CACHE = 'golf-sg-v277';
+// v279: My Practice spider – tournament days are the striped core and your own practice builds outward from it to the total.
+const CACHE = 'golf-sg-v279';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

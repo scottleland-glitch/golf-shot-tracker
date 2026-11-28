@@ -3175,13 +3175,13 @@
       '<div class="prcardh"><span class="tkeye">My Practice</span>' + (full || (typeof CO !== 'undefined' && CO.view) ? '' : '<button class="mgadd" data-act="prlog" id="prplus" aria-label="Log practice">+</button>') + '</div>' +
       '<div class="wkpages prpages" id="prpages"' + (full ? '' : ' data-act="prfull" role="button" tabindex="0" aria-label="My Practice – tap for full screen"') + '>';
     PW.forEach(function (W, i) {
-      var svg = MYGAME.practiceLevelSVG(W.cur, W.prev, { R: 96, aria: W.label + ': practice by skill, against ' + bw });
+      var svg = MYGAME.practiceLevelSVG(W.cur, W.prev, { R: 96, aria: W.label + ': practice by skill, against ' + bw, plainTour: W.id !== 'week' }); // v279 (Scott): stripes on This week only
       if (W.id === 'week') svg = svg.replace(/(<text class="plv"[^>]*>)([^<]*)\/wk</g, function (m0, t, v) { return t + v + '<'; }); // this week: real minutes, not a rate
       svg = svg.replace(/(<text class="plv"[^>]*>)([^<]*)</g, function (m0, t, v) { return t + short(v) + '<'; });
       o += '<div class="wkpage prpage" data-p="' + W.id + '"><small class="prper">' + esc(W.label) + '</small><h2' + (i === 0 ? ' id="prhead"' : '') + ' class="prh">' + esc(W.head) + '</h2>' +
         '<p class="prlede2"' + (i === 0 ? ' id="prlede"' : '') + '>' + esc(W.lede) + (W.typicalUntil ? ' <span class="prtyp">Includes your typical week before ' + (W.typicalFirst ? 'your first log (' : '') + esc(new Date(W.typicalUntil).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + (W.typicalFirst ? ').' : ', when you entered it.') + '</span>' : '') +
         (W.cur.tw >= 1 ? ' <span class="prtyp prtour">Includes ' + esc(MYGAME.hm(W.cur.tw)) + (W.id === 'week' ? '' : ' a week') + ' for tournament days (your average from the two weeks before).</span>' : '') + '</p>' + svg +
-        '<div class="mglegend"><span><i class="lpc"></i>' + esc(W.label) + '</span>' + (W.cur.tw >= 1 ? '<span><i class="ltour"></i>Tournament days</span>' : '') + (W.prev ? '<span><i class="lp"></i>' + esc(W.prevName) + '</span>' : '') +
+        '<div class="mglegend"><span><i class="lpc"></i>' + esc(W.label) + '</span>' + (W.cur.tw >= 1 && W.id === 'week' ? '<span><i class="ltour"></i>Tournament days</span>' : '') + (W.prev ? '<span><i class="lp"></i>' + esc(W.prevName) + '</span>' : '') +
         '<span><i class="lb"></i>' + esc(bw.charAt(0).toUpperCase() + bw.slice(1)) + ' a week</span></div></div>'; });
     o += '</div><div class="wkpdots prdots" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i class="' + (i === pg ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
       '<details class="prhow" id="prhow"' + (full ? ' open' : '') + '><summary>How these work</summary><p>This week is real minutes, Monday to today. The 30-day and 3-month pages are your average a week. The grey shape is the period before, so you can see what changed.</p>' +
