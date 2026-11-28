@@ -158,7 +158,8 @@
 // v273: Dispersion › Pin location with rounds picked that have no pin locations says so instead of breaking; a choice that can't be drawn starts the page fresh.
 // v274: Pin location grid says how the holes with a pin location add up to the shots in it.
 // v275: Stats › Approach split by distance (All · 30–60 · 60–100 · 100+ yd) with where the approach strokes go and proximity by distance; the 0 line is solid and the all-rounds average black dotted, with a legend when comparing.
-const CACHE = 'golf-sg-v275';
+// v276: Stats › Approach distance chips stay pinned under the top bar; switching distance keeps the same chart in view.
+const CACHE = 'golf-sg-v276';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
