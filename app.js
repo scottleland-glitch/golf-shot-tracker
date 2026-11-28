@@ -89,6 +89,7 @@
   document.addEventListener('keydown', function (ev) { if (view.screen === 'sgtest') SGTUI.key(ev); });
   // v245 Sim dispersion screens (dispersion-ui.js). tourFt: how far from the pin (ft) the player's tournament approaches from about yd (±5, fairway or tee) finished
   var DISPUI = DISP.ui({ SG: SG, view: view, sessions: simSessions, saveSessions: saveSimSessions, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
+    replay: function (rid, hi) { dspReplay(rid, hi); }, // v277 (Scott): tap a ball on Dispersion › Rounds / Pin location → ▶ Replay this hole
     baselineOf: function (who) { return myBench(who); }, render: function () { render(); }, toast: function (m) { toast(m); }, readOnly: function () { return !!CO.view; }, rounds: function (who) { return finishedRoundsOf(who); }, // v246; v247 rounds for actual dispersion: a coach viewing an athlete can't add or delete
     tourFt: function (who, yd) { var L = []; finishedRoundsOf(who).filter(function (r) { return r.play === 'tournament'; }).forEach(function (r) { SG.summarize(r).proxList.forEach(function (m) {
       if (m.proxFt != null && Math.abs(Number(m.from) - yd) <= 5 && (m.fromLie === 'fairway' || m.fromLie === 'tee')) L.push(m.proxFt); }); }); return L; } });
@@ -212,7 +213,9 @@
   function render() {
     var el = document.getElementById('app');
     if (view.screen !== 'summary') view.map = null;
-    if (view.screen !== 'summary' && view.screen !== 'hole') view.replay = null;
+    // v277: a hole replay opened from Dispersion borrows the round (view.roundId) – give it back when the replay closes or the page changes
+    if (view.dspRp && (view.screen !== 'disp' || view.replay == null)) { var rp0 = view.dspRp; view.dspRp = null; view.roundId = rp0.prev; view.replay = null; view.rpGreen = false; setTimeout(function () { window.scrollTo(0, rp0.y); }, 0); }
+    if (view.screen !== 'summary' && view.screen !== 'hole' && !(view.screen === 'disp' && view.dspRp)) view.replay = null;
     if (view.screen !== 'hole') { view.pinOpen = false; view.liveCard = false; }
     if (view.screen !== 'card') view.card = null;
     if (view.screen !== 'summary') { view.send = null; if (view.story) storyClose(); } if (view.screen !== 'history') view.addr = null; // v97 sheets
@@ -234,7 +237,7 @@
     else if (view.screen === 'practice') el.innerHTML = practicePageHTML(); // v194
     else if (view.screen === 'trends') el.innerHTML = trendsHTML(); // v194
     else if (view.screen === 'sgtest') el.innerHTML = SGTUI.html(); // v166
-    else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh; } // v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
+    else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
     else if (view.screen === 'profile') { view.screen = 'archive'; el.innerHTML = archiveHTML(); } // v102: old Profile → Settings
     else if (view.screen === 'wedges') el.innerHTML = wedgesHTML();
     else if (view.screen === 'birdie') { view.bzD = null; el.innerHTML = birdieHTML(); }
@@ -6028,6 +6031,7 @@
     var st = 0, par = 0, n = 0; for (var i = 0; i <= hi; i++) { var a = SG.analyzeHole(r.holes[i], 'pga'); if (a && a.done) { st += a.strokes; par += Number(r.holes[i].par) || 0; n++; } }
     return n ? '<br>Round ' + toPar(st - par) + ' thru ' + (n === hi + 1 ? hi + 1 : n + ' holes') : '';
   }
+  function dspReplay(rid, hi) { if (!rounds.some(function (r) { return r.id === rid; })) { toast('That round isn’t on this phone'); return; } view.dspRp = { prev: view.roundId, y: window.scrollY }; view.roundId = rid; view.replay = Math.max(0, +hi || 0); view.rpGreen = false; render(); }
   function replayHTML() {
     var r = round(), hi = view.replay, h = r.holes[hi], R = replaySVG(h, hi), A = R.A, n = r.holes.length;
     // v191 (Scott): the title and the hole arrows stay pinned at the top; the hole fits the screen; swipe left / right for the next / previous hole
