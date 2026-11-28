@@ -39,7 +39,10 @@ const band = yd => yd > 30 && yd < 60 ? 'w30' : yd < 100 ? 'w60' : 'o100';
     const sumBars = brk.reduce((t, x) => t + parseFloat(x[1]), 0), appAvg = M.reduce((t, r) => t + r.app, 0) / M.length;
     assert.ok(Math.abs(sumBars - parseFloat(tot)) <= 0.021, 'bars ' + sumBars + ' add up to ' + tot); assert.ok(Math.abs(parseFloat(tot) - appAvg) < 0.006, 'total = APP avg ' + appAvg);
     ok('Where approach strokes go: ' + brk.map(x => x.join(' ')).join(', ') + ' = total ' + tot + ' (APP avg ' + appAvg.toFixed(2) + ')');
-    await page.$eval('#stcat-approach', e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 70)); await page.waitForTimeout(200); await page.screenshot({ path: OUT + '/approach-all.png' });
+    const px = await page.$$eval('#abproxchart .stbrow', L => L.map(g => [g.getAttribute('data-k'), g.querySelector('.stbv').textContent]));
+    const pAll = [].concat(...M.map(r => r.prox)).filter(m => m.from > 30), exp = ['w30', 'w60', 'o100'].map(id => { const L = pAll.filter(m => band(m.from) === id); return Math.round(L.reduce((t, m) => t + m.ft, 0) / L.length) + ' ft (' + L.length + ')'; });
+    assert.deepStrictEqual(px.map(x => x[1]), exp); ok('Proximity by distance: ' + px.map(x => x.join(' ')).join(', '));
+    await page.$eval('#st-apbrk', e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 70)); await page.waitForTimeout(200); await page.screenshot({ path: OUT + '/approach-all.png' });
     for (const [id, name] of [['w30', '30–60'], ['w60', '60–100'], ['o100', '100+']]) {
       await page.click('#stabseg button[data-v="' + id + '"]'); await page.waitForSelector('#st-ab' + id);
       assert.ok(!(await page.$('#st-app')), 'band view hides the All graphs');

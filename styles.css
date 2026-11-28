@@ -1473,6 +1473,7 @@ tbody td, .mapsum, .mapsum small, .infocap, .bzlegend, .odstat, .bcbase > span, 
 .statspage .stabseg { display: flex; width: 100%; box-sizing: border-box; margin: 4px 0 0; }
 .statspage .stabseg button { flex: 1; min-height: 34px; padding: 0 4px; }
 .statspage .stabnote { margin: 6px 6px 2px; }
+.statspage .stbrk .stbn { font-size: 10px; fill: #8a96a1; } /* v275 */
 .statspage .stline.stlight, .statspage .stline.stcmpline { stroke: #b9c3cc; }
 .statspage .stline.stcmpline { stroke: #97a3ae; stroke-dasharray: 5 4; stroke-width: 1.4; }
 .statspage .stdot.stlight { fill: #c4cdd5; }
