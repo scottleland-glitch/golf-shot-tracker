@@ -115,7 +115,8 @@ console.log('  ✓ engine');
     assert.deepStrictEqual(await page.$$eval('.dspev', (e) => e.map((x) => x.textContent)), ['🏆 Arcade CreekOct 18 · 1 round · 18 holes']); assert.ok(await page.$('.dspev.sel'), 'latest tournament picked first');
     assert.strictEqual(await page.$$eval('.dsprd.sel', (e) => e.length), 1); assert.match(await page.textContent('#dsppick'), /Rounds · 1 picked/);
     await page.click('.dsprd:not(.sel)'); assert.strictEqual(await page.$$eval('.dsprd.sel', (e) => e.length), 2); assert.ok(!(await page.$('.dspev.sel')), 'no longer just the tournament'); assert.match(await page.textContent('#dsppick'), /Rounds · 2 picked/);
-    await page.click('.dspev'); assert.strictEqual(await page.$$eval('.dsprd.sel', (e) => e.length), 1); await shot('26-choose-rounds', true);
+    await page.click('.dspev'); assert.ok(await page.$('#dsppick.dsppickc'), 'v277: picking a tournament folds the list'); assert.match(await page.textContent('#dsppick'), /🏆 Arcade Creek.*1 round.*Change/);
+    await page.click('.dsppicksum'); assert.strictEqual(await page.$$eval('.dsprd.sel', (e) => e.length), 1); await shot('26-choose-rounds', true);
     // events: back-to-back tournament days are one event (a 54-hole tournament), a gap starts another
     const ev = await page.evaluate(() => { const R = (d, c, p) => ({ id: d, date: '2026-' + d + 'T17:00:00.000Z', course: c, play: p || 'tournament', holes: Array(18).fill({}) });
       return window.DISP.ui({ SG: window.SG, view: {} }).events([R('09-12', 'Red Hawk'), R('09-13', 'Red Hawk'), R('09-14', 'Wolf Run'), R('09-20', 'Wolf Run', 'practice'), R('10-03', 'Lakeridge'), R('10-04', 'Lakeridge')]); });
