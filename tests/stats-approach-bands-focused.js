@@ -57,6 +57,21 @@ const band = yd => yd > 30 && yd < 60 ? 'w30' : yd < 100 ? 'w60' : 'o100';
       assert.strictEqual(sgTxt, bar, id + ' SG avg matches its bar'); ok(name + ' yd: SG ' + sgTxt + ' (= its bar), greens ' + pctTxt + ' (' + gh + '/' + holes.length + '), proximity ' + pTxt);
       await page.$eval('#stcat-approach', e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 70)); await page.waitForTimeout(200); await page.screenshot({ path: OUT + '/approach-' + id + '.png' });
     }
+    // ---- v276: chips pinned under the top bar; switching distance keeps the same kind of chart in view
+    await page.click('#stabseg button[data-v=""]'); await page.waitForSelector('#st-prox');
+    await page.$eval('#st-prox', e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 260)); await page.waitForTimeout(250);
+    const pin = await page.evaluate(() => { const s = document.getElementById('stabseg').getBoundingClientRect(), t = document.querySelector('.statspage .topbar').getBoundingClientRect(); return { seg: s.top, segB: s.bottom, bar: t.bottom }; });
+    assert.ok(pin.seg >= pin.bar - 1 && pin.seg <= pin.bar + 12, 'chips pinned just under the top bar ' + JSON.stringify(pin)); ok('chips pinned under the top bar at ' + Math.round(pin.seg) + 'px (bar ends ' + Math.round(pin.bar) + ')');
+    await page.screenshot({ path: OUT + '/pinned-all-prox.png' });
+    for (const id of ['w60', 'o100', 'w30']) { await page.click('#stabseg button[data-v="' + id + '"]'); await page.waitForTimeout(250);
+      const r = await page.evaluate(i => { const c = document.getElementById('st-abp' + i).getBoundingClientRect(), s = document.getElementById('stabseg').getBoundingClientRect(); return { c: c.top, s: s.bottom, h: innerHeight }; }, id);
+      assert.ok(r.c >= r.s && r.c < r.h / 2, id + ' proximity chart in view under the chips ' + JSON.stringify(r)); }
+    ok('switching 60–100 → 100+ → 30–60 from the proximity chart keeps each proximity chart in view, no scrolling');
+    await page.screenshot({ path: OUT + '/pinned-w30-prox.png' });
+    await page.click('#stabseg button[data-v=""]'); await page.waitForTimeout(250);
+    const back = await page.evaluate(() => { const c = document.getElementById('st-abprox').getBoundingClientRect(), s = document.getElementById('stabseg').getBoundingClientRect(); return { c: c.top, s: s.bottom }; });
+    assert.ok(back.c >= back.s - 1 && back.c < 500, 'back to All lands on Proximity by distance ' + JSON.stringify(back)); ok('back to All lands on Proximity by distance');
+    await page.evaluate(() => window.scrollTo(0, 0));
     // ---- 2. lines: choose 2 rounds + Compare → legend, solid 0, black dotted all-rounds line
     await page.click('#stabseg button[data-v=""]'); await page.waitForSelector('#st-app');
     await page.click('#strange [data-v="pick"]'); await page.click('#stpicklist [data-id="a2"]'); await page.click('#stpicklist [data-id="a3"]'); await page.click('#stcmp');
