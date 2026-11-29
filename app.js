@@ -2897,6 +2897,7 @@
     var c = DRILLS.cat(d.cat), logs = practiceOf(who), rec = DRILLS.levelOf(logs, d.id), H = DRILLS.runs(logs, d.id).slice(-5);
     var o = '<div class="csback" data-act="drclose"></div><div class="cssheet drsheet" id="drsheet" role="dialog" aria-modal="true" aria-labelledby="drh"><button class="wkx" data-act="drclose" aria-label="Close">✕</button>' +
       '<p class="drcat">' + esc(c.name) + ' · ' + DR_NEED_ICON[c.need] + ' ' + esc(DRILLS.NEED[c.need]) + ' · about ' + d.min + ' min</p><div class="cshead" id="drh">' + esc(d.name) + '</div>' +
+      (typeof DRILLART !== 'undefined' ? '<figure class="drfig" id="drfig">' + DRILLART.svg(d.id, { label: d.name + ': how it is set up' }) + '</figure>' : '') + // v281: the drill in one picture, the words under it
       '<div class="prchips drlv" role="radiogroup" aria-label="Level">' + DRILLS.LV.map(function (n, i) { var on = V.lv === i + 1;
         return '<button class="prchip' + (on ? ' on' : '') + '" data-act="drlv" data-v="' + (i + 1) + '" role="radio" aria-checked="' + on + '">' + n + (rec === i + 1 ? ' ★' : '') + '</button>'; }).join('') + '</div>' +
       '<p class="drnote">★ Your level. Hit the goal two sessions running to move up.</p>' +

@@ -3686,3 +3686,5 @@ html body .sessdel { padding: 0 4px; min-height: 30px; color: #8a2a1f; font-size
 html body .sesscard { border: 2px solid rgba(31, 111, 74, .35); } html body .sesscard.done { border-color: #1f6f4a; }
 html body .sesscard .planitem.sessok .pin { background: #1f6f4a; } html body .sesscard .planitem.sessok .pltext b { color: #43525f; }
 html body .sesscard .prfoot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+/* v281 (Scott): the drill in one picture, the words under it */
+html body .drfig { margin: 8px 0 10px; } html body .drart { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
