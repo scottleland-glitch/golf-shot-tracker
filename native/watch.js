@@ -56,19 +56,22 @@
   // HKHealthStore.startWatchApp; the watch app starts its Golf workout). Remembered per round id, so later shots, relaunches and the
   // Settings "send now" button never do it again. Rounds that are over, or untouched for 6 h, never launch it.
   var LAUNCH_KEY = 'golfsg.watchlaunch.v1', launchBusy = false, tries = { id: '', n: 0, at: 0 };
+  // v282: a session started on the phone wakes it the same way (key 'sess:<id>'), once per session, only while it has steps left today.
   function maybeLaunch(r, st) {
-    if (!st.roundId || st.over || !P.startWatchApp || launchBusy) return;
+    var key = st.roundId && !st.over && !(st.upd && Date.now() - st.upd > 6 * 3600 * 1000) ? st.roundId : '';
+    var se = st.practice && st.practice.session;
+    if (!key && se && se.items && se.items.some(function (x) { return !x.done; }) && se.day === localDay()) key = 'sess:' + se.id;
+    if (!key || !P.startWatchApp || launchBusy) return;
     var seen = ''; try { seen = localStorage.getItem(LAUNCH_KEY) || ''; } catch (e) {}
-    if (seen === st.roundId) return;
-    if (st.upd && Date.now() - st.upd > 6 * 3600 * 1000) return;
+    if (seen === key) return;
     // A refused launch (watch out of reach, Health not allowed yet) is tried again on a later push for the same round: at most 3 times, 20 s apart.
     // Only a launch the system accepted is remembered, so one round never wakes the watch twice.
-    if (tries.id !== st.roundId) tries = { id: st.roundId, n: 0, at: 0 };
+    if (tries.id !== key) tries = { id: key, n: 0, at: 0 };
     if (tries.n >= 3 || Date.now() - tries.at < 20000) return;
     tries.n++; tries.at = Date.now(); launchBusy = true;
-    log('new round: waking the watch app' + (tries.n > 1 ? ' (try ' + tries.n + ')' : ''));
+    log((key.indexOf('sess:') === 0 ? 'new session' : 'new round') + ': waking the watch app' + (tries.n > 1 ? ' (try ' + tries.n + ')' : ''));
     Promise.resolve(P.startWatchApp()).then(function (res) {
-      if (res && res.ok) { try { localStorage.setItem(LAUNCH_KEY, st.roundId); } catch (e) {} }
+      if (res && res.ok) { try { localStorage.setItem(LAUNCH_KEY, key); } catch (e) {} }
       log(res && res.ok ? 'watch app launched' : 'watch app NOT launched: ' + (res && res.reason || 'no answer')); launchBusy = false; refreshInfo();
     }, function (e) { launchBusy = false; log('watch app launch failed: ' + (e && e.message || e)); });
   }
@@ -78,10 +81,11 @@
     var body = JSON.stringify(st), same = JSON.stringify(Object.assign({}, st, { ts: 0 }));
     if (!force && same === lastPush) return Promise.resolve();
     lastPush = same;
-    if (r) maybeLaunch(r, st);
+    maybeLaunch(r, st); // a round, or (v282) a session
     return P.pushState({ json: body }).then(function () { log('pushed ' + (st.roundId ? 'round ' + st.roundId + ' hole ' + ((st.hole || 0) + 1) : 'no round') + ' (' + body.length + ' bytes)'); },
       function (e) { lastPush = ''; log('push FAILED: ' + (e && e.message || e)); });
   }
+  function localDay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function soon() { clearTimeout(timer); timer = setTimeout(function () { push(false); }, 500); }
 
   // ---- watch → phone ----

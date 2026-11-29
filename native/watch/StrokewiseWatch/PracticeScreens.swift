@@ -218,7 +218,8 @@ struct SessionScreen: View {
                             }.padding(.horizontal, 6).padding(.vertical, 2)
                         }.buttonStyle(TileStyle(fill: done ? Theme.green.opacity(0.25) : Theme.tile))
                     }
-                    if left == 0 { BigButton(title: "Done") { nav.home() } }
+                    if left == 0 { BigButton(title: "Done") { store.endSession(); nav.home() } }   // v282: ends the session's workout
+                    else { Button("End session") { store.endSession(); nav.home() }.buttonStyle(TileStyle(small: true)) }
                     Text("How to do each drill: open Practice on your iPhone.").font(.system(size: 10)).foregroundColor(.secondary)
                 } else {
                     Text("No session. Start one on your iPhone: Practice → Start a session.").font(.footnote).foregroundColor(.secondary)

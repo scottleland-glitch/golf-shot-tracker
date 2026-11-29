@@ -52,6 +52,14 @@ final class WatchStore: ObservableObject {
         return snapshot.pending.contains { $0.event.type == "drill" && $0.event.sess == s.id && $0.event.si == si }
     }
     var sessionLeft: Int { guard let s = session else { return 0 }; return s.items.filter { !sessionItemDone($0.si) }.count }
+    /// v282: a session in play on this watch – started on the phone, steps left, not ended here, and no round in play (a round wins).
+    var sessionOnWatch: Bool { guard let s = session else { return false }; return !roundOnWatch && sessionLeft > 0 && !snapshot.ended.contains("sess:" + s.id) }
+    /// v282: the golfer is done with the session on the watch (Done / End): end its workout, don't start another for it.
+    func endSession() {
+        guard let s = session else { return }
+        if !snapshot.ended.contains("sess:" + s.id) { snapshot.ended.append("sess:" + s.id) }
+        if snapshot.workoutRound == "sess:" + s.id { endWorkout(markEnded: false) } else { persistence.save(snapshot) }
+    }
     /// The round the golfer is playing on this watch: the phone's round, unless the golfer already ended it here (End round / Close).
     /// An ended round shows the plain "No round" screen; a new round on the phone has a new id and shows up by itself.
     var roundOnWatch: Bool { hasRound && !snapshot.ended.contains(model.roundId) }
@@ -208,8 +216,29 @@ final class WatchStore: ObservableObject {
                 phoneLaunchAt = nil
                 return
             }
+            if sessionOnWatch, let s = session {   // v282: the phone woke us for a session
+                snapshot.workoutRound = "sess:" + s.id
+                persistence.save(snapshot)
+                w.markLaunchedByPhone(false)
+                phoneLaunchAt = nil
+                return
+            }
             if awaitingPhoneRound { return }
             if snapshot.state == nil { endWorkout(markEnded: false); return }   // nothing ever arrived: don't leave a workout running for no round
+        }
+        // v282: a session's workout runs while the session has steps left; it ends when the session is done, ended or gone
+        if let wr = snapshot.workoutRound, wr.hasPrefix("sess:") {
+            let live = session.map { "sess:" + $0.id == wr } == true && sessionOnWatch
+            if w.isActive && !live { endWorkout(markEnded: false); return }
+            if live && !w.isActive && exitPhase == nil { w.recover(); return }
+            if live { return }
+            snapshot.workoutRound = nil; persistence.save(snapshot)
+        }
+        if !roundOnWatch, sessionOnWatch, let s = session, !w.isActive, exitPhase == nil, s.day == WatchStore.today() {
+            snapshot.workoutRound = "sess:" + s.id       // a session in play today (app opened by hand): keep the app alive for it too
+            persistence.save(snapshot)
+            w.start()
+            return
         }
         guard let st = snapshot.state else { return }
         // the round is gone (phone discarded it), a different round started, or all 18 holes are done: end the workout
