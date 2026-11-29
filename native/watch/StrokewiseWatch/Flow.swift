@@ -58,6 +58,10 @@ enum Route: Hashable {
     case confirm(ShotDraft)
     case undo
     case endRound
+    case practice                       // v281: today's drills + the library
+    case drillGroup(String)             // one group (e.g. "Lag putting")
+    case drill(String)                  // a drill's setup and goal
+    case drillScore(String, Int)        // score it: drill id, level
 }
 
 final class Nav: ObservableObject {

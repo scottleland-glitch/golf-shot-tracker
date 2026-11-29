@@ -23,7 +23,7 @@
   // v142 practice log: [{ id, date, player, spoke, focus, min }] – minutes per skill, per player, in the backups
   var PRK = 'golfsg.practice.v1';
   function practice() { if (typeof CO !== 'undefined' && CO && CO.ctx) return MYGAME.validPractice(CO.ctx.practice || []); try { return MYGAME.validPractice(JSON.parse(localStorage.getItem(PRK) || '[]')); } catch (e) { return []; } }
-  function savePractice(list) { if (typeof roGuard === 'function' && roGuard()) return; localStorage.setItem(PRK, JSON.stringify(list)); backupDirty(3000); }
+  function savePractice(list) { if (typeof roGuard === 'function' && roGuard()) return; localStorage.setItem(PRK, JSON.stringify(list)); try { if (window.STROKEWISE_WATCH) window.STROKEWISE_WATCH.changed(); } catch (e) {} /* v281: the watch's drill levels */ backupDirty(3000); }
   // v269 (Scott): tournament rounds as practice (2.5 h each, split by the round's shots) – built from the rounds, never saved
   function tourPracOf(who) { return MYGAME.tourPractice ? MYGAME.tourPractice(finishedRoundsOf(who), SG, null, practiceOf(who)) : []; } // v272: your 2-week average on tournament days
   function tourDaysOf(who) { var o = {}; finishedRoundsOf(who).forEach(function (r) { if (MYGAME.playOf(r) === 'tournament') o[pgIso(Date.parse(r.date))] = 1; }); return o; }
@@ -7261,6 +7261,27 @@
     // v253: the clubs for the watch's club list, longest first, with the carry for today's conditions when My Bag has one
     clubs: function () { var b = bag(), L = BAG.pickerClubs(b);
       return L.length ? L.map(function (c) { var y = c.carry > 0 ? (b.useCond ? BAG.clubCarry(c, b) : c.carry) : null; return y ? { c: c.code, y: Math.round(y) } : { c: c.code }; }) : SG.CLUBS.filter(function (c) { return !/^putter$/i.test(c); }).map(function (c) { return { c: c }; }); },
+    // v281 (Scott): practice drills on the watch – today's assigned drills (the Practice next list) and the whole library at each drill's level.
+    // null when the practice plan is off for this player (the watch then shows no Practice button).
+    practice: function () { var who = playerName(); if (typeof DRILLS === 'undefined' || !who || !recsOn(who)) return null;
+      var logs = practiceOf(who), P = null; try { P = planData(who); } catch (e) {}
+      var today = []; (P ? P.items : []).forEach(function (it) { var X = planDrill(who, it); if (X) today.push({ id: X.drill.id, area: it.name }); });
+      return { day: localDayISO(), player: who, today: today, drills: DRILLS.LIB.map(function (d) { return { id: d.id, name: d.name, cat: DRILLS.cat(d.cat).name, of: d.of, unit: d.unit, min: d.min,
+        lv: DRILLS.levelOf(logs, d.id), goals: d.lv.map(function (l) { return l[1]; }), sets: d.lv.map(function (l) { return l[0]; }), setup: d.setup, how: d.how }; }) }; },
+    // v281: a drill scored on the watch → one practice log entry (its id comes from the watch's event id, so a retried message is logged once).
+    // { retry: true } = not now (a coach is viewing an athlete on this phone): the message stays queued and comes back later.
+    logDrill: function (e) {
+      var d = typeof DRILLS !== 'undefined' && e ? DRILLS.drill(e.drill) : null, sc = Math.round(Number(e && e.score)), lv = Math.round(Number(e && e.lv));
+      if (!d || !(sc >= 0 && sc <= d.of) || !(lv >= 1 && lv <= 3)) return { ok: false, reason: 'bad' };
+      if (typeof roGuard === 'function' && roGuard()) return { ok: false, retry: true };
+      var who = playerName(), id = 'pr-w-' + String(e.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), lst = practice();
+      if (!who) return { ok: false, retry: true };
+      if (lst.some(function (x) { return x.id === id; })) return { ok: true };
+      var day = /^\d{4}-\d{2}-\d{2}$/.test(e.day || '') ? e.day : localDayISO(), date = day + 'T12:00:00', R = DRILLS.afterScore(practiceOf(who), d.id, lv, sc, date);
+      lst.push({ id: id, date: date, player: who, spoke: DRILLS.cat(d.cat).spoke, focus: DRILLS.focusOf(d), min: Math.max(5, Math.min(120, Math.round(Number(e.min)) || d.min)), drill: d.id, lv: lv, score: sc });
+      savePractice(lst); render();
+      toast('From your watch: ' + d.name + ' ' + sc + '/' + d.of + (R.up ? ' – level up! 🎉' : R.hit ? ' ✓' : '')); return { ok: true, up: R.up };
+    },
     commit: function (r) { // a watch event changed round r: save it exactly like a phone edit and redraw (not while someone is typing)
       if (typeof roGuard === 'function' && roGuard()) return;
       r.updated = new Date().toISOString();

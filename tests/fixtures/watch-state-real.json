@@ -1,24 +1,1400 @@
 [
  {
   "v": 1,
-  "ts": 1795672021349,
+  "ts": 1795924666883,
   "roundId": null,
-  "acks": []
+  "acks": [],
+  "practice": {
+   "day": "2026-11-28",
+   "player": "Scott",
+   "today": [
+    {
+     "id": "towel",
+     "area": "Chipping"
+    },
+    {
+     "id": "line",
+     "area": "Bunker"
+    }
+   ],
+   "drills": [
+    {
+     "id": "gate",
+     "name": "Gate drill",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "through the gate",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      7
+     ],
+     "sets": [
+      "3 ft, the gate a ball-width and an inch wide",
+      "5 ft, the gate half an inch wider than the ball",
+      "6 ft, the gate just wider than the ball – the putt must also go in"
+     ],
+     "setup": "Push two tees in the green just wider than a ball, about 12 in in front of the ball, on your start line.",
+     "how": "Roll 10 putts through the gate. Touching a tee is a miss."
+    },
+    {
+     "id": "clock",
+     "name": "Around the clock",
+     "cat": "Putting",
+     "of": 8,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      6
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "Find a hole on a gentle slope. Put 8 tees round it like a clock face, all the same distance away.",
+     "how": "Putt one ball from each tee. Read each putt fresh – every one breaks differently."
+    },
+    {
+     "id": "nine",
+     "name": "Short-range 9",
+     "cat": "Putting",
+     "of": 9,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      5
+     ],
+     "sets": [
+      "3, 4 and 5 ft",
+      "4, 6 and 8 ft",
+      "5, 7 and 9 ft"
+     ],
+     "setup": "Three tees in a line from the hole. Use a straight, flat putt.",
+     "how": "Three putts from each tee, nearest first. Full routine on every putt."
+    },
+    {
+     "id": "apex",
+     "name": "High-side apex",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      5,
+      4
+     ],
+     "sets": [
+      "4 ft with one cup of break",
+      "6 ft with one to two cups",
+      "8 ft with two cups or more"
+     ],
+     "setup": "Pick a breaking putt. Read it, then put a tee at the high point of the break (the apex).",
+     "how": "Roll 10 putts that pass just above the tee. A putt that goes in under the tee still counts as made – note it."
+    },
+    {
+     "id": "row",
+     "name": "Make them in a row",
+     "cat": "Putting",
+     "of": 25,
+     "unit": "in a row (best run)",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      15,
+      12,
+      10
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "One straight putt. Mark the spot with a tee.",
+     "how": "Hole as many as you can in a row. A miss starts the count again. Score is your best run (stop at 25)."
+    },
+    {
+     "id": "circle3",
+     "name": "3-foot circle",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      7,
+      7,
+      6
+     ],
+     "sets": [
+      "25–35 ft",
+      "30–50 ft",
+      "40–60 ft, uphill and downhill"
+     ],
+     "setup": "Lay a circle of tees 3 ft round a hole (or use a putter length as the radius).",
+     "how": "Putt 10 balls, changing the distance each time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "pastzone",
+     "name": "Past, not far",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "in the zone",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "20–30 ft",
+      "30–40 ft",
+      "40–50 ft"
+     ],
+     "setup": "One tee 18 in past the hole, a second 3 ft past. The space between them is the zone.",
+     "how": "Every putt must finish past the hole but short of the far tee. Holed counts."
+    },
+    {
+     "id": "fringe",
+     "name": "Fringe stop",
+     "cat": "Lag putting",
+     "of": 20,
+     "unit": "points",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      10,
+      12,
+      14
+     ],
+     "sets": [
+      "25 ft away",
+      "35 ft away",
+      "45 ft away, downhill"
+     ],
+     "setup": "Putt toward the edge of the green, with no hole.",
+     "how": "10 putts. 2 points for stopping within 2 ft of the fringe without touching it, 1 point within 4 ft, 0 for touching the fringe."
+    },
+    {
+     "id": "lagladder",
+     "name": "Lag ladder 20-50",
+     "cat": "Lag putting",
+     "of": 8,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      7
+     ],
+     "sets": [
+      "A 4 ft circle",
+      "A 3 ft circle",
+      "A 3 ft circle, far to near"
+     ],
+     "setup": "Tees at 20, 30, 40 and 50 ft from one hole.",
+     "how": "Two balls from each tee, near to far, a full read every time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "nothree",
+     "name": "No three-putts",
+     "cat": "Lag putting",
+     "of": 9,
+     "unit": "two-putts or better",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      9
+     ],
+     "sets": [
+      "30–40 ft",
+      "40–50 ft",
+      "50–60 ft, mixed slopes"
+     ],
+     "setup": "Nine balls round a green, each to a different hole if you can.",
+     "how": "Putt each ball out, with a full routine on both putts. Count the holes finished in two or fewer."
+    },
+    {
+     "id": "bigbreak",
+     "name": "Big-breaker lag",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "25 ft",
+      "35 ft",
+      "45 ft, downhill"
+     ],
+     "setup": "A long putt that breaks at least 3 ft. Read it, then mark where it should enter the hole.",
+     "how": "Ten putts. Pick a start line well above the hole and let the slope bring it in. Count the ones inside 3 ft."
+    },
+    {
+     "id": "ladder",
+     "name": "Speed ladder",
+     "cat": "Speed control",
+     "of": 12,
+     "unit": "balls in the ladder",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "Flat",
+      "Slightly uphill or downhill",
+      "Downhill, and each ball within 3 ft of the last"
+     ],
+     "setup": "A tee at 6 ft and another at 30 ft, in a straight line on flat ground.",
+     "how": "First ball just past the 6 ft tee. Each ball must finish past the last one but short of 30 ft. It ends when a ball comes up short or passes 30 ft."
+    },
+    {
+     "id": "updown",
+     "name": "Uphill and downhill pairs",
+     "cat": "Speed control",
+     "of": 8,
+     "unit": "pairs",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      3,
+      4,
+      5
+     ],
+     "sets": [
+      "20 ft",
+      "25 ft",
+      "35 ft"
+     ],
+     "setup": "Find a slope. Put one tee above a hole and one below it, the same distance away.",
+     "how": "Putt one ball uphill, then one downhill. A pair scores when both finish inside 3 ft. 8 pairs."
+    },
+    {
+     "id": "blind",
+     "name": "Eyes-closed feel",
+     "cat": "Speed control",
+     "of": 10,
+     "unit": "right calls",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "20 ft",
+      "30 ft",
+      "40 ft, change the distance every ball"
+     ],
+     "setup": "Any long putt. Set up, look at the hole, then close your eyes.",
+     "how": "Putt with your eyes closed and say \"short\", \"long\" or \"good\" (inside 3 ft) before you look. Score the right calls."
+    },
+    {
+     "id": "towel",
+     "name": "Landing towel",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "on the towel",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "A bath towel",
+      "A hand towel",
+      "A hand towel folded in half"
+     ],
+     "setup": "A hole 10 yd away. A towel on the green about a third of the way there.",
+     "how": "Land 10 chips on the towel with the same club. Watch how far each one rolls out."
+    },
+    {
+     "id": "chip3",
+     "name": "10-20-30",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "From the fringe",
+      "From 2 yd off the green",
+      "From 2 yd off, in light rough"
+     ],
+     "setup": "Three targets on the green 10, 20 and 30 ft from the edge.",
+     "how": "Chip three balls to each target, near to far. Count the ones that stop inside 3 ft."
+    },
+    {
+     "id": "onehand",
+     "name": "One-hand chips",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      5
+     ],
+     "sets": [
+      "Lead hand, from the fringe",
+      "Lead hand, 3 yd off the green",
+      "Trail hand, 3 yd off the green"
+     ],
+     "setup": "From just off the green to a hole 20–30 ft away.",
+     "how": "Chip with one hand only – it shows up any flip with the wrists. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "badlies",
+     "name": "Bad lies 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 4 ft counts",
+      "Inside 3 ft counts"
+     ],
+     "setup": "Nine balls about 10 yd from a hole: three on a tight lie, three into the grain, three sitting down in rough.",
+     "how": "Play each one as it lies. Count the ones that finish close."
+    },
+    {
+     "id": "updown9",
+     "name": "Up-and-down 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "saved",
+     "min": 25,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, short-sided twice"
+     ],
+     "setup": "Nine balls in different spots round one green, each to a different hole if you can.",
+     "how": "Chip, then putt out every ball. Count the up-and-downs."
+    },
+    {
+     "id": "clubs3",
+     "name": "Three clubs",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 6 ft, uphill green",
+      "Inside 4 ft counts"
+     ],
+     "setup": "From 25 yd, one hole. Three clubs: sand wedge, pitching wedge, 8-iron.",
+     "how": "Three balls with each club. Count the ones inside the circle, and note which club finishes closest most often."
+    },
+    {
+     "id": "carry",
+     "name": "Carry ladder",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "landed",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "A club length counts",
+      "Half a club length",
+      "On the towel only"
+     ],
+     "setup": "Towels at 10, 15 and 20 yd carry, one club.",
+     "how": "Three balls to each towel, near to far. A ball scores if it lands on the towel or within a club length of it."
+    },
+    {
+     "id": "circle6",
+     "name": "Long-chip circle",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside the circle",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      6
+     ],
+     "sets": [
+      "6 ft circle",
+      "5 ft circle",
+      "4 ft circle"
+     ],
+     "setup": "A circle round the hole and 10 balls 20–30 yd away.",
+     "how": "Chip all 10, moving between 20 and 30 yd. Count the ones inside the circle."
+    },
+    {
+     "id": "pastpin",
+     "name": "Past the pin",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "past and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft past",
+      "Inside 6 ft past",
+      "Inside 4 ft past"
+     ],
+     "setup": "20–30 yd from a hole.",
+     "how": "Every chip must finish past the hole and inside the distance below. Short of the hole is a miss, however close."
+    },
+    {
+     "id": "random",
+     "name": "Random yardage",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, uphill and downhill"
+     ],
+     "setup": "10 balls scattered 15–30 yd from one hole, each in a new spot.",
+     "how": "One ball from each spot, full routine – no second tries. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "overbag",
+     "name": "Over the bag",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "over and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 6 ft, from a tight lie"
+     ],
+     "setup": "Stand your bag 2 yd in front of the ball, with a hole 10–15 yd past it.",
+     "how": "Open the face first, then take your grip. Ten high shots over the bag. A ball scores if it clears the bag and stops close."
+    },
+    {
+     "id": "shortside",
+     "name": "Short-sided",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "From the fringe cut",
+      "From light rough",
+      "From thick rough, downhill to the hole"
+     ],
+     "setup": "A ball 5 yd off the green with the hole only 15 ft onto it.",
+     "how": "Land it soft just on the green so it stops by the hole. Running it past is the usual miss."
+    },
+    {
+     "id": "fluffy",
+     "name": "Fluffy lie flop",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 5 ft counts"
+     ],
+     "setup": "A ball sitting up in rough, with a bunker or your bag between it and the hole.",
+     "how": "Keep the clubhead moving through – slowing down leaves it short. Count the ones that finish close."
+    },
+    {
+     "id": "line",
+     "name": "Line in the sand",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the line",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      8,
+      9
+     ],
+     "sets": [
+      "No ball – just the line",
+      "A ball 2 in ahead of the line",
+      "A ball, and it must land on the green"
+     ],
+     "setup": "Draw a line in the sand. No ball to start with.",
+     "how": "Ten swings that enter the sand right on the line or just behind it (up to 2 in). Then add a ball on the line's far side."
+    },
+    {
+     "id": "bktowel",
+     "name": "Land on the towel",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      7
+     ],
+     "sets": [
+      "Inside 10 ft counts",
+      "Inside 8 ft counts",
+      "Inside 6 ft counts"
+     ],
+     "setup": "A towel on the green 3 yd from the bunker's edge.",
+     "how": "Splash the sand – don't pick the ball. Land on the towel and let it run. Count the ones that finish on the green and close."
+    },
+    {
+     "id": "bkladder",
+     "name": "Bunker ladder",
+     "cat": "Bunker",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lie",
+      "Good lie, high lip",
+      "Mixed lies"
+     ],
+     "setup": "Three targets 10, 20 and 30 ft onto the green, all from the same spot in the bunker.",
+     "how": "Three balls to each target. Change the length of the swing, not how hard you hit it."
+    },
+    {
+     "id": "bklong",
+     "name": "Long bunker",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      6
+     ],
+     "sets": [
+      "Inside 15 ft counts",
+      "Inside 12 ft counts",
+      "Inside 10 ft counts"
+     ],
+     "setup": "A bunker shot of 20–30 yd to a hole.",
+     "how": "A squarer face, a little less sand and a full finish. Count the ones that finish close."
+    },
+    {
+     "id": "egg",
+     "name": "Hard lies",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the green",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      6
+     ],
+     "sets": [
+      "Upslopes and half-plugged",
+      "Mixed, some fully plugged",
+      "Mixed, and inside 15 ft"
+     ],
+     "setup": "Step on some balls to plug them, and drop others on the upslope and downslope.",
+     "how": "Play each one as it lies. Square or slightly shut face for the plugged ones. Count the ones that finish on the green."
+    }
+   ]
+  }
  },
  {
   "v": 1,
-  "ts": 1795672021350,
+  "ts": 1795924666887,
   "roundId": null,
-  "acks": []
+  "acks": [],
+  "practice": {
+   "day": "2026-11-28",
+   "player": "Scott",
+   "today": [
+    {
+     "id": "towel",
+     "area": "Chipping"
+    },
+    {
+     "id": "line",
+     "area": "Bunker"
+    }
+   ],
+   "drills": [
+    {
+     "id": "gate",
+     "name": "Gate drill",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "through the gate",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      7
+     ],
+     "sets": [
+      "3 ft, the gate a ball-width and an inch wide",
+      "5 ft, the gate half an inch wider than the ball",
+      "6 ft, the gate just wider than the ball – the putt must also go in"
+     ],
+     "setup": "Push two tees in the green just wider than a ball, about 12 in in front of the ball, on your start line.",
+     "how": "Roll 10 putts through the gate. Touching a tee is a miss."
+    },
+    {
+     "id": "clock",
+     "name": "Around the clock",
+     "cat": "Putting",
+     "of": 8,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      6
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "Find a hole on a gentle slope. Put 8 tees round it like a clock face, all the same distance away.",
+     "how": "Putt one ball from each tee. Read each putt fresh – every one breaks differently."
+    },
+    {
+     "id": "nine",
+     "name": "Short-range 9",
+     "cat": "Putting",
+     "of": 9,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      5
+     ],
+     "sets": [
+      "3, 4 and 5 ft",
+      "4, 6 and 8 ft",
+      "5, 7 and 9 ft"
+     ],
+     "setup": "Three tees in a line from the hole. Use a straight, flat putt.",
+     "how": "Three putts from each tee, nearest first. Full routine on every putt."
+    },
+    {
+     "id": "apex",
+     "name": "High-side apex",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      5,
+      4
+     ],
+     "sets": [
+      "4 ft with one cup of break",
+      "6 ft with one to two cups",
+      "8 ft with two cups or more"
+     ],
+     "setup": "Pick a breaking putt. Read it, then put a tee at the high point of the break (the apex).",
+     "how": "Roll 10 putts that pass just above the tee. A putt that goes in under the tee still counts as made – note it."
+    },
+    {
+     "id": "row",
+     "name": "Make them in a row",
+     "cat": "Putting",
+     "of": 25,
+     "unit": "in a row (best run)",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      15,
+      12,
+      10
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "One straight putt. Mark the spot with a tee.",
+     "how": "Hole as many as you can in a row. A miss starts the count again. Score is your best run (stop at 25)."
+    },
+    {
+     "id": "circle3",
+     "name": "3-foot circle",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      7,
+      7,
+      6
+     ],
+     "sets": [
+      "25–35 ft",
+      "30–50 ft",
+      "40–60 ft, uphill and downhill"
+     ],
+     "setup": "Lay a circle of tees 3 ft round a hole (or use a putter length as the radius).",
+     "how": "Putt 10 balls, changing the distance each time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "pastzone",
+     "name": "Past, not far",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "in the zone",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "20–30 ft",
+      "30–40 ft",
+      "40–50 ft"
+     ],
+     "setup": "One tee 18 in past the hole, a second 3 ft past. The space between them is the zone.",
+     "how": "Every putt must finish past the hole but short of the far tee. Holed counts."
+    },
+    {
+     "id": "fringe",
+     "name": "Fringe stop",
+     "cat": "Lag putting",
+     "of": 20,
+     "unit": "points",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      10,
+      12,
+      14
+     ],
+     "sets": [
+      "25 ft away",
+      "35 ft away",
+      "45 ft away, downhill"
+     ],
+     "setup": "Putt toward the edge of the green, with no hole.",
+     "how": "10 putts. 2 points for stopping within 2 ft of the fringe without touching it, 1 point within 4 ft, 0 for touching the fringe."
+    },
+    {
+     "id": "lagladder",
+     "name": "Lag ladder 20-50",
+     "cat": "Lag putting",
+     "of": 8,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      7
+     ],
+     "sets": [
+      "A 4 ft circle",
+      "A 3 ft circle",
+      "A 3 ft circle, far to near"
+     ],
+     "setup": "Tees at 20, 30, 40 and 50 ft from one hole.",
+     "how": "Two balls from each tee, near to far, a full read every time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "nothree",
+     "name": "No three-putts",
+     "cat": "Lag putting",
+     "of": 9,
+     "unit": "two-putts or better",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      9
+     ],
+     "sets": [
+      "30–40 ft",
+      "40–50 ft",
+      "50–60 ft, mixed slopes"
+     ],
+     "setup": "Nine balls round a green, each to a different hole if you can.",
+     "how": "Putt each ball out, with a full routine on both putts. Count the holes finished in two or fewer."
+    },
+    {
+     "id": "bigbreak",
+     "name": "Big-breaker lag",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "25 ft",
+      "35 ft",
+      "45 ft, downhill"
+     ],
+     "setup": "A long putt that breaks at least 3 ft. Read it, then mark where it should enter the hole.",
+     "how": "Ten putts. Pick a start line well above the hole and let the slope bring it in. Count the ones inside 3 ft."
+    },
+    {
+     "id": "ladder",
+     "name": "Speed ladder",
+     "cat": "Speed control",
+     "of": 12,
+     "unit": "balls in the ladder",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "Flat",
+      "Slightly uphill or downhill",
+      "Downhill, and each ball within 3 ft of the last"
+     ],
+     "setup": "A tee at 6 ft and another at 30 ft, in a straight line on flat ground.",
+     "how": "First ball just past the 6 ft tee. Each ball must finish past the last one but short of 30 ft. It ends when a ball comes up short or passes 30 ft."
+    },
+    {
+     "id": "updown",
+     "name": "Uphill and downhill pairs",
+     "cat": "Speed control",
+     "of": 8,
+     "unit": "pairs",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      3,
+      4,
+      5
+     ],
+     "sets": [
+      "20 ft",
+      "25 ft",
+      "35 ft"
+     ],
+     "setup": "Find a slope. Put one tee above a hole and one below it, the same distance away.",
+     "how": "Putt one ball uphill, then one downhill. A pair scores when both finish inside 3 ft. 8 pairs."
+    },
+    {
+     "id": "blind",
+     "name": "Eyes-closed feel",
+     "cat": "Speed control",
+     "of": 10,
+     "unit": "right calls",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "20 ft",
+      "30 ft",
+      "40 ft, change the distance every ball"
+     ],
+     "setup": "Any long putt. Set up, look at the hole, then close your eyes.",
+     "how": "Putt with your eyes closed and say \"short\", \"long\" or \"good\" (inside 3 ft) before you look. Score the right calls."
+    },
+    {
+     "id": "towel",
+     "name": "Landing towel",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "on the towel",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "A bath towel",
+      "A hand towel",
+      "A hand towel folded in half"
+     ],
+     "setup": "A hole 10 yd away. A towel on the green about a third of the way there.",
+     "how": "Land 10 chips on the towel with the same club. Watch how far each one rolls out."
+    },
+    {
+     "id": "chip3",
+     "name": "10-20-30",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "From the fringe",
+      "From 2 yd off the green",
+      "From 2 yd off, in light rough"
+     ],
+     "setup": "Three targets on the green 10, 20 and 30 ft from the edge.",
+     "how": "Chip three balls to each target, near to far. Count the ones that stop inside 3 ft."
+    },
+    {
+     "id": "onehand",
+     "name": "One-hand chips",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      5
+     ],
+     "sets": [
+      "Lead hand, from the fringe",
+      "Lead hand, 3 yd off the green",
+      "Trail hand, 3 yd off the green"
+     ],
+     "setup": "From just off the green to a hole 20–30 ft away.",
+     "how": "Chip with one hand only – it shows up any flip with the wrists. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "badlies",
+     "name": "Bad lies 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 4 ft counts",
+      "Inside 3 ft counts"
+     ],
+     "setup": "Nine balls about 10 yd from a hole: three on a tight lie, three into the grain, three sitting down in rough.",
+     "how": "Play each one as it lies. Count the ones that finish close."
+    },
+    {
+     "id": "updown9",
+     "name": "Up-and-down 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "saved",
+     "min": 25,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, short-sided twice"
+     ],
+     "setup": "Nine balls in different spots round one green, each to a different hole if you can.",
+     "how": "Chip, then putt out every ball. Count the up-and-downs."
+    },
+    {
+     "id": "clubs3",
+     "name": "Three clubs",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 6 ft, uphill green",
+      "Inside 4 ft counts"
+     ],
+     "setup": "From 25 yd, one hole. Three clubs: sand wedge, pitching wedge, 8-iron.",
+     "how": "Three balls with each club. Count the ones inside the circle, and note which club finishes closest most often."
+    },
+    {
+     "id": "carry",
+     "name": "Carry ladder",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "landed",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "A club length counts",
+      "Half a club length",
+      "On the towel only"
+     ],
+     "setup": "Towels at 10, 15 and 20 yd carry, one club.",
+     "how": "Three balls to each towel, near to far. A ball scores if it lands on the towel or within a club length of it."
+    },
+    {
+     "id": "circle6",
+     "name": "Long-chip circle",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside the circle",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      6
+     ],
+     "sets": [
+      "6 ft circle",
+      "5 ft circle",
+      "4 ft circle"
+     ],
+     "setup": "A circle round the hole and 10 balls 20–30 yd away.",
+     "how": "Chip all 10, moving between 20 and 30 yd. Count the ones inside the circle."
+    },
+    {
+     "id": "pastpin",
+     "name": "Past the pin",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "past and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft past",
+      "Inside 6 ft past",
+      "Inside 4 ft past"
+     ],
+     "setup": "20–30 yd from a hole.",
+     "how": "Every chip must finish past the hole and inside the distance below. Short of the hole is a miss, however close."
+    },
+    {
+     "id": "random",
+     "name": "Random yardage",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, uphill and downhill"
+     ],
+     "setup": "10 balls scattered 15–30 yd from one hole, each in a new spot.",
+     "how": "One ball from each spot, full routine – no second tries. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "overbag",
+     "name": "Over the bag",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "over and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 6 ft, from a tight lie"
+     ],
+     "setup": "Stand your bag 2 yd in front of the ball, with a hole 10–15 yd past it.",
+     "how": "Open the face first, then take your grip. Ten high shots over the bag. A ball scores if it clears the bag and stops close."
+    },
+    {
+     "id": "shortside",
+     "name": "Short-sided",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "From the fringe cut",
+      "From light rough",
+      "From thick rough, downhill to the hole"
+     ],
+     "setup": "A ball 5 yd off the green with the hole only 15 ft onto it.",
+     "how": "Land it soft just on the green so it stops by the hole. Running it past is the usual miss."
+    },
+    {
+     "id": "fluffy",
+     "name": "Fluffy lie flop",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 5 ft counts"
+     ],
+     "setup": "A ball sitting up in rough, with a bunker or your bag between it and the hole.",
+     "how": "Keep the clubhead moving through – slowing down leaves it short. Count the ones that finish close."
+    },
+    {
+     "id": "line",
+     "name": "Line in the sand",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the line",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      8,
+      9
+     ],
+     "sets": [
+      "No ball – just the line",
+      "A ball 2 in ahead of the line",
+      "A ball, and it must land on the green"
+     ],
+     "setup": "Draw a line in the sand. No ball to start with.",
+     "how": "Ten swings that enter the sand right on the line or just behind it (up to 2 in). Then add a ball on the line's far side."
+    },
+    {
+     "id": "bktowel",
+     "name": "Land on the towel",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      7
+     ],
+     "sets": [
+      "Inside 10 ft counts",
+      "Inside 8 ft counts",
+      "Inside 6 ft counts"
+     ],
+     "setup": "A towel on the green 3 yd from the bunker's edge.",
+     "how": "Splash the sand – don't pick the ball. Land on the towel and let it run. Count the ones that finish on the green and close."
+    },
+    {
+     "id": "bkladder",
+     "name": "Bunker ladder",
+     "cat": "Bunker",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lie",
+      "Good lie, high lip",
+      "Mixed lies"
+     ],
+     "setup": "Three targets 10, 20 and 30 ft onto the green, all from the same spot in the bunker.",
+     "how": "Three balls to each target. Change the length of the swing, not how hard you hit it."
+    },
+    {
+     "id": "bklong",
+     "name": "Long bunker",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      6
+     ],
+     "sets": [
+      "Inside 15 ft counts",
+      "Inside 12 ft counts",
+      "Inside 10 ft counts"
+     ],
+     "setup": "A bunker shot of 20–30 yd to a hole.",
+     "how": "A squarer face, a little less sand and a full finish. Count the ones that finish close."
+    },
+    {
+     "id": "egg",
+     "name": "Hard lies",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the green",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      6
+     ],
+     "sets": [
+      "Upslopes and half-plugged",
+      "Mixed, some fully plugged",
+      "Mixed, and inside 15 ft"
+     ],
+     "setup": "Step on some balls to plug them, and drop others on the upslope and downslope.",
+     "how": "Play each one as it lies. Square or slightly shut face for the plugged ones. Count the ones that finish on the green."
+    }
+   ]
+  }
  },
  {
   "v": 1,
-  "ts": 1795672022467,
-  "roundId": "r1795672021965",
+  "ts": 1795924668000,
+  "roundId": "r1795924667499",
   "course": "Ridgeview",
   "tee": "",
   "player": "Scott",
-  "upd": 1795672021965,
+  "upd": 1795924667499,
   "over": false,
   "hole": 0,
   "pars": [
@@ -123,16 +1499,704 @@
    {
     "c": "60"
    }
-  ]
+  ],
+  "practice": {
+   "day": "2026-11-28",
+   "player": "Scott",
+   "today": [
+    {
+     "id": "towel",
+     "area": "Chipping"
+    },
+    {
+     "id": "line",
+     "area": "Bunker"
+    }
+   ],
+   "drills": [
+    {
+     "id": "gate",
+     "name": "Gate drill",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "through the gate",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      7
+     ],
+     "sets": [
+      "3 ft, the gate a ball-width and an inch wide",
+      "5 ft, the gate half an inch wider than the ball",
+      "6 ft, the gate just wider than the ball – the putt must also go in"
+     ],
+     "setup": "Push two tees in the green just wider than a ball, about 12 in in front of the ball, on your start line.",
+     "how": "Roll 10 putts through the gate. Touching a tee is a miss."
+    },
+    {
+     "id": "clock",
+     "name": "Around the clock",
+     "cat": "Putting",
+     "of": 8,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      6
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "Find a hole on a gentle slope. Put 8 tees round it like a clock face, all the same distance away.",
+     "how": "Putt one ball from each tee. Read each putt fresh – every one breaks differently."
+    },
+    {
+     "id": "nine",
+     "name": "Short-range 9",
+     "cat": "Putting",
+     "of": 9,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      5
+     ],
+     "sets": [
+      "3, 4 and 5 ft",
+      "4, 6 and 8 ft",
+      "5, 7 and 9 ft"
+     ],
+     "setup": "Three tees in a line from the hole. Use a straight, flat putt.",
+     "how": "Three putts from each tee, nearest first. Full routine on every putt."
+    },
+    {
+     "id": "apex",
+     "name": "High-side apex",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      5,
+      4
+     ],
+     "sets": [
+      "4 ft with one cup of break",
+      "6 ft with one to two cups",
+      "8 ft with two cups or more"
+     ],
+     "setup": "Pick a breaking putt. Read it, then put a tee at the high point of the break (the apex).",
+     "how": "Roll 10 putts that pass just above the tee. A putt that goes in under the tee still counts as made – note it."
+    },
+    {
+     "id": "row",
+     "name": "Make them in a row",
+     "cat": "Putting",
+     "of": 25,
+     "unit": "in a row (best run)",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      15,
+      12,
+      10
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "One straight putt. Mark the spot with a tee.",
+     "how": "Hole as many as you can in a row. A miss starts the count again. Score is your best run (stop at 25)."
+    },
+    {
+     "id": "circle3",
+     "name": "3-foot circle",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      7,
+      7,
+      6
+     ],
+     "sets": [
+      "25–35 ft",
+      "30–50 ft",
+      "40–60 ft, uphill and downhill"
+     ],
+     "setup": "Lay a circle of tees 3 ft round a hole (or use a putter length as the radius).",
+     "how": "Putt 10 balls, changing the distance each time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "pastzone",
+     "name": "Past, not far",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "in the zone",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "20–30 ft",
+      "30–40 ft",
+      "40–50 ft"
+     ],
+     "setup": "One tee 18 in past the hole, a second 3 ft past. The space between them is the zone.",
+     "how": "Every putt must finish past the hole but short of the far tee. Holed counts."
+    },
+    {
+     "id": "fringe",
+     "name": "Fringe stop",
+     "cat": "Lag putting",
+     "of": 20,
+     "unit": "points",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      10,
+      12,
+      14
+     ],
+     "sets": [
+      "25 ft away",
+      "35 ft away",
+      "45 ft away, downhill"
+     ],
+     "setup": "Putt toward the edge of the green, with no hole.",
+     "how": "10 putts. 2 points for stopping within 2 ft of the fringe without touching it, 1 point within 4 ft, 0 for touching the fringe."
+    },
+    {
+     "id": "lagladder",
+     "name": "Lag ladder 20-50",
+     "cat": "Lag putting",
+     "of": 8,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      7
+     ],
+     "sets": [
+      "A 4 ft circle",
+      "A 3 ft circle",
+      "A 3 ft circle, far to near"
+     ],
+     "setup": "Tees at 20, 30, 40 and 50 ft from one hole.",
+     "how": "Two balls from each tee, near to far, a full read every time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "nothree",
+     "name": "No three-putts",
+     "cat": "Lag putting",
+     "of": 9,
+     "unit": "two-putts or better",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      9
+     ],
+     "sets": [
+      "30–40 ft",
+      "40–50 ft",
+      "50–60 ft, mixed slopes"
+     ],
+     "setup": "Nine balls round a green, each to a different hole if you can.",
+     "how": "Putt each ball out, with a full routine on both putts. Count the holes finished in two or fewer."
+    },
+    {
+     "id": "bigbreak",
+     "name": "Big-breaker lag",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "25 ft",
+      "35 ft",
+      "45 ft, downhill"
+     ],
+     "setup": "A long putt that breaks at least 3 ft. Read it, then mark where it should enter the hole.",
+     "how": "Ten putts. Pick a start line well above the hole and let the slope bring it in. Count the ones inside 3 ft."
+    },
+    {
+     "id": "ladder",
+     "name": "Speed ladder",
+     "cat": "Speed control",
+     "of": 12,
+     "unit": "balls in the ladder",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "Flat",
+      "Slightly uphill or downhill",
+      "Downhill, and each ball within 3 ft of the last"
+     ],
+     "setup": "A tee at 6 ft and another at 30 ft, in a straight line on flat ground.",
+     "how": "First ball just past the 6 ft tee. Each ball must finish past the last one but short of 30 ft. It ends when a ball comes up short or passes 30 ft."
+    },
+    {
+     "id": "updown",
+     "name": "Uphill and downhill pairs",
+     "cat": "Speed control",
+     "of": 8,
+     "unit": "pairs",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      3,
+      4,
+      5
+     ],
+     "sets": [
+      "20 ft",
+      "25 ft",
+      "35 ft"
+     ],
+     "setup": "Find a slope. Put one tee above a hole and one below it, the same distance away.",
+     "how": "Putt one ball uphill, then one downhill. A pair scores when both finish inside 3 ft. 8 pairs."
+    },
+    {
+     "id": "blind",
+     "name": "Eyes-closed feel",
+     "cat": "Speed control",
+     "of": 10,
+     "unit": "right calls",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "20 ft",
+      "30 ft",
+      "40 ft, change the distance every ball"
+     ],
+     "setup": "Any long putt. Set up, look at the hole, then close your eyes.",
+     "how": "Putt with your eyes closed and say \"short\", \"long\" or \"good\" (inside 3 ft) before you look. Score the right calls."
+    },
+    {
+     "id": "towel",
+     "name": "Landing towel",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "on the towel",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "A bath towel",
+      "A hand towel",
+      "A hand towel folded in half"
+     ],
+     "setup": "A hole 10 yd away. A towel on the green about a third of the way there.",
+     "how": "Land 10 chips on the towel with the same club. Watch how far each one rolls out."
+    },
+    {
+     "id": "chip3",
+     "name": "10-20-30",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "From the fringe",
+      "From 2 yd off the green",
+      "From 2 yd off, in light rough"
+     ],
+     "setup": "Three targets on the green 10, 20 and 30 ft from the edge.",
+     "how": "Chip three balls to each target, near to far. Count the ones that stop inside 3 ft."
+    },
+    {
+     "id": "onehand",
+     "name": "One-hand chips",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      5
+     ],
+     "sets": [
+      "Lead hand, from the fringe",
+      "Lead hand, 3 yd off the green",
+      "Trail hand, 3 yd off the green"
+     ],
+     "setup": "From just off the green to a hole 20–30 ft away.",
+     "how": "Chip with one hand only – it shows up any flip with the wrists. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "badlies",
+     "name": "Bad lies 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 4 ft counts",
+      "Inside 3 ft counts"
+     ],
+     "setup": "Nine balls about 10 yd from a hole: three on a tight lie, three into the grain, three sitting down in rough.",
+     "how": "Play each one as it lies. Count the ones that finish close."
+    },
+    {
+     "id": "updown9",
+     "name": "Up-and-down 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "saved",
+     "min": 25,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, short-sided twice"
+     ],
+     "setup": "Nine balls in different spots round one green, each to a different hole if you can.",
+     "how": "Chip, then putt out every ball. Count the up-and-downs."
+    },
+    {
+     "id": "clubs3",
+     "name": "Three clubs",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 6 ft, uphill green",
+      "Inside 4 ft counts"
+     ],
+     "setup": "From 25 yd, one hole. Three clubs: sand wedge, pitching wedge, 8-iron.",
+     "how": "Three balls with each club. Count the ones inside the circle, and note which club finishes closest most often."
+    },
+    {
+     "id": "carry",
+     "name": "Carry ladder",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "landed",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "A club length counts",
+      "Half a club length",
+      "On the towel only"
+     ],
+     "setup": "Towels at 10, 15 and 20 yd carry, one club.",
+     "how": "Three balls to each towel, near to far. A ball scores if it lands on the towel or within a club length of it."
+    },
+    {
+     "id": "circle6",
+     "name": "Long-chip circle",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside the circle",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      6
+     ],
+     "sets": [
+      "6 ft circle",
+      "5 ft circle",
+      "4 ft circle"
+     ],
+     "setup": "A circle round the hole and 10 balls 20–30 yd away.",
+     "how": "Chip all 10, moving between 20 and 30 yd. Count the ones inside the circle."
+    },
+    {
+     "id": "pastpin",
+     "name": "Past the pin",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "past and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft past",
+      "Inside 6 ft past",
+      "Inside 4 ft past"
+     ],
+     "setup": "20–30 yd from a hole.",
+     "how": "Every chip must finish past the hole and inside the distance below. Short of the hole is a miss, however close."
+    },
+    {
+     "id": "random",
+     "name": "Random yardage",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, uphill and downhill"
+     ],
+     "setup": "10 balls scattered 15–30 yd from one hole, each in a new spot.",
+     "how": "One ball from each spot, full routine – no second tries. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "overbag",
+     "name": "Over the bag",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "over and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 6 ft, from a tight lie"
+     ],
+     "setup": "Stand your bag 2 yd in front of the ball, with a hole 10–15 yd past it.",
+     "how": "Open the face first, then take your grip. Ten high shots over the bag. A ball scores if it clears the bag and stops close."
+    },
+    {
+     "id": "shortside",
+     "name": "Short-sided",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "From the fringe cut",
+      "From light rough",
+      "From thick rough, downhill to the hole"
+     ],
+     "setup": "A ball 5 yd off the green with the hole only 15 ft onto it.",
+     "how": "Land it soft just on the green so it stops by the hole. Running it past is the usual miss."
+    },
+    {
+     "id": "fluffy",
+     "name": "Fluffy lie flop",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 5 ft counts"
+     ],
+     "setup": "A ball sitting up in rough, with a bunker or your bag between it and the hole.",
+     "how": "Keep the clubhead moving through – slowing down leaves it short. Count the ones that finish close."
+    },
+    {
+     "id": "line",
+     "name": "Line in the sand",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the line",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      8,
+      9
+     ],
+     "sets": [
+      "No ball – just the line",
+      "A ball 2 in ahead of the line",
+      "A ball, and it must land on the green"
+     ],
+     "setup": "Draw a line in the sand. No ball to start with.",
+     "how": "Ten swings that enter the sand right on the line or just behind it (up to 2 in). Then add a ball on the line's far side."
+    },
+    {
+     "id": "bktowel",
+     "name": "Land on the towel",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      7
+     ],
+     "sets": [
+      "Inside 10 ft counts",
+      "Inside 8 ft counts",
+      "Inside 6 ft counts"
+     ],
+     "setup": "A towel on the green 3 yd from the bunker's edge.",
+     "how": "Splash the sand – don't pick the ball. Land on the towel and let it run. Count the ones that finish on the green and close."
+    },
+    {
+     "id": "bkladder",
+     "name": "Bunker ladder",
+     "cat": "Bunker",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lie",
+      "Good lie, high lip",
+      "Mixed lies"
+     ],
+     "setup": "Three targets 10, 20 and 30 ft onto the green, all from the same spot in the bunker.",
+     "how": "Three balls to each target. Change the length of the swing, not how hard you hit it."
+    },
+    {
+     "id": "bklong",
+     "name": "Long bunker",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      6
+     ],
+     "sets": [
+      "Inside 15 ft counts",
+      "Inside 12 ft counts",
+      "Inside 10 ft counts"
+     ],
+     "setup": "A bunker shot of 20–30 yd to a hole.",
+     "how": "A squarer face, a little less sand and a full finish. Count the ones that finish close."
+    },
+    {
+     "id": "egg",
+     "name": "Hard lies",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the green",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      6
+     ],
+     "sets": [
+      "Upslopes and half-plugged",
+      "Mixed, some fully plugged",
+      "Mixed, and inside 15 ft"
+     ],
+     "setup": "Step on some balls to plug them, and drop others on the upslope and downslope.",
+     "how": "Play each one as it lies. Square or slightly shut face for the plugged ones. Count the ones that finish on the green."
+    }
+   ]
+  }
  },
  {
   "v": 1,
-  "ts": 1795672023170,
-  "roundId": "r1795672021965",
+  "ts": 1795924668605,
+  "roundId": "r1795924667499",
   "course": "Ridgeview",
   "tee": "",
   "player": "Scott",
-  "upd": 1795672022669,
+  "upd": 1795924668104,
   "over": false,
   "hole": 0,
   "pars": [
@@ -241,6 +2305,694 @@
    {
     "c": "60"
    }
-  ]
+  ],
+  "practice": {
+   "day": "2026-11-28",
+   "player": "Scott",
+   "today": [
+    {
+     "id": "towel",
+     "area": "Chipping"
+    },
+    {
+     "id": "line",
+     "area": "Bunker"
+    }
+   ],
+   "drills": [
+    {
+     "id": "gate",
+     "name": "Gate drill",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "through the gate",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      7
+     ],
+     "sets": [
+      "3 ft, the gate a ball-width and an inch wide",
+      "5 ft, the gate half an inch wider than the ball",
+      "6 ft, the gate just wider than the ball – the putt must also go in"
+     ],
+     "setup": "Push two tees in the green just wider than a ball, about 12 in in front of the ball, on your start line.",
+     "how": "Roll 10 putts through the gate. Touching a tee is a miss."
+    },
+    {
+     "id": "clock",
+     "name": "Around the clock",
+     "cat": "Putting",
+     "of": 8,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      6
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "Find a hole on a gentle slope. Put 8 tees round it like a clock face, all the same distance away.",
+     "how": "Putt one ball from each tee. Read each putt fresh – every one breaks differently."
+    },
+    {
+     "id": "nine",
+     "name": "Short-range 9",
+     "cat": "Putting",
+     "of": 9,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      6,
+      5
+     ],
+     "sets": [
+      "3, 4 and 5 ft",
+      "4, 6 and 8 ft",
+      "5, 7 and 9 ft"
+     ],
+     "setup": "Three tees in a line from the hole. Use a straight, flat putt.",
+     "how": "Three putts from each tee, nearest first. Full routine on every putt."
+    },
+    {
+     "id": "apex",
+     "name": "High-side apex",
+     "cat": "Putting",
+     "of": 10,
+     "unit": "made",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      5,
+      4
+     ],
+     "sets": [
+      "4 ft with one cup of break",
+      "6 ft with one to two cups",
+      "8 ft with two cups or more"
+     ],
+     "setup": "Pick a breaking putt. Read it, then put a tee at the high point of the break (the apex).",
+     "how": "Roll 10 putts that pass just above the tee. A putt that goes in under the tee still counts as made – note it."
+    },
+    {
+     "id": "row",
+     "name": "Make them in a row",
+     "cat": "Putting",
+     "of": 25,
+     "unit": "in a row (best run)",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      15,
+      12,
+      10
+     ],
+     "sets": [
+      "3 ft",
+      "4 ft",
+      "5 ft"
+     ],
+     "setup": "One straight putt. Mark the spot with a tee.",
+     "how": "Hole as many as you can in a row. A miss starts the count again. Score is your best run (stop at 25)."
+    },
+    {
+     "id": "circle3",
+     "name": "3-foot circle",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      7,
+      7,
+      6
+     ],
+     "sets": [
+      "25–35 ft",
+      "30–50 ft",
+      "40–60 ft, uphill and downhill"
+     ],
+     "setup": "Lay a circle of tees 3 ft round a hole (or use a putter length as the radius).",
+     "how": "Putt 10 balls, changing the distance each time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "pastzone",
+     "name": "Past, not far",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "in the zone",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "20–30 ft",
+      "30–40 ft",
+      "40–50 ft"
+     ],
+     "setup": "One tee 18 in past the hole, a second 3 ft past. The space between them is the zone.",
+     "how": "Every putt must finish past the hole but short of the far tee. Holed counts."
+    },
+    {
+     "id": "fringe",
+     "name": "Fringe stop",
+     "cat": "Lag putting",
+     "of": 20,
+     "unit": "points",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      10,
+      12,
+      14
+     ],
+     "sets": [
+      "25 ft away",
+      "35 ft away",
+      "45 ft away, downhill"
+     ],
+     "setup": "Putt toward the edge of the green, with no hole.",
+     "how": "10 putts. 2 points for stopping within 2 ft of the fringe without touching it, 1 point within 4 ft, 0 for touching the fringe."
+    },
+    {
+     "id": "lagladder",
+     "name": "Lag ladder 20-50",
+     "cat": "Lag putting",
+     "of": 8,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      7
+     ],
+     "sets": [
+      "A 4 ft circle",
+      "A 3 ft circle",
+      "A 3 ft circle, far to near"
+     ],
+     "setup": "Tees at 20, 30, 40 and 50 ft from one hole.",
+     "how": "Two balls from each tee, near to far, a full read every time. Count the ones that finish inside the circle."
+    },
+    {
+     "id": "nothree",
+     "name": "No three-putts",
+     "cat": "Lag putting",
+     "of": 9,
+     "unit": "two-putts or better",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      8,
+      8,
+      9
+     ],
+     "sets": [
+      "30–40 ft",
+      "40–50 ft",
+      "50–60 ft, mixed slopes"
+     ],
+     "setup": "Nine balls round a green, each to a different hole if you can.",
+     "how": "Putt each ball out, with a full routine on both putts. Count the holes finished in two or fewer."
+    },
+    {
+     "id": "bigbreak",
+     "name": "Big-breaker lag",
+     "cat": "Lag putting",
+     "of": 10,
+     "unit": "inside 3 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "25 ft",
+      "35 ft",
+      "45 ft, downhill"
+     ],
+     "setup": "A long putt that breaks at least 3 ft. Read it, then mark where it should enter the hole.",
+     "how": "Ten putts. Pick a start line well above the hole and let the slope bring it in. Count the ones inside 3 ft."
+    },
+    {
+     "id": "ladder",
+     "name": "Speed ladder",
+     "cat": "Speed control",
+     "of": 12,
+     "unit": "balls in the ladder",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "Flat",
+      "Slightly uphill or downhill",
+      "Downhill, and each ball within 3 ft of the last"
+     ],
+     "setup": "A tee at 6 ft and another at 30 ft, in a straight line on flat ground.",
+     "how": "First ball just past the 6 ft tee. Each ball must finish past the last one but short of 30 ft. It ends when a ball comes up short or passes 30 ft."
+    },
+    {
+     "id": "updown",
+     "name": "Uphill and downhill pairs",
+     "cat": "Speed control",
+     "of": 8,
+     "unit": "pairs",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      3,
+      4,
+      5
+     ],
+     "sets": [
+      "20 ft",
+      "25 ft",
+      "35 ft"
+     ],
+     "setup": "Find a slope. Put one tee above a hole and one below it, the same distance away.",
+     "how": "Putt one ball uphill, then one downhill. A pair scores when both finish inside 3 ft. 8 pairs."
+    },
+    {
+     "id": "blind",
+     "name": "Eyes-closed feel",
+     "cat": "Speed control",
+     "of": 10,
+     "unit": "right calls",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      8
+     ],
+     "sets": [
+      "20 ft",
+      "30 ft",
+      "40 ft, change the distance every ball"
+     ],
+     "setup": "Any long putt. Set up, look at the hole, then close your eyes.",
+     "how": "Putt with your eyes closed and say \"short\", \"long\" or \"good\" (inside 3 ft) before you look. Score the right calls."
+    },
+    {
+     "id": "towel",
+     "name": "Landing towel",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "on the towel",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "A bath towel",
+      "A hand towel",
+      "A hand towel folded in half"
+     ],
+     "setup": "A hole 10 yd away. A towel on the green about a third of the way there.",
+     "how": "Land 10 chips on the towel with the same club. Watch how far each one rolls out."
+    },
+    {
+     "id": "chip3",
+     "name": "10-20-30",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "inside 3 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "From the fringe",
+      "From 2 yd off the green",
+      "From 2 yd off, in light rough"
+     ],
+     "setup": "Three targets on the green 10, 20 and 30 ft from the edge.",
+     "how": "Chip three balls to each target, near to far. Count the ones that stop inside 3 ft."
+    },
+    {
+     "id": "onehand",
+     "name": "One-hand chips",
+     "cat": "Short chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 10,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      5
+     ],
+     "sets": [
+      "Lead hand, from the fringe",
+      "Lead hand, 3 yd off the green",
+      "Trail hand, 3 yd off the green"
+     ],
+     "setup": "From just off the green to a hole 20–30 ft away.",
+     "how": "Chip with one hand only – it shows up any flip with the wrists. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "badlies",
+     "name": "Bad lies 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "close",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 4 ft counts",
+      "Inside 3 ft counts"
+     ],
+     "setup": "Nine balls about 10 yd from a hole: three on a tight lie, three into the grain, three sitting down in rough.",
+     "how": "Play each one as it lies. Count the ones that finish close."
+    },
+    {
+     "id": "updown9",
+     "name": "Up-and-down 9",
+     "cat": "Short chips",
+     "of": 9,
+     "unit": "saved",
+     "min": 25,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, short-sided twice"
+     ],
+     "setup": "Nine balls in different spots round one green, each to a different hole if you can.",
+     "how": "Chip, then putt out every ball. Count the up-and-downs."
+    },
+    {
+     "id": "clubs3",
+     "name": "Three clubs",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 6 ft counts",
+      "Inside 6 ft, uphill green",
+      "Inside 4 ft counts"
+     ],
+     "setup": "From 25 yd, one hole. Three clubs: sand wedge, pitching wedge, 8-iron.",
+     "how": "Three balls with each club. Count the ones inside the circle, and note which club finishes closest most often."
+    },
+    {
+     "id": "carry",
+     "name": "Carry ladder",
+     "cat": "Long chips",
+     "of": 9,
+     "unit": "landed",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "A club length counts",
+      "Half a club length",
+      "On the towel only"
+     ],
+     "setup": "Towels at 10, 15 and 20 yd carry, one club.",
+     "how": "Three balls to each towel, near to far. A ball scores if it lands on the towel or within a club length of it."
+    },
+    {
+     "id": "circle6",
+     "name": "Long-chip circle",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside the circle",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      6,
+      6
+     ],
+     "sets": [
+      "6 ft circle",
+      "5 ft circle",
+      "4 ft circle"
+     ],
+     "setup": "A circle round the hole and 10 balls 20–30 yd away.",
+     "how": "Chip all 10, moving between 20 and 30 yd. Count the ones inside the circle."
+    },
+    {
+     "id": "pastpin",
+     "name": "Past the pin",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "past and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft past",
+      "Inside 6 ft past",
+      "Inside 4 ft past"
+     ],
+     "setup": "20–30 yd from a hole.",
+     "how": "Every chip must finish past the hole and inside the distance below. Short of the hole is a miss, however close."
+    },
+    {
+     "id": "random",
+     "name": "Random yardage",
+     "cat": "Long chips",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      7
+     ],
+     "sets": [
+      "Good lies",
+      "Mixed lies",
+      "Mixed lies, uphill and downhill"
+     ],
+     "setup": "10 balls scattered 15–30 yd from one hole, each in a new spot.",
+     "how": "One ball from each spot, full routine – no second tries. Count the ones that stop inside 6 ft."
+    },
+    {
+     "id": "overbag",
+     "name": "Over the bag",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "over and close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      6,
+      6
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 6 ft, from a tight lie"
+     ],
+     "setup": "Stand your bag 2 yd in front of the ball, with a hole 10–15 yd past it.",
+     "how": "Open the face first, then take your grip. Ten high shots over the bag. A ball scores if it clears the bag and stops close."
+    },
+    {
+     "id": "shortside",
+     "name": "Short-sided",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "inside 6 ft",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      5
+     ],
+     "sets": [
+      "From the fringe cut",
+      "From light rough",
+      "From thick rough, downhill to the hole"
+     ],
+     "setup": "A ball 5 yd off the green with the hole only 15 ft onto it.",
+     "how": "Land it soft just on the green so it stops by the hole. Running it past is the usual miss."
+    },
+    {
+     "id": "fluffy",
+     "name": "Fluffy lie flop",
+     "cat": "Flop shots",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      5
+     ],
+     "sets": [
+      "Inside 8 ft counts",
+      "Inside 6 ft counts",
+      "Inside 5 ft counts"
+     ],
+     "setup": "A ball sitting up in rough, with a bunker or your bag between it and the hole.",
+     "how": "Keep the clubhead moving through – slowing down leaves it short. Count the ones that finish close."
+    },
+    {
+     "id": "line",
+     "name": "Line in the sand",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the line",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      7,
+      8,
+      9
+     ],
+     "sets": [
+      "No ball – just the line",
+      "A ball 2 in ahead of the line",
+      "A ball, and it must land on the green"
+     ],
+     "setup": "Draw a line in the sand. No ball to start with.",
+     "how": "Ten swings that enter the sand right on the line or just behind it (up to 2 in). Then add a ball on the line's far side."
+    },
+    {
+     "id": "bktowel",
+     "name": "Land on the towel",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      7
+     ],
+     "sets": [
+      "Inside 10 ft counts",
+      "Inside 8 ft counts",
+      "Inside 6 ft counts"
+     ],
+     "setup": "A towel on the green 3 yd from the bunker's edge.",
+     "how": "Splash the sand – don't pick the ball. Land on the towel and let it run. Count the ones that finish on the green and close."
+    },
+    {
+     "id": "bkladder",
+     "name": "Bunker ladder",
+     "cat": "Bunker",
+     "of": 9,
+     "unit": "inside 6 ft",
+     "min": 20,
+     "lv": 1,
+     "goals": [
+      4,
+      5,
+      6
+     ],
+     "sets": [
+      "Good lie",
+      "Good lie, high lip",
+      "Mixed lies"
+     ],
+     "setup": "Three targets 10, 20 and 30 ft onto the green, all from the same spot in the bunker.",
+     "how": "Three balls to each target. Change the length of the swing, not how hard you hit it."
+    },
+    {
+     "id": "bklong",
+     "name": "Long bunker",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "close",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      5,
+      5,
+      6
+     ],
+     "sets": [
+      "Inside 15 ft counts",
+      "Inside 12 ft counts",
+      "Inside 10 ft counts"
+     ],
+     "setup": "A bunker shot of 20–30 yd to a hole.",
+     "how": "A squarer face, a little less sand and a full finish. Count the ones that finish close."
+    },
+    {
+     "id": "egg",
+     "name": "Hard lies",
+     "cat": "Bunker",
+     "of": 10,
+     "unit": "on the green",
+     "min": 15,
+     "lv": 1,
+     "goals": [
+      6,
+      7,
+      6
+     ],
+     "sets": [
+      "Upslopes and half-plugged",
+      "Mixed, some fully plugged",
+      "Mixed, and inside 15 ft"
+     ],
+     "setup": "Step on some balls to plug them, and drop others on the upslope and downslope.",
+     "how": "Play each one as it lies. Square or slightly shut face for the plugged ones. Count the ones that finish on the green."
+    }
+   ]
+  }
  }
 ]

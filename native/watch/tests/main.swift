@@ -174,5 +174,23 @@ do {
     if !bad.isEmpty { fails += 1; print("FAIL clubs: " + bad.joined(separator: "; ")) } else { print("clubs: Driver off the tee, nearest carry, none on the green, names, state decode, applied") }
 }
 
+// v281: drills – the practice part of the phone's picture decodes (and a bad one never stops the round decoding); a drill event encodes
+do {
+    var bad: [String] = []
+    let pj = #"{"roundId":null,"practice":{"day":"2026-11-28","player":"Scott","today":[{"id":"gate","area":"Short putts"}],"drills":[{"id":"gate","name":"Gate drill","cat":"Putting","of":10,"unit":"through the gate","min":15,"lv":2,"goals":[8,8,7],"sets":["3 ft","5 ft","6 ft"],"setup":"Two tees.","how":"Roll 10."},{"id":"clock","name":"Around the clock","cat":"Putting","of":8}]}}"#
+    let ps = try JSONDecoder().decode(PhoneState.self, from: Data(pj.utf8))
+    if let p = ps.practice {
+        if p.drills.count != 2 || p.today.first?.area != "Short putts" || p.groups != ["Putting"] { bad.append("practice lists") }
+        if let g = p.drill("gate") { if g.lv != 2 || g.goal(2) != 8 || g.goal(3) != 7 || g.setupFor(2) != "5 ft" || g.of != 10 { bad.append("gate fields") } } else { bad.append("gate missing") }
+        if let c = p.drill("clock") { if c.lv != 1 || c.goal(1) != 8 || c.setupFor(1) != "" || c.min != 15 { bad.append("defaults for a short drill") } } else { bad.append("clock missing") }
+    } else { bad.append("practice not decoded") }
+    let odd = try JSONDecoder().decode(PhoneState.self, from: Data(#"{"roundId":"r","practice":{"drills":"oops"}}"#.utf8))
+    if odd.roundId != "r" || (odd.practice?.drills.count ?? -1) != 0 { bad.append("an odd practice part must not stop the picture") }
+    let de = WatchEvent(id: "d1", seq: 9, t: 0, roundId: "", type: "drill", hole: 0, drill: "gate", lv: 2, score: 7, min: 15, day: "2026-11-28")
+    let dj = String(data: try JSONEncoder().encode(de), encoding: .utf8)!
+    if !dj.contains("\"drill\":\"gate\"") || !dj.contains("\"score\":7") || dj.contains("\"fin\"") { bad.append("drill event encode: \(dj)") }
+    if !bad.isEmpty { fails += 1; print("FAIL drills: " + bad.joined(separator: "; ")) } else { print("drills: practice decodes (with defaults), an odd one is ignored, a drill event encodes") }
+}
+
 print("swift rules: \(vectors.count) scenarios, \(steps) steps, \(fails) failures; state decode, event encode, disk round-trip ok")
 exit(fails == 0 ? 0 : 1)

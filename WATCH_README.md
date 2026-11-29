@@ -47,6 +47,18 @@ watchOS gives apps no way to quit themselves, so StrokeWise does the closest leg
 - **Force-quit** also works any time: press the side button, swipe left on StrokeWise in the app switcher, tap the red X (watchOS 10: press the side button, swipe the StrokeWise card left, tap X).
 - **To test auto-launch from a closed app:** end the round on the watch (or Close), then force-quit StrokeWise from the app switcher. Start a **new** round on the iPhone. Within a few seconds the watch should open StrokeWise by itself, start the Golf workout, and show the new round's hole screen. The phone only tries once per round (it retries up to 3 times, 20 seconds apart, only if the first attempt was refused; Settings > Apple Watch shows "watch app launched" or the reason it was not). Keep the watch on your wrist and unlocked for the test; watchOS decides when a launched app is brought to the front.
 
+### Practice drills (v281)
+
+With no round in play, the watch home screen has **Practice drills**:
+
+- **Today's plan**: the drill the iPhone assigned to each area on Practice next (the same one the phone shows, before any Swap on the phone).
+- **All drills**: every drill by group (Putting, Lag putting, Speed control, Short chips, Long chips, Flop shots, Bunker), each at your level.
+- Tap a drill: pick the level (★ = your level), read the setup and goal, **Score it**. Turn the Digital Crown for the score (it starts at the goal), set the minutes, **Log**.
+- The score is kept on the watch until the phone has put it in the practice log (Practice → Recent practice), like shots. The phone works out level-ups and says so; the watch shows the new level on the next update. A drill scored with the phone out of range goes when the phone is back ("drills waiting").
+- The phone sends the drills inside the same picture as the round (`practice`: today + the library, about 12 KB). Practice recommendations off on the phone = no Practice drills button.
+- Phone side: `STROKEWISE_APP.practice()` / `logDrill()` in app.js, the `drill` event in native/watch.js. Watch side: `PracticeScreens.swift`, `PracticeInfo` / `DrillInfo` in Model.swift, `WatchStore.logDrill`. No plugin change.
+- Tests: `node tests/watch-drills-focused.js` (the phone side, with a pretend plugin); the Swift decode checks in `native/watch/tests/main.swift`. The Swift screens were **not compiled here** (no Swift toolchain in this environment) – the first Codemagic build is the compile check.
+
 ## Your one-time steps (about 15 minutes, in a browser)
 
 The watch app is a second "app" inside StrokeWise, so Apple needs a second ID and a second signing profile for it.

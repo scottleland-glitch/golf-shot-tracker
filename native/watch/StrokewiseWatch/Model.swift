@@ -87,6 +87,80 @@ struct PhoneState: Codable, Equatable {
     var parDone: Int? = nil
     var acks: [Ack]? = nil
     var clubs: [ClubInfo]? = nil   // v253: the bag, longest first (c = club, y = carry in yards)
+    var practice: PracticeInfo? = nil   // v281: drills for the Practice screens (nil = the practice plan is off on the phone)
+}
+
+/// v281: what the phone sends for practice – today's assigned drills and the whole library, each at the golfer's level.
+/// Read field by field, so a missing or odd value never stops the round picture from being read.
+struct PracticeInfo: Codable, Equatable {
+    var day: String = ""
+    var player: String = ""
+    var today: [PracticeToday] = []
+    var drills: [DrillInfo] = []
+
+    init(day: String = "", player: String = "", today: [PracticeToday] = [], drills: [DrillInfo] = []) {
+        self.day = day; self.player = player; self.today = today; self.drills = drills
+    }
+    private enum CodingKeys: String, CodingKey { case day, player, today, drills }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        day = (try? c.decodeIfPresent(String.self, forKey: .day)) ?? ""
+        player = (try? c.decodeIfPresent(String.self, forKey: .player)) ?? ""
+        today = ((try? c.decodeIfPresent([PracticeToday].self, forKey: .today)) ?? nil) ?? []
+        drills = ((try? c.decodeIfPresent([DrillInfo].self, forKey: .drills)) ?? nil) ?? []
+    }
+    func drill(_ id: String) -> DrillInfo? { drills.first { $0.id == id } }
+    /// The groups in the phone's order (Putting, Lag putting, Speed control, Short chips, Long chips, Flop shots, Bunker).
+    var groups: [String] {
+        var out: [String] = []
+        for d in drills where !out.contains(d.cat) { out.append(d.cat) }
+        return out
+    }
+}
+
+/// One item of today's plan: the drill assigned to an area ("Lag putts").
+struct PracticeToday: Codable, Equatable, Hashable {
+    var id: String
+    var area: String = ""
+}
+
+/// One drill. goals / sets: the goal and the setup for Easy, Medium, Hard. lv: the golfer's level now (1–3).
+struct DrillInfo: Codable, Equatable, Hashable, Identifiable {
+    var id: String
+    var name: String = ""
+    var cat: String = ""
+    var of: Int = 10
+    var unit: String = ""
+    var min: Int = 15
+    var lv: Int = 1
+    var goals: [Int] = []
+    var sets: [String] = []
+    var setup: String = ""
+    var how: String = ""
+
+    init(id: String, name: String = "", cat: String = "", of: Int = 10, unit: String = "", min: Int = 15, lv: Int = 1,
+         goals: [Int] = [], sets: [String] = [], setup: String = "", how: String = "") {
+        self.id = id; self.name = name; self.cat = cat; self.of = of; self.unit = unit; self.min = min; self.lv = lv
+        self.goals = goals; self.sets = sets; self.setup = setup; self.how = how
+    }
+    private enum CodingKeys: String, CodingKey { case id, name, cat, of, unit, min, lv, goals, sets, setup, how }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        cat = (try? c.decodeIfPresent(String.self, forKey: .cat)) ?? ""
+        of = max(1, ((try? c.decodeIfPresent(Int.self, forKey: .of)) ?? nil) ?? 10)
+        unit = (try? c.decodeIfPresent(String.self, forKey: .unit)) ?? ""
+        min = ((try? c.decodeIfPresent(Int.self, forKey: .min)) ?? nil) ?? 15
+        lv = Swift.max(1, Swift.min(3, ((try? c.decodeIfPresent(Int.self, forKey: .lv)) ?? nil) ?? 1))
+        goals = ((try? c.decodeIfPresent([Int].self, forKey: .goals)) ?? nil) ?? []
+        sets = ((try? c.decodeIfPresent([String].self, forKey: .sets)) ?? nil) ?? []
+        setup = (try? c.decodeIfPresent(String.self, forKey: .setup)) ?? ""
+        how = (try? c.decodeIfPresent(String.self, forKey: .how)) ?? ""
+    }
+    static let levelNames = ["Easy", "Medium", "Hard"]
+    func goal(_ level: Int) -> Int { goals.indices.contains(level - 1) ? goals[level - 1] : (goals.last ?? of) }
+    func setupFor(_ level: Int) -> String { sets.indices.contains(level - 1) ? sets[level - 1] : "" }
 }
 
 /// v253: one club from My Bag, as the phone sends it.
@@ -112,4 +186,10 @@ struct WatchEvent: Codable, Equatable, Identifiable {
     var edit: Bool? = nil
     var pin: String? = nil  // v233: shot only – the pin position picked on the way to the green (set when the hole has none)
     var club: String? = nil // v253: shot only – the club of stroke k (nil = not changed, "" = cleared)
+    // v281: type "drill" (no round: roundId "", hole 0) – a practice drill scored on the watch, logged by the phone
+    var drill: String? = nil
+    var lv: Int? = nil
+    var score: Int? = nil
+    var min: Int? = nil
+    var day: String? = nil  // the watch's local day, YYYY-MM-DD
 }

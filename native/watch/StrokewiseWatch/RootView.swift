@@ -34,6 +34,10 @@ struct RootView: View {
                     case .confirm(let d): ConfirmScreen(draft: d)
                     case .undo: UndoScreen()
                     case .endRound: EndRoundScreen()
+                    case .practice: PracticeScreen()
+                    case .drillGroup(let g): DrillGroupScreen(group: g)
+                    case .drill(let id): DrillScreen(id: id)
+                    case .drillScore(let id, let lv): DrillScoreScreen(id: id, level: lv)
                     }
                 }
         }
