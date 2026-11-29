@@ -73,7 +73,9 @@
     }, function (e) { launchBusy = false; log('watch app launch failed: ' + (e && e.message || e)); });
   }
   function push(force) {
-    var r = currentRound(), st = Core.buildState(r, loadAcks(), { clubs: app() && app().clubs ? app().clubs() : [] }), body = JSON.stringify(st), same = JSON.stringify(Object.assign({}, st, { ts: 0 }));
+    var r = currentRound(), st = Core.buildState(r, loadAcks(), { clubs: app() && app().clubs ? app().clubs() : [] });
+    try { var pr = app() && app().practice ? app().practice() : null; if (pr) st.practice = pr; } catch (e) { log('practice for the watch failed: ' + (e && e.message || e)); } // v281: drills
+    var body = JSON.stringify(st), same = JSON.stringify(Object.assign({}, st, { ts: 0 }));
     if (!force && same === lastPush) return Promise.resolve();
     lastPush = same;
     if (r) maybeLaunch(r, st);
@@ -85,11 +87,17 @@
   // ---- watch → phone ----
   function bySeq(a, b) { return (a.ev.seq || 0) - (b.ev.seq || 0) || (a.ev.t || 0) - (b.ev.t || 0); }
   function process(items) {
-    var A = app(), acks = loadAcks(), list = [], qids = [], touched = {};
-    (items || []).forEach(function (it) { qids.push(it.qid); try { var e = JSON.parse(it.json); if (e && e.id) list.push({ ev: e }); } catch (x) {} });
+    var A = app(), acks = loadAcks(), list = [], qids = [], touched = {}, later = {};
+    (items || []).forEach(function (it) { qids.push(it.qid); try { var e = JSON.parse(it.json); if (e && e.id) list.push({ ev: e, qid: it.qid }); } catch (x) {} });
     list.sort(bySeq);
     list.forEach(function (it) {
       var e = it.ev; if (Core.knows(acks, e.id)) return; // already applied (or refused) – a retried message
+      if (e.type === 'drill') { // v281: a drill scored on the watch → the practice log (no round needed)
+        var dr; try { dr = A && A.logDrill ? A.logDrill(e) : { ok: false, retry: true }; } catch (x) { dr = { ok: false, reason: 'bad' }; }
+        if (dr.retry) { later[it.qid] = 1; return; } // stays in the phone's queue for next time
+        log(dr.ok ? 'drill from the watch: ' + e.drill + ' ' + e.score : 'drill from the watch refused: ' + (dr.reason || ''));
+        acks = Core.pushAck(acks, e.id, dr.ok, dr.reason); return;
+      }
       var r = A && A.rounds().filter(function (x) { return x.id === e.roundId; })[0], res;
       if (!A || !r || A.current() !== e.roundId) res = { ok: false, reason: 'noround' };
       else { try { res = Core.applyEvent(r, e); } catch (x) { res = { ok: false, reason: 'bad' }; } }
@@ -99,6 +107,7 @@
     });
     Object.keys(touched).forEach(function (id) { A.commit(touched[id]); }); // the app's own save() + redraw (live sharing, backup)
     saveAcks(acks); // right after the save, so a relaunch can't apply the same undo / delete twice
+    qids = qids.filter(function (q) { return !later[q]; });
     return Promise.resolve(qids.length ? P.ack({ qids: qids }) : null).then(function () { return push(true); }, function () { return push(true); });
   }
   function drain() {

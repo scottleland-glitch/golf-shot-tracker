@@ -33,6 +33,7 @@ const ROOT = __dirname + '/../', PORT = 8991, OUT = process.argv[2] || '', ok = 
     }
     // 3. the drill sheet: setup for the level, the goal, score → log; the second goal in a row levels up
     await page.click(sel + ' .pldrhow'); await page.waitForSelector('#drsheet'); await shot('2-sheet');
+    assert.ok(await page.$('#drsheet #drfig svg.drart'), 'v281: the picture'); { const t = await page.evaluate(() => [document.querySelector('#drfig').getBoundingClientRect().bottom, document.querySelector('#drsheet .drsteps').getBoundingClientRect().top]); assert.ok(t[0] <= t[1], 'the words are under the picture'); }
     const d = D.drill(it.d); assert.strictEqual((await page.textContent('#drh')).trim(), d.name);
     assert.ok((await page.textContent('#drsheet .drsteps')).indexOf(d.lv[0][0]) >= 0, 'Easy setup shown'); assert.match(await page.textContent('#drgoal'), new RegExp('^' + d.lv[0][1] + ' of ' + d.of));
     assert.ok(await page.$eval('#drlog', e => e.disabled), 'no score yet → no log');

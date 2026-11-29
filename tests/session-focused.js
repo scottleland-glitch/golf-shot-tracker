@@ -33,7 +33,7 @@ const ROOT = __dirname + '/../';
   await page.click('.typedit'); await page.waitForSelector('#typcard'); await page.click('[data-act="typcancel"]'); ok('edit it again from the plan header');
   // a session: 45 min → up to 3 items adding up to 45, top of the list first
   const top = await page.$eval('.planitem', x => x.dataset.k); const before = await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1')).length);
-  await page.click('#prsess'); await page.waitForSelector('#sesssheet'); assert.match(await page.textContent('#sesssheet .prhead b'), /How much time do you have/); assert.strictEqual(await page.$('#tabbar'), null, 'tab bar hidden');
+  await page.click('#prsess'); await page.waitForSelector('#sesssheet'); assert.match(await page.textContent('#sesssheet .prhead b'), /Start a session/); assert.match(await page.textContent('#sesssheet'), /how much time do you have/); assert.ok(await page.$('#sesscustom'), 'v281: Build your own'); assert.strictEqual(await page.$('#tabbar'), null, 'tab bar hidden');
   await page.click('[data-act="sesst"][data-v="45"]'); await page.waitForSelector('.sesslist');
   const S = await page.$$eval('.sesslist .planitem', e => e.map(x => [x.dataset.k, +x.querySelector('.plmin').textContent.replace(/\D/g, '')]));
   assert.ok(S.length >= 1 && S.length <= 3); assert.strictEqual(S.reduce((t, x) => t + x[1], 0), 45); assert.strictEqual(S[0][0], top, 'starts at the top'); S.forEach(x => assert.ok(x[1] >= 10));

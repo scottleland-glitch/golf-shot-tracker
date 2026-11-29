@@ -3675,3 +3675,16 @@ html body .pltext .pldrill small.pldrlv { font-size: 12.5px; font-weight: 500; l
 html body .drsheet, html body .drlib { padding-top: 22px; }
 html body .drsheet .wkx, html body .drlib .wkx { position: absolute; right: 14px; top: 14px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; border: 0; background: rgba(23, 48, 31, .08); color: #17301f; font-size: 16px; box-shadow: none; }
 html body .drlib .drrow { background: none; box-shadow: none; border-radius: 0; min-height: 0; }
+/* v281 (Scott): Start a session – from your plan or build your own; the session in progress (also on the watch) */
+html body .sessbuild { display: grid; gap: 2px; width: 100%; margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; text-align: left; font: inherit; color: #17301f; border: 1px solid rgba(31, 111, 74, .3); }
+html body .sessbuild b { font-size: 16px; } html body .sessbuild small { font-size: 13px; color: #43525f; }
+html body .sessgrp { flex-wrap: wrap; margin: 10px 0 2px; } html body .sesslib .drrow { background: none; box-shadow: none; border-radius: 0; min-height: 0; }
+html body .sesslib .drrow em { color: #1f6f4a; font-weight: 700; white-space: nowrap; }
+html body .sessmins { flex-direction: row; align-items: center; gap: 6px; } html body .sessmins .edstep { display: flex; align-items: center; gap: 6px; }
+html body .sessmins .cssec { width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; } html body .sessmins b { min-width: 22px; text-align: center; font-size: 15px; }
+html body .sessdel { padding: 0 4px; min-height: 30px; color: #8a2a1f; font-size: 15px; }
+html body .sesscard { border: 2px solid rgba(31, 111, 74, .35); } html body .sesscard.done { border-color: #1f6f4a; }
+html body .sesscard .planitem.sessok .pin { background: #1f6f4a; } html body .sesscard .planitem.sessok .pltext b { color: #43525f; }
+html body .sesscard .prfoot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+/* v281 (Scott): the drill in one picture, the words under it */
+html body .drfig { margin: 8px 0 10px; } html body .drart { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }

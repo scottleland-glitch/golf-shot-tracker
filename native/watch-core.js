@@ -13,6 +13,8 @@
  *   undo   – removes the last shot of the hole (or the hole-out); on a hole with no shots it reopens the hole before it
  *   delete – k: removes stroke k (row k, not the tee)
  *   insert – k: adds a blank stroke after row k (like the phone's "insert after"); the watch then edits shot k to fill it in
+ *   drill  – v281: a practice drill scored on the watch (roundId '', no hole): drill, lv, score, min, day. Not a round event – native/watch.js
+ *            hands it to the app (STROKEWISE_APP.logDrill), which adds it to the practice log.
  * Without edit:true a shot is only accepted for the OPEN row of an unfinished hole (so a retried or stale message can't add a shot twice,
  * and the phone wins when both changed the same hole). A rejected event gets a reason: noround | finished | stale | badhole | bad.
  */
