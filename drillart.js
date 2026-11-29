@@ -56,6 +56,7 @@
       if (kind === 'grain') for (var i = -2; i <= 2; i++) o += '<path d="M' + (x - 16) + ' ' + (y + i * 5) + 'h32" stroke="#2c6a37" stroke-width="1.4"/>';
       if (kind === 'rough') o += tufts(x - 18, y - 12, x + 18, y + 12);
       return o + text(x, y + 26, kind === 'tight' ? 'tight' : kind === 'grain' ? 'into grain' : 'sitting down', 'middle', 9); },
+    sandpatch: function (x, y, w, h) { return '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="' + (w + 6) + '" height="' + (h + 6) + '" rx="' + (h / 2 + 3) + '" fill="' + C.fringe + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + h / 2 + '" fill="' + C.sand + '"/>' + text(x + w / 2, y + h / 2 + 4, 'bunker', 'middle', 9.5); },
     plug: function (x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + C.sand2 + '"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="' + C.ball + '" stroke="#9aa59e"/><path d="M' + (x - 5) + ' ' + (y + 1) + 'a5 5 0 0 0 10 0z" fill="' + C.sand + '"/>'; }
   };
   function ringOf(cx, cy, r, k) { var o = []; for (var i = 0; i < k; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / k; o.push([n(cx + r * Math.cos(a)), n(cy + r * Math.sin(a))]); } return o; }
@@ -102,13 +103,13 @@
     // Flop shots
     overbag: [['bg', 'chip'], ['ball', 40, 140], ['bag', 82, 128], ['air', 40, 136, 186, 104, 100], ['roll', [188, 102, 232, 92], { op: 0.85 }], ['hole', 238, 90], ['lbl', 120, 22, 'high and soft']],
     shortside: [['bg', 'chip'], ['ball', 60, 104], ['air', 60, 100, 116, 100, 60], ['roll', [118, 100, 140, 100], { op: 0.9 }], ['hole', 148, 100], ['ring', 148, 100, 30, '6 ft'], ['lbl', 240, 160, 'lots of green past it'], ['lbl', 60, 130, '5 yd off']],
-    fluffy: [['bg', 'chip'], ['patch', 36, 150, 'rough'], ['ball', 36, 146], ['zone', 70, 92, 56, 40], ['lbl', 98, 116, 'bunker'], ['air', 36, 142, 180, 96, 96], ['roll', [182, 94, 214, 90], { op: 0.85 }], ['hole', 222, 88], ['lbl', 230, 160, 'keep the club moving']],
+    fluffy: [['bg', 'chip'], ['patch', 36, 150, 'rough'], ['ball', 36, 146], ['sandpatch', 70, 92, 60, 36], ['air', 36, 142, 180, 96, 96], ['roll', [182, 94, 214, 90], { op: 0.85 }], ['hole', 222, 88], ['lbl', 230, 160, 'keep the club moving']],
     // Bunker
     line: [['bg', 'bunker'], ['line', 96, 118, 96, 196, 'line'], ['ball', 116, 156], ['roll', [60, 156, 92, 156], { col: '#7a5a1e' }], ['lbl', 40, 190, 'enter here', 'start'], ['hole', 260, 56], ['air', 116, 152, 236, 64, 50]],
     bktowel: [['bg', 'bunker'], ['ball', 70, 160], ['towel', 168, 74, 36, 22], ['air', 70, 156, 186, 86, 70], ['roll', [190, 84, 254, 52], { op: 0.85 }], ['hole', 262, 50], ['lbl', 186, 112, '3 yd on'], ['lbl', 70, 186, 'splash the sand']],
     bkladder: [['bg', 'bunker'], ['ball', 70, 160], ['ring', 160, 66, 14], ['ring', 218, 52, 14], ['ring', 276, 38, 14], ['tee', 160, 66], ['tee', 218, 52], ['tee', 276, 38], ['air', 70, 156, 160, 70, 40], ['air', 70, 156, 276, 42, 62],
       ['lbl', 160, 94, '10 ft'], ['lbl', 218, 80, '20'], ['lbl', 276, 66, '30']],
-    bklong: [['bg', 'bunker'], ['ball', 40, 170], ['air', 40, 166, 248, 54, 70], ['roll', [250, 54, 272, 44], { op: 0.85 }], ['hole', 280, 40], ['ring', 280, 40, 26], ['lbl', 150, 22, '20–30 yd, full finish']],
+    bklong: [['bg', 'bunker'], ['ball', 40, 170], ['air', 40, 166, 244, 66, 60], ['roll', [246, 66, 268, 58], { op: 0.85 }], ['hole', 276, 56], ['ring', 276, 56, 26], ['lbl', 150, 22, '20–30 yd, full finish']],
     egg: [['bg', 'bunker'], ['plug', 50, 164], ['ball', 110, 170], ['ball', 140, 148], ['lbl', 50, 188, 'plugged'], ['lbl', 140, 190, 'up / down slope'], ['air', 50, 160, 220, 70, 56], ['hole', 260, 56], ['lbl', 240, 110, 'on the green']]
   };
   function svg(id, opt) {
