@@ -223,6 +223,7 @@
     if (view.screen !== 'home') { if (view.hmenu !== 'new') { view.newC = null; view.newAdd = false; } view.crsOpen = false; view.nameSheet = null; }
     if (view.hmenu !== 'new') view.newPEdit = false;
     document.body.classList.toggle('noscroll', !!(view.pinOpen && view.screen === 'hole'));
+    if (view.screen !== 'practice' && view.screen !== 'session') view.sessPeek = false; // v282: a peek at Practice lasts until you go elsewhere
     if (view.screen === 'about') el.innerHTML = aboutHTML();
     else if (view.screen === 'history') el.innerHTML = historyHTML();
     else if (view.screen === 'stats') { var stLs = (document.getElementById('strounds') || {}).scrollTop; el.innerHTML = statsHTML(); var stL = document.getElementById('strounds'); if (stL && stLs != null) stL.scrollTop = stLs; stListScroll(); }
@@ -234,7 +235,9 @@
     else if (view.screen === 'bag') el.innerHTML = bagHTML();
     else if (view.screen === 'help') el.innerHTML = helpHTML(); // v128
     else if (view.screen === 'mygame') el.innerHTML = myGameHTML(); // v141
+    else if (view.screen === 'practice' && !view.sessPeek && !roPlanOn() && sessOf(mgWho())) { view.screen = 'session'; el.innerHTML = sessionPageHTML(); } // v282: a session in progress owns Practice
     else if (view.screen === 'practice') el.innerHTML = practicePageHTML(); // v194
+    else if (view.screen === 'session') el.innerHTML = sessionPageHTML(); // v282: the session runs on its own page
     else if (view.screen === 'trends') el.innerHTML = trendsHTML(); // v194
     else if (view.screen === 'sgtest') el.innerHTML = SGTUI.html(); // v166
     else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
@@ -258,7 +261,7 @@
     // v198: the tab bar / page bar live on <body>, not inside the page – an animating or blurred page would otherwise make
     // iPhone Safari pin "fixed" to the page instead of the screen (Scott: the bar floated mid-screen on My Game)
     ['tabbar', 'pagebar'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); });
-    var pb = rbOn || view.prLog || view.mv || view.sess ? '' : pageBarHTML() || tabBarHTML(); /* v198: the Rounds move bar too */ /* v195: the log sheet has its own Save / Cancel */ if (pb) document.body.insertAdjacentHTML('beforeend', pb);
+    var pb = rbOn || view.prLog || view.mv || view.sess || view.screen === 'session' ? '' : pageBarHTML() || tabBarHTML(); /* v198: the Rounds move bar too */ /* v195: the log sheet has its own Save / Cancel */ if (pb) document.body.insertAdjacentHTML('beforeend', pb);
     document.body.classList.toggle('hastab', !!(pb && pb.indexOf('id="tabbar"') >= 0)); hcStart(); /* v200: the Home card's rotation */ wkStart(); /* v206 */ coDecorate(); coSearch(); coSheets(); prSheets(); tourSheet(); /* v212, v216 */
     document.body.classList.toggle('hasrbar', rbOn || !!pb);
     if (view.screen === 'disp') DISPUI.mount(); // v245: draw the dispersion picture (and run its animation)
@@ -2674,6 +2677,53 @@
       '<p class="plintro">' + (window.STROKEWISE_WATCH ? 'Start sends it to your watch: StrokeWise → Session. Score each drill there, and open the phone any time to see how to do it.' : 'Start puts it at the top of Practice: how to do each drill, and a tick as you log each one.') + ' Already done? <b>Log it now</b> logs it all in one tap.</p>';
     return h2 + foot('<button class="txt" data-act="sessback">' + (S.kind === 'custom' ? '‹ Edit' : 'Change time') + '</button>', '<button class="txt" data-act="sesslog" id="sesslog">Log it now</button><button class="primary" data-act="sessstart" id="sessstart">▶ Start</button>');
   }
+  // ---------- v282 (Scott): the session page. Start a session → this page at once: set it up, ▶ Start, then it runs here step by step
+  // (the current drill big, with its picture, setup, goal and the score), the steps below with ticks, and on the watch at the same time
+  // (the phone wakes the watch app the way it does for a round). A score from the watch ticks its step here straight away.
+  function sessCurOf(who, S, D) { var c = view.sessCur; if (c != null && S.items[c] && !D[c]) return c; for (var i = 0; i < S.items.length; i++) if (!D[i]) return i; return -1; }
+  function sessionPageHTML() {
+    var who = mgWho(), S = sessOf(who);
+    var h = '<div class="frostpage theme-sky mygamepage practicepage sesspage" id="sesspage"><div class="topbar frost"><button class="txt frostbtn" data-act="sessleave" id="sessleave">‹ Practice</button>' +
+      '<div class="title"><b>' + (S ? 'Session' : 'Start a session') + '</b><span>' + esc(who || '') + '</span></div><span class="tbsp"></span></div>';
+    if (!S) { if (!view.sess) view.sess = { min: 0, list: null, feel: {} }; return h + sessSheetHTML(who) + '</div>'; }
+    return h + sessRunHTML(who, S) + '</div>';
+  }
+  function sessRunHTML(who, S) {
+    var D = sessDone(who, S), n = Object.keys(D).length, m = S.items.length, tot = S.items.reduce(function (t, x) { return t + x.min; }, 0), cur = sessCurOf(who, S, D);
+    var steps = '<ol class="planlist sesssteps" id="sesssteps">' + S.items.map(function (x, i) { var e = D[i], d = x.drill && DRILLS.drill(x.drill);
+      return '<li class="planitem' + (e ? ' sessok' : '') + (i === cur ? ' sesscur' : '') + '" data-si="' + i + '"><span class="pin">' + (e ? '✓' : i + 1) + '</span>' +
+        '<button class="pltext sessjump" data-act="sessjump" data-v="' + i + '"' + (e ? ' disabled' : '') + '><small>' + esc(x.name) + '</small><b>' + esc(d ? d.name : x.focus) + '</b>' +
+        (e ? '<span class="plwhy">' + (e.score != null && d ? e.score + '/' + d.of + (e.score >= DRILLS.goal(d, e.lv || 1) ? ' · goal hit ✓' : '') : 'Done ✓') + '</span>' : '') + '</button>' +
+        '<div class="plright"><span class="plmin">' + x.min + ' min</span></div></li>'; }).join('') + '</ol>';
+    if (cur < 0) return '<div class="sbox frost sessrun done" id="sessrun"><div class="sessbig" aria-hidden="true">🎉</div><h2>Session complete</h2><p class="plintro">' + m + ' step' + (m === 1 ? '' : 's') + ' · ' + MYGAME.hm(tot) + ' – all in your practice log.</p>' + steps +
+      '<button class="primary prbig" data-act="sessend" id="sessend">Done</button></div>';
+    var x = S.items[cur], d = x.drill && DRILLS.drill(x.drill), lv = d ? Math.max(1, Math.min(3, x.lv || DRILLS.levelOf(practiceOf(who), d.id))) : 0;
+    var I = view.sessIn && view.sessIn.si === cur && view.sessIn.id === S.id ? view.sessIn : (view.sessIn = { id: S.id, si: cur, score: null, min: x.min });
+    var h = '<div class="sbox frost sesshead" id="sesshead"><div class="planhead"><b>Step ' + (cur + 1) + ' of ' + m + '</b><small>' + n + ' done · ' + MYGAME.hm(tot) + '</small></div>' +
+      '<div class="sessbar" aria-hidden="true"><i style="width:' + Math.round(n / m * 100) + '%"></i></div>' +
+      (window.STROKEWISE_WATCH ? '<p class="sesswatch" id="sesswatch">⌚ Running on your watch too – score each drill there or here.</p>' : '') + '</div>';
+    h += '<div class="sbox frost sessstep" id="sessstep" data-si="' + cur + '"><p class="drcat">' + esc(x.name) + (d ? ' · ' + esc(DRILLS.LV[lv - 1]) : '') + ' · ' + x.min + ' min</p><h2 class="sesstitle">' + esc(d ? d.name : x.focus) + '</h2>';
+    if (d) {
+      h += (typeof DRILLART !== 'undefined' ? '<figure class="drfig">' + DRILLART.svg(d.id, { label: d.name + ': how it is set up' }) + '</figure>' : '') +
+        '<dl class="drsteps"><dt>Set up</dt><dd>' + esc(d.setup) + ' <b>' + esc(DRILLS.setupOf(d, lv)) + '.</b></dd><dt>Do it</dt><dd>' + esc(d.how) + '</dd><dt>Goal</dt><dd id="sessgoal">' + esc(DRILLS.goalText(d, lv)) + '</dd></dl>' +
+        '<div class="edrow"><span>Score</span><span class="edstep"><button class="cssec" data-act="sessscore" data-v="-1" aria-label="One less"' + (I.score ? '' : ' disabled') + '>−</button><b id="sessscore">' + (I.score == null ? '–' : I.score) + '<small> / ' + d.of + '</small></b><button class="cssec" data-act="sessscore" data-v="1" aria-label="One more"' + (I.score != null && I.score >= d.of ? ' disabled' : '') + '>+</button></span></div>';
+    } else h += '<p class="plintro">Work on this for the time below, then tap Log and next.</p>';
+    h += '<div class="edrow"><span>Minutes</span><span class="edstep"><button class="cssec" data-act="sessmin2" data-v="-5" aria-label="5 minutes less"' + (I.min > 5 ? '' : ' disabled') + '>−</button><b id="sessmin2">' + I.min + '</b><button class="cssec" data-act="sessmin2" data-v="5" aria-label="5 minutes more">+</button></span></div>' +
+      '<button class="primary prbig" data-act="sessstep" id="sessnext"' + (d && I.score == null ? ' disabled' : '') + '>' + (d && I.score == null ? 'Enter your score' : n + 1 >= m ? 'Log and finish' : 'Log and next ›') + '</button>' +
+      (m - n > 1 ? '<button class="txt sessskip" data-act="sessskip" id="sessskip">Skip for now</button>' : '') + '</div>';
+    h += '<div class="sbox frost" id="sesslist"><b class="sesslh">The session</b>' + steps + '<div class="prfoot"><span></span><button class="txt' + (view.sessEndAsk ? ' warn' : '') + '" data-act="sessend" id="sessend">' + (view.sessEndAsk ? 'Tap again to end' : 'End session') + '</button></div></div>';
+    return h;
+  }
+  // a step logged on the phone: one practice entry, tied to the session
+  function sessLogStep(who, S, si, score, min) { var x = S.items[si], l = practice(), e = sessEntry(who, S, si, { min: min });
+    if (x.drill && score != null) { e.score = score; e.lv = Math.max(1, Math.min(3, x.lv || 1)); } l.push(e); savePractice(l);
+    var d = x.drill && DRILLS.drill(x.drill); return d && score != null ? DRILLS.afterScore(practiceOf(who).filter(function (q) { return q.id !== e.id; }), d.id, e.lv, score, e.date) : null; }
+  // v282: Practice shows a Resume card while a session runs
+  function sessResumeHTML(who) {
+    var S = sessOf(who); if (!S || roPlanOn()) return '';
+    var D = sessDone(who, S), n = Object.keys(D).length, m = S.items.length;
+    return '<button class="sessresume" data-act="sessopen" id="sessresume"><span><b>' + (n >= m ? 'Session complete 🎉' : 'Session in progress') + '</b><small>' + n + ' of ' + m + ' done</small></span><em>' + (n >= m ? 'See it ›' : 'Back to your session ›') + '</em></button>';
+  }
   // the session in progress: how to do each drill, ticks as they're logged (watch or phone), Log the rest / End
   function sessCardHTML(who) {
     var S = sessOf(who); if (!S || roPlanOn()) return '';
@@ -3044,9 +3094,10 @@
       h += moreHTML(who, D);
       return h + '</div>';
     }
-    h += '<div class="prtop">' + (rc ? '<button class="primary prbig" data-act="sessopen" id="prsess">▶ Start a session</button><button class="glass prbig2" data-act="prlog" id="prbig">+ Log practice</button>' : '<button class="primary prbig" data-act="prlog" id="prbig">+ Log practice</button>') + '</div>' + quickRowHTML('prqrow', [['report', 'grep', 'Report'], ['trends', 'gotrends', 'Trend']]); // v198; v205: start a session
+    h += sessResumeHTML(who); // v282: a session in progress sits on its own bar at the top, not among the cards
+    h += '<div class="prtop">' + (rc ? '<button class="primary prbig" data-act="sessopen" id="prsess">' + (sessOf(who) ? '▶ Resume session' : '▶ Start a session') + '</button><button class="glass prbig2" data-act="prlog" id="prbig">+ Log practice</button>' : '<button class="primary prbig" data-act="prlog" id="prbig">+ Log practice</button>') + '</div>' + quickRowHTML('prqrow', [['report', 'grep', 'Report'], ['trends', 'gotrends', 'Trend']]); // v198; v205: start a session
     // v221: your week ahead (Mondays) · your game and your training · this week · more
-    h += rc ? weekAheadHTML(who, P) + gapCardHTML(who) + sessCardHTML(who) + sessSheetHTML(who) + typicalCardHTML(who, P) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + typicalCardHTML(who, P) + weekCardHTML(who, P, true); // v215: no list, sessions or targets
+    h += rc ? weekAheadHTML(who, P) + gapCardHTML(who) + typicalCardHTML(who, P) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + typicalCardHTML(who, P) + weekCardHTML(who, P, true); // v215: no list, sessions or targets
     h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : '');
     h += moreHTML(who, D);
     h += modeRowHTML(who, 'prmode'); // v209: turn the practice plan off (just stats)
@@ -3258,7 +3309,7 @@
         (E.kind === 'lesson' ? '' : '<p class="prq">Kind of practice</p>' + prChips('predtype', 'x', PR_TYPE, E.type, 'Kind of practice') + '<p class="prq">How did it go?</p>' + prChips('predfeel', 'x', PR_FEEL, E.feel, 'How it went')) +
         '<button class="cspri csgo" data-act="predsave" id="predsave">Save</button><button class="cslink2" data-act="preditx">Cancel</button></div>';
     }
-    if (view.screen === 'practice') x += drLibHTML(mgWho()) + drSheetHTML(mgWho()); // v280
+    if (view.screen === 'practice' || view.screen === 'session') x += drLibHTML(mgWho()) + drSheetHTML(mgWho()); // v280, v282
     if (x) document.body.insertAdjacentHTML('beforeend', '<div id="prsheets">' + x + '</div>');
   }
   function prDayAct(act, v) {
@@ -6773,7 +6824,7 @@
     var r = round(), h = r && r.holes[view.hole];
     if (coAct(act, v, b)) return; // v212 coach sharing
     if (prDayAct(act, v)) return; // v216 practice by day
-    if (act === 'waclose' || act === 'wago') { var wwho = mgWho(); waMark(wwho, planData(wwho)); view.waForce = false; if (act === 'wago') { view.sess = { min: 0, list: null, feel: {} }; view.prLog = null; } render(); if (act === 'wago') { var ss2 = document.getElementById('sesssheet'); if (ss2 && ss2.scrollIntoView) ss2.scrollIntoView({ block: 'start' }); } return; } // v221
+    if (act === 'waclose' || act === 'wago') { var wwho = mgWho(); waMark(wwho, planData(wwho)); view.waForce = false; if (act === 'wago') { view.sess = sessOf(wwho) ? null : { min: 0, list: null, feel: {} }; view.prLog = null; view.screen = 'session'; window.scrollTo(0, 0); } /* v282: the session page */ render(); if (act === 'wago') { var ss2 = document.getElementById('sesssheet'); if (ss2 && ss2.scrollIntoView) ss2.scrollIntoView({ block: 'start' }); } return; } // v221
     if (act === 'prmore') { view.prMore = view.prMore === v ? null : v; render(); return; }
     if (CO.view && act === 'home') { exitAthlete(); view.screen = 'athletes'; render(); window.scrollTo(0, 0); return; } // an athlete's ‹ Home → back to the list
     if (/^dsp/.test(act)) { DISPUI.act(act, v, b); return; } // v245 sim dispersion
@@ -6863,10 +6914,21 @@
       case 'typsave': { var TS = view.typEdit || { h: 3, r: 4 }; setTypical(mgWho(), { weekMin: Math.round(TS.h * 60), roundsMonth: TS.r, set: localDayISO() }); view.typEdit = null; toast('Saved – your plan starts from ' + MYGAME.hm(Math.round(TS.h * 60)) + ' a week'); render(); return; }
       case 'typskip': setTypical(mgWho(), { weekMin: 0, roundsMonth: 0, skipped: true, set: localDayISO() }); view.typEdit = null; render(); return;
       case 'typcancel': view.typEdit = null; render(); return;
-      case 'sessopen': { var w0 = mgWho(), S0 = sessOf(w0); // v281: one session at a time (a finished one is cleared)
-        if (S0 && Object.keys(sessDone(w0, S0)).length < S0.items.length) { toast('A session is in progress – finish or end it first'); var sc0 = document.getElementById('sesscard'); if (sc0 && sc0.scrollIntoView) sc0.scrollIntoView({ block: 'start' }); return; }
-        if (S0) setSess(w0, null); }
-        view.sess = { min: 0, list: null, feel: {} }; view.prLog = null; render(); var ss = document.getElementById('sesssheet'); if (ss && ss.scrollIntoView) ss.scrollIntoView({ block: 'start' }); return;
+      case 'sessopen': { var w0 = mgWho(), S0 = sessOf(w0); // v282: the session page – a session in progress opens where it was, else set one up
+        view.sessEndAsk = false; view.sessCur = null; view.prLog = null; view.screen = 'session'; view.sessPeek = false;
+        if (!S0) view.sess = { min: 0, list: null, feel: {} };
+        render(); window.scrollTo(0, 0); return; }
+      case 'sessleave': view.sess = null; view.sessEndAsk = false; view.screen = 'practice'; view.sessPeek = !!sessOf(mgWho()); render(); window.scrollTo(0, 0); return;
+      case 'sessscore': { var wS = mgWho(), SS2 = sessOf(wS), I2 = view.sessIn; if (!SS2 || !I2) return; var x2 = SS2.items[I2.si], d2s = x2 && x2.drill && DRILLS.drill(x2.drill); if (!d2s) return;
+        I2.score = Math.max(0, Math.min(d2s.of, I2.score == null ? (+v > 0 ? DRILLS.goal(d2s, Math.max(1, x2.lv || 1)) : 0) : I2.score + (+v))); render(); return; } // the first + jumps to the goal
+      case 'sessmin2': if (view.sessIn) view.sessIn.min = Math.max(5, Math.min(120, view.sessIn.min + (+v))); render(); return;
+      case 'sessstep': { var wT = mgWho(), ST2 = sessOf(wT), IT = view.sessIn; if (!ST2 || !IT || IT.id !== ST2.id || sessDone(wT, ST2)[IT.si]) { render(); return; }
+        var xT = ST2.items[IT.si]; if (xT.drill && IT.score == null) return; var RT = sessLogStep(wT, ST2, IT.si, xT.drill ? IT.score : null, IT.min);
+        view.sessIn = null; view.sessCur = null; view.sessEndAsk = false;
+        toast(RT && RT.up ? 'Level up! 🎉' : RT && RT.hit ? 'Goal hit ✓' : 'Logged ✓'); render(); window.scrollTo(0, 0); return; }
+      case 'sessskip': { var wK = mgWho(), SK = sessOf(wK); if (!SK) return; var DK = sessDone(wK, SK), cK = sessCurOf(wK, SK, DK);
+        for (var j = 1; j <= SK.items.length; j++) { var t = (cK + j) % SK.items.length; if (!DK[t]) { view.sessCur = t; break; } } view.sessIn = null; render(); window.scrollTo(0, 0); return; }
+      case 'sessjump': view.sessCur = +v; view.sessIn = null; render(); window.scrollTo(0, 0); return;
       case 'sesst': { var mm = v ? +v : +((document.getElementById('sessmin') || {}).value || 0); if (!(mm >= 10)) { toast('At least 10 minutes'); return; } mm = Math.min(240, Math.round(mm));
         var SL = PLAN.session(planData(mgWho()), mm); if (!SL.length) { toast('Log a round or some practice first'); return; }
         SL.forEach(function (it) { var X = planDrill(mgWho(), it); if (X) { it.drill = X.drill.id; it.lv = X.level; } }); // v281: the drill shown on the plan (swaps included) goes with it
@@ -6881,18 +6943,20 @@
       case 'sessreview': { var SR = view.sess; if (!SR || !SR.pick || !SR.pick.length) return; view.sess = { step: null, kind: 'custom', pick: SR.pick, list: sessCustomItems(SR.pick), feel: {}, min: 0 }; render(); return; }
       case 'sessstart': { var ST = view.sess; if (!ST || !ST.list || !ST.list.length) return;
         setSess(mgWho(), { id: 's' + Date.now().toString(36), day: localDayISO(), kind: ST.kind || 'plan', items: ST.list.map(function (x) { var o = { k: x.k, name: x.name, focus: x.focus, min: x.min }; if (x.drill) { o.drill = x.drill; o.lv = x.lv || 1; } return o; }) });
-        view.sess = null; toast(window.STROKEWISE_WATCH ? 'Session sent to your watch ⌚' : 'Session started'); render(); var sc1 = document.getElementById('sesscard'); if (sc1 && sc1.scrollIntoView) sc1.scrollIntoView({ block: 'start' }); return; }
+        view.sess = null; view.sessCur = null; view.sessIn = null; view.sessEndAsk = false; view.screen = 'session'; toast(window.STROKEWISE_WATCH ? 'Session started – opening on your watch ⌚' : 'Session started'); render(); window.scrollTo(0, 0); return; }
       case 'sesslogi': { var w6 = mgWho(), S6 = sessOf(w6), i6 = +v; if (!S6 || !S6.items[i6] || sessDone(w6, S6)[i6]) return; var l6 = practice(); l6.push(sessEntry(w6, S6, i6)); savePractice(l6); toast('Logged ' + MYGAME.hm(S6.items[i6].min)); render(); return; }
       case 'sessrest': { var w7 = mgWho(), S7 = sessOf(w7); if (!S7) return; var D7 = sessDone(w7, S7), l7 = practice(), n7 = 0;
         S7.items.forEach(function (x, i) { if (!D7[i]) { l7.push(sessEntry(w7, S7, i)); n7++; } }); if (n7) savePractice(l7); setSess(w7, null); toast('Session logged 👍'); render(); window.scrollTo(0, 0); return; }
-      case 'sessend': setSess(mgWho(), null); render(); return;
+      case 'sessend': { var wE = mgWho(), SE = sessOf(wE), left = SE ? SE.items.length - Object.keys(sessDone(wE, SE)).length : 0;
+        if (left > 0 && !view.sessEndAsk) { view.sessEndAsk = true; render(); return; } // v282: ending with steps left takes a second tap
+        setSess(wE, null); view.sessEndAsk = false; view.sessIn = null; view.sessCur = null; view.sessPeek = false; if (view.screen === 'session') view.screen = 'practice'; render(); window.scrollTo(0, 0); return; }
       case 'sessfeel': { var fq = String(v).split('|'); if (view.sess) view.sess.feel[fq[0]] = view.sess.feel[fq[0]] === fq[1] ? null : fq[1]; render(); return; }
       case 'sessback': if (view.sess) view.sess = { min: 0, list: null, feel: {} }; render(); return;
-      case 'sesscancel': view.sess = null; render(); return;
+      case 'sesscancel': view.sess = null; if (view.screen === 'session') view.screen = 'practice'; render(); window.scrollTo(0, 0); return; // v282: back to Practice
       case 'sesslog': { var SS = view.sess; if (!SS || !SS.list) return; var who5 = mgWho(), lst5 = practice(), st5 = Date.now().toString(36);
         SS.list.forEach(function (it, i) { var e = { id: 'pr-' + st5 + '-' + i, date: localDayISO() + 'T12:00:00', player: who5, spoke: it.k, focus: planFocusKey(it), min: it.min }; if (SS.feel[i]) e.feel = SS.feel[i];
           if (it.drill) { e.drill = it.drill; e.lv = it.lv || 1; e.focus = sessFocus(it); } lst5.push(e); }); // v280: which drill (no score – the drill sheet logs scores)
-        savePractice(lst5); view.sess = null; toast('Session logged – ' + MYGAME.hm(SS.min) + ' 👍'); render(); window.scrollTo(0, 0); return; }
+        savePractice(lst5); view.sess = null; if (view.screen === 'session') view.screen = 'practice'; toast('Session logged – ' + MYGAME.hm(SS.min) + ' 👍'); render(); window.scrollTo(0, 0); return; }
       case 'wkoff': view.wkOff = Math.max(0, Math.min(25, (view.wkOff || 0) + k)); render(); return;
       case 'wkspan': view.wkSpan = [30, 60, 90].indexOf(+v) >= 0 ? +v : 0; view.wkPage = 2; render(); return; // v237
       case 'wkfull': if (!view.wkFull) { view.wkFull = true; render(); } return; // v207

@@ -3688,3 +3688,16 @@ html body .sesscard .planitem.sessok .pin { background: #1f6f4a; } html body .se
 html body .sesscard .prfoot { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
 /* v281 (Scott): the drill in one picture, the words under it */
 html body .drfig { margin: 8px 0 10px; } html body .drart { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); }
+/* v282 (Scott): the session page – Start a session switches to it; the current step big, the steps below */
+html body .sesspage .sesssheet { margin-top: 8px; }
+html body .sesshead .sessbar { height: 8px; border-radius: 4px; background: rgba(23, 48, 31, .1); overflow: hidden; margin: 6px 0 2px; } html body .sesshead .sessbar i { display: block; height: 100%; background: #1f6f4a; border-radius: 4px; }
+html body .sesswatch { margin: 8px 0 0; font-size: 13.5px; color: #1f6f4a; font-weight: 600; }
+html body .sessstep .sesstitle { margin: 2px 0 8px; font-size: 24px; font-weight: 800; line-height: 1.15; } html body .sessstep .prbig { width: 100%; margin-top: 12px; }
+html body .sessskip { display: block; margin: 8px auto 0; font-size: 15px; font-weight: 600; color: #43525f; }
+html body .sesslh { display: block; font-size: 15px; margin-bottom: 2px; } html body .sesssteps .sessjump { all: unset; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+html body .sesssteps .planitem.sesscur { background: rgba(31, 111, 74, .08); border-radius: 12px; } html body .sesssteps .planitem.sessok .pin { background: #1f6f4a; }
+html body .sesssteps .planitem.sessok b { color: #5b6660; } html body #sessend.warn { color: #b0321f; font-weight: 800; }
+html body .sessrun.done { text-align: center; } html body .sessrun .sessbig { font-size: 48px; } html body .sessrun .sesssteps { text-align: left; margin: 10px 0; } html body .sessrun .prbig { width: 100%; }
+html body .sbox { display: block; margin: 0 0 12px; padding: 14px 16px; border-radius: 20px; }
+html body .sessresume { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0 0 12px; padding: 14px 16px; border: 0; border-radius: 18px; text-align: left; font: inherit; color: #fff; background: #1f6f4a; box-shadow: 0 6px 18px rgba(31, 111, 74, .35); }
+html body .sessresume span { display: grid; gap: 2px; } html body .sessresume b { font-size: 17px; } html body .sessresume small { font-size: 13.5px; color: rgba(255, 255, 255, .85); } html body .sessresume em { font-style: normal; font-weight: 800; color: #fff; }
