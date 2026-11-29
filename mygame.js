@@ -165,6 +165,9 @@
         var o = { id: e.id, date: e.date, player: String(e.player || ''), spoke: e.spoke === 'chip' && f === 'Bunker shots' ? 'bunker' : e.spoke, focus: f, min: Math.round(Number(e.min)) };
         // v195: how it felt, what kind of practice, and lessons (a big change resets the trend maths for those areas)
         if (['off', 'ok', 'great'].indexOf(e.feel) >= 0) o.feel = e.feel; if (['reps', 'mixed', 'game'].indexOf(e.type) >= 0) o.type = e.type;
+        // v280: a drill from the library – its id, the level played (1–3) and the score
+        if (typeof e.drill === 'string' && /^[a-z0-9]{2,20}$/.test(e.drill)) { o.drill = e.drill; var lv = Math.round(Number(e.lv)), sc = Number(e.score);
+          if (lv >= 1 && lv <= 3) o.lv = lv; if (e.score != null && e.score !== '' && !isNaN(sc) && sc >= 0 && sc <= 100) o.score = Math.round(sc); }
         if (e.kind === 'tour') { o.kind = 'tour'; o.min = Math.round(Number(e.min) * 10) / 10; if (e.round) o.round = String(e.round); } // v269: tournament-round credit (built, never saved)
         if (e.kind === 'lesson') { o.kind = 'lesson'; o.change = e.change === 'big' ? 'big' : 'tune'; if (e.what) o.what = String(e.what).slice(0, 30); if (e.coach) o.coach = String(e.coach).slice(0, 40); if (e.lesson) o.lesson = String(e.lesson).slice(0, 40); }
         return o; });

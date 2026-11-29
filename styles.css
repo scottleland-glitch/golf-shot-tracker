@@ -3652,3 +3652,26 @@ html body .tdkey { display: inline-block; width: 7px; height: 7px; border-radius
 .dspshotrp { display: block; width: 100%; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .dspshotin { animation: none; } }
 .dspshot .dspshotrp { background: #1f2d38; border-color: #1f2d38; color: #fff; min-height: 48px; border-radius: 14px; font-size: 16px; font-weight: 600; }
+/* v280 (Scott): drills – one assigned per Practice next item, a Swap within the same group, the drill sheet and the library */
+html body .pldrill { display: grid; gap: 2px; margin-top: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(31, 111, 74, .08); }
+html body .pldrlbl { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #1f6f4a; }
+html body .pldrill .pldrname { font-size: 15px; } html body .pldrill .pldrlv { font-size: 12.5px; color: #43525f; }
+html body .pldrbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+html body .pldrbtns button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(31, 111, 74, .35); background: #fff; color: #1f6f4a; font: inherit; font-size: 13.5px; font-weight: 700; }
+html body .pldrlib { display: block; margin: 8px 0 0 auto; font-size: 14px; font-weight: 700; color: #1f6f4a; }
+html body .sessdr { font-size: 13px; color: #43525f; } html body .sessdr .txt { font-size: 13px; font-weight: 700; color: #1f6f4a; padding: 0; min-height: 0; }
+html body .drsheet .cshead, html body .drlib .cshead { padding-right: 44px; }
+html body .drcat { margin: 0 0 2px; font-size: 13px; color: #5b6660; }
+html body .drlv { margin: 4px 0 2px; } html body .drnote { margin: 0 0 10px; font-size: 12.5px; color: #5b6660; }
+html body .drsteps { margin: 0 0 10px; display: grid; gap: 4px; } html body .drsteps dt { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #1f6f4a; margin-top: 6px; }
+html body .drsteps dd { margin: 0; font-size: 15px; line-height: 1.4; }
+html body .drhist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13.5px; color: #3f5a48; }
+html body .drhist span { padding: 2px 8px; border-radius: 999px; background: rgba(23, 48, 31, .07); font-weight: 700; } html body .drhist span.hit { background: rgba(31, 111, 74, .16); color: #1f6f4a; }
+html body .drhist small { font-size: 10.5px; margin-left: 2px; opacity: .7; } html body #drscore small { font-size: 13px; font-weight: 600; color: #5b6660; }
+html body .drgrp { margin: 14px 0 0; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #1f6f4a; }
+html body .drlist li { padding: 0; } html body .drrow { flex: 1; display: flex; align-items: center; gap: 12px; padding: 11px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+html body .drrow b { font-size: 16px; } html body .drrow em { font-size: 14px; color: #5b6660; }
+html body .pltext .pldrill small.pldrlv { font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #43525f; }
+html body .drsheet, html body .drlib { padding-top: 22px; }
+html body .drsheet .wkx, html body .drlib .wkx { position: absolute; right: 14px; top: 14px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; border: 0; background: rgba(23, 48, 31, .08); color: #17301f; font-size: 16px; box-shadow: none; }
+html body .drlib .drrow { background: none; box-shadow: none; border-radius: 0; min-height: 0; }
