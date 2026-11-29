@@ -1,4 +1,4 @@
-/* plan.js – v203 (Scott): the practice plan. Not a weekly schedule: a ranked "Practice next" list – the practice that's
+/* plan.js – v203 (Scott): the practice plan. v280: each item carries fam (the miss) and sub (short / long chips) for drills.js. Not a weekly schedule: a ranked "Practice next" list – the practice that's
  * most needed first, each item an area + one focus + minutes + a one-line reason. Do the top item whenever there's time.
  *
  * 1. NEED – strokes lost per round against your benchmark, per area, from rounds (recent ones count more, tournament
@@ -29,7 +29,8 @@
     groupFloor: 0.2, fadeWeeks: 3, leakMin: 0.5, leakShare: 0.35, leakNear: 0.7, areaInGroup: 0.25, coachInGroup: 0.75, // v208: the balance
     // v233 (Scott): a finish this close is a good result, not a miss; and the latest round(s) checked against the longer window
     goodFt: 3, findDays: 120, recMin: 4, recLess: 0.5, recLessMax: 0.25, recNewMin: 4, recNewShare: 0.8, recMore: 2, recNewRate: 0.3, recOlderMin: 5, recTurnConf: 0.6, recNewConf: 0.6, // recOlderMin: shots in the rounds before, to compare with
-    recLost: 1.0, recGap: 0.8, recLastShare: 0.5, recBetterLost: 0.5, recBetterMult: 0.9, recAreaShots: 3, recHoles: 9
+    recLost: 1.0, recGap: 0.8, recLastShare: 0.5, recBetterLost: 0.5, recBetterMult: 0.9, recAreaShots: 3, recHoles: 9,
+    chipShortYd: 15, chipSubMin: 5 // v280: short chips are 15 yd and in; a split needs 5+ chips
   };
   // the test's areas → plan areas, and shots a round of each (if your rounds can't say)
   var TEST_CAT = { putting: ['lag', 'short'], chipping: ['chip'], bunker: ['bunker'], wedge: ['wedges'] }, PER_ROUND = { lag: 14, short: 16, chip: 5, bunker: 1.5, wedges: 6 };
@@ -233,6 +234,7 @@
       if (off >= 2 && !great) { m *= 1.1; notes.push('your last sessions felt off'); }
       a.typeTip = mine.length >= 3 && great >= Math.ceil(mine.length * 0.67) && mine.every(function (e) { return !e.type || e.type === 'reps'; }) ? 'Feels easy on plain reps – try a game or pressure version' : '';
       var f = F[k]; a.focus = f ? f.focus : GENERIC[k]; a.why = f ? f.why : ''; a.conf = f ? f.conf : 0.3; a.src = f ? f.src : ''; a.source = f ? f.source || '' : ''; a.rec = f ? f.rec || null : null;
+      a.fam = f ? f.fam || '' : ''; // v280: the miss family (e.g. lag:long) – drills.js picks the drill that fixes it
       // v233 (Scott): the strokes check – the latest round (9+ holes, 3+ shots here) against the longer, half-life-weighted average
       var need = a.lost, ls = a.last, lp = ls && ls.n >= CFG.recAreaShots && a.nRounds >= 3 ? ls.per : null; a.recNeed = 0;
       if (lp != null && lp <= -CFG.recLost && lp <= (a.perRound || 0) - CFG.recGap) { need = Math.max(need, -lp * CFG.recLastShare); a.recNeed = 1;
@@ -240,6 +242,9 @@
       else if (lp != null && a.lost >= CFG.recBetterLost && lp >= -0.1) { m *= CFG.recBetterMult; a.recNeed = -1;
         if (!a.rec) a.rec = { dir: 'better', text: 'Last round: ' + (lp >= 0.1 ? 'gained about ' + lp.toFixed(1) + ' strokes here' : 'about even here') + ' – may be turning around' }; }
       a.need2 = need; a.score = (need + 0.05) * (0.7 + 0.6 * a.conf) * m; a.notes = notes; });
+    // v280 (Scott): chipping – are the strokes going on short chips (15 yd and in) or long ones? Drills pick Short or Long chips from it.
+    (function (a) { var sh = 0, lo = 0, ns = 0, nl = 0; a.shots.forEach(function (x) { var d = Number((x.s.start || {}).dist); if (isNaN(d)) return; if (d <= CFG.chipShortYd) { sh += x.w * x.s.sg; ns++; } else { lo += x.w * x.s.sg; nl++; } });
+      a.sub = ns + nl >= CFG.chipSubMin && (lo < sh - 0.05) ? 'chipLong' : ns + nl >= CFG.chipSubMin ? 'chipShort' : ''; })(A.chip);
     // tournament
     var t0 = new Date(now); t0.setHours(12, 0, 0, 0);
     var tour = null; if (ctx.tour && ctx.tour.date) { var td = Math.round((Date.parse(ctx.tour.date + 'T12:00:00') - t0.getTime()) / DAY); // whole days, local
@@ -284,6 +289,7 @@
         ld == null ? 'Not practised yet – a little keeps it sharp' : ld >= 10 ? 'Not practised in ' + ld + ' days – a little keeps it sharp' : a.notes.length ? cap(a.notes.join(', ')) : '';
       return { k: k, name: a.name, focus: c ? 'Coach: ' + (c.what || 'lesson') + (c.coach ? ' (' + c.coach + ')' : '') : a.focus, why: c ? 'Lesson homework from ' + new Date(Date.parse(c.date)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (c.change === 'big' ? ' – a big change takes reps' : '') + (a.focus !== GENERIC[k] ? '. The numbers: ' + a.focus.toLowerCase() : '') : a.why,
         source: c ? 'From your lesson log' : a.source || '', rec: c ? null : a.rec || null,
+        fam: c ? '' : a.fam || '', sub: a.sub || '', // v280: for the drill
         coach: !!c, src: a.src, conf: a.conf, lost: a.lost, score: a.score, weekMin: Math.round(wk), owed: Math.round(owed), doneToday: doneToday, lastDays: last == null ? null : Math.floor((now - last) / DAY),
         maint: !c && a.need2 < 0.1, // v233: a clearly bad last round counts too // nothing lost there – a "keep it sharp" item, after the real needs
         min: Math.max(10, Math.min(tour && tour.mode === 'sharpen' ? (SHARPEN[k] < 1 ? 15 : 25) : 40, r5(daysLeft <= 2 ? owed : Math.max(owed / 2, wk / 3)))), notes: a.notes, typeTip: a.typeTip,
@@ -314,7 +320,7 @@
     var pick = L.slice(0, n), w = pick.map(function (x) { return Math.max(1, x.owed > 0 ? x.owed : x.weekMin / 3); }), tw = w.reduce(function (t, v) { return t + v; }, 0);
     var mins = w.map(function (v) { return Math.max(10, Math.round(T * v / tw / 5) * 5); }), diff = T - mins.reduce(function (t, v) { return t + v; }, 0);
     for (var g = 0; diff !== 0 && g < 40; g++) { var j = diff > 0 ? 0 : mins.indexOf(Math.max.apply(null, mins)); var step = Math.abs(diff) >= 5 ? 5 : Math.abs(diff); if (diff < 0 && mins[j] - step < 10) break; mins[j] += diff > 0 ? step : -step; diff += diff > 0 ? -step : step; }
-    return pick.map(function (x, i) { return { k: x.k, name: x.name, focus: x.focus, min: mins[i], coach: x.coach }; });
+    return pick.map(function (x, i) { return { k: x.k, name: x.name, focus: x.focus, min: mins[i], coach: x.coach, fam: x.fam || '', sub: x.sub || '' }; });
   }
   // v205: a week's practice against each area's target (Monday to Sunday); off = 0 this week, 1 last week…
   function week(P, logs, now, off) {

@@ -2636,6 +2636,7 @@
       '<label class="prcoach">Or <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="sessmin" placeholder="minutes"><button class="txt" data-act="sesst" data-v="" id="sessgo">Go</button></label>' +
       '<div class="prfoot"><span></span><button class="txt" data-act="sesscancel">Cancel</button></div></div>';
     h += '<ol class="planlist sesslist">' + S.list.map(function (it, i) { return '<li class="planitem' + (it.coach ? ' coach' : '') + '" data-k="' + it.k + '"><span class="pin">' + (i + 1) + '</span><div class="pltext"><small>' + esc(it.name) + '</small><b>' + esc(it.focus) + '</b>' +
+      (function () { var X = planDrill(who, it); return X ? '<span class="sessdr">Drill: <button class="txt" data-act="drillopen" data-v="' + X.drill.id + '|' + it.k + '">' + esc(X.drill.name) + ' ›</button></span>' : ''; })() + // v280
       prChips('sessfeel', String(i), PR_FEEL, S.feel[i], 'How ' + it.name + ' went') + '</div><div class="plright"><span class="plmin">' + it.min + ' min</span></div></li>'; }).join('') + '</ol>' +
       '<p class="plintro">Do these in order. When you\'re done, log it in one tap – how it went is optional.</p>' +
       '<div class="prfoot"><button class="txt" data-act="sessback">Change time</button><button class="txt" data-act="sesscancel">Cancel</button><button class="primary" data-act="sesslog" id="sesslog">Log this session</button></div></div>';
@@ -2827,6 +2828,72 @@
   function planRecHTML(it) { var r = it.rec;
     return (r && r.text ? '<span class="plrec ' + (r.dir === 'better' ? 'better' : 'worse') + '"><i aria-hidden="true">' + (r.dir === 'better' ? '↗' : '↘') + '</i>' + esc(r.text) + '</span>' : '') +
       (it.source ? '<span class="plsrc">' + esc(it.source) + '</span>' : ''); }
+  // ---------- v280 (Scott): drills – the plan assigns one per item (drills.js), Swap changes it within the same group ----------
+  var DRSWAP_KEY = 'golfsg.drswap.v1';
+  function drSwapAll() { try { return JSON.parse(localStorage.getItem(DRSWAP_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  // swaps hold for the day, per player and area, then the plan assigns afresh
+  function drSwapOf(who, k) { var S = drSwapAll()[String(who || '').toLowerCase()]; return S && S.d === localDayISO() && S.k ? +S.k[k] || 0 : 0; }
+  function drSwapSave(A) { try { localStorage.setItem(DRSWAP_KEY, JSON.stringify(A)); } catch (e) {} }
+  // id = the drill swapped away from: counted (S.n) so drills players keep skipping can be found later
+  function drSwap(who, k, id) { var A = drSwapAll(), w = String(who || '').toLowerCase(), old = A[w] || {}, S = old.d === localDayISO() ? old : { d: localDayISO(), k: {}, n: old.n || {} };
+    S.k = S.k || {}; S.n = S.n || {}; S.k[k] = (+S.k[k] || 0) + 1; if (id) S.n[id] = (S.n[id] || 0) + 1; A[w] = S; drSwapSave(A); }
+  function planDrill(who, it) { if (typeof DRILLS === 'undefined' || !it) return null; try { return DRILLS.pick(it, practiceOf(who), drSwapOf(who, it.k)); } catch (e) { return null; } }
+  function roPlanOn() { return !!(typeof CO !== 'undefined' && CO && CO.view); }
+  function drillLineHTML(who, it, ro) {
+    var X = planDrill(who, it); if (!X) return '';
+    return '<div class="pldrill" data-drill="' + X.drill.id + '"><span class="pldrlbl">' + (X.swapped ? 'Swapped drill' : 'Drill') + '</span><b class="pldrname">' + esc(X.drill.name) + '</b>' +
+      '<small class="pldrlv">' + esc(X.cat.name) + ' · ' + esc(X.levelName) + ' · goal ' + esc(DRILLS.goalText(X.drill, X.level)) + '</small>' +
+      (ro ? '' : '<span class="pldrbtns"><button class="pldrhow" data-act="drillopen" data-v="' + X.drill.id + '|' + it.k + '">How to do it ›</button>' +
+        (X.choices > 1 ? '<button class="pldrswap" data-act="drillswap" data-v="' + it.k + '|' + X.drill.id + '" aria-label="Swap for another ' + esc(X.cat.name.toLowerCase()) + ' drill">↻ Swap</button>' : '') + '</span>') + '</div>';
+  }
+  var DR_NEED_ICON = { green: '⛳', chip: '🌱', bunker: '🏖' };
+  function drSheetHTML(who) {
+    var V = view.drill, d = V && typeof DRILLS !== 'undefined' ? DRILLS.drill(V.id) : null; if (!d) return '';
+    var c = DRILLS.cat(d.cat), logs = practiceOf(who), rec = DRILLS.levelOf(logs, d.id), H = DRILLS.runs(logs, d.id).slice(-5);
+    var o = '<div class="csback" data-act="drclose"></div><div class="cssheet drsheet" id="drsheet" role="dialog" aria-modal="true" aria-labelledby="drh"><button class="wkx" data-act="drclose" aria-label="Close">✕</button>' +
+      '<p class="drcat">' + esc(c.name) + ' · ' + DR_NEED_ICON[c.need] + ' ' + esc(DRILLS.NEED[c.need]) + ' · about ' + d.min + ' min</p><div class="cshead" id="drh">' + esc(d.name) + '</div>' +
+      '<div class="prchips drlv" role="radiogroup" aria-label="Level">' + DRILLS.LV.map(function (n, i) { var on = V.lv === i + 1;
+        return '<button class="prchip' + (on ? ' on' : '') + '" data-act="drlv" data-v="' + (i + 1) + '" role="radio" aria-checked="' + on + '">' + n + (rec === i + 1 ? ' ★' : '') + '</button>'; }).join('') + '</div>' +
+      '<p class="drnote">★ Your level. Hit the goal two sessions running to move up.</p>' +
+      '<dl class="drsteps"><dt>Set up</dt><dd>' + esc(d.setup) + ' <b>' + esc(DRILLS.setupOf(d, V.lv)) + '.</b></dd><dt>Do it</dt><dd>' + esc(d.how) + '</dd>' +
+      '<dt>Goal</dt><dd id="drgoal">' + esc(DRILLS.goalText(d, V.lv)) + '</dd></dl>' +
+      (H.length ? '<p class="drhist" id="drhist">Last ' + (H.length === 1 ? 'time' : H.length + ' times') + ': ' + H.map(function (r) { return '<span class="' + (r.hit ? 'hit' : '') + '">' + r.score + (r.lv !== V.lv ? '<small>' + DRILLS.LV[r.lv - 1].charAt(0) + '</small>' : '') + (r.hit ? ' ✓' : '') + '</span>'; }).join('') + '</p>' : '');
+    if (roPlanOn()) return o + '</div>';
+    var sc = V.score == null ? null : V.score;
+    o += '<div class="edrow"><span>Score</span><span class="edstep"><button class="cssec" data-act="drscore" data-v="-1" aria-label="One less"' + (sc ? '' : ' disabled') + '>−</button><b id="drscore">' + (sc == null ? '–' : sc) + '<small> / ' + d.of + '</small></b><button class="cssec" data-act="drscore" data-v="1" aria-label="One more"' + (sc != null && sc >= d.of ? ' disabled' : '') + '>+</button></span></div>' +
+      '<div class="edrow"><span>Minutes</span><span class="edstep"><button class="cssec" data-act="drmin" data-v="-5" aria-label="5 minutes less"' + (V.min > 5 ? '' : ' disabled') + '>−</button><b id="drmin">' + V.min + '</b><button class="cssec" data-act="drmin" data-v="5" aria-label="5 minutes more">+</button></span></div>' +
+      '<button class="cspri csgo" data-act="drlog" id="drlog"' + (sc == null ? ' disabled' : '') + '>' + (sc == null ? 'Enter your score to log it' : 'Log drill') + '</button><button class="cslink2" data-act="drclose">Cancel</button></div>';
+    return o;
+  }
+  // free practice: any drill from the library
+  function drLibHTML(who) {
+    if (!view.drLib || typeof DRILLS === 'undefined') return '';
+    var L = DRILLS.library(practiceOf(who));
+    return '<div class="csback" data-act="drlibx"></div><div class="cssheet drlib" id="drlib" role="dialog" aria-modal="true" aria-labelledby="drlibh"><button class="wkx" data-act="drlibx" aria-label="Close">✕</button>' +
+      '<div class="cshead" id="drlibh">All drills</div><p class="csp">Free practice – pick any drill. Your plan still assigns one for each area.</p>' +
+      L.map(function (g) { return '<p class="drgrp">' + DR_NEED_ICON[g.cat.need] + ' ' + esc(g.cat.name) + '</p><ul class="dylist drlist">' + g.drills.map(function (x) {
+        return '<li><button class="drrow" data-act="drillopen" data-v="' + x.d.id + '|"><span><b>' + esc(x.d.name) + '</b><small>' + esc(DRILLS.LV[x.level - 1]) + ' · goal ' + esc(DRILLS.goalText(x.d, x.level)) + '</small></span><em>' + x.d.min + ' min ›</em></button></li>'; }).join('') + '</ul>'; }).join('') + '</div>';
+  }
+  function drAct(act, v) {
+    var who = mgWho();
+    switch (act) {
+      case 'drillopen': { var q = String(v || '').split('|'), d = DRILLS.drill(q[0]); if (!d) return; view.drLib = false;
+        view.drill = { id: d.id, k: q[1] || DRILLS.cat(d.cat).spoke, lv: DRILLS.levelOf(practiceOf(who), d.id), score: null, min: d.min }; render(); return; }
+      case 'drillswap': { var q2 = String(v || '').split('|'); drSwap(who, q2[0], q2[1]); render(); return; }
+      case 'drclose': view.drill = null; render(); return;
+      case 'drlib': view.drLib = true; render(); return;
+      case 'drlibx': view.drLib = false; render(); return;
+      case 'drlv': if (view.drill) view.drill.lv = Math.max(1, Math.min(3, +v || 1)); render(); return;
+      case 'drscore': { var V = view.drill, dd = V && DRILLS.drill(V.id); if (!dd) return; V.score = Math.max(0, Math.min(dd.of, V.score == null ? (+v > 0 ? DRILLS.goal(dd, V.lv) : 0) : V.score + (+v))); render(); return; } // the first + jumps to the goal
+      case 'drmin': if (view.drill) view.drill.min = Math.max(5, Math.min(120, view.drill.min + (+v))); render(); return;
+      case 'drlog': { var V2 = view.drill, d2 = V2 && DRILLS.drill(V2.id); if (!d2 || V2.score == null || roPlanOn()) return;
+        var date = localDayISO() + 'T12:00:00', lst = practice(), R = DRILLS.afterScore(practiceOf(who), d2.id, V2.lv, V2.score, date);
+        lst.push({ id: 'pr-' + Date.now().toString(36) + '-d', date: date, player: who, spoke: V2.k || DRILLS.cat(d2.cat).spoke, focus: DRILLS.focusOf(d2), min: V2.min, drill: d2.id, lv: V2.lv, score: V2.score });
+        savePractice(lst); view.drill = null;
+        toast(R.up ? 'Level up! ' + d2.name + ' → ' + DRILLS.LV[R.after - 1] + ' 🎉' : R.down ? 'Logged – ' + d2.name + ' moves to ' + DRILLS.LV[R.after - 1] + ' for now' : R.hit ? 'Goal hit – ' + V2.score + '/' + d2.of + ' ✓' : 'Logged – ' + V2.score + '/' + d2.of);
+        render(); return; }
+    }
+  }
   function planCardHTML(who, P) {
     P = P || planData(who); var hm = MYGAME.hm, T = P.tour, ed = view.tourEdit;
     var roPlan = !!(typeof CO !== 'undefined' && CO.view);
@@ -2844,12 +2911,13 @@
     if (T && T.msg) h += '<p class="planmsg' + (T.mode === 'sharpen' ? ' sharp' : '') + '" id="planmsg">' + esc(T.msg) + '</p>';
     var roPlan = !!(typeof CO !== 'undefined' && CO.view);
     var row = function (it, i) { return '<li class="planitem' + (it.coach ? ' coach' : '') + (it.maint ? ' maint' : '') + '" data-k="' + it.k + '"><span class="pin">' + (i + 1) + '</span><div class="pltext"><small>' + esc(it.name) + (it.coach ? ' · coach homework' : it.optional ? '' : it.maint ? ' · keep it sharp' : '') + '</small><b>' + esc(it.focus) + '</b>' +
-      (it.why ? '<span class="plwhy">' + esc(it.why) + '</span>' : '') + planRecHTML(it) + (it.coach && it.doneToday ? '<span class="pldoneit">✓ done today</span>' : '') + (it.typeTip ? '<span class="pltip">' + esc(it.typeTip) + '</span>' : '') + '</div>' +
+      (it.why ? '<span class="plwhy">' + esc(it.why) + '</span>' : '') + planRecHTML(it) + (it.coach && it.doneToday ? '<span class="pldoneit">✓ done today</span>' : '') + (it.typeTip ? '<span class="pltip">' + esc(it.typeTip) + '</span>' : '') + drillLineHTML(who, it, roPlan) + '</div>' +
       '<div class="plright"><span class="plmin">' + it.min + ' min</span>' + (roPlan ? '' : '<button class="plbtn" data-act="planlog" data-v="' + it.k + '|' + esc(planFocusKey(it)) + '|' + it.min + '">Log</button>') + '</div></li>'; };
     if (!P.due) h += '<div class="planahead" id="planahead"><b>You\'re ahead this week 👍</b><span>Nothing\'s overdue. If you have time, these help most:</span></div>';
     if (P.items.length) h += '<ol class="planlist" id="planlist">' + P.items.map(function (it, i) { return P.due && it.optional && !P.items[i - 1].optional ? '<li class="plsep">When you have time</li>' + row(it, i) : row(it, i); }).join('') + '</ol>';
     var dn = P.done.filter(function (x) { return !x.optional && (x.doneToday || (x.lastDays != null && x.lastDays <= 7)); }); // v204: not the ones listed above
     if (dn.length) h += '<p class="plddone" id="pldone">✓ ' + dn.map(function (x) { return esc(x.name) + (x.doneToday ? ' today' : ''); }).join(' · ') + '</p>';
+    if (!roPlan && typeof DRILLS !== 'undefined') h += '<button class="txt pldrlib" data-act="drlib" id="pldrlib">All drills · free practice ›</button>'; // v280
     h += '</div>';
     return h;
   }
@@ -3101,7 +3169,8 @@
   function dayLabel(k, long) { var p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString(undefined, long ? { weekday: 'long', month: 'long', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' }); }
   function spokeOf(k) { return MYGAME.SPOKES.filter(function (x) { return x.k === k; })[0] || { k: k, name: k }; }
   function prWords(e) { var t = PR_TYPE.filter(function (x) { return x[0] === e.type; })[0], f = PR_FEEL.filter(function (x) { return x[0] === e.feel; })[0];
-    return [e.kind === 'lesson' ? 'Lesson' + (e.coach ? ' with ' + e.coach : '') + (e.change === 'big' ? ' · big change' : '') : '', t ? t[1] : '', f ? f[1] + ' ' + f[2] : ''].filter(Boolean).join(' · '); }
+    var dr = e.drill && typeof DRILLS !== 'undefined' ? DRILLS.drill(e.drill) : null; // v280
+    return [dr ? dr.name + (e.score != null ? ' ' + e.score + '/' + dr.of : '') + (e.lv ? ' · ' + DRILLS.LV[e.lv - 1] : '') : '', e.kind === 'lesson' ? 'Lesson' + (e.coach ? ' with ' + e.coach : '') + (e.change === 'big' ? ' · big change' : '') : '', t ? t[1] : '', f ? f[1] + ' ' + f[2] : ''].filter(Boolean).join(' · '); }
   function prTitle(e) { var sp = spokeOf(e.spoke), f = String(e.focus || ''); return f && f !== sp.name ? f : sp.name; }
   function byDay(logs) { var D = {}; logs.forEach(function (e) { if (!(e.min > 0)) return; var k = dayKey(e); (D[k] = D[k] || []).push(e); });
     return Object.keys(D).sort().reverse().map(function (k) { var L = D[k].sort(function (a, b) { return MYGAME.SPOKES.map(function (x) { return x.k; }).indexOf(a.spoke) - MYGAME.SPOKES.map(function (x) { return x.k; }).indexOf(b.spoke); });
@@ -3141,6 +3210,7 @@
         (E.kind === 'lesson' ? '' : '<p class="prq">Kind of practice</p>' + prChips('predtype', 'x', PR_TYPE, E.type, 'Kind of practice') + '<p class="prq">How did it go?</p>' + prChips('predfeel', 'x', PR_FEEL, E.feel, 'How it went')) +
         '<button class="cspri csgo" data-act="predsave" id="predsave">Save</button><button class="cslink2" data-act="preditx">Cancel</button></div>';
     }
+    if (view.screen === 'practice') x += drLibHTML(mgWho()) + drSheetHTML(mgWho()); // v280
     if (x) document.body.insertAdjacentHTML('beforeend', '<div id="prsheets">' + x + '</div>');
   }
   function prDayAct(act, v) {
@@ -6752,7 +6822,8 @@
       case 'sessback': if (view.sess) view.sess = { min: 0, list: null, feel: {} }; render(); return;
       case 'sesscancel': view.sess = null; render(); return;
       case 'sesslog': { var SS = view.sess; if (!SS || !SS.list) return; var who5 = mgWho(), lst5 = practice(), st5 = Date.now().toString(36);
-        SS.list.forEach(function (it, i) { var e = { id: 'pr-' + st5 + '-' + i, date: localDayISO() + 'T12:00:00', player: who5, spoke: it.k, focus: planFocusKey(it), min: it.min }; if (SS.feel[i]) e.feel = SS.feel[i]; lst5.push(e); });
+        SS.list.forEach(function (it, i) { var e = { id: 'pr-' + st5 + '-' + i, date: localDayISO() + 'T12:00:00', player: who5, spoke: it.k, focus: planFocusKey(it), min: it.min }; if (SS.feel[i]) e.feel = SS.feel[i];
+          var X5 = planDrill(who5, it); if (X5) { e.drill = X5.drill.id; e.lv = X5.level; } lst5.push(e); }); // v280: which drill (no score – the drill sheet logs scores)
         savePractice(lst5); view.sess = null; toast('Session logged – ' + MYGAME.hm(SS.min) + ' 👍'); render(); window.scrollTo(0, 0); return; }
       case 'wkoff': view.wkOff = Math.max(0, Math.min(25, (view.wkOff || 0) + k)); render(); return;
       case 'wkspan': view.wkSpan = [30, 60, 90].indexOf(+v) >= 0 ? +v : 0; view.wkPage = 2; render(); return; // v237
@@ -6760,6 +6831,7 @@
       case 'prfull': if (!view.prFull) { view.prFull = true; render(); } return; // v211
       case 'prclose': view.prFull = false; render(); var pc0 = document.getElementById('prcard'); if (pc0 && pc0.scrollIntoView) pc0.scrollIntoView({ block: 'center' }); return;
       case 'wkclose': view.wkFull = false; render(); var wc = document.getElementById('weekcard'); if (wc && wc.scrollIntoView) wc.scrollIntoView({ block: 'center' }); return;
+      case 'drillopen': case 'drillswap': case 'drclose': case 'drlib': case 'drlibx': case 'drlv': case 'drscore': case 'drmin': case 'drlog': drAct(act, v); return; // v280
       case 'planlog': { var pq = String(v || '').split('|'); prOpen({ spoke: pq[0], focus: pq[1], min: +pq[2] || 15 }); return; } // v203
       case 'touredit': { var tw = mgWho(), to = tourOf(tw); view.tourEdit = { date: to ? to.date : '', big: to ? !!to.big : true }; render(); return; }
       case 'tourbig': if (view.tourEdit) view.tourEdit.big = v === 'big'; render(); return;
