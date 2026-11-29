@@ -86,7 +86,10 @@ struct HoleScreen: View {
             Image(systemName: "figure.golf").font(.title2).foregroundColor(Theme.greenBright)
             Text("No round").font(.headline)
             Text("Start a round on your iPhone.").font(.footnote).foregroundColor(.secondary).multilineTextAlignment(.center)
-            if store.practice != nil { BigButton(title: "Practice drills") { nav.push(.practice) } }   // v281
+            if store.session != nil {   // v281: a session started on the phone comes first
+                BigButton(title: store.sessionLeft == 0 ? "Session done ✓" : "Session · \(store.sessionLeft) to go") { nav.push(.session) }
+            }
+            if store.practice != nil { BigButton(title: "Practice drills", fill: store.session == nil ? Theme.green : Theme.tile) { nav.push(.practice) } }   // v281
             Button("Check phone") { Connectivity.shared.refresh() }.buttonStyle(TileStyle(small: true))
             Button("Close") { store.endRoundAndExit() }.buttonStyle(TileStyle(small: true))
         }.padding(.top, 8)

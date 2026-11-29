@@ -2629,17 +2629,62 @@
   }
   // v205: "how much time do you have?" → today's session from the top of the list, logged in one tap
   var SESS_T = [15, 30, 45, 60, 90];
+  // v281 (Scott): Start a session – from your plan (how much time do you have?) or build your own from the drill library. Start sends it to the
+  // watch (StrokeWise → Session) and puts a "Session in progress" card on Practice: How to do it for each drill, ticks as each one is logged
+  // (on the watch or here). "Log it now" keeps the old one-tap log for a session already done.
+  var SESS_KEY = 'golfsg.session.v1';
+  function sessAll() { try { return JSON.parse(localStorage.getItem(SESS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function sessOf(who) { var S = sessAll()[String(who || '').toLowerCase()]; return S && S.id && S.items && S.items.length ? S : null; }
+  function setSess(who, S) { if (typeof roGuard === 'function' && roGuard()) return; var A = sessAll(), w = String(who || '').toLowerCase(); if (S) A[w] = S; else delete A[w];
+    try { localStorage.setItem(SESS_KEY, JSON.stringify(A)); } catch (e) {} try { if (window.STROKEWISE_WATCH) window.STROKEWISE_WATCH.changed(); } catch (e) {} }
+  // what's been logged for each item of the session: { si: entry }
+  function sessDone(who, S) { var D = {}; if (!S) return D; practiceOf(who).forEach(function (e) { if (e.sess === S.id && e.si != null && e.si < S.items.length) D[e.si] = e; }); return D; }
+  function sessFocus(x) { var d = x.drill && typeof DRILLS !== 'undefined' ? DRILLS.drill(x.drill) : null; return d ? DRILLS.focusOf(d) : planFocusKey({ k: x.k, focus: x.focus || '' }); }
+  // a session item → a practice log entry (score only when the drill was scored)
+  function sessEntry(who, S, si, extra) { var x = S.items[si], e = { id: 'pr-' + Date.now().toString(36) + '-s' + si, date: localDayISO() + 'T12:00:00', player: who, spoke: x.k, focus: sessFocus(x), min: x.min, sess: S.id, si: si };
+    if (x.drill) { e.drill = x.drill; e.lv = x.lv || 1; } return Object.assign(e, extra || {}); }
+  function sessCustomItems(P) { return (P || []).map(function (q) { var d = DRILLS.drill(q.id), c = DRILLS.cat(d.cat); return { k: c.spoke, name: c.name, focus: d.name, min: q.min, drill: d.id, lv: q.lv }; }); }
   function sessSheetHTML(who) {
     var S = view.sess; if (!S) return '';
-    var h = '<div class="prsheet frost sesssheet" id="sesssheet"><div class="prhead"><b>' + (S.list ? 'Today\'s session · ' + MYGAME.hm(S.min) : 'How much time do you have?') + '</b><span>' + esc(who || '') + '</span></div>';
-    if (!S.list) return h + '<div class="prchips sesst" role="group" aria-label="Minutes">' + SESS_T.map(function (m) { return '<button class="prchip" data-act="sesst" data-v="' + m + '">' + MYGAME.hm(m) + '</button>'; }).join('') + '</div>' +
+    var foot = function (l, r) { return '<div class="prfoot">' + l + '<button class="txt" data-act="sesscancel">Cancel</button>' + (r || '') + '</div></div>'; };
+    if (S.step === 'custom') { // build your own: the drills picked so far, then the library by group
+      var P = S.pick || [], tot = P.reduce(function (t, q) { return t + q.min; }, 0), G = S.grp || DRILLS.CATS[0].k, logs = practiceOf(who);
+      var h = '<div class="prsheet frost sesssheet" id="sesssheet"><div class="prhead"><b>Build your session</b><span id="sesstot">' + (tot ? MYGAME.hm(tot) : esc(who || '')) + '</span></div>';
+      h += P.length ? '<ol class="planlist sesslist sesspick" id="sesspick">' + P.map(function (q, i) { var d = DRILLS.drill(q.id);
+        return '<li class="planitem"><span class="pin">' + (i + 1) + '</span><div class="pltext"><small>' + esc(DRILLS.cat(d.cat).name) + ' · ' + esc(DRILLS.LV[q.lv - 1]) + '</small><b>' + esc(d.name) + '</b></div>' +
+          '<div class="plright sessmins"><span class="edstep"><button class="cssec" data-act="sesspmin" data-v="' + i + '|-5" aria-label="5 minutes less"' + (q.min > 5 ? '' : ' disabled') + '>−</button><b>' + q.min + '</b><button class="cssec" data-act="sesspmin" data-v="' + i + '|5" aria-label="5 minutes more">+</button></span>' +
+          '<button class="txt sessdel" data-act="sesspdel" data-v="' + i + '" aria-label="Remove ' + esc(d.name) + '">✕</button></div></li>'; }).join('') + '</ol>'
+        : '<p class="plintro" id="sesspick">Pick drills below. They run in the order you add them.</p>';
+      h += '<div class="prchips sessgrp" role="tablist" aria-label="Drill groups">' + DRILLS.CATS.map(function (c) { return '<button class="prchip' + (c.k === G ? ' on' : '') + '" data-act="sessgrp" data-v="' + c.k + '" role="tab" aria-selected="' + (c.k === G) + '">' + esc(c.name) + '</button>'; }).join('') + '</div>';
+      h += '<ul class="dylist drlist sesslib">' + DRILLS.inCat(G).map(function (d) { var n = P.filter(function (q) { return q.id === d.id; }).length, lv = DRILLS.levelOf(logs, d.id);
+        return '<li><button class="drrow" data-act="sessadd" data-v="' + d.id + '"><span><b>' + esc(d.name) + '</b><small>' + esc(DRILLS.LV[lv - 1]) + ' · goal ' + esc(DRILLS.goalText(d, lv)) + '</small></span><em>' + (n ? '✓ added' : '+ ' + d.min + ' min') + '</em></button></li>'; }).join('') + '</ul>';
+      return h + foot('<button class="txt" data-act="sessmode">‹ Back</button>', '<button class="primary" data-act="sessreview" id="sessreview"' + (P.length ? '' : ' disabled') + '>Review</button>');
+    }
+    if (!S.list) return '<div class="prsheet frost sesssheet" id="sesssheet"><div class="prhead"><b>Start a session</b><span>' + esc(who || '') + '</span></div>' +
+      '<p class="prq">From your plan – how much time do you have?</p><div class="prchips sesst" role="group" aria-label="Minutes">' + SESS_T.map(function (m) { return '<button class="prchip" data-act="sesst" data-v="' + m + '">' + MYGAME.hm(m) + '</button>'; }).join('') + '</div>' +
       '<label class="prcoach">Or <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="sessmin" placeholder="minutes"><button class="txt" data-act="sesst" data-v="" id="sessgo">Go</button></label>' +
-      '<div class="prfoot"><span></span><button class="txt" data-act="sesscancel">Cancel</button></div></div>';
-    h += '<ol class="planlist sesslist">' + S.list.map(function (it, i) { return '<li class="planitem' + (it.coach ? ' coach' : '') + '" data-k="' + it.k + '"><span class="pin">' + (i + 1) + '</span><div class="pltext"><small>' + esc(it.name) + '</small><b>' + esc(it.focus) + '</b>' +
-      (function () { var X = planDrill(who, it); return X ? '<span class="sessdr">Drill: <button class="txt" data-act="drillopen" data-v="' + X.drill.id + '|' + it.k + '">' + esc(X.drill.name) + ' ›</button></span>' : ''; })() + // v280
-      prChips('sessfeel', String(i), PR_FEEL, S.feel[i], 'How ' + it.name + ' went') + '</div><div class="plright"><span class="plmin">' + it.min + ' min</span></div></li>'; }).join('') + '</ol>' +
-      '<p class="plintro">Do these in order. When you\'re done, log it in one tap – how it went is optional.</p>' +
-      '<div class="prfoot"><button class="txt" data-act="sessback">Change time</button><button class="txt" data-act="sesscancel">Cancel</button><button class="primary" data-act="sesslog" id="sesslog">Log this session</button></div></div>';
+      (typeof DRILLS !== 'undefined' ? '<button class="glass sessbuild" data-act="sesscustom" id="sesscustom"><b>🛠 Build your own</b><small>Pick drills from the library and set the time for each</small></button>' : '') +
+      foot('<span></span>');
+    var tot2 = S.list.reduce(function (t, x) { return t + x.min; }, 0);
+    var h2 = '<div class="prsheet frost sesssheet" id="sesssheet"><div class="prhead"><b>' + (S.kind === 'custom' ? 'Your session' : 'Today\'s session') + ' · ' + MYGAME.hm(tot2) + '</b><span>' + esc(who || '') + '</span></div>';
+    h2 += '<ol class="planlist sesslist">' + S.list.map(function (it, i) { var d = it.drill && DRILLS.drill(it.drill);
+      return '<li class="planitem' + (it.coach ? ' coach' : '') + '" data-k="' + it.k + '"><span class="pin">' + (i + 1) + '</span><div class="pltext"><small>' + esc(it.name) + '</small><b>' + esc(it.focus) + '</b>' +
+        (d && S.kind !== 'custom' ? '<span class="sessdr">Drill: <button class="txt" data-act="drillopen" data-v="' + d.id + '|' + it.k + '">' + esc(d.name) + ' ›</button></span>' : d ? '<span class="sessdr"><button class="txt" data-act="drillopen" data-v="' + d.id + '|' + it.k + '">How to do it ›</button></span>' : '') +
+        prChips('sessfeel', String(i), PR_FEEL, S.feel[i], 'How ' + it.name + ' went') + '</div><div class="plright"><span class="plmin">' + it.min + ' min</span></div></li>'; }).join('') + '</ol>' +
+      '<p class="plintro">' + (window.STROKEWISE_WATCH ? 'Start sends it to your watch: StrokeWise → Session. Score each drill there, and open the phone any time to see how to do it.' : 'Start puts it at the top of Practice: how to do each drill, and a tick as you log each one.') + ' Already done? <b>Log it now</b> logs it all in one tap.</p>';
+    return h2 + foot('<button class="txt" data-act="sessback">' + (S.kind === 'custom' ? '‹ Edit' : 'Change time') + '</button>', '<button class="txt" data-act="sesslog" id="sesslog">Log it now</button><button class="primary" data-act="sessstart" id="sessstart">▶ Start</button>');
+  }
+  // the session in progress: how to do each drill, ticks as they're logged (watch or phone), Log the rest / End
+  function sessCardHTML(who) {
+    var S = sessOf(who); if (!S || roPlanOn()) return '';
+    var D = sessDone(who, S), n = Object.keys(D).length, all = n >= S.items.length, tot = S.items.reduce(function (t, x) { return t + x.min; }, 0);
+    var h = '<div class="card frost plancard sesscard' + (all ? ' done' : '') + '" id="sesscard"><div class="planhead"><b>' + (all ? 'Session complete 🎉' : 'Session in progress') + '</b><small>' + n + ' of ' + S.items.length + ' · ' + MYGAME.hm(tot) + '</small></div>' +
+      (all ? '' : '<p class="plintro">' + (window.STROKEWISE_WATCH ? 'On your watch: StrokeWise → Session. Scores land here as you go.' : 'Tap How to do it for each drill, then log it.') + '</p>');
+    h += '<ol class="planlist">' + S.items.map(function (x, i) { var e = D[i], d = x.drill && DRILLS.drill(x.drill);
+      return '<li class="planitem' + (e ? ' sessok' : '') + '" data-si="' + i + '"><span class="pin">' + (e ? '✓' : i + 1) + '</span><div class="pltext"><small>' + esc(x.name) + (d ? ' · ' + esc(DRILLS.LV[(x.lv || 1) - 1]) : '') + '</small><b>' + esc(d ? d.name : x.focus) + '</b>' +
+        (e ? '<span class="plwhy">' + (e.score != null && d ? 'Scored ' + e.score + '/' + d.of + (e.score >= DRILLS.goal(d, e.lv || 1) ? ' · goal hit ✓' : '') : 'Logged ✓') + '</span>' : d ? '<span class="sessdr"><button class="txt" data-act="drillopen" data-v="' + d.id + '|' + x.k + '|' + i + '">How to do it ›</button></span>' : '') + '</div>' +
+        '<div class="plright"><span class="plmin">' + x.min + ' min</span>' + (e ? '' : d ? '' : '<button class="plbtn" data-act="sesslogi" data-v="' + i + '">Log</button>') + '</div></li>'; }).join('') + '</ol>';
+    h += '<div class="prfoot">' + (all ? '<span></span><button class="primary" data-act="sessend" id="sessend">Close</button>' : '<button class="txt" data-act="sessend" id="sessend">End session</button><button class="txt" data-act="sessrest" id="sessrest">Log the rest here</button>') + '</div></div>';
     return h;
   }
   // v205: this week's practice against each area's target (Monday to Sunday), with the last 6 weeks as dots
@@ -2878,7 +2923,8 @@
     var who = mgWho();
     switch (act) {
       case 'drillopen': { var q = String(v || '').split('|'), d = DRILLS.drill(q[0]); if (!d) return; view.drLib = false;
-        view.drill = { id: d.id, k: q[1] || DRILLS.cat(d.cat).spoke, lv: DRILLS.levelOf(practiceOf(who), d.id), score: null, min: d.min }; render(); return; }
+        var S8 = q[2] != null && q[2] !== '' ? sessOf(who) : null, x8 = S8 && S8.items[+q[2]];
+        view.drill = { id: d.id, k: q[1] || DRILLS.cat(d.cat).spoke, lv: x8 && x8.drill === d.id ? x8.lv || 1 : DRILLS.levelOf(practiceOf(who), d.id), score: null, min: x8 ? x8.min : d.min, si: x8 ? +q[2] : null, sess: S8 && x8 ? S8.id : null }; render(); return; }
       case 'drillswap': { var q2 = String(v || '').split('|'); drSwap(who, q2[0], q2[1]); render(); return; }
       case 'drclose': view.drill = null; render(); return;
       case 'drlib': view.drLib = true; render(); return;
@@ -2888,7 +2934,8 @@
       case 'drmin': if (view.drill) view.drill.min = Math.max(5, Math.min(120, view.drill.min + (+v))); render(); return;
       case 'drlog': { var V2 = view.drill, d2 = V2 && DRILLS.drill(V2.id); if (!d2 || V2.score == null || roPlanOn()) return;
         var date = localDayISO() + 'T12:00:00', lst = practice(), R = DRILLS.afterScore(practiceOf(who), d2.id, V2.lv, V2.score, date);
-        lst.push({ id: 'pr-' + Date.now().toString(36) + '-d', date: date, player: who, spoke: V2.k || DRILLS.cat(d2.cat).spoke, focus: DRILLS.focusOf(d2), min: V2.min, drill: d2.id, lv: V2.lv, score: V2.score });
+        var en2 = { id: 'pr-' + Date.now().toString(36) + '-d', date: date, player: who, spoke: V2.k || DRILLS.cat(d2.cat).spoke, focus: DRILLS.focusOf(d2), min: V2.min, drill: d2.id, lv: V2.lv, score: V2.score };
+        if (V2.sess && V2.si != null) { en2.sess = V2.sess; en2.si = V2.si; } lst.push(en2); // v281: a session item, logged on the phone
         savePractice(lst); view.drill = null;
         toast(R.up ? 'Level up! ' + d2.name + ' → ' + DRILLS.LV[R.after - 1] + ' 🎉' : R.down ? 'Logged – ' + d2.name + ' moves to ' + DRILLS.LV[R.after - 1] + ' for now' : R.hit ? 'Goal hit – ' + V2.score + '/' + d2.of + ' ✓' : 'Logged – ' + V2.score + '/' + d2.of);
         render(); return; }
@@ -2998,7 +3045,7 @@
     }
     h += '<div class="prtop">' + (rc ? '<button class="primary prbig" data-act="sessopen" id="prsess">▶ Start a session</button><button class="glass prbig2" data-act="prlog" id="prbig">+ Log practice</button>' : '<button class="primary prbig" data-act="prlog" id="prbig">+ Log practice</button>') + '</div>' + quickRowHTML('prqrow', [['report', 'grep', 'Report'], ['trends', 'gotrends', 'Trend']]); // v198; v205: start a session
     // v221: your week ahead (Mondays) · your game and your training · this week · more
-    h += rc ? weekAheadHTML(who, P) + gapCardHTML(who) + sessSheetHTML(who) + typicalCardHTML(who, P) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + typicalCardHTML(who, P) + weekCardHTML(who, P, true); // v215: no list, sessions or targets
+    h += rc ? weekAheadHTML(who, P) + gapCardHTML(who) + sessCardHTML(who) + sessSheetHTML(who) + typicalCardHTML(who, P) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + typicalCardHTML(who, P) + weekCardHTML(who, P, true); // v215: no list, sessions or targets
     h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : '');
     h += moreHTML(who, D);
     h += modeRowHTML(who, 'prmode'); // v209: turn the practice plan off (just stats)
@@ -6815,15 +6862,35 @@
       case 'typsave': { var TS = view.typEdit || { h: 3, r: 4 }; setTypical(mgWho(), { weekMin: Math.round(TS.h * 60), roundsMonth: TS.r, set: localDayISO() }); view.typEdit = null; toast('Saved – your plan starts from ' + MYGAME.hm(Math.round(TS.h * 60)) + ' a week'); render(); return; }
       case 'typskip': setTypical(mgWho(), { weekMin: 0, roundsMonth: 0, skipped: true, set: localDayISO() }); view.typEdit = null; render(); return;
       case 'typcancel': view.typEdit = null; render(); return;
-      case 'sessopen': view.sess = { min: 0, list: null, feel: {} }; view.prLog = null; render(); var ss = document.getElementById('sesssheet'); if (ss && ss.scrollIntoView) ss.scrollIntoView({ block: 'start' }); return;
+      case 'sessopen': { var w0 = mgWho(), S0 = sessOf(w0); // v281: one session at a time (a finished one is cleared)
+        if (S0 && Object.keys(sessDone(w0, S0)).length < S0.items.length) { toast('A session is in progress – finish or end it first'); var sc0 = document.getElementById('sesscard'); if (sc0 && sc0.scrollIntoView) sc0.scrollIntoView({ block: 'start' }); return; }
+        if (S0) setSess(w0, null); }
+        view.sess = { min: 0, list: null, feel: {} }; view.prLog = null; render(); var ss = document.getElementById('sesssheet'); if (ss && ss.scrollIntoView) ss.scrollIntoView({ block: 'start' }); return;
       case 'sesst': { var mm = v ? +v : +((document.getElementById('sessmin') || {}).value || 0); if (!(mm >= 10)) { toast('At least 10 minutes'); return; } mm = Math.min(240, Math.round(mm));
-        var SL = PLAN.session(planData(mgWho()), mm); if (!SL.length) { toast('Log a round or some practice first'); return; } view.sess = { min: mm, list: SL, feel: {} }; render(); return; }
+        var SL = PLAN.session(planData(mgWho()), mm); if (!SL.length) { toast('Log a round or some practice first'); return; }
+        SL.forEach(function (it) { var X = planDrill(mgWho(), it); if (X) { it.drill = X.drill.id; it.lv = X.level; } }); // v281: the drill shown on the plan (swaps included) goes with it
+        view.sess = { min: mm, list: SL, feel: {}, kind: 'plan' }; render(); return; }
+      // v281: build your own, start (→ the watch), and the session in progress
+      case 'sesscustom': case 'sessmode': if (act === 'sessmode') { view.sess = { min: 0, list: null, feel: {} }; } else view.sess = { step: 'custom', pick: (view.sess && view.sess.pick) || [], grp: null, feel: {} }; render(); return;
+      case 'sessgrp': if (view.sess) view.sess.grp = v; render(); return;
+      case 'sessadd': { var SA = view.sess; if (!SA || SA.step !== 'custom') return; var da = DRILLS.drill(v); if (!da) return; if (SA.pick.length >= 12) { toast('12 drills at most'); return; }
+        SA.pick.push({ id: da.id, min: da.min, lv: DRILLS.levelOf(practiceOf(mgWho()), da.id) }); render(); return; }
+      case 'sesspmin': { var pm = String(v).split('|'), q0 = view.sess && view.sess.pick && view.sess.pick[+pm[0]]; if (q0) q0.min = Math.max(5, Math.min(90, q0.min + (+pm[1]))); render(); return; }
+      case 'sesspdel': if (view.sess && view.sess.pick) view.sess.pick.splice(+v, 1); render(); return;
+      case 'sessreview': { var SR = view.sess; if (!SR || !SR.pick || !SR.pick.length) return; view.sess = { step: null, kind: 'custom', pick: SR.pick, list: sessCustomItems(SR.pick), feel: {}, min: 0 }; render(); return; }
+      case 'sessstart': { var ST = view.sess; if (!ST || !ST.list || !ST.list.length) return;
+        setSess(mgWho(), { id: 's' + Date.now().toString(36), day: localDayISO(), kind: ST.kind || 'plan', items: ST.list.map(function (x) { var o = { k: x.k, name: x.name, focus: x.focus, min: x.min }; if (x.drill) { o.drill = x.drill; o.lv = x.lv || 1; } return o; }) });
+        view.sess = null; toast(window.STROKEWISE_WATCH ? 'Session sent to your watch ⌚' : 'Session started'); render(); var sc1 = document.getElementById('sesscard'); if (sc1 && sc1.scrollIntoView) sc1.scrollIntoView({ block: 'start' }); return; }
+      case 'sesslogi': { var w6 = mgWho(), S6 = sessOf(w6), i6 = +v; if (!S6 || !S6.items[i6] || sessDone(w6, S6)[i6]) return; var l6 = practice(); l6.push(sessEntry(w6, S6, i6)); savePractice(l6); toast('Logged ' + MYGAME.hm(S6.items[i6].min)); render(); return; }
+      case 'sessrest': { var w7 = mgWho(), S7 = sessOf(w7); if (!S7) return; var D7 = sessDone(w7, S7), l7 = practice(), n7 = 0;
+        S7.items.forEach(function (x, i) { if (!D7[i]) { l7.push(sessEntry(w7, S7, i)); n7++; } }); if (n7) savePractice(l7); setSess(w7, null); toast('Session logged 👍'); render(); window.scrollTo(0, 0); return; }
+      case 'sessend': setSess(mgWho(), null); render(); return;
       case 'sessfeel': { var fq = String(v).split('|'); if (view.sess) view.sess.feel[fq[0]] = view.sess.feel[fq[0]] === fq[1] ? null : fq[1]; render(); return; }
       case 'sessback': if (view.sess) view.sess = { min: 0, list: null, feel: {} }; render(); return;
       case 'sesscancel': view.sess = null; render(); return;
       case 'sesslog': { var SS = view.sess; if (!SS || !SS.list) return; var who5 = mgWho(), lst5 = practice(), st5 = Date.now().toString(36);
         SS.list.forEach(function (it, i) { var e = { id: 'pr-' + st5 + '-' + i, date: localDayISO() + 'T12:00:00', player: who5, spoke: it.k, focus: planFocusKey(it), min: it.min }; if (SS.feel[i]) e.feel = SS.feel[i];
-          var X5 = planDrill(who5, it); if (X5) { e.drill = X5.drill.id; e.lv = X5.level; } lst5.push(e); }); // v280: which drill (no score – the drill sheet logs scores)
+          if (it.drill) { e.drill = it.drill; e.lv = it.lv || 1; e.focus = sessFocus(it); } lst5.push(e); }); // v280: which drill (no score – the drill sheet logs scores)
         savePractice(lst5); view.sess = null; toast('Session logged – ' + MYGAME.hm(SS.min) + ' 👍'); render(); window.scrollTo(0, 0); return; }
       case 'wkoff': view.wkOff = Math.max(0, Math.min(25, (view.wkOff || 0) + k)); render(); return;
       case 'wkspan': view.wkSpan = [30, 60, 90].indexOf(+v) >= 0 ? +v : 0; view.wkPage = 2; render(); return; // v237
@@ -7266,19 +7333,32 @@
     practice: function () { var who = playerName(); if (typeof DRILLS === 'undefined' || !who || !recsOn(who)) return null;
       var logs = practiceOf(who), P = null; try { P = planData(who); } catch (e) {}
       var today = []; (P ? P.items : []).forEach(function (it) { var X = planDrill(who, it); if (X) today.push({ id: X.drill.id, area: it.name }); });
-      return { day: localDayISO(), player: who, today: today, drills: DRILLS.LIB.map(function (d) { return { id: d.id, name: d.name, cat: DRILLS.cat(d.cat).name, of: d.of, unit: d.unit, min: d.min,
+      var S = sessOf(who), D = sessDone(who, S); // v281: the session in progress, with what's already logged
+      var session = S ? { id: S.id, day: S.day, kind: S.kind || 'plan', items: S.items.map(function (x, i) { var e = D[i]; return { si: i, k: x.k, area: x.name, focus: x.focus || '', drill: x.drill || '', lv: x.lv || 0, min: x.min,
+        done: !!e, score: e && e.score != null ? e.score : null }; }) } : null;
+      return { day: localDayISO(), player: who, today: today, session: session, drills: DRILLS.LIB.map(function (d) { return { id: d.id, name: d.name, cat: DRILLS.cat(d.cat).name, of: d.of, unit: d.unit, min: d.min,
         lv: DRILLS.levelOf(logs, d.id), goals: d.lv.map(function (l) { return l[1]; }), sets: d.lv.map(function (l) { return l[0]; }), setup: d.setup, how: d.how }; }) }; },
     // v281: a drill scored on the watch → one practice log entry (its id comes from the watch's event id, so a retried message is logged once).
     // { retry: true } = not now (a coach is viewing an athlete on this phone): the message stays queued and comes back later.
     logDrill: function (e) {
-      var d = typeof DRILLS !== 'undefined' && e ? DRILLS.drill(e.drill) : null, sc = Math.round(Number(e && e.score)), lv = Math.round(Number(e && e.lv));
-      if (!d || !(sc >= 0 && sc <= d.of) || !(lv >= 1 && lv <= 3)) return { ok: false, reason: 'bad' };
+      if (typeof DRILLS === 'undefined' || !e) return { ok: false, reason: 'bad' };
       if (typeof roGuard === 'function' && roGuard()) return { ok: false, retry: true };
       var who = playerName(), id = 'pr-w-' + String(e.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), lst = practice();
       if (!who) return { ok: false, retry: true };
       if (lst.some(function (x) { return x.id === id; })) return { ok: true };
+      // v281: an item of the session in progress (the watch's Session screen)
+      var S = e.sess ? sessOf(who) : null, si = Math.round(Number(e.si)), x = S && S.id === e.sess && si >= 0 && si < S.items.length ? S.items[si] : null;
+      if (x && sessDone(who, S)[si]) return { ok: true }; // already logged (on the phone, or an earlier message)
+      if (!e.drill) { // a session item with no drill (full swing): minutes only
+        if (!x) return { ok: false, reason: 'nosession' };
+        lst.push(sessEntry(who, S, si, { id: id, min: Math.max(5, Math.min(120, Math.round(Number(e.min)) || x.min)) })); savePractice(lst); render();
+        toast('From your watch: ' + x.name + ' ' + MYGAME.hm(x.min) + ' ✓'); return { ok: true };
+      }
+      var d = DRILLS.drill(e.drill), sc = Math.round(Number(e.score)), lv = Math.round(Number(e.lv));
+      if (!d || !(sc >= 0 && sc <= d.of) || !(lv >= 1 && lv <= 3)) return { ok: false, reason: 'bad' };
       var day = /^\d{4}-\d{2}-\d{2}$/.test(e.day || '') ? e.day : localDayISO(), date = day + 'T12:00:00', R = DRILLS.afterScore(practiceOf(who), d.id, lv, sc, date);
-      lst.push({ id: id, date: date, player: who, spoke: DRILLS.cat(d.cat).spoke, focus: DRILLS.focusOf(d), min: Math.max(5, Math.min(120, Math.round(Number(e.min)) || d.min)), drill: d.id, lv: lv, score: sc });
+      var en = { id: id, date: date, player: who, spoke: x ? x.k : DRILLS.cat(d.cat).spoke, focus: DRILLS.focusOf(d), min: Math.max(5, Math.min(120, Math.round(Number(e.min)) || d.min)), drill: d.id, lv: lv, score: sc };
+      if (x) { en.sess = S.id; en.si = si; } lst.push(en);
       savePractice(lst); render();
       toast('From your watch: ' + d.name + ' ' + sc + '/' + d.of + (R.up ? ' – level up! 🎉' : R.hit ? ' ✓' : '')); return { ok: true, up: R.up };
     },

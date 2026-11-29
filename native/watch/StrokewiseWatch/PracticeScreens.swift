@@ -105,7 +105,7 @@ struct DrillScreen: View {
                     Text("Goal: \(d.goal(lv)) of \(d.of) \(d.unit)").font(.system(size: 14, weight: .semibold)).foregroundColor(Theme.greenBright)
                     Text(d.setup + " " + d.setupFor(lv) + ".").font(.system(size: 13))
                     Text(d.how).font(.system(size: 13)).foregroundColor(Theme.lieText)
-                    BigButton(title: "Score it") { nav.push(.drillScore(d.id, lv)) }
+                    BigButton(title: "Score it") { nav.push(.drillScore(d.id, lv, -1)) }
                     Text("★ your level").font(.system(size: 9)).foregroundColor(.secondary)
                 }
                 .padding(.horizontal, 4)
@@ -121,6 +121,7 @@ struct DrillScreen: View {
 struct DrillScoreScreen: View {
     let id: String
     let level: Int
+    var si: Int = -1          // v281: the session item, -1 = a drill from the library
     @EnvironmentObject var store: WatchStore
     @EnvironmentObject var nav: Nav
     @State private var value: Double = 0
@@ -160,14 +161,14 @@ struct DrillScoreScreen: View {
                 Button("+5") { minutes = min(120, minutes + 5) }.buttonStyle(TileStyle(small: true))
             }
             BigButton(title: "Log \(score)/\(d.of)") {
-                store.logDrill(d, level: level, score: score, minutes: minutes)
+                store.logDrill(d, level: level, score: score, minutes: minutes, si: si >= 0 ? si : nil)
                 logged = true
             }
         }
         .padding(.horizontal, 4)
         .focusable()
         .digitalCrownRotation($value, from: 0, through: Double(d.of), by: 1, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
-        .onAppear { if !ready { value = Double(d.goal(level)); minutes = d.min; ready = true } }
+        .onAppear { if !ready { value = Double(d.goal(level)); minutes = store.session?.items.first(where: { $0.si == si })?.min ?? d.min; ready = true } }
     }
 
     private func done(_ d: DrillInfo) -> some View {
@@ -178,9 +179,101 @@ struct DrillScoreScreen: View {
             Text("\(d.name) · \(Int(value))/\(d.of) · \(DrillInfo.levelNames[level - 1])").font(.footnote).foregroundColor(.secondary).multilineTextAlignment(.center)
             Text(store.reachable ? "Saved to your phone's practice log." : "Saved here. It goes to your phone's practice log when it's back.")
                 .font(.system(size: 11)).foregroundColor(.secondary).multilineTextAlignment(.center)
-            BigButton(title: "More drills") { nav.pop(to: 1) }
+            BigButton(title: si >= 0 ? (store.sessionLeft == 0 ? "Session done ✓" : "Next drill") : "More drills") { nav.pop(to: 1) }   // back to the session / the practice list
             Button("Done") { nav.home() }.buttonStyle(TileStyle(small: true))
         }
         .padding(.horizontal, 4)
+    }
+}
+
+// MARK: v281 – the session started on the phone
+
+/// The session's steps in order, ticked as they're done. Tap one to run it.
+struct SessionScreen: View {
+    @EnvironmentObject var store: WatchStore
+    @EnvironmentObject var nav: Nav
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                if let s = store.session {
+                    let left = store.sessionLeft
+                    let total = s.items.reduce(0) { $0 + $1.min }
+                    Text(left == 0 ? "Session complete 🎉" : "\(left) of \(s.items.count) to go · \(total) min")
+                        .font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.greenBright)
+                    if store.drillsWaiting > 0 && !store.reachable {
+                        Banner(text: "\(store.drillsWaiting) waiting", detail: "They log when your phone is back.")
+                    }
+                    ForEach(s.items, id: \.si) { x in
+                        let done = store.sessionItemDone(x.si)
+                        Button { nav.push(.sessionItem(x.si)) } label: {
+                            HStack(spacing: 6) {
+                                Text(done ? "✓" : "\(x.si + 1)").font(.system(size: 14, weight: .bold)).foregroundColor(done ? Theme.greenBright : .white).frame(minWidth: 18)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(x.area).font(.system(size: 10)).foregroundColor(Theme.dim)
+                                    Text(store.practice?.drill(x.drill)?.name ?? x.focus).font(.system(size: 15, weight: .semibold)).foregroundColor(done ? Theme.dim : .white).lineLimit(2)
+                                    Text(done ? (x.score.map { "Scored \($0)" } ?? "Done") : "\(x.min) min").font(.system(size: 11)).foregroundColor(.secondary)
+                                }
+                                Spacer()
+                            }.padding(.horizontal, 6).padding(.vertical, 2)
+                        }.buttonStyle(TileStyle(fill: done ? Theme.green.opacity(0.25) : Theme.tile))
+                    }
+                    if left == 0 { BigButton(title: "Done") { nav.home() } }
+                    Text("How to do each drill: open Practice on your iPhone.").font(.system(size: 10)).foregroundColor(.secondary)
+                } else {
+                    Text("No session. Start one on your iPhone: Practice → Start a session.").font(.footnote).foregroundColor(.secondary)
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+        .navigationTitle("Session")
+    }
+}
+
+/// One step: a drill at the session's level (setup, goal, Score it), or a full-swing item (minutes, Done).
+struct SessionItemScreen: View {
+    let si: Int
+    @EnvironmentObject var store: WatchStore
+    @EnvironmentObject var nav: Nav
+    @State private var minutes = 0
+
+    var body: some View {
+        ScrollView {
+            if let x = store.session?.items.first(where: { $0.si == si }) {
+                let done = store.sessionItemDone(si)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Step \(si + 1) · \(x.area)").font(.system(size: 10)).foregroundColor(Theme.dim)
+                    if let d = store.practice?.drill(x.drill) {
+                        let lv = x.lv >= 1 && x.lv <= 3 ? x.lv : d.lv
+                        Text(d.name).font(.headline)
+                        Text("\(DrillInfo.levelNames[lv - 1]) · goal \(d.goal(lv)) of \(d.of) \(d.unit)").font(.system(size: 13, weight: .semibold)).foregroundColor(Theme.greenBright)
+                        Text(d.setup + " " + d.setupFor(lv) + ".").font(.system(size: 13))
+                        Text(d.how).font(.system(size: 13)).foregroundColor(Theme.lieText)
+                        Text("\(x.min) min · more on your iPhone: Practice → How to do it").font(.system(size: 10)).foregroundColor(.secondary)
+                        if done { Text("Done ✓").font(.headline).foregroundColor(Theme.greenBright) }
+                        else { BigButton(title: "Score it") { nav.push(.drillScore(d.id, lv, si)) } }
+                    } else {
+                        Text(x.focus.isEmpty ? x.area : x.focus).font(.headline)
+                        if done {
+                            Text("Done ✓").font(.headline).foregroundColor(Theme.greenBright)
+                        } else {
+                            HStack(spacing: 4) {
+                                Button("−5") { minutes = max(5, (minutes == 0 ? x.min : minutes) - 5) }.buttonStyle(TileStyle(small: true))
+                                Text("\(minutes == 0 ? x.min : minutes) min").font(.system(size: 13, weight: .semibold)).frame(minWidth: 52)
+                                Button("+5") { minutes = min(120, (minutes == 0 ? x.min : minutes) + 5) }.buttonStyle(TileStyle(small: true))
+                            }
+                            BigButton(title: "Done") {
+                                store.logSessionItem(x, minutes: minutes == 0 ? x.min : minutes)
+                                nav.pop(to: 1)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 4)
+            } else {
+                Text("This step isn't in the session any more.").font(.footnote).foregroundColor(.secondary)
+            }
+        }
+        .navigationTitle("Step \(si + 1)")
     }
 }

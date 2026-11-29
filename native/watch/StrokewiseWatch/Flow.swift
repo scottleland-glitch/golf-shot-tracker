@@ -61,7 +61,9 @@ enum Route: Hashable {
     case practice                       // v281: today's drills + the library
     case drillGroup(String)             // one group (e.g. "Lag putting")
     case drill(String)                  // a drill's setup and goal
-    case drillScore(String, Int)        // score it: drill id, level
+    case drillScore(String, Int, Int)   // score it: drill id, level, session item (-1 = not part of a session)
+    case session                        // v281: the session started on the phone
+    case sessionItem(Int)               // one step of it
 }
 
 final class Nav: ObservableObject {

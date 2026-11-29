@@ -160,7 +160,7 @@
 // v275: Stats › Approach split by distance (All · 30–60 · 60–100 · 100+ yd) with where the approach strokes go and proximity by distance; the 0 line is solid and the all-rounds average black dotted, with a legend when comparing.
 // v276: Stats › Approach distance chips stay pinned under the top bar; switching distance keeps the same chart in view.
 // v277: Dispersion › Rounds: a distance with 1–2 approaches keeps the map (note: 3+ needed); the rails keep their place; Choose folds up after a tournament is picked; tap a ball for its shot card and ▶ Replay this hole.
-// v281: Practice drills on the Apple Watch – with no round, Practice drills shows today's plan and every drill at your level; score it with the Digital Crown and it goes into the phone's practice log (levels worked out there).
+// v281: Start a session – from your plan (time) or build your own from the drill library; Start sends it to the watch (Session) and Practice shows it in progress with How to do it and a tick per drill. Practice drills on the Apple Watch – with no round, Practice drills shows today's plan and every drill at your level; score it with the Digital Crown and it goes into the phone's practice log (levels worked out there).
 // v280: Drills – 32 drills (putting, lag, speed control, short and long chips, flop, bunker), 3 levels each. Each Practice next item gets one, picked to fix the miss your rounds show; Swap for another in the same group; score it to level up. All drills for free practice.
 // v279: My Practice spider – tournament days are the striped core and your own practice builds outward from it to the total.
 const CACHE = 'golf-sg-v281';

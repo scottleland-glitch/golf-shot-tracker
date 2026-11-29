@@ -189,6 +189,16 @@ do {
     let de = WatchEvent(id: "d1", seq: 9, t: 0, roundId: "", type: "drill", hole: 0, drill: "gate", lv: 2, score: 7, min: 15, day: "2026-11-28")
     let dj = String(data: try JSONEncoder().encode(de), encoding: .utf8)!
     if !dj.contains("\"drill\":\"gate\"") || !dj.contains("\"score\":7") || dj.contains("\"fin\"") { bad.append("drill event encode: \(dj)") }
+    // v281: the session started on the phone, and a session item from the watch
+    let sj = #"{"roundId":null,"practice":{"drills":[{"id":"gate","name":"Gate drill","cat":"Putting"}],"session":{"id":"s1","kind":"custom","items":[{"si":0,"k":"short","area":"Putting","drill":"gate","lv":2,"min":20,"done":true,"score":8},{"si":1,"k":"irons","area":"Irons 100+","focus":"Irons","min":25,"score":null}]}}}"#
+    let sp = try JSONDecoder().decode(PhoneState.self, from: Data(sj.utf8))
+    if let se = sp.practice?.session {
+        if se.id != "s1" || se.kind != "custom" || se.items.count != 2 { bad.append("session") }
+        if se.items[0].score != 8 || !se.items[0].done || se.items[0].lv != 2 || se.items[1].drill != "" || se.items[1].score != nil || se.items[1].done { bad.append("session items") }
+    } else { bad.append("session not decoded") }
+    let ie = WatchEvent(id: "d2", seq: 10, t: 0, roundId: "", type: "drill", hole: 0, min: 25, day: "2026-11-28", sess: "s1", si: 1, area: "irons")
+    let ij = String(data: try JSONEncoder().encode(ie), encoding: .utf8)!
+    if !ij.contains("\"sess\":\"s1\"") || !ij.contains("\"si\":1") || !ij.contains("\"area\":\"irons\"") || ij.contains("\"drill\"") { bad.append("session item encode: \(ij)") }
     if !bad.isEmpty { fails += 1; print("FAIL drills: " + bad.joined(separator: "; ")) } else { print("drills: practice decodes (with defaults), an odd one is ignored, a drill event encodes") }
 }
 

@@ -43,6 +43,15 @@ final class WatchStore: ObservableObject {
     var drillsWaiting: Int { snapshot.pending.filter { $0.event.type == "drill" }.count }
     /// v281: the drills the phone sent (nil = the practice plan is off on the phone, or nothing has arrived yet).
     var practice: PracticeInfo? { guard let p = snapshot.state?.practice, !p.drills.isEmpty else { return nil }; return p }
+    /// v281: the session started on the phone, if any.
+    var session: PracticeSession? { guard let s = practice?.session, !s.items.isEmpty else { return nil }; return s }
+    /// Done = the phone has logged it, or it was scored here and is on its way.
+    func sessionItemDone(_ si: Int) -> Bool {
+        guard let s = session else { return false }
+        if s.items.first(where: { $0.si == si })?.done == true { return true }
+        return snapshot.pending.contains { $0.event.type == "drill" && $0.event.sess == s.id && $0.event.si == si }
+    }
+    var sessionLeft: Int { guard let s = session else { return 0 }; return s.items.filter { !sessionItemDone($0.si) }.count }
     /// The round the golfer is playing on this watch: the phone's round, unless the golfer already ended it here (End round / Close).
     /// An ended round shows the plain "No round" screen; a new round on the phone has a new id and shows up by itself.
     var roundOnWatch: Bool { hasRound && !snapshot.ended.contains(model.roundId) }
@@ -119,14 +128,30 @@ final class WatchStore: ObservableObject {
         evaluateWorkout()
     }
     /// v281: a drill scored on the watch – kept on disk first, then sent; the phone adds it to the practice log (and works out the level).
-    func logDrill(_ d: DrillInfo, level: Int, score: Int, minutes: Int) {
+    /// si: the session item it belongs to (v281), nil for a drill picked from the library.
+    func logDrill(_ d: DrillInfo, level: Int, score: Int, minutes: Int, si: Int? = nil) {
         snapshot.seq += 1
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        let sess = si == nil ? nil : session?.id
         let ev = WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: Date().timeIntervalSince1970 * 1000, roundId: "", type: "drill", hole: 0,
-                            drill: d.id, lv: level, score: score, min: minutes, day: f.string(from: Date()))
+                            drill: d.id, lv: level, score: score, min: minutes, day: WatchStore.today(), sess: sess, si: sess == nil ? nil : si)
+        queueDrill(ev)
+    }
+    /// v281: a session item with no drill (full swing): done, with its minutes.
+    func logSessionItem(_ x: SessionItem, minutes: Int) {
+        guard let s = session else { return }
+        snapshot.seq += 1
+        let ev = WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: Date().timeIntervalSince1970 * 1000, roundId: "", type: "drill", hole: 0,
+                            min: minutes, day: WatchStore.today(), sess: s.id, si: x.si, area: x.k)
+        queueDrill(ev)
+    }
+    private func queueDrill(_ ev: WatchEvent) {
         snapshot.pending.append(Pending(event: ev, sent: false))
         commit()
         Connectivity.shared.flush()
+    }
+    static func today() -> String {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+        return f.string(from: Date())
     }
     func markSent(_ id: String) {
         guard let i = snapshot.pending.firstIndex(where: { $0.event.id == id }), !snapshot.pending[i].sent else { return }

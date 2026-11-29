@@ -37,7 +37,9 @@ struct RootView: View {
                     case .practice: PracticeScreen()
                     case .drillGroup(let g): DrillGroupScreen(group: g)
                     case .drill(let id): DrillScreen(id: id)
-                    case .drillScore(let id, let lv): DrillScoreScreen(id: id, level: lv)
+                    case .drillScore(let id, let lv, let si): DrillScoreScreen(id: id, level: lv, si: si)
+                    case .session: SessionScreen()
+                    case .sessionItem(let si): SessionItemScreen(si: si)
                     }
                 }
         }

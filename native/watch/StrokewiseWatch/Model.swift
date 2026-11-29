@@ -97,17 +97,19 @@ struct PracticeInfo: Codable, Equatable {
     var player: String = ""
     var today: [PracticeToday] = []
     var drills: [DrillInfo] = []
+    var session: PracticeSession? = nil   // v281: the session started on the phone (Start a session), nil = none
 
-    init(day: String = "", player: String = "", today: [PracticeToday] = [], drills: [DrillInfo] = []) {
-        self.day = day; self.player = player; self.today = today; self.drills = drills
+    init(day: String = "", player: String = "", today: [PracticeToday] = [], drills: [DrillInfo] = [], session: PracticeSession? = nil) {
+        self.day = day; self.player = player; self.today = today; self.drills = drills; self.session = session
     }
-    private enum CodingKeys: String, CodingKey { case day, player, today, drills }
+    private enum CodingKeys: String, CodingKey { case day, player, today, drills, session }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         day = (try? c.decodeIfPresent(String.self, forKey: .day)) ?? ""
         player = (try? c.decodeIfPresent(String.self, forKey: .player)) ?? ""
         today = ((try? c.decodeIfPresent([PracticeToday].self, forKey: .today)) ?? nil) ?? []
         drills = ((try? c.decodeIfPresent([DrillInfo].self, forKey: .drills)) ?? nil) ?? []
+        session = (try? c.decodeIfPresent(PracticeSession.self, forKey: .session)) ?? nil
     }
     func drill(_ id: String) -> DrillInfo? { drills.first { $0.id == id } }
     /// The groups in the phone's order (Putting, Lag putting, Speed control, Short chips, Long chips, Flop shots, Bunker).
@@ -115,6 +117,55 @@ struct PracticeInfo: Codable, Equatable {
         var out: [String] = []
         for d in drills where !out.contains(d.cat) { out.append(d.cat) }
         return out
+    }
+}
+
+/// v281: a session started on the phone – from the plan or built by hand – run in order on the watch.
+struct PracticeSession: Codable, Equatable {
+    var id: String
+    var day: String = ""
+    var kind: String = "plan"      // plan | custom
+    var items: [SessionItem] = []
+
+    init(id: String, day: String = "", kind: String = "plan", items: [SessionItem] = []) { self.id = id; self.day = day; self.kind = kind; self.items = items }
+    private enum CodingKeys: String, CodingKey { case id, day, kind, items }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        day = (try? c.decodeIfPresent(String.self, forKey: .day)) ?? ""
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? "plan"
+        items = ((try? c.decodeIfPresent([SessionItem].self, forKey: .items)) ?? nil) ?? []
+    }
+}
+
+/// One step of a session: a drill (drill id + level) or, for full swing, an area with minutes only. done/score: what the phone has logged.
+struct SessionItem: Codable, Equatable, Hashable, Identifiable {
+    var si: Int
+    var k: String = ""        // the area (spoke): lag, short, chip, bunker, wedges, irons, drive
+    var area: String = ""     // "Lag putts"
+    var focus: String = ""
+    var drill: String = ""    // "" = no drill (minutes only)
+    var lv: Int = 0
+    var min: Int = 15
+    var done: Bool = false
+    var score: Int? = nil
+    var id: Int { si }
+
+    init(si: Int, k: String = "", area: String = "", focus: String = "", drill: String = "", lv: Int = 0, min: Int = 15, done: Bool = false, score: Int? = nil) {
+        self.si = si; self.k = k; self.area = area; self.focus = focus; self.drill = drill; self.lv = lv; self.min = min; self.done = done; self.score = score
+    }
+    private enum CodingKeys: String, CodingKey { case si, k, area, focus, drill, lv, min, done, score }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        si = try c.decode(Int.self, forKey: .si)
+        k = (try? c.decodeIfPresent(String.self, forKey: .k)) ?? ""
+        area = (try? c.decodeIfPresent(String.self, forKey: .area)) ?? ""
+        focus = (try? c.decodeIfPresent(String.self, forKey: .focus)) ?? ""
+        drill = (try? c.decodeIfPresent(String.self, forKey: .drill)) ?? ""
+        lv = ((try? c.decodeIfPresent(Int.self, forKey: .lv)) ?? nil) ?? 0
+        min = ((try? c.decodeIfPresent(Int.self, forKey: .min)) ?? nil) ?? 15
+        done = (try? c.decodeIfPresent(Bool.self, forKey: .done)) ?? false
+        score = (try? c.decodeIfPresent(Int.self, forKey: .score)) ?? nil
     }
 }
 
@@ -192,4 +243,7 @@ struct WatchEvent: Codable, Equatable, Identifiable {
     var score: Int? = nil
     var min: Int? = nil
     var day: String? = nil  // the watch's local day, YYYY-MM-DD
+    var sess: String? = nil // v281: part of the session in progress: its id …
+    var si: Int? = nil      // … and the item's place in it
+    var area: String? = nil // v281: a session item with no drill – its area (spoke); minutes only
 }

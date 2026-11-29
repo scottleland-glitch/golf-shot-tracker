@@ -47,6 +47,39 @@ const ROOT = __dirname + '/../', PORT = 8857, BASE = 'http://127.0.0.1:' + PORT 
     await page.evaluate(e => { window.__fake.pending.push(e); return window.STROKEWISE_WATCH.drain(); }, ev('w3', 11));
     assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1')).length), 2);
     st = await page.evaluate(() => window.__fake.pushed.slice(-1)[0]); assert.ok(st.acks.some(a => a.id === 'w3' && a.ok === 0)); ok('a score over the drill\'s maximum is refused');
+    // 6. Start a session from the plan → sent to the watch; the phone shows it in progress with How to do it
+    const shot = async n => { if (process.argv[2]) { fs.mkdirSync(process.argv[2], { recursive: true }); await page.screenshot({ path: process.argv[2] + '/' + n + '.png' }); } };
+    await page.click('#tbpractice'); await page.waitForSelector('#plancard'); await page.click('#prsess'); await page.waitForSelector('#sesssheet'); await shot('s1-start');
+    await page.click('[data-act="sesst"][data-v="45"]'); await page.waitForSelector('#sessstart'); await shot('s2-review'); await page.click('#sessstart'); await page.waitForSelector('#sesscard');
+    assert.match(await page.textContent('#toast'), /sent to your watch/); await shot('s3-card');
+    const nI = await page.$$eval('#sesscard .planitem', e => e.length); assert.ok(nI >= 1);
+    await page.waitForFunction(() => { const s = window.__fake.pushed.slice(-1)[0]; return s.practice && s.practice.session; });
+    let ss = await page.evaluate(() => window.__fake.pushed.slice(-1)[0].practice.session); assert.strictEqual(ss.items.length, nI); assert.ok(ss.items.every(x => !x.done && x.min >= 10 && x.area));
+    ok('Start a session (plan, 45 min) → ' + ss.items.map(x => x.area + (x.drill ? ':' + x.drill : '')).join(', ') + ' – sent to the watch, in progress on the phone');
+    // 7. the watch scores the items (a drill with a score; a full-swing item with minutes only) → ticks on the phone
+    const sev = (id, x) => ({ qid: 'q' + id, json: JSON.stringify(Object.assign({ id: id, seq: 1, t: Date.now(), roundId: '', type: 'drill', hole: 0, min: x.min, day: '2026-11-28', sess: ss.id, si: x.si },
+      x.drill ? { drill: x.drill, lv: x.lv || 1, score: Math.max(1, (D.drill(x.drill).lv[(x.lv || 1) - 1][1])) } : { area: x.k })) });
+    for (const x of ss.items) await page.evaluate(e => { window.__fake.pending.push(e); return window.STROKEWISE_WATCH.drain(); }, sev('s' + x.si, x));
+    await page.waitForTimeout(150); assert.match(await page.textContent('#sesscard .planhead b'), /Session complete/); assert.strictEqual(await page.$$eval('#sesscard .planitem.sessok', e => e.length), nI);
+    ss = await page.evaluate(() => window.__fake.pushed.slice(-1)[0].practice.session); assert.ok(ss.items.every(x => x.done)); await shot('s4-complete');
+    L = await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1'))); assert.strictEqual(L.filter(e => e.sess === ss.id).length, nI, 'one log entry per item');
+    ok('each item scored on the watch ticks on the phone; all done → Session complete, and the watch sees it');
+    await page.click('#sessend'); await page.waitForTimeout(100); assert.strictEqual(await page.$('#sesscard'), null);
+    await page.waitForFunction(() => window.__fake.pushed.slice(-1)[0].practice.session === null); // the watch picture follows within ½ s ok('Close clears it, on the watch too');
+    // 8. build your own: two drills, change the minutes, remove one, add another, review, start; How to do it from the card; log one on the phone
+    await page.click('#prsess'); await page.click('#sesscustom'); await page.waitForSelector('.sesslib');
+    await page.click('[data-act="sessadd"][data-v="gate"]'); await page.click('[data-act="sessgrp"][data-v="bunker"]'); await page.click('[data-act="sessadd"][data-v="line"]');
+    await page.click('[data-act="sesspmin"][data-v="1|5"]'); await page.click('[data-act="sessgrp"][data-v="lag"]'); await page.click('[data-act="sessadd"][data-v="nothree"]'); await page.click('[data-act="sesspdel"][data-v="0"]');
+    await shot('s5-build'); assert.strictEqual(await page.$$eval('#sesspick .planitem', e => e.length), 2); assert.match(await page.textContent('#sesstot'), /40 min/);
+    await page.click('#sessreview'); await page.click('#sessstart'); await page.waitForSelector('#sesscard');
+    await page.waitForFunction(() => { const x = window.__fake.pushed.slice(-1)[0].practice.session; return x && x.kind === 'custom'; });
+    ss = await page.evaluate(() => window.__fake.pushed.slice(-1)[0].practice.session); assert.deepStrictEqual(ss.items.map(x => [x.drill, x.min, x.k]), [['line', 20, 'bunker'], ['nothree', 20, 'lag']]); assert.strictEqual(ss.kind, 'custom');
+    await page.click('#sesscard [data-si="0"] [data-act="drillopen"]'); await page.waitForSelector('#drsheet'); await shot('s6-how');
+    await page.click('[data-act="drscore"][data-v="1"]'); await page.click('#drlog'); await page.waitForTimeout(100);
+    assert.ok(await page.$('#sesscard [data-si="0"].sessok'), 'logged on the phone ticks it'); assert.strictEqual(await page.$('#sesscard [data-si="1"].sessok'), null);
+    await page.click('#sessrest'); await page.waitForTimeout(100); assert.strictEqual(await page.$('#sesscard'), null);
+    L = await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1'))); const cs = L.filter(e => e.sess === ss.id); assert.deepStrictEqual(cs.map(e => [e.drill, e.si, e.score == null]), [['line', 0, false], ['nothree', 1, true]]);
+    ok('build your own (bunker line drill 20 min + no three-putts) → watch; How to do it on the phone; log one there; Log the rest');
     // 5. practice off → no drills for the watch
     await page.evaluate(() => { localStorage.setItem('golfsg.mode.v1', JSON.stringify({ scott: 'stats' })); return window.STROKEWISE_WATCH.push(true); });
     st = await page.evaluate(() => window.__fake.pushed.slice(-1)[0]); assert.ok(!st.practice, 'no practice'); ok('with Practice recommendations off, the watch gets no drills');
