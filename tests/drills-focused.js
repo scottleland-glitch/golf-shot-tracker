@@ -41,7 +41,7 @@ const ROOT = __dirname + '/../', PORT = 8991, OUT = process.argv[2] || '', ok = 
     let L = await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1'))); const e1 = L[L.length - 1];
     assert.deepStrictEqual([e1.drill, e1.lv, e1.score, e1.spoke, e1.min], [d.id, 1, d.lv[0][1], it.k, d.min]); ok('logged ' + d.name + ' ' + e1.score + '/' + d.of + ' on Easy');
     // open the same drill from the library (it may have stepped aside on the plan for variety) and hit the goal again → Medium
-    await page.click('#pldrlib'); await page.waitForSelector('#drlib'); assert.strictEqual(await page.$$eval('#drlib .drrow', x => x.length), 29); await shot('3-library');
+    await page.click('#pldrlib'); await page.waitForSelector('#drlib'); assert.strictEqual(await page.$$eval('#drlib .drrow', x => x.length), 32); await shot('3-library');
     await page.click('#drlib .drrow[data-v="' + d.id + '|"]'); await page.waitForSelector('#drsheet'); assert.match(await page.textContent('#drhist'), /✓/);
     await page.click('[data-act="drscore"][data-v="1"]'); await page.click('[data-act="drscore"][data-v="1"]'); await page.click('#drlog'); await page.waitForTimeout(150);
     assert.match(await page.textContent('#toast'), /Level up! .* Medium/); ok('second goal in a row → Level up to Medium');

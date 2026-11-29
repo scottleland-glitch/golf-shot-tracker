@@ -4,9 +4,9 @@ const D = require('../drills.js'), MY = require('../mygame.js'), SG = require('.
 const NOW = Date.parse('2026-11-28T18:00:00'), DAY = 864e5, day = n => new Date(NOW - n * DAY).toISOString();
 const log = (id, lv, score, n) => ({ id: 'x' + n, date: day(n), spoke: 'short', min: 15, drill: id, lv, score });
 
-test('the library: 5 putting, 3 lag, 3 speed, 5 short chips, 5 long chips, 3 flop, 5 bunker – all complete', () => {
+test('the library: 5 putting, 6 lag, 3 speed, 5 short chips, 5 long chips, 3 flop, 5 bunker – all complete', () => {
   const n = k => D.inCat(k).length;
-  assert.deepStrictEqual([n('putt'), n('lag'), n('speed'), n('chipShort'), n('chipLong'), n('flop'), n('bunker')], [5, 3, 3, 5, 5, 3, 5]);
+  assert.deepStrictEqual([n('putt'), n('lag'), n('speed'), n('chipShort'), n('chipLong'), n('flop'), n('bunker')], [5, 6, 3, 5, 5, 3, 5]);
   const ids = new Set(); D.LIB.forEach(d => {
     assert.ok(!ids.has(d.id), 'unique id ' + d.id); ids.add(d.id); assert.ok(/^[a-z0-9]{2,20}$/.test(d.id), d.id);
     assert.ok(D.cat(d.cat), d.id + ' has a group'); assert.ok(d.setup && d.how && d.unit && d.min > 0 && d.of > 0, d.id);
@@ -31,8 +31,8 @@ test('the group follows the plan item: speed for lag running long, long chips wh
 test('assigned: the drill that fixes the miss first; Swap stays in the group and goes round', () => {
   const it = { k: 'lag', focus: 'Lag speed – finishing short', fam: 'lag:short' };
   const a = D.pick(it, [], 0, NOW); assert.strictEqual(a.cat.k, 'lag'); assert.ok(a.fit && a.drill.fixes.indexOf('short') >= 0, a.drill.id); assert.ok(!a.swapped);
-  const seen = [0, 1, 2].map(s => D.pick(it, [], s, NOW).drill.id); assert.strictEqual(new Set(seen).size, 3, 'three different lag drills'); assert.ok(seen.every(id => D.drill(id).cat === 'lag'));
-  assert.strictEqual(D.pick(it, [], 3, NOW).drill.id, seen[0], 'swap goes round'); assert.ok(D.pick(it, [], 1, NOW).swapped);
+  const seen = [0, 1, 2, 3, 4, 5].map(s => D.pick(it, [], s, NOW).drill.id); assert.strictEqual(new Set(seen).size, 6, 'six different lag drills'); assert.ok(seen.every(id => D.drill(id).cat === 'lag'));
+  assert.strictEqual(D.pick(it, [], 6, NOW).drill.id, seen[0], 'swap goes round'); assert.ok(D.pick(it, [], 1, NOW).swapped);
   // long misses → the fringe stop (fixes long) beats past-not-far (fixes short)
   const L = D.ranked('lag', { fam: 'lag:long' }, [], NOW).map(x => x.d.id); assert.ok(L.indexOf('fringe') < L.indexOf('pastzone'));
 });
@@ -75,5 +75,5 @@ test('the plan hands each item its miss family and the chip split, and every sho
 
 test('the library lists every group with each drill at its level', () => {
   const L = D.library([log('gate', 1, 8, 3), log('gate', 1, 9, 2)]); assert.strictEqual(L.length, 7);
-  assert.strictEqual(L[0].drills.find(x => x.d.id === 'gate').level, 2); assert.strictEqual(L.reduce((t, g) => t + g.drills.length, 0), 29);
+  assert.strictEqual(L[0].drills.find(x => x.d.id === 'gate').level, 2); assert.strictEqual(L.reduce((t, g) => t + g.drills.length, 0), 32);
 });

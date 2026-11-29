@@ -1,6 +1,6 @@
 /* drills.js – v280 (Scott): the drill library and the engine that picks one for each "Practice next" item.
  *
- * 29 drills in 7 groups: Putting 5 · Lag putting 3 · Speed control 3 · Short chips 5 · Long chips 5 · Flop shots 3 · Bunker 5.
+ * 32 drills in 7 groups: Putting 5 · Lag putting 6 · Speed control 3 · Short chips 5 · Long chips 5 · Flop shots 3 · Bunker 5.
  * Every drill has 3 levels (Easy / Medium / Hard) – the setup gets harder, and each level has a goal score. Higher scores are always
  * better, so every drill is also a small test.
  *
@@ -67,6 +67,18 @@
       setup: 'Putt toward the edge of the green, with no hole.',
       how: '10 putts. 2 points for stopping within 2 ft of the fringe without touching it, 1 point within 4 ft, 0 for touching the fringe.',
       lv: [['25 ft away', 10], ['35 ft away', 12], ['45 ft away, downhill', 14]] },
+    { id: 'lagladder', cat: 'lag', name: 'Lag ladder 20-50', min: 20, of: 8, unit: 'close', fixes: ['short', 'long', 'x'],
+      setup: 'Tees at 20, 30, 40 and 50 ft from one hole.',
+      how: 'Two balls from each tee, near to far, a full read every time. Count the ones that finish inside the circle.',
+      lv: [['A 4 ft circle', 6], ['A 3 ft circle', 6], ['A 3 ft circle, far to near', 7]] },
+    { id: 'nothree', cat: 'lag', name: 'No three-putts', min: 20, of: 9, unit: 'two-putts or better', fixes: ['short', 'long', 'x'],
+      setup: 'Nine balls round a green, each to a different hole if you can.',
+      how: 'Putt each ball out, with a full routine on both putts. Count the holes finished in two or fewer.',
+      lv: [['30–40 ft', 8], ['40–50 ft', 8], ['50–60 ft, mixed slopes', 9]] },
+    { id: 'bigbreak', cat: 'lag', name: 'Big-breaker lag', min: 15, of: 10, unit: 'inside 3 ft', fixes: ['x'],
+      setup: 'A long putt that breaks at least 3 ft. Read it, then mark where it should enter the hole.',
+      how: 'Ten putts. Pick a start line well above the hole and let the slope bring it in. Count the ones inside 3 ft.',
+      lv: [['25 ft', 5], ['35 ft', 6], ['45 ft, downhill', 6]] },
     // ---- Speed control ----
     { id: 'ladder', cat: 'speed', name: 'Speed ladder', min: 15, of: 12, unit: 'balls in the ladder', fixes: ['short', 'long', 'x'],
       setup: 'A tee at 6 ft and another at 30 ft, in a straight line on flat ground.',
