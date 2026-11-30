@@ -66,6 +66,13 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js'), FF = r
   if (OUT) await coach.screenshot({ path: OUT + '/coach-quincy.png' });
   await coach.click('#tbhistory').catch(() => coach.click('[data-act="history"]')); await coach.waitForSelector('.histpage');
   assert.ok((await coach.$$('.histpage [data-act="open"]')).length >= rounds.length - 1, 'her rounds');
+  // v283: her round keeps its own back arrow and "Round stats" title – no "‹ Athletes" over the back button, no switcher (she's already picked)
+  await coach.click('.histpage [data-act="open"] >> nth=0'); await coach.waitForSelector('#editround');
+  assert.ok(await coach.$('#rsrounds svg'), 'round back arrow intact'); assert.strictEqual(await coach.$('#coback'), null); assert.strictEqual(await coach.$('#coswitch'), null);
+  assert.match(await coach.textContent('#app .topbar .title b'), /^Round stats$/);
+  if (OUT) await coach.screenshot({ path: OUT + '/coach-round.png' });
+  await coach.click('#rsrounds'); await coach.waitForSelector('.histpage'); assert.strictEqual(await coach.textContent('#coback'), '‹ Athletes'); assert.match(await coach.textContent('#coswitch'), /^Quincy ▾/);
+  ok('coach: her round → back arrow + Round stats (no Athletes / switcher); back → her Rounds with the switcher');
   await coach.click('#tbtrends').catch(() => {}); await coach.waitForSelector('#trendspage'); assert.match(await coach.textContent('#coswitch'), /Quincy/);
   await coach.click('#coswitch'); await coach.waitForSelector('#coswsheet .cmdrop'); if (OUT) await coach.screenshot({ path: OUT + '/coach-switch.png' });
   await coach.click('#coswsheet [data-act="copick"]:not(.on)'); await coach.waitForSelector('#trendspage'); assert.match(await coach.textContent('#coswitch'), /^Emma ▾/); ok('switcher: Quincy\'s Trends → Emma\'s Trends');

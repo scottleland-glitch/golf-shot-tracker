@@ -3464,10 +3464,13 @@
   // the switcher on an athlete's pages: "‹ Athletes · Name ▾", tap for the list, swipe for the next one
   function coDecorate() {
     if (!CO.view) return; var A = CO.ctx, L = coList(), i = L.map(function (x) { return x.uid; }).indexOf(CO.view);
+    var SCR = { mygame: 'My Game', history: 'Rounds', practice: 'Practice', trends: 'Trends', stats: 'Stats' };
+    // v283 (Scott): inside a round (Round stats, a hole) the page keeps its own back button and title (no "‹ Athletes" or name switcher – the athlete is already picked)
+    if (view.screen === 'summary' || view.screen === 'hole') { view.coSw = false; var o0 = document.getElementById('coswsheet'); if (o0) o0.remove(); return; }
     var tb = document.querySelector('#app .topbar'); if (!tb) return;
     var b0 = tb.querySelector('button'); if (b0) { b0.textContent = '‹ Athletes'; b0.setAttribute('data-act', 'coback'); b0.id = 'coback'; }
     var t = tb.querySelector('.title'); if (t) { t.setAttribute('data-act', 'coswitch'); t.id = 'coswitch'; t.setAttribute('role', 'button');
-      t.innerHTML = '<b class="cmsw">' + esc(A.name) + ' <i>▾</i></b><span>' + (i + 1) + ' of ' + L.length + ' · ' + esc({ mygame: 'My Game', history: 'Rounds', practice: 'Practice', trends: 'Trends', stats: 'Stats' }[view.screen] || '') + '</span>';
+      t.innerHTML = '<b class="cmsw">' + esc(A.name) + ' <i>▾</i></b><span>' + (i + 1) + ' of ' + L.length + ' · ' + esc(SCR[view.screen] || '') + '</span>';
       var x0 = null; t.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
       t.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) < 60 || L.length < 2) return;
         var j = (i + (dx < 0 ? 1 : -1) + L.length) % L.length; enterAthlete(L[j].uid); render(); }, { passive: true }); }
