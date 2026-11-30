@@ -71,6 +71,15 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js'), FF = r
   assert.ok(await coach.$('#rsrounds svg'), 'round back arrow intact'); assert.strictEqual(await coach.$('#coback'), null); assert.strictEqual(await coach.$('#coswitch'), null);
   assert.match(await coach.textContent('#app .topbar .title b'), /^Round stats$/);
   if (OUT) await coach.screenshot({ path: OUT + '/coach-round.png' });
+  // v284: a hole from her round – ‹ Round stats on top (no hole arrows, no Share live), ‹ Hole n of N › at the bottom
+  await coach.click('[data-act="goHole"][data-i="2"]'); await coach.waitForSelector('#holenav');
+  assert.strictEqual(await coach.textContent('#app .topbar #holeback'), '‹ Round stats'); assert.strictEqual(await coach.$$eval('#app .topbar [data-act="next"], #app .topbar [data-act="prev"]', e => e.length), 0);
+  assert.strictEqual(await coach.$('#livebar'), null); assert.strictEqual(await coach.$('#coback'), null);
+  assert.match(await coach.textContent('#hncur'), /^Hole 3 of 18$/); if (OUT) await coach.screenshot({ path: OUT + '/coach-hole.png', fullPage: true });
+  await coach.click('#hnnext'); await coach.waitForFunction(() => /^Hole 4/.test(document.getElementById('hncur').textContent));
+  await coach.click('#hnprev'); await coach.click('#hnprev'); await coach.waitForFunction(() => /^Hole 2/.test(document.getElementById('hncur').textContent));
+  await coach.click('#holeback'); await coach.waitForSelector('#editround');
+  ok('coach: her hole → ‹ Round stats on top, ‹ Hole n of N › at the bottom; no Share live');
   await coach.click('#rsrounds'); await coach.waitForSelector('.histpage'); assert.strictEqual(await coach.textContent('#coback'), '‹ Athletes'); assert.match(await coach.textContent('#coswitch'), /^Quincy ▾/);
   ok('coach: her round → back arrow + Round stats (no Athletes / switcher); back → her Rounds with the switcher');
   await coach.click('#tbtrends').catch(() => {}); await coach.waitForSelector('#trendspage'); assert.match(await coach.textContent('#coswitch'), /Quincy/);
