@@ -165,7 +165,8 @@
 // v280: Drills – 32 drills (putting, lag, speed control, short and long chips, flop, bunker), 3 levels each. Each Practice next item gets one, picked to fix the miss your rounds show; Swap for another in the same group; score it to level up. All drills for free practice.
 // v279: My Practice spider – tournament days are the striped core and your own practice builds outward from it to the total.
 // v283: Viewing an athlete's round (coach): the round keeps its own back arrow and Round stats title – no "‹ Athletes" covering the back button, no athlete switcher there.
-const CACHE = 'golf-sg-v283';
+// v284: Reviewing a hole: ‹ Round stats at the top (no hole arrows up there), ‹ Hole n of N › as one small pill at the bottom; no Share live on a finished round.
+const CACHE = 'golf-sg-v284';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

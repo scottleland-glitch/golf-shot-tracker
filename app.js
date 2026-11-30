@@ -4425,10 +4425,11 @@
   function scoreHoleHTML(r) {
     var h = r.holes[view.hole], S = SG.summarize(r, blOf(r)), par = Number(h.par) || 4, sc = h.score > 0 ? h.score : par, last = view.hole >= r.holes.length - 1;
     var yd = SG.holeYards ? SG.holeYards(h) : 0, reviewing = !!view.holeFrom || (r.id !== localStorage.getItem(CUR) && !view.preview);
-    var o = '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
-      '<div class="title"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><span>' + (S.holesDone ? toPar(S.toPar) + ' thru ' + S.holesDone + ' · ' + S.strokes : 'Score only') + '</span></div>' +
+    var ttl = '<div class="title"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><span>' + (S.holesDone ? toPar(S.toPar) + ' thru ' + S.holesDone + ' · ' + S.strokes : 'Score only') + '</span></div>';
+    var o = reviewing ? '<div class="topbar frost rvtop"><button class="txt frostbtn holeback" data-act="holeback" id="holeback">‹ Round stats</button>' + ttl + '</div>' // v284: same as a shot-by-shot review
+      : '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' + ttl +
       '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (last ? ' disabled' : '') + '>›</button></div>';
-    o += (reviewing ? '<div class="holetop"><button class="frostbtn holeback" data-act="holeback" id="holeback">‹ Round</button>' + liveBarHTML(r) + '</div>' : liveBarHTML(r));
+    o += reviewing ? (r.id === localStorage.getItem(CUR) ? liveBarHTML(r) : '') : liveBarHTML(r);
     o += '<div class="holecard frostcard soho" id="sohole"><div class="sohead"><b>Hole ' + (view.hole + 1) + '</b><span class="sopar"><button class="sopb" data-act="sopar" data-v="-1" aria-label="Par down">−</button>Par ' + par + '<button class="sopb" data-act="sopar" data-v="1" aria-label="Par up">+</button>' + (yd ? ' · ' + yd + ' yd' : '') + '</span></div>' +
       '<div class="sostep"><button class="sobtn" data-act="soscore" data-v="-1" aria-label="One less"' + (sc <= 1 ? ' disabled' : '') + '>−</button><b id="soscore" class="' + (h.score > 0 ? '' : 'pre') + '" aria-live="polite">' + sc + '</b><button class="sobtn" data-act="soscore" data-v="1" aria-label="One more">+</button></div>' +
       '<p class="soname">' + esc(h.score > 0 ? scoreName(sc - par) : 'Tap − or + if it wasn\'t par') + '</p>' +
@@ -4448,18 +4449,20 @@
   function holeHTML() {
     if (round() && round().scoreOnly) return scoreHoleHTML(round()); // v242
     var r = round(), h = r.holes[view.hole], a = AH(h), S = SG.summarize(r, blOf(r)), fin = !!h.finished && a.complete;
-    var out = '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
-      '<div class="title"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><span>' +
-      (S.holesDone ? 'Total ' + S.strokes + ' (' + toPar(S.toPar) + ') thru ' + S.holesDone : 'No holes finished yet') + '<br>SG vs ' + esc(blName(blOf(r))) + '</span></div>' +
-      '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (view.hole >= r.holes.length - 1 ? ' disabled' : '') + '>›</button></div>';
     // v154: reviewing a hole (opened from Round stats, or a round that is not the one in progress) → an obvious way back
     var reviewing = !!view.holeFrom || (r.id !== localStorage.getItem(CUR) && !view.preview);
-    var lv = liveOn();
+    var lv = liveOn(), rv = reviewing && !lv; // v284 (Scott): reviewing = ‹ Round stats at the top, ‹ Hole n › at the bottom
+    var ttl = '<div class="title"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><span>' +
+      (S.holesDone ? 'Total ' + S.strokes + ' (' + toPar(S.toPar) + ') thru ' + S.holesDone : 'No holes finished yet') + '<br>SG vs ' + esc(blName(blOf(r))) + '</span></div>';
+    var out = rv ? '<div class="topbar frost rvtop"><button class="txt frostbtn holeback" data-act="holeback" id="holeback">‹ Round stats</button>' + ttl + '</div>'
+      : '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' + ttl +
+      '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (view.hole >= r.holes.length - 1 ? ' disabled' : '') + '>›</button></div>';
     if (lv) out += '<div class="holetop holetop2">' + liveBarHTML(r) + '<button class="frostbtn holemore" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button></div>' +
       (view.holeMenu ? '<div class="sheet-back hmback" data-act="holemenu"></div><div class="hsheet glass holemenu" id="holemenu" role="menu"><button class="sheet-item" role="menuitem" data-act="home">Home</button>' +
         '<button class="sheet-item danger" role="menuitem" data-act="discard" data-id="' + esc(r.id) + '">Discard round</button></div>' : '') + // v188: Home + Discard live in ⋯
       ''; // v189
-    else out += reviewing ? '<div class="holetop">' + '<button class="frostbtn holeback" data-act="holeback" id="holeback">‹ Round stats</button>' + liveBarHTML(r) + '</div>' : liveBarHTML(r);
+    else if (!rv) out += liveBarHTML(r);
+    else if (r.id === localStorage.getItem(CUR)) out += liveBarHTML(r); // v284: Share live only for the round in progress – not on a finished round's review
     out += '<div class="holecard frostcard' + (fin ? ' fin' : '') + '">' + holeHeadHTML(r, h, fin);
     var pin = SG.normPin(h.pin);
     out += '<button class="pinbtn frostbtn' + (pin ? ' set' : '') + '" id="pinbtn" data-act="pinopen">⛳ ' + (pin ? 'Pin: ' + SG.PIN_NAME[pin].toLowerCase() + ' <small>change</small>' : 'Set pin location') + '</button>';
@@ -4492,6 +4495,11 @@
       : '<button class="primary big" data-act="summary" data-end="1">Finish round – see stats</button>' + (r.holes.length === 9 && r.nine ? '<button class="big frostbtn" data-act="addback9" id="addback9">Add the back 9 ⊕</button>' : '');
     if (lv) out += '<div class="nextrow" id="nextrow">' + (view.hole > 0 ? '<button class="frostbtn big" data-act="prev" id="prevhole">‹ Hole ' + view.hole + '</button>' : '') + nxt + '</div>'; // v188: previous + next hole at the bottom; Home / Scorecard & stats are in the bar and ⋯
     else {
+      var N = r.holes.length; // v284 (Scott): reviewing – one small pill, ‹ Hole n ›, instead of the big Hole n+1 button
+      if (rv) nxt = '<div class="holenav" id="holenav"><button class="frostbtn hnarrow" data-act="prev" id="hnprev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
+        '<span class="hncur" id="hncur">Hole ' + (view.hole + 1) + '<small> of ' + N + '</small></span>' +
+        '<button class="frostbtn hnarrow" data-act="next" id="hnnext" aria-label="Next hole"' + (view.hole >= N - 1 ? ' disabled' : '') + '>›</button></div>' +
+        (view.hole >= N - 1 && N === 9 && r.nine ? '<button class="big frostbtn" data-act="addback9" id="addback9">Add the back 9 ⊕</button>' : '');
       out += nxt + '<button class="big rpbtn frostbtn" data-act="replay" data-v="' + view.hole + '">▶ Hole replay</button>';
       out += '<div class="row sub"><button class="txt frostbtn" data-act="home">Home</button><button class="txt frostbtn" data-act="summary">Scorecard &amp; stats</button></div>' +
         '<button class="danger discard frostdanger" data-act="discard" data-id="' + esc(r.id) + '">🗑 Discard round</button>';

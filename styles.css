@@ -3701,3 +3701,11 @@ html body .sessrun.done { text-align: center; } html body .sessrun .sessbig { fo
 html body .sbox { display: block; margin: 0 0 12px; padding: 14px 16px; border-radius: 20px; }
 html body .sessresume { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0 0 12px; padding: 14px 16px; border: 0; border-radius: 18px; text-align: left; font: inherit; color: #fff; background: #1f6f4a; box-shadow: 0 6px 18px rgba(31, 111, 74, .35); }
 html body .sessresume span { display: grid; gap: 2px; } html body .sessresume b { font-size: 17px; } html body .sessresume small { font-size: 13.5px; color: rgba(255, 255, 255, .85); } html body .sessresume em { font-style: normal; font-weight: 800; color: #fff; }
+/* v284 (Scott): reviewing a hole – ‹ Round stats in the top bar (no hole arrows up there); ‹ Hole n › as one small pill at the bottom */
+html body .topbar.rvtop .title { padding-right: 8px; }
+html body .holenav { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px auto 12px; }
+html body .holenav .hnarrow { width: 52px; height: 52px; min-width: 52px; padding: 0; border-radius: 50%; font-size: 26px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+html body .holenav .hnarrow:disabled { opacity: .35; }
+html body .holenav .hncur { min-width: 128px; padding: 12px 20px; border-radius: 999px; text-align: center; font-size: 18px; font-weight: 600; color: var(--frost-ink, #1f2d3a);
+  background: rgba(160, 196, 236, .55); border: 1px solid rgba(120, 160, 210, .55); }
+html body .holenav .hncur small { font-size: 14px; font-weight: 400; opacity: .7; }
