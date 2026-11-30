@@ -2510,11 +2510,12 @@
     var pr = practiceOn(), coach = !!CO.view;
     // User: My Game · Rounds · + · Practice (or Trends if practice is off) · Stats
     // Coach athlete review: My Game · Rounds · Practice · Trends · Stats (no +)
-    if (!TAB_SCREENS[view.screen] && !(view.screen === 'trends' && (!pr || coach))) return ''; // v209: Trends is a tab when practice is off; v232: also a tab in coach review
+    var rs = view.screen === 'summary' && !!round() && !view.preview && !liveOn() && view.replay == null; // v286 (Scott): Round stats of a finished round gets the tab bar too (Rounds lit) – not on a hole, not while a round is being played
+    if (!rs && !TAB_SCREENS[view.screen] && !(view.screen === 'trends' && (!pr || coach))) return ''; // v209: Trends is a tab when practice is off; v232: also a tab in coach review
     var mid = coach ? ['practice', 'gopractice', 'Practice'] : null;
     var fourth = coach || !pr ? ['trends', 'gotrends', 'Trends'] : ['practice', 'gopractice', 'Practice'];
     var it = scoreOnly() && !coach ? [['rounds', 'history', 'Rounds'], null, ['stats', 'stats', 'Stats']] /* v242: score only */ : [['mygame', 'mygame', 'My Game'], ['rounds', 'history', 'Rounds'], mid, fourth, ['stats', 'stats', 'Stats']];
-    var on = { mygame: 'mygame', history: 'history', practice: 'gopractice', stats: 'stats', trends: (coach || !pr) ? 'gotrends' : '' }[view.screen];
+    var on = { summary: 'history', mygame: 'mygame', history: 'history', practice: 'gopractice', stats: 'stats', trends: (coach || !pr) ? 'gotrends' : '' }[view.screen];
     return '<nav class="tabbar" id="tabbar" aria-label="Main">' + it.map(function (x) {
       if (!x) return '<button class="tbplus" data-act="tbplus" id="tbplus" aria-label="' + (pr ? 'Start: new round, log practice or short game test' : 'Start a new round') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>';
       var c = x[1] === on; return '<button class="tbbtn' + (c ? ' on' : '') + (x[0] === 'mygame' ? benchBang() : '') + '" data-act="' + x[1] + '" id="tb' + x[0] + '"' + (c ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + PB_IC[x[0]] + '</svg><span>' + esc(x[2]) + '</span></button>'; }).join('') + '</nav>'; }
