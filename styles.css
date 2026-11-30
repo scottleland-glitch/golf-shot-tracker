@@ -3709,3 +3709,5 @@ html body .holenav .hnarrow:disabled { opacity: .35; }
 html body .holenav .hncur { min-width: 128px; padding: 12px 20px; border-radius: 999px; text-align: center; font-size: 18px; font-weight: 600; color: var(--frost-ink, #1f2d3a);
   background: rgba(160, 196, 236, .55); border: 1px solid rgba(120, 160, 210, .55); }
 html body .holenav .hncur small { font-size: 14px; font-weight: 400; opacity: .7; }
+/* v285: a coach on an athlete's page (not My Game): whose page it is, under the title */
+html body .topbar .title span.coname { font-weight: 600; }

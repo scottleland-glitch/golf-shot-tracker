@@ -3465,9 +3465,17 @@
   function coDecorate() {
     if (!CO.view) return; var A = CO.ctx, L = coList(), i = L.map(function (x) { return x.uid; }).indexOf(CO.view);
     var SCR = { mygame: 'My Game', history: 'Rounds', practice: 'Practice', trends: 'Trends', stats: 'Stats' };
-    // v283 (Scott): inside a round (Round stats, a hole) the page keeps its own back button and title (no "‹ Athletes" or name switcher – the athlete is already picked)
-    if (view.screen === 'summary' || view.screen === 'hole') { view.coSw = false; var o0 = document.getElementById('coswsheet'); if (o0) o0.remove(); return; }
-    var tb = document.querySelector('#app .topbar'); if (!tb) return;
+    // v283 (Scott): inside a round (Round stats, a hole) the page keeps its own back button and title
+    // v285 (Scott): "‹ Athletes" + the name switcher live on the athlete's 5 tab pages only (My Game, Rounds, Practice, Trends, Stats).
+    // Every other page (Tests, Dispersion, a session…) keeps its own back button (a "‹ Home" one becomes "‹ My Game" – Home would be
+    // the coach's own golf) and shows whose it is under the title.
+    var tb = document.querySelector('#app .topbar');
+    if (!SCR[view.screen] || (view.screen === 'mygame' && view.mgBack)) { view.coSw = false; var o0 = document.getElementById('coswsheet'); if (o0) o0.remove();
+      if (!tb || view.screen === 'summary' || view.screen === 'hole') return;
+      var hb = tb.querySelector('button[data-act="home"]'); if (hb) { hb.textContent = '‹ My Game'; hb.setAttribute('data-act', 'mygame'); }
+      var tt = tb.querySelector('.title'); if (tt) { var sp = tt.querySelector('span'); if (!sp) { sp = document.createElement('span'); tt.appendChild(sp); } sp.className = 'coname'; sp.textContent = A.name; }
+      return; }
+    if (!tb) return;
     var b0 = tb.querySelector('button'); if (b0) { b0.textContent = '‹ Athletes'; b0.setAttribute('data-act', 'coback'); b0.id = 'coback'; }
     var t = tb.querySelector('.title'); if (t) { t.setAttribute('data-act', 'coswitch'); t.id = 'coswitch'; t.setAttribute('role', 'button');
       t.innerHTML = '<b class="cmsw">' + esc(A.name) + ' <i>▾</i></b><span>' + (i + 1) + ' of ' + L.length + ' · ' + esc(SCR[view.screen] || '') + '</span>';

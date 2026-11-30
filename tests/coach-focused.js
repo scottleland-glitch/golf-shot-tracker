@@ -82,6 +82,11 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js'), FF = r
   ok('coach: her hole → ‹ Round stats on top, ‹ Hole n of N › at the bottom; no Share live');
   await coach.click('#rsrounds'); await coach.waitForSelector('.histpage'); assert.strictEqual(await coach.textContent('#coback'), '‹ Athletes'); assert.match(await coach.textContent('#coswitch'), /^Quincy ▾/);
   ok('coach: her round → back arrow + Round stats (no Athletes / switcher); back → her Rounds with the switcher');
+  // v285: a page off the tab bar (Dispersion) keeps its own back and shows her name; no switcher there
+  await coach.click('#tbmygame'); await coach.waitForSelector('#mygame #coswitch'); await coach.click('#mygame [data-act="dspopen"]'); await coach.waitForFunction(() => !document.getElementById('mygame'));
+  assert.strictEqual(await coach.$('#coswitch'), null); assert.strictEqual(await coach.$('#coback'), null); assert.match(await coach.textContent('#app .topbar .title'), /Quincy/);
+  if (OUT) await coach.screenshot({ path: OUT + '/coach-disp.png' }); await coach.click('#app .topbar button'); await coach.waitForSelector('#mygame #coswitch');
+  ok('coach: Dispersion (off the tab bar) → its own back + her name; back → My Game with the switcher');
   await coach.click('#tbtrends').catch(() => {}); await coach.waitForSelector('#trendspage'); assert.match(await coach.textContent('#coswitch'), /Quincy/);
   await coach.click('#coswitch'); await coach.waitForSelector('#coswsheet .cmdrop'); if (OUT) await coach.screenshot({ path: OUT + '/coach-switch.png' });
   await coach.click('#coswsheet [data-act="copick"]:not(.on)'); await coach.waitForSelector('#trendspage'); assert.match(await coach.textContent('#coswitch'), /^Emma ▾/); ok('switcher: Quincy\'s Trends → Emma\'s Trends');
