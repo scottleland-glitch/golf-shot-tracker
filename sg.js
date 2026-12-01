@@ -534,7 +534,8 @@
   // break more than one: 1 par-5 bogey (6+ on a par 5), 2 double bogey or worse, 3 three-putt (3+ putts), 5 blown easy save (green missed in
   // regulation, the shot for par played from 10 yd or less in the fairway / fringe / light rough – not a bunker, not deep rough – and not down in
   // two from there), 4 bogey inside 150 (a shot from 150 yd or less still in regulation – par 3 tee shot, par 4 2nd, par 5 2nd / 3rd – then bogey
-  // or worse). Scott: rule 4 is the score; 1, 2, 3, 5 name the mistake – so 4 counts only when none of the others did on that hole.
+  // or worse). Scott: 1, 2 and 4 are the score – at most one per hole (a double beats a par-5 bogey beats a bogey inside 150), however many penalties;
+  // 3 and 5 are mistakes that add on top. 4 also gives way to 3 and 5 (they explain the bogey). So a hole counts 0–3.
   // Score-only holes: 1 and 2 always, 3 when putts were entered; 4 and 5 need shots.
   var T5_RULES = [{ id: 'par5', name: 'Bogey on a par 5', short: 'Par-5 bogey' }, { id: 'dbl', name: 'Double bogey or worse', short: 'Double+' },
     { id: 'three', name: '3-putt', short: '3-putt' }, { id: 'u150', name: 'Bogey from inside 150 yd', short: 'Bogey < 150' }, { id: 'easy', name: 'Blown easy save', short: 'Easy save' }];
@@ -543,8 +544,8 @@
     var o = { par5: 0, dbl: 0, three: 0, u150: 0, easy: 0, n: 0 }; par = Number(par) || 4;
     if (!a || !a.done || a.off) return o;
     var sc = a.strokes;
-    if (par === 5 && sc >= 6) o.par5 = 1;
     if (sc >= par + 2) o.dbl = 1;
+    else if (par === 5 && sc === 6) o.par5 = 1; // Scott: one score mistake per hole – a par-5 double is a double (1), not a double and a par-5 bogey
     if ((!a.scoreOnly || a.puttsKnown) && a.putts >= 3) o.three = 1;
     if (!a.scoreOnly && a.shots) {
       var used = 0, had150 = false, easyTry = false;

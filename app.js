@@ -1767,7 +1767,7 @@
         [['BNK', function (p) { return p.sg.bnk; }], ['Saves', function (p) { var b = p.b.bunker; return b.tries ? 100 * b.saves / b.tries : null; }, 'pct']]],
       // v287 (Scott): the Tiger 5 – per round (per 18) over time, and which rule breaks most
       ['tiger5', 'Tiger 5', function () { return stTrend('t5', D, function (p) { return p.t5; }, { title: 'Tiger 5 per round', short: 'Tiger 5', color: '#b23a2e', num: true, minSpan: 2,
-          help: 'Rules broken per round (per 18 holes – a 9-hole round counts double). Lower is better. The five: bogey on a par 5, double bogey or worse, 3-putt, bogey from inside 150 yd (a shot from 150 or less still in regulation, and no other rule explains the hole), blown easy save (the shot for par from ' + SG.T5_EASY_YD + ' yd or less – fairway, fringe or light rough – after a missed green, not down in two).' }) + stT5Bars(D); },
+          help: 'Rules broken per round (per 18 holes – a 9-hole round counts double). Lower is better. A hole counts one bad score at most (double, else par-5 bogey, else bogey inside 150 – penalties add nothing) plus a 3-putt and a blown easy save if they happened. The five: bogey on a par 5, double bogey or worse, 3-putt, bogey from inside 150 yd (a shot from 150 or less still in regulation, and no other rule explains the hole), blown easy save (the shot for par from ' + SG.T5_EASY_YD + ' yd or less – fairway, fringe or light rough – after a missed green, not down in two).' }) + stT5Bars(D); },
         [['T5', function (p) { return p.t5; }, 'n']]],
       ['scoring', 'Scoring', function () { return sgT('tot') + stParBar(D) + [3, 4, 5].map(function (par) { return stDist(par, D); }).join(''); },
         [['TOT', function (p) { return p.sg.tot; }], ['Score', function (p) { return p.score; }, 'n']]]];
@@ -5067,7 +5067,7 @@
       return '<div class="t5row' + (L.length ? ' hit' : '') + '" data-t5="' + x.id + '"><span class="t5n">' + (na ? '–' : L.length) + '</span><span class="t5l">' + esc(x.name) + '</span><span class="t5h">' +
         (na ? '<small>needs shots</small>' : L.map(function (n) { return '<button class="t5hole" data-act="goHole" data-i="' + (n - 1) + '" aria-label="Hole ' + n + '">' + n + '</button>'; }).join('')) + '</span></div>'; }).join('');
     return '<div class="frostcard t5card" id="t5card"><div class="t5head"><div><span class="label">Tiger 5</span><small>' + (T.n === 0 ? 'Clean card – none broken' : 'Mistakes to keep off the card') + '</small></div><b id="t5n" class="' + (T.n ? '' : 'zero') + '">' + T.n + '</b></div>' + rows +
-      '<p class="t5note">One hole can break more than one rule. Easy save = the shot for par from ' + SG.T5_EASY_YD + ' yd or less (fairway, fringe or light rough) after a missed green. Bogey inside 150 counts only when no other rule explains the hole. Tap a hole to open it.</p></div>';
+      '<p class="t5note">One bad score per hole (double beats par-5 bogey beats bogey inside 150, penalties or not); a 3-putt or blown easy save adds on top. Easy save = the shot for par from ' + SG.T5_EASY_YD + ' yd or less (fairway, fringe or light rough) after a missed green. Tap a hole to open it.</p></div>';
   }
   // v96 Quick view: Fairways / GIR / Putts with the strokes gained of their category (Off the tee / Approach / Putting)
   function quickViewHTML(S) {
