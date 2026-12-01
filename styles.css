@@ -3711,3 +3711,15 @@ html body .holenav .hncur { min-width: 128px; padding: 12px 20px; border-radius:
 html body .holenav .hncur small { font-size: 14px; font-weight: 400; opacity: .7; }
 /* v285: a coach on an athlete's page (not My Game): whose page it is, under the title */
 html body .topbar .title span.coname { font-weight: 600; }
+/* v287 (Scott): Tiger 5 card on Round stats */
+html body .t5card { padding: 14px 16px 12px; margin: 0 0 16px; border-radius: 22px; }
+html body .t5head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+html body .t5head .label { display: block; margin: 0; }
+html body .t5head small { font-size: 13px; color: var(--frost-ink-soft, #3f5a48); }
+html body .t5head b { font-size: 40px; font-weight: 300; line-height: 1; color: #b23a2e; } html body .t5head b.zero { color: #2e7d46; }
+html body .t5row { display: grid; grid-template-columns: 24px auto 1fr; padding: 5px 0; align-items: center; gap: 8px; min-height: 38px; border-top: 1px solid rgba(120, 140, 130, .22); font-size: 15px; color: var(--frost-ink, #17301f); }
+html body .t5row .t5n { font-weight: 600; text-align: center; opacity: .45; } html body .t5row.hit .t5n { opacity: 1; color: #b23a2e; }
+html body .t5row:not(.hit) .t5l { opacity: .6; } html body .t5row .t5l { white-space: nowrap; }
+html body .t5h { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; } html body .t5h small { font-size: 12px; opacity: .6; }
+html body .roundpage .t5card button.t5hole, html body .t5card .t5hole { min-width: 28px; width: auto; height: 26px; min-height: 26px !important; line-height: 24px; padding: 0 7px !important; margin: 0; box-shadow: none; border-radius: 13px; font-size: 13px; font-weight: 600; background: rgba(178, 58, 46, .1); border: 1px solid rgba(178, 58, 46, .35); color: #8e2c22; }
+html body .t5note { font-size: 12px; line-height: 1.4; color: var(--frost-ink-soft, #3f5a48); margin: 8px 0 0; }

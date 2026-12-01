@@ -530,6 +530,43 @@
     return { n: list.length, hits: hits.length, misses: list.length - hits.length, hitPct: list.length ? 100 * hits.length / list.length : null,
       avgHitFt: avg(hits.filter(function (m) { return m.ft != null; })), avgAllFt: avg(withFt), noProx: list.length - withFt.length };
   }
+  // v287 (Scott): the Tiger 5 – five mistakes to keep off the card (Scott Fawcett / DECADE, credited to Tiger Woods). One finished hole can
+  // break more than one: 1 par-5 bogey (6+ on a par 5), 2 double bogey or worse, 3 three-putt (3+ putts), 5 blown easy save (green missed in
+  // regulation, the shot for par played from 10 yd or less in the fairway / fringe / light rough – not a bunker, not deep rough – and not down in
+  // two from there), 4 bogey inside 150 (a shot from 150 yd or less still in regulation – par 3 tee shot, par 4 2nd, par 5 2nd / 3rd – then bogey
+  // or worse). Scott: rule 4 is the score; 1, 2, 3, 5 name the mistake – so 4 counts only when none of the others did on that hole.
+  // Score-only holes: 1 and 2 always, 3 when putts were entered; 4 and 5 need shots.
+  var T5_RULES = [{ id: 'par5', name: 'Bogey on a par 5', short: 'Par-5 bogey' }, { id: 'dbl', name: 'Double bogey or worse', short: 'Double+' },
+    { id: 'three', name: '3-putt', short: '3-putt' }, { id: 'u150', name: 'Bogey from inside 150 yd', short: 'Bogey < 150' }, { id: 'easy', name: 'Blown easy save', short: 'Easy save' }];
+  var T5_EASY_YD = 10, T5_U150_YD = 150, T5_EASY_LIES = { fairway: 1, rough: 1 };
+  function tiger5Hole(a, par) {
+    var o = { par5: 0, dbl: 0, three: 0, u150: 0, easy: 0, n: 0 }; par = Number(par) || 4;
+    if (!a || !a.done || a.off) return o;
+    var sc = a.strokes;
+    if (par === 5 && sc >= 6) o.par5 = 1;
+    if (sc >= par + 2) o.dbl = 1;
+    if ((!a.scoreOnly || a.puttsKnown) && a.putts >= 3) o.three = 1;
+    if (!a.scoreOnly && a.shots) {
+      var used = 0, had150 = false, easyTry = false;
+      a.shots.forEach(function (r) {
+        var off = r.start.lie !== 'green';
+        if (off && used + 1 <= par - 2 && r.start.dist <= T5_U150_YD) had150 = true;
+        if (off && !a.gir && used === par - 2 && T5_EASY_LIES[r.start.lie] && r.start.dist <= T5_EASY_YD) easyTry = true;
+        used += 1 + r.penStrokes; });
+      if (easyTry && sc > par) o.easy = 1;
+      if (had150 && sc >= par + 1 && !o.par5 && !o.dbl && !o.three && !o.easy) o.u150 = 1;
+    }
+    o.n = o.par5 + o.dbl + o.three + o.u150 + o.easy;
+    return o;
+  }
+  // a round: totals per rule + the holes behind each (hole numbers, 1-based); full = every rule could be checked (not score only)
+  function tiger5(round, S) {
+    S = S || summarize(round); var T = { n: 0, holes: 0, full: !round.scoreOnly, by: {} };
+    T5_RULES.forEach(function (x) { T.by[x.id] = []; });
+    (S.holes || []).forEach(function (a, i) { if (!a || !a.done || a.off) return; T.holes++;
+      var o = tiger5Hole(a, (round.holes[i] || {}).par); T5_RULES.forEach(function (x) { if (o[x.id]) T.by[x.id].push(i + 1); }); T.n += o.n; });
+    return T;
+  }
   function summarize(round, baseline) {
     baseline = baseline || round.baseline || 'pga';
     var S = {
@@ -974,14 +1011,14 @@
   }
   // weighted strokes gained per entry over several rounds' buckets (null when there are none)
   function bucketAvg(list) { var n = 0, sg = 0; (list || []).forEach(function (b) { if (b && b.n) { n += b.n; sg += b.sg; } }); return n ? sg / n : null; }
-  var api = { slug: slug, score18: score18, puttMissGrid: puttMissGrid, statsFileName: statsFileName, CHIP_MAX_YD: CHIP_MAX_YD, BUNKER_MAX_YD: BUNKER_MAX_YD, BUNKER_BUCKET: BUNKER_BUCKET, CHIP_LIES: CHIP_LIES, CHIP_BANDS: CHIP_BANDS, FP_BANDS: FP_BANDS, puttBand: puttBand, chipLie: chipLie, chipBand: chipBand, statBuckets: statBuckets, bucketAvg: bucketAvg, PMISS_GROUPS: PMISS_GROUPS, puttsInside10: puttsInside10, trendAvg: trendAvg, lastN: lastN, PMISS_MAX_FT: PMISS_MAX_FT, LAG_INSIDE_FT: LAG_INSIDE_FT, lagPutt: lagPutt, lagGood: lagGood, lagStats: lagStats, firstPutt: firstPutt, pmissList: pmissList, lagList: lagList, pmissGroup: pmissGroup, pmissClass: pmissClass, pmissStats: pmissStats, pmissScale: pmissScale, CLUBS: CLUBS, arrivalDepth: arrivalDepth, roundEmpty: roundEmpty, foldStubs: foldStubs, pdfSafe: pdfSafe, reportFileName: reportFileName, pinSegments: pinSegments, REPORT_GROUPS: REPORT_GROUPS, reportGroup: reportGroup, SHORT_MAX_YD: SHORT_MAX_YD, SHORT_BUCKET: SHORT_BUCKET, APPR_BUCKETS: APPR_BUCKETS, apprBucket: apprBucket, proxAfterFt: proxAfterFt, puttKind: puttKind, threePutts: threePutts, puttScale: puttScale, puttRadius: puttRadius, puttPlace: puttPlace, PUTT_BANDS: PUTT_BANDS, puttGroup: puttGroup, puttStats: puttStats, makeBackup: makeBackup, parseBackup: parseBackup, mergeRounds: mergeRounds, conflictsOf: conflictsOf, PROX_LIES: PROX_LIES, lieGroup: lieGroup, proxByLie: proxByLie, proxWarnings: proxWarnings, PROX_BUCKETS: PROX_BUCKETS, inBucket: inBucket, roundYd: roundYd, proxStats: proxStats, reachedGreen: reachedGreen, PIN_GRID: PIN_GRID, PIN_NAME: PIN_NAME, normPin: normPin, DIR8: DIR8, DIR_NAME: DIR_NAME, DIR_ANGLE: DIR_ANGLE, normDir: normDir, expected: expected, expectedPGA: expectedPGA, BASELINES: BASELINES, baseline: function (id) { return BL[id] || BL.pga; },
+  var api = { T5_RULES: T5_RULES, T5_EASY_YD: T5_EASY_YD, tiger5Hole: tiger5Hole, tiger5: tiger5, slug: slug, score18: score18, puttMissGrid: puttMissGrid, statsFileName: statsFileName, CHIP_MAX_YD: CHIP_MAX_YD, BUNKER_MAX_YD: BUNKER_MAX_YD, BUNKER_BUCKET: BUNKER_BUCKET, CHIP_LIES: CHIP_LIES, CHIP_BANDS: CHIP_BANDS, FP_BANDS: FP_BANDS, puttBand: puttBand, chipLie: chipLie, chipBand: chipBand, statBuckets: statBuckets, bucketAvg: bucketAvg, PMISS_GROUPS: PMISS_GROUPS, puttsInside10: puttsInside10, trendAvg: trendAvg, lastN: lastN, PMISS_MAX_FT: PMISS_MAX_FT, LAG_INSIDE_FT: LAG_INSIDE_FT, lagPutt: lagPutt, lagGood: lagGood, lagStats: lagStats, firstPutt: firstPutt, pmissList: pmissList, lagList: lagList, pmissGroup: pmissGroup, pmissClass: pmissClass, pmissStats: pmissStats, pmissScale: pmissScale, CLUBS: CLUBS, arrivalDepth: arrivalDepth, roundEmpty: roundEmpty, foldStubs: foldStubs, pdfSafe: pdfSafe, reportFileName: reportFileName, pinSegments: pinSegments, REPORT_GROUPS: REPORT_GROUPS, reportGroup: reportGroup, SHORT_MAX_YD: SHORT_MAX_YD, SHORT_BUCKET: SHORT_BUCKET, APPR_BUCKETS: APPR_BUCKETS, apprBucket: apprBucket, proxAfterFt: proxAfterFt, puttKind: puttKind, threePutts: threePutts, puttScale: puttScale, puttRadius: puttRadius, puttPlace: puttPlace, PUTT_BANDS: PUTT_BANDS, puttGroup: puttGroup, puttStats: puttStats, makeBackup: makeBackup, parseBackup: parseBackup, mergeRounds: mergeRounds, conflictsOf: conflictsOf, PROX_LIES: PROX_LIES, lieGroup: lieGroup, proxByLie: proxByLie, proxWarnings: proxWarnings, PROX_BUCKETS: PROX_BUCKETS, inBucket: inBucket, roundYd: roundYd, proxStats: proxStats, reachedGreen: reachedGreen, PIN_GRID: PIN_GRID, PIN_NAME: PIN_NAME, normPin: normPin, DIR8: DIR8, DIR_NAME: DIR_NAME, DIR_ANGLE: DIR_ANGLE, normDir: normDir, expected: expected, expectedPGA: expectedPGA, BASELINES: BASELINES, baseline: function (id) { return BL[id] || BL.pga; },
     CALIB_ROUND: CALIB_ROUND, catLoss: catLoss, analyzeHole: analyzeHole, summarize: summarize,
     rowsToShots: rowsToShots, shotsToRows: shotsToRows, migrateV2Rows: migrateV2Rows, v1ToRows: v1ToRows, holeYards: holeYards,
     rowUnit: rowUnit, isHoled: isHoled, isRetee: isRetee, holedKind: holedKind, lieOf: lieOf, distOf: distOf, rowStrokes: rowStrokes, isPenalty: isPenalty,
     YARDS: YARDS, OFF_GREEN: OFF_GREEN, FEET: FEET, PUTTS: PUTTS,
     // v150: the ONE place the app version lives – must equal the sw.js cache name ('golf-sg-' + VERSION). It sits in a cached file,
     // so Settings shows the version of the code actually running (config.js is network-first and could run ahead).
-    LONG_PAST_MAX_YD: LONG_PAST_MAX_YD, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v286' };
+    LONG_PAST_MAX_YD: LONG_PAST_MAX_YD, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v287' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SG = api;
 })(this);
