@@ -1341,10 +1341,11 @@
     ['Putting (PUTT)', function (p) { return p.sg.putt; }, 2, 'sg'], ['Score', function (p) { return p.score; }, 1], ['To par', function (p) { return p.toPar; }, 1, 'par'],
     ['Putts per round', function (p) { return p.putts; }, 1], ['Putts per GIR hole', function (p) { return p.ppg; }, 2], ['Fairways hit', function (p) { return p.fir; }, 0, 'pct'],
     ['GIR', function (p) { return p.gir; }, 0, 'pct'], ['Putts made inside 10 ft', function (p) { return p.p10; }, 0, 'pct'],
-    ['2-putts per round', function (p) { return p.two; }, 1], ['3-putts per round', function (p) { return p.three; }, 1]];
+    ['2-putts per round', function (p) { return p.two; }, 1], ['3-putts per round', function (p) { return p.three; }, 1], ['Tiger 5 per round', function (p) { return p.t5; }, 1]];
   // one round's numbers (blSel = '' -> the round's own baseline, as on its Round stats page)
   function statsRound(r, blSel) {
     var bl = blSel || blOf(r), S = SG.summarize(r, bl), D = scorecardData(r, S), tot = D.groups.length - 1;
+    var t5r = SG.tiger5(r, S), t5k = t5r.holes ? 18 / t5r.holes : 0, t5p = { n: t5r.holes ? t5r.n * t5k : null, by: {} }; SG.T5_RULES.forEach(function (x) { t5p.by[x.id] = t5r.holes ? t5r.by[x.id].length * t5k : null; });
     var sgOf = function (lbl) { var c = D.rows.filter(function (x) { return x.lbl === lbl; })[0].sums[tot]; return c.k === 'sg' ? c.v : 0; };
     var first = S.puttList.filter(SG.firstPutt), p10 = SG.puttsInside10(S.puttList), girH = S.holes.filter(function (a) { return a && a.done && !a.off && a.gir; });
     // v116: scores on finished par 3 / 4 / 5 holes, bucketed Eagle-or-better … Triple-or-worse
@@ -1360,6 +1361,7 @@
       b: stBuckets(S), drv: S.teeMap.filter(function (m) { return !m.layup && m.kind !== 'ob' && !m.pen && m.hit != null && isFinite(m.hit) && m.hit > 0; }).map(function (m) { return { hit: Number(m.hit), club: m.club || '' }; }),
       fp: S.puttList.filter(SG.firstPutt).map(function (p) { return { n: 1, ft: p.ft, made: p.made, endDir: p.endDir || '', endFt: p.endFt, endLie: p.endLie }; }), // v126 putt misses; v127 + 2nd putt length
       prox: stProx(S.proxList), proxN: S.proxList.filter(function (m) { return m.proxFt != null && SG.inBucket('all', m.from); }).length,
+      t5: t5p.n, t5by: t5p.by, // v287: Tiger 5 per 18 holes (a 9-hole round counts double)
       unf: S.holesDone < r.holes.length };
   }
   // v125: average feet from the hole after the regulation approach from 40–200 yd (the Proximity page's "All 40–200 yd", every shot)
@@ -1446,15 +1448,15 @@
     // o.ft = a distance in feet (no plus / minus, no zero line); D.selExtra = the picked round is the open, unfinished round (drawn after the others)
     var pts = (mode === '5' && !cmp) || mode === 'pick' ? D.shown : D.selExtra ? D.all.concat([D.sel]) : D.all, n = pts.length, solid0 = mode === 'sel' ? n : mode === '5' && cmp ? n - D.shown.length : 0, hl = mode === 'sel' ? (D.selExtra ? n - 1 : D.selIdx) : -1;
     var avgOf = function (L) { return o.avg ? o.avg(L) : SG.trendAvg(L.map(val)); };
-    var avgSel = avgOf(D.shown), avgAll = avgOf(D.all), fmt = function (v) { return v == null ? '–' : o.pct ? Math.round(v) + '%' : o.ft ? Math.round(v) + ' ft' : fmtSG(v); };
+    var avgSel = avgOf(D.shown), avgAll = avgOf(D.all), fmt = function (v) { return v == null ? '–' : o.pct ? Math.round(v) + '%' : o.ft ? Math.round(v) + ' ft' : o.num ? v.toFixed(1) : fmtSG(v); }; // v287: o.num = a plain count (Tiger 5), no plus sign
     var lo = 0, hi = 100, step = 25;
     if (!o.pct) { var vals = [0]; pts.forEach(function (p) { var v = val(p); if (v != null) vals.push(v); }); if (avgAll != null) vals.push(avgAll);
       var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), span = Math.max(mx - mn, o.minSpan || 1);
       step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].filter(function (s) { return span / s <= 4; })[0] || 50; lo = Math.floor(mn / step) * step; hi = Math.ceil(mx / step) * step; if (hi === lo) hi = lo + step; }
     var X = function (i) { return L + (n === 1 ? pw / 2 : i * pw / (n - 1)); }, Y = function (v) { return T + ph - (v - lo) / (hi - lo) * ph; };
     var s = '<svg class="stchart sttrend" id="' + id + 'chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title + ' per round') + '">';
-    for (var v = lo; v <= hi + 1e-9; v += step) { var yy = stF(Y(v)); s += '<line class="stgrid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/><text class="sty" x="' + (L - 6) + '" y="' + stF(yy + 3.5) + '" text-anchor="end">' + (o.pct ? Math.round(v) + '%' : o.ft ? Math.round(v) : (v > 0 ? '+' : '') + (step < 1 ? v.toFixed(1) : Math.round(v))) + '</text>'; }
-    if (!o.pct && !o.ft) s += '<line class="stzero" id="' + id + 'zero" x1="' + L + '" x2="' + (W - R) + '" y1="' + stF(Y(0)) + '" y2="' + stF(Y(0)) + '"/>';
+    for (var v = lo; v <= hi + 1e-9; v += step) { var yy = stF(Y(v)); s += '<line class="stgrid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/><text class="sty" x="' + (L - 6) + '" y="' + stF(yy + 3.5) + '" text-anchor="end">' + (o.pct ? Math.round(v) + '%' : o.ft || o.num ? (step < 1 ? v.toFixed(1) : Math.round(v)) : (v > 0 ? '+' : '') + (step < 1 ? v.toFixed(1) : Math.round(v))) + '</text>'; }
+    if (!o.pct && !o.ft && !o.num) s += '<line class="stzero" id="' + id + 'zero" x1="' + L + '" x2="' + (W - R) + '" y1="' + stF(Y(0)) + '" y2="' + stF(Y(0)) + '"/>';
     var every = Math.max(1, Math.ceil(n / 6));
     pts.forEach(function (p, i) { if (i !== n - 1 && (i % every || (i && n - 1 - i < every * 0.6))) return;
       s += '<text class="stx" x="' + stF(X(i)) + '" y="' + (H - 6) + '" text-anchor="middle">' + stDate(p.date, true) + '</text>'; });
@@ -1543,6 +1545,18 @@
       '<p class="stnote">Tee shots on par 4s and 5s, hole length minus what was left' + (A.driverOnly ? ' (Driver only)' : '') + '; OB, penalty and layup tee shots left out. Box = middle half of the drives, line = median, whiskers = shortest and longest, ◇ = average.</p></div>';
   }
   // v125: above the par 3 / 4 / 5 curves – a one-tap "open round vs all rounds", the Compare switch and a small legend
+  // v287: Tiger 5 by rule – the average per round for each of the five, biggest first is called out
+  function stT5Bars(D) {
+    var L = D.mode === 'sel' ? (D.sel ? [D.sel] : []) : D.shown; if (!L.length) return '';
+    var rows = SG.T5_RULES.map(function (x) { var v = SG.trendAvg(L.map(function (p) { return p.t5by ? p.t5by[x.id] : null; })); return { x: x, v: v || 0 }; });
+    var mx = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([1])), W = 358, rh = 28, Lw = 110, R = 40, bw = W - Lw - R, H = rows.length * rh + 6;
+    var worst = rows.slice().sort(function (a, b) { return b.v - a.v; })[0];
+    var svg = '<svg class="stchart stbrksvg" id="t5brkchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Tiger 5 by rule">' + rows.map(function (r, i) { var y = 3 + i * rh, w = r.v ? Math.max(3, Math.round(r.v / mx * bw)) : 0;
+      return '<g class="stbrow" data-k="' + r.x.id + '"><text class="stbl" x="0" y="' + (y + 17) + '">' + esc(r.x.short) + '</text><rect class="stbbg" x="' + Lw + '" y="' + (y + 5) + '" width="' + bw + '" height="14" rx="7"/>' +
+        '<rect class="stbbar neg" x="' + Lw + '" y="' + (y + 5) + '" width="' + w + '" height="14" rx="7"/><text class="stbv" x="' + W + '" y="' + (y + 17) + '" text-anchor="end">' + r.v.toFixed(1) + '</text></g>'; }).join('') + '</svg>';
+    return '<div class="stcard stgraph stbrk" id="st-t5brk"><div class="sth"><span>Tiger 5 by rule</span><span class="stv">per round</span></div>' + svg +
+      '<p class="stnote">Average per round (per 18 holes)' + (worst.v > 0 ? '. Breaks most: ' + esc(worst.x.name.toLowerCase()) + ' (' + worst.v.toFixed(1) + ' per round).' : '.') + '</p></div>';
+  }
   function stParBar(D) {
     var O = D.openP, isOpen = O && D.mode === 'sel' && D.sel && D.sel.id === O.id, b = '<div class="stparbar" id="stparbar">';
     if (O && !(isOpen && D.cmp)) b += '<button class="stparcur" id="stparcur" data-act="stcur">' + (O.open ? 'Round in progress' : 'Open round') + ' (' + esc(stDate(O.date, true)) + ') vs all rounds</button>';
@@ -1751,6 +1765,10 @@
               help: 'How far from the hole greenside bunker shots that reached the green finished (0 when holed). Lower is better.',
               avg: function (L) { var n = 0, t = 0; L.forEach(function (p) { n += p.b.bunker.leaveN; t += p.b.bunker.leaveFt; }); return n ? t / n : null; }, nOf: function (p) { return p.b.bunker.leaveN; } }); },
         [['BNK', function (p) { return p.sg.bnk; }], ['Saves', function (p) { var b = p.b.bunker; return b.tries ? 100 * b.saves / b.tries : null; }, 'pct']]],
+      // v287 (Scott): the Tiger 5 – per round (per 18) over time, and which rule breaks most
+      ['tiger5', 'Tiger 5', function () { return stTrend('t5', D, function (p) { return p.t5; }, { title: 'Tiger 5 per round', short: 'Tiger 5', color: '#b23a2e', num: true, minSpan: 2,
+          help: 'Rules broken per round (per 18 holes – a 9-hole round counts double). Lower is better. A hole counts one bad score at most (double, else par-5 bogey, else bogey inside 150 – penalties add nothing) plus a 3-putt and a blown easy save if they happened. The five: bogey on a par 5, double bogey or worse, 3-putt, bogey from inside 150 yd (a shot from 150 or less still in regulation, and no other rule explains the hole), blown easy save (the shot for par from ' + SG.T5_EASY_YD + ' yd or less – fairway, fringe or light rough – after a missed green, not down in two).' }) + stT5Bars(D); },
+        [['T5', function (p) { return p.t5; }, 'n']]],
       ['scoring', 'Scoring', function () { return sgT('tot') + stParBar(D) + [3, 4, 5].map(function (par) { return stDist(par, D); }).join(''); },
         [['TOT', function (p) { return p.sg.tot; }], ['Score', function (p) { return p.score; }, 'n']]]];
     var op = view.stOpen || (view.stOpen = {});
@@ -5042,6 +5060,15 @@
     if (T.good.length) out += '<p class="tkgood frost" id="tkgood"><b>Went well:</b> ' + esc(T.good.join(', ')) + '.</p>';
     return out + '</section>';
   }
+  // v287 (Scott): the Tiger 5 on Round stats – how many of the five rules were broken, rule by rule, with the holes (tap one to open it)
+  function t5CardHTML(r, S) {
+    if (!S.holesDone) return ''; var T = SG.tiger5(r, S);
+    var rows = SG.T5_RULES.map(function (x) { var L = T.by[x.id], na = !T.full && (x.id === 'u150' || x.id === 'easy');
+      return '<div class="t5row' + (L.length ? ' hit' : '') + '" data-t5="' + x.id + '"><span class="t5n">' + (na ? '–' : L.length) + '</span><span class="t5l">' + esc(x.name) + '</span><span class="t5h">' +
+        (na ? '<small>needs shots</small>' : L.map(function (n) { return '<button class="t5hole" data-act="goHole" data-i="' + (n - 1) + '" aria-label="Hole ' + n + '">' + n + '</button>'; }).join('')) + '</span></div>'; }).join('');
+    return '<div class="frostcard t5card" id="t5card"><div class="t5head"><div><span class="label">Tiger 5</span><small>' + (T.n === 0 ? 'Clean card – none broken' : 'Mistakes to keep off the card') + '</small></div><b id="t5n" class="' + (T.n ? '' : 'zero') + '">' + T.n + '</b></div>' + rows +
+      '<p class="t5note">One bad score per hole (double beats par-5 bogey beats bogey inside 150, penalties or not); a 3-putt or blown easy save adds on top. Easy save = the shot for par from ' + SG.T5_EASY_YD + ' yd or less (fairway, fringe or light rough) after a missed green. Tap a hole to open it.</p></div>';
+  }
   // v96 Quick view: Fairways / GIR / Putts with the strokes gained of their category (Off the tee / Approach / Putting)
   function quickViewHTML(S) {
     var pct = function (a, b) { return b ? Math.round(a / b * 100) + '%' : '–'; };
@@ -5141,7 +5168,7 @@
     // v179 (Scott): the PDF report and the story picture side by side at the top, with line icons instead of emoji
     out += '<div class="rsactions" id="rsactions">' + (view.pdfAt === 'top' ? pdfHTML() : '') + (S.holesDone ? storyHTML() : '') + '</div>'; // the PDF / story panels open here (from ☰)
     // v191: the quick view sits right under the score; the benchmark warning (if any) next; then the takeaway
-    out += rsTopHTML(r, S) + quickViewHTML(S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r); // v190: round type is set when the round starts; change it after the round
+    out += rsTopHTML(r, S) + quickViewHTML(S) + t5CardHTML(r, S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r); // v190: round type is set when the round starts; change it after the round
     if (!part) out += scorecardHTML(r, S) + '<button class="big rpbtn" data-act="replay" data-v="0" id="sumreplay">▶ Hole replay (hole by hole)</button>'; // v188: during a round the scorecard has its own screen
     var B = SG.baseline(bl), main = out; out = '';
     out += '<h2>Strokes gained: <span class="' + sgCls(S.sgTotal) + '" id="sgtotal">' + fmtSG(S.sgTotal) + '</span></h2>' +
