@@ -3723,3 +3723,20 @@ html body .t5row:not(.hit) .t5l { opacity: .6; } html body .t5row .t5l { white-s
 html body .t5h { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; } html body .t5h small { font-size: 12px; opacity: .6; }
 html body .roundpage .t5card button.t5hole, html body .t5card .t5hole { min-width: 28px; width: auto; height: 26px; min-height: 26px !important; line-height: 24px; padding: 0 7px !important; margin: 0; box-shadow: none; border-radius: 13px; font-size: 13px; font-weight: 600; background: rgba(178, 58, 46, .1); border: 1px solid rgba(178, 58, 46, .35); color: #8e2c22; }
 html body .t5note { font-size: 12px; line-height: 1.4; color: var(--frost-ink-soft, #3f5a48); margin: 8px 0 0; }
+/* v288 (Scott): My Game › Choose – the Stats round picker (events + ticks) under the Last rounds row */
+html body .mygamepage .mgseg button.mgchoose { flex: 1.6; }
+html body .mygamepage .mgpickbox { margin: 10px 0 4px; padding: 10px 10px 8px; border-radius: 18px; }
+html body .mygamepage .mgpickbox .stnote { margin: 0 2px 4px; font-size: 13px; color: #43524a; }
+html body .mygamepage .strounds { position: relative; max-height: 236px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 0 0 8px; padding: 3px; border-radius: 16px;
+  background: rgba(255, 255, 255, .6); border: 1px solid rgba(23, 48, 31, .1); }
+html body .mygamepage .stri { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px; margin: 0; border: 1px solid transparent; border-radius: 12px; background: transparent;
+  box-shadow: none; text-align: left; font-size: 13.5px !important; font-weight: 300 !important; color: #2b3944; transform: none; }
+html body .mygamepage .stri + .stri { margin-top: 1px; }
+html body .mygamepage .stri.sel { background: rgba(255, 255, 255, .96); border-color: rgba(59, 130, 196, .35); box-shadow: 0 1px 4px rgba(20, 40, 60, .08); font-weight: 400 !important; }
+html body .mygamepage .stri .strd { flex: none; width: 92px; color: #5c6a76; }
+html body .mygamepage .stri .strc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .mygamepage .stri .strs { flex: none; font-variant-numeric: tabular-nums; } html body .mygamepage .stri .strs small { font-size: 12px; color: #6a7783; }
+html body .mygamepage .mgpickfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; } html body .mygamepage .mgpickfoot span { font-size: 13.5px; font-weight: 600; color: #17301f; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .mygamepage .mgpickfoot .primary { width: auto; min-height: 36px; padding: 0 22px; margin: 0; }
+html body .mygamepage .mgpicksum { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 0; font-size: 14px; font-weight: 600; color: #17301f; }
+html body .mygamepage .mgpicksum .txt { width: auto; min-height: 30px; padding: 0 12px; margin: 0; font-size: 14px; }
