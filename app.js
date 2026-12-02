@@ -2192,10 +2192,33 @@
   }
   function mgPlayers() { if (typeof CO !== 'undefined' && CO && CO.view && CO.ctx) return [CO.ctx.name]; var o = {}; savedRounds().forEach(function (r) { var n = r.player || playerName(); if (n) o[n] = 1; }); if (playerName()) o[playerName()] = 1; return Object.keys(o).sort(); }
   function mgWho() { var names = mgPlayers(); if (!view.mgPlayer || names.indexOf(view.mgPlayer) < 0) view.mgPlayer = playerName() || names[0] || ''; return view.mgPlayer; }
+  // v288 (Scott): My Game › Choose – one round (its own SG spider), a tournament's rounds (tap the event) or any set, like Stats › Choose rounds
+  function mgPickOf(list) { var pk = view.mgPick || {}, ok = {}, any = false; list.forEach(function (r) { if (pk[r.id]) { ok[r.id] = true; any = true; } });
+    if (!any && list.length) { var nw = list.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0]; ok[nw.id] = true; view.mgPick = { }; view.mgPick[nw.id] = true; } // none yet → the newest round
+    return ok; }
+  function mgPickName(list) { var L = list.filter(function (r) { return (view.mgPick || {})[r.id]; }).sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+    if (!L.length) return null; var cs = L.map(function (r) { return r.course || 'Round'; }).filter(function (c, i, a) { return a.indexOf(c) === i; });
+    if (L.length === 1) return (L[0].course || 'Round') + ' · ' + stDate(L[0].date, true);
+    return cs.length === 1 ? cs[0] + ' · ' + stDate(L[0].date, true) + '–' + stDate(L[L.length - 1].date, true) : 'Chosen rounds'; }
+  function mgPickRows(who) { return finishedRoundsOf(who).slice().sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); }).map(function (r) {
+    var S = SG.summarize(r); return { id: r.id, course: r.course || 'Round', date: r.date, holes: r.holes.length, score: S.strokes, toPar: S.toPar, tour: MYGAME.playOf(r) === 'tournament' }; }); }
+  function mgPickHTML(who, P) {
+    var rows = mgPickRows(who), G = stEvents(rows), pk = view.mgPick || {}, n = rows.filter(function (p) { return pk[p.id]; }).length;
+    if (!view.mgPickOpen) return '<div class="mgpicksum" id="mgpicksum"><span>' + esc(P.name) + '</span><button class="txt" data-act="mgpickopen" id="mgpickchange">Change</button></div>';
+    var h = '<div class="stpickbox mgpickbox glass" id="mgpickbox"><p class="stnote">Tap one round for its own spider chart' + (G.length ? ', or a tournament for its rounds together' : '') + '. Tick more to add them.</p>';
+    if (G.length) h += '<div class="stevents" id="mgevents">' + G.map(function (g) { var on = g.ids.length === n && g.ids.every(function (id) { return pk[id]; });
+      return '<button class="stevent' + (on ? ' sel' : '') + '" data-act="mgpickev" data-v="' + esc(g.ids.join(',')) + '" aria-pressed="' + on + '"><b>' + esc(g.course) + '</b><span>' + esc(g.when) + ' · ' + g.ids.length + ' rounds · ' + g.holes + ' holes</span></button>'; }).join('') + '</div>';
+    h += '<div class="strounds stpicklist mgpicklist" id="mgpicklist" role="group" aria-label="Choose rounds">' + rows.slice().reverse().map(function (p) { var on = !!pk[p.id];
+      return '<button class="stri stpk' + (on ? ' sel' : '') + '" role="checkbox" aria-checked="' + on + '" data-act="mgpick" data-id="' + esc(p.id) + '"><i class="stck" aria-hidden="true"></i><span class="strd">' + esc(stDate(p.date)) +
+        '</span><span class="strc">' + (p.tour ? '🏆 ' : '') + esc(p.course) + (p.holes !== 18 ? ' <small>· ' + p.holes + ' holes</small>' : '') + '</span><span class="strs">' + p.score + ' <small>(' + toPar(p.toPar) + ')</small></span></button>'; }).join('') + '</div>' +
+      '<div class="mgpickfoot"><span>' + esc(P.name) + '</span><button class="primary" data-act="mgpickdone" id="mgpickdone">Done</button></div></div>';
+    return h;
+  }
   function mgData(who, periodId) {
     var list = finishedRoundsOf(who), newest = list.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
     var bl = myBench(who); // v177: the player's benchmark (was: this page's pick, else the newest round's)
     var pid = periodId || view.mgPeriod || '3m', per = /^r\d$/.test(pid) ? MYGAME.roundPeriod(+pid.slice(1), list) : pid; // v176: last 2 / 3 / 4 rounds
+    if (pid === 'pick') per = MYGAME.pickPeriod(mgPickOf(list), list, mgPickName(list)); // v288: rounds you choose
     return MYGAME.build(list, SG, { period: per, baseline: bl, baselineName: SG.baseline(bl).name });
   }
   // v200 (Scott): Home's card is "the next thing" – only the messages that apply, one at a time, about 7 s each. Touching the
@@ -2341,7 +2364,9 @@
       var on = x.id === P.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="' + x.id + '" aria-pressed="' + on + '">' + x.name.replace('Last ', '') + '</button>'; }).join('') + '</div>' +
       // v176 (Scott): or the last 2, 3 or 4 rounds – e.g. just a tournament
       '<div class="stseg mgseg mgrseg" id="mgrounds" role="group" aria-label="Last rounds"><span>Last rounds</span>' + MYGAME.ROUND_COUNTS.map(function (n) { var on = P.id === 'r' + n;
-        return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="r' + n + '" aria-pressed="' + on + '">' + n + '</button>'; }).join('') + '</div>';
+        return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="r' + n + '" aria-pressed="' + on + '">' + n + '</button>'; }).join('') +
+      '<button class="mgchoose' + (P.id === 'pick' ? ' sel' : '') + '" data-act="mgperiod" data-v="pick" id="mgchoose" aria-pressed="' + (P.id === 'pick') + '">Choose</button></div>' + // v288
+      (P.id === 'pick' ? mgPickHTML(who, P) : '');
     h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : ''); // v183: opened from the + menu
     var T = D.cur.tiles, Q = D.prev && D.prev.tiles;
     var tile = function (id, label, v, pv, f, better) {
@@ -7122,7 +7147,11 @@
       case 'wact': wAct(v, b); return;
       case 'help': view.hmenu = null; view.screen = 'help'; render(); window.scrollTo(0, 0); return; // v128
       case 'mygame': view.hmenu = null; view.prLog = null; view.mgBack = null; view.screen = 'mygame'; render(); window.scrollTo(0, 0); return; // v141
-      case 'mgperiod': view.mgPeriod = v; render(); return;
+      case 'mgperiod': if (v === 'pick') view.mgPickOpen = view.mgPeriod !== 'pick' || !view.mgPickOpen; view.mgPeriod = v; render(); return;
+      case 'mgpick': { var mk = view.mgPick = Object.assign({}, view.mgPick || {}), mid = b.getAttribute('data-id'); if (mk[mid]) delete mk[mid]; else mk[mid] = true; render(); return; } // v288
+      case 'mgpickev': { var mk2 = {}; String(v || '').split(',').forEach(function (id) { mk2[id] = true; }); view.mgPick = mk2; render(); return; }
+      case 'mgpickopen': view.mgPickOpen = true; render(); return;
+      case 'mgpickdone': view.mgPickOpen = false; render(); return;
       case 'mgback': mgBackToRound(); return;
       case 'prlog': case 'prcancel': case 'prdel': case 'prspoke': case 'prmin': case 'prsave': case 'prdrill': case 'prkind': case 'prfeel': case 'prtype': case 'prchange': case 'prwhat': case 'prlarea': case 'prlmin': prAct(act, v, k, b); return;
       case 'mgplayer': view.mgPlayer = v; render(); return;

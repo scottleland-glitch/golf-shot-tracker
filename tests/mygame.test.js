@@ -255,3 +255,15 @@ test('practice a week: My Practice 30 days = Your game and your training', () =>
   const gw = G.rows.reduce((t, r) => t + r.week, 0);
   assert.strictEqual(W.typicalUntil, null); assert.ok(Math.abs(W.cur.wk - gw) <= 3, W.cur.wk + ' vs ' + gw);
 });
+
+test('v288 chosen rounds: only those rounds count – one round in the middle of others gets its own spider; prev = your usual before it', () => {
+  const R = []; for (let i = 0; i < 12; i++) R.push(at('c' + i, 60 - i * 4));
+  const mid = R[6], P = M.pickPeriod({ [mid.id]: true, nope: true }, R, 'Lakeridge · 10/1');
+  assert.strictEqual(P.id, 'pick'); assert.strictEqual(P.n, 1); assert.deepStrictEqual(Object.keys(P.ids), [mid.id]); assert.strictEqual(P.name, 'Lakeridge · 10/1');
+  const D = M.build(R, SG, { period: P, now: NOW });
+  assert.strictEqual(D.cur.rounds, 1, 'just the chosen round (not the rounds after it)');
+  assert.ok(D.cur.spokes.some((s) => s.solid), 'a single round draws its spokes');
+  assert.ok(D.prev && D.prev.usual && D.prev.rounds === 6, 'your usual = the rounds before it');
+  const T = M.pickPeriod({ c9: true, c10: true, c11: true }, R); assert.strictEqual(M.build(R, SG, { period: T, now: NOW }).cur.rounds, 3); assert.strictEqual(T.name, '3 chosen rounds');
+  assert.strictEqual(M.build(R, SG, { period: M.pickPeriod({}, R), now: NOW }).cur.rounds, 0, 'nothing chosen: nothing counted');
+});

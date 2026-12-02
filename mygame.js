@@ -33,6 +33,14 @@
     var from = t.length ? t[Math.min(n, t.length) - 1] : Date.now(), pfrom = t.length > n ? t[Math.min(2 * n, t.length) - 1] : null;
     return { id: 'r' + n, n: n, name: n === 1 ? 'Last round' : 'Last ' + n + ' rounds', short: n === 1 ? 'round' : n + ' rounds', days: null, win: { cur: [from, Infinity], prev: pfrom == null ? null : [pfrom, from] } };
   }
+  // v288 (Scott): rounds you choose – one round (its SG spider on its own), the rounds of a tournament, any set. Like the "last N rounds"
+  // periods (cur = from the first chosen round to the day after the last, prev = your usual before it) plus ids: only those rounds count.
+  function pickPeriod(ids, rounds, name) {
+    var L = (rounds || []).filter(function (r) { return ids && ids[r.id]; }), t = L.map(function (r) { return Date.parse(r.date); }).filter(function (x) { return !isNaN(x); }).sort(function (a, b) { return a - b; });
+    var n = L.length, from = t.length ? t[0] : Date.now(), to = t.length ? t[t.length - 1] + DAY : Date.now() + DAY, o = {};
+    L.forEach(function (r) { o[r.id] = true; });
+    return { id: 'pick', n: n, ids: o, name: name || (n === 1 ? 'Chosen round' : n + ' chosen rounds'), short: n === 1 ? 'round' : n + ' rounds', days: null, win: { cur: [from, to], prev: null } };
+  }
   // [from, to) in ms for the period and the one before it (all time has none before it).
   function windows(id, now) {
     var p = period(id), t = now == null ? Date.now() : +now;
@@ -77,7 +85,7 @@
   function build(rounds, SG, opts) {
     opts = opts || {};
     var bl = SG.baseline(opts.baseline).id, blName = opts.baselineName || SG.baseline(bl).name, p = period(opts.period), W = windows(p, opts.now);
-    var cur = shape(rounds.filter(function (r) { return inWin(r, W.cur); }), SG, bl), isR = !!p.win, prev = null, know = cur;
+    var cur = shape(rounds.filter(function (r) { return inWin(r, W.cur) && (!p.ids || p.ids[r.id]); }), SG, bl), isR = !!p.win, prev = null, know = cur; // v288: p.ids = chosen rounds only
     // v185 (Scott): compare with "your usual" – the USUAL_N rounds before the time frame (at least USUAL_MIN) – a steady
     // baseline that doesn't overlap what it judges. The year keeps the year before; all time has nothing before it.
     if (p.id === '1y') { prev = shape(rounds.filter(function (r) { return inWin(r, W.prev); }), SG, bl); if (!prev.rounds) prev = null; }
@@ -582,6 +590,6 @@
     STRONG: STRONG, FOCUS: FOCUS, FOCUS_HINT: FOCUS_HINT, validPractice: validPractice, mergePractice: mergePractice, tourPractice: tourPractice, TOUR_WIN: TOUR_WIN, tourHatchDefs: tourHatchDefs, practiceShape: practiceShape, practiceBuild: practiceBuild, practiceSVG: practiceSVG,
     practiceVsGame: practiceVsGame, drillFocus: drillFocus, hm: hm,
     SEASON_BENCH: SEASON_BENCH, seasonBuild: seasonBuild, seasonSVG: seasonSVG, playWeeksBuild: playWeeksBuild, playWeeksSVG: playWeeksSVG, playWeeksAxis: playWeeksAxis, ROUND_H: ROUND_H,     PLAY_KINDS: PLAY_KINDS, playOf: playOf, playTally: playTally, playingBuild: playingBuild, kindCompare: kindCompare, holesText: holesText, MIN_EACH: MIN_EACH, CMP_AREAS: CMP_AREAS,
-    SPOKES: SPOKES, PERIODS: PERIODS, MIN_ROUNDS: MIN_ROUNDS, period: period, roundPeriod: roundPeriod, ROUND_COUNTS: ROUND_COUNTS, USUAL_N: USUAL_N, USUAL_MIN: USUAL_MIN, windows: windows, shape: shape, build: build, radarSVG: radarSVG, radius: radius, fmt: fmt, RING: RING };
+    SPOKES: SPOKES, PERIODS: PERIODS, MIN_ROUNDS: MIN_ROUNDS, period: period, roundPeriod: roundPeriod, pickPeriod: pickPeriod, ROUND_COUNTS: ROUND_COUNTS, USUAL_N: USUAL_N, USUAL_MIN: USUAL_MIN, windows: windows, shape: shape, build: build, radarSVG: radarSVG, radius: radius, fmt: fmt, RING: RING };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MYGAME = API;
 })(this);
