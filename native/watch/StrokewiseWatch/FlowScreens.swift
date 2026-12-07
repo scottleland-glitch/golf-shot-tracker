@@ -73,6 +73,96 @@ struct PinScreen: View {
     }
 }
 
+/// v289 (Scott): the read of a putt, step 1 – Uphill / Flat / Downhill (top to bottom), one tap. Skip leaves the read blank.
+/// Asked after the result of the putt is tapped (Green, In the hole…), only for the first putt or a putt over 3 ft – like the phone.
+struct ReadSlopeScreen: View {
+    let draft: ShotDraft
+    @EnvironmentObject var store: WatchStore
+    @EnvironmentObject var nav: Nav
+    var body: some View {
+        let cur = ReadAsk.current(draft, store).split(separator: "-").first.map(String.init) ?? ""
+        ScrollView {
+            VStack(spacing: 5) {
+                Text("THE PUTT").font(.system(size: 9, weight: .bold)).foregroundColor(Theme.greenBright)
+                Text("Up, flat or down?").font(.headline)
+                choice("Uphill", "up", "arrow.up.right", cur)
+                choice("Flat", "flat", "arrow.right", cur)
+                choice("Downhill", "down", "arrow.down.right", cur)
+                Button("Skip") { var x = draft; x.rd = nil; afterRead(x, store: store, nav: nav) }
+                    .buttonStyle(TileStyle(small: true)).foregroundColor(.secondary)
+            }.padding(.horizontal, 4)
+        }
+        .navigationTitle("Shot \(draft.k + 1)")
+    }
+    private func choice(_ title: String, _ v: String, _ icon: String, _ cur: String) -> some View {
+        Button { var x = draft; x.rd = v; nav.push(.readBreak(x)) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 15, weight: .bold)).frame(width: 22)
+                Text(title)
+                Spacer(minLength: 0)
+            }.padding(.horizontal, 10)
+        }
+        .buttonStyle(TileStyle(fill: v == cur ? Theme.green : Theme.tile))
+        .accessibilityLabel(title)
+    }
+}
+
+/// v289: step 2 – which way it breaks. Three tiles side by side, laid out as you look at the putt: left, straight, right.
+struct ReadBreakScreen: View {
+    let draft: ShotDraft
+    @EnvironmentObject var store: WatchStore
+    @EnvironmentObject var nav: Nav
+    private var slope: String { draft.rd ?? "" }
+    var body: some View {
+        let old = ReadAsk.current(draft, store)
+        let cur = old.hasPrefix(slope + "-") ? String(old.dropFirst(slope.count + 1)) : ""
+        VStack(spacing: 6) {
+            Text(Labels.slope(slope).uppercased()).font(.system(size: 9, weight: .bold)).foregroundColor(Theme.greenBright)
+            Text("Which way does it break?").font(.headline).multilineTextAlignment(.center).minimumScaleFactor(0.8)
+            HStack(spacing: 4) {
+                tile("Left", "l", cur)
+                tile("Straight", "s", cur)
+                tile("Right", "r", cur)
+            }
+        }
+        .padding(.horizontal, 4)
+        .navigationTitle("Shot \(draft.k + 1)")
+    }
+    private func tile(_ title: String, _ b: String, _ cur: String) -> some View {
+        Button { var x = draft; x.rd = slope + "-" + b; afterRead(x, store: store, nav: nav) } label: {
+            VStack(spacing: 4) {
+                BreakIcon(dir: b).stroke(Color.white, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+                    .frame(width: 26, height: 26)
+                Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }.frame(maxWidth: .infinity, minHeight: 74)
+        }
+        .buttonStyle(TileStyle(fill: b == cur ? Theme.green : Theme.tile, small: true))
+        .accessibilityLabel(b == "s" ? "Straight" : "Breaks " + title.lowercased())
+    }
+}
+
+/// The phone's read-pad arrows (24×24): a putt curving left, straight up, or curving right.
+struct BreakIcon: Shape {
+    let dir: String
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height) / 24
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * s, y: rect.minY + y * s) }
+        var p = Path()
+        switch dir {
+        case "l":
+            p.move(to: pt(16, 19)); p.addCurve(to: pt(6, 6), control1: pt(16, 12), control2: pt(13, 8))
+            p.move(to: pt(6, 6)); p.addLine(to: pt(7.5, 10)); p.move(to: pt(6, 6)); p.addLine(to: pt(10, 5.5))
+        case "r":
+            p.move(to: pt(8, 19)); p.addCurve(to: pt(18, 6), control1: pt(8, 12), control2: pt(11, 8))
+            p.move(to: pt(18, 6)); p.addLine(to: pt(16.5, 10)); p.move(to: pt(18, 6)); p.addLine(to: pt(14, 5.5))
+        default:
+            p.move(to: pt(12, 19)); p.addLine(to: pt(12, 5))
+            p.move(to: pt(12, 5)); p.addLine(to: pt(9, 8)); p.move(to: pt(12, 5)); p.addLine(to: pt(15, 8))
+        }
+        return p
+    }
+}
+
 /// v253: pick the club for stroke k – the bag from the phone, longest first, carry beside each; the Crown scrolls, one tap picks.
 struct ClubScreen: View {
     let hole: Int
@@ -80,7 +170,8 @@ struct ClubScreen: View {
     @EnvironmentObject var store: WatchStore
     @EnvironmentObject var nav: Nav
     var body: some View {
-        let clubs = store.state?.clubs ?? []
+        var clubs = store.state?.clubs ?? []
+        if !clubs.contains(where: { $0.c.lowercased() == "putter" }) { clubs.append(ClubInfo(c: "Putter")) }   // v289: putting from off the green
         let cur = ClubPick.current(store, hole: hole, k: k)
         ScrollViewReader { sv in
             List {
@@ -208,11 +299,20 @@ struct DistanceScreen: View {
         default: return "To the pin"
         }
     }
+    /// The carry (My Bag, as the phone sends it) of the club this stroke was hit with: the one picked on the watch, else the row's own.
+    private var carry: Int? {
+        let c = (draft.club ?? rows[safe: draft.k]?.club ?? "").lowercased()
+        guard !c.isEmpty else { return nil }
+        return store.state?.clubs?.first(where: { $0.c.lowercased() == c })?.y
+    }
     private var initial: Int {
         if let d = draft.dist { return d }
         if draft.mode == "next" {
             if draft.edit, let n = rows[safe: draft.k + 1]?.dist, rows[safe: draft.k + 1]?.loc != "ob" { return n }
-            return Labels.defaultDistance(unit: unit, from: rows.isEmpty ? nil : Rules.distOf(rows, draft.k))
+            let from = rows.isEmpty ? nil : Rules.distOf(rows, draft.k)
+            // v289 (Scott): start from what's left after the club's carry (330 yd, Driver 250 → 80), not a fixed 150 / 100 / 30
+            if unit == "yd", let left = Rules.predictLeft(from: from, carry: carry) { return left }
+            return Labels.defaultDistance(unit: unit, from: from)
         }
         return rows[safe: draft.k]?.dist ?? Labels.defaultDistance(unit: unit, from: nil)
     }
@@ -278,6 +378,7 @@ struct ConfirmScreen: View {
                     Text("\(k == 0 ? "Tee" : Labels.lie(rows[safe: k]?.loc ?? "")) → \(Labels.lie(draft.fin))").font(.footnote.weight(.bold))
                     if let d = fromDist ?? draft.dist, holed { line("Holed from", "\(draft.dist ?? d) \(fromUnit)") }
                     else if let d = fromDist { line("From", "\(d) \(fromUnit)") }
+                    if let rd = draft.rd, !Labels.read(rd).isEmpty { line("Read", Labels.read(rd)) }   // v289
                     if let dir = draft.dir, !dir.isEmpty { line("Direction", Labels.dir(dir)) }
                     if let hz = draft.hz { line("Hazard", hz == "drop" ? "Drop +1" : (hz == "retee" ? "Re-tee +1" : "Played it")) }
                     if draft.fin == "ob" || draft.fin == "lost" || draft.fin == "unp" { line("Penalty", "+1") }

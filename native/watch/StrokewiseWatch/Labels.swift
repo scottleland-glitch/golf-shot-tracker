@@ -16,6 +16,18 @@ enum Labels {
         if Int(c) != nil && c.count == 2 { return c + "°" }
         return c
     }
+    /// v289: the read of a putt, the phone's words ("Uphill, breaks left", "Flat, straight"); "" when not recorded.
+    static func slope(_ s: String) -> String { s == "up" ? "Uphill" : s == "down" ? "Downhill" : s == "flat" ? "Flat" : "" }
+    static func read(_ v: String) -> String {
+        let p = v.split(separator: "-").map(String.init)
+        guard p.count == 2, !slope(p[0]).isEmpty else { return "" }
+        switch p[1] {
+        case "l": return slope(p[0]) + ", breaks left"
+        case "r": return slope(p[0]) + ", breaks right"
+        case "s": return slope(p[0]) + ", straight"
+        default: return ""
+        }
+    }
     static func lie(_ loc: String) -> String {
         switch loc {
         case "tee": return "Tee"

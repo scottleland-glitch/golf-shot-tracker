@@ -144,9 +144,23 @@ function playingAs(rows, k) { return SG.rowStrokes(rows.slice(0, k + 1)); }
   const c = run('no club leaves it', mk([R('tee', 400, { club: '3W' })]), [ev('shot', 0, { k: 0, fin: 'rough', dist: 150 })]);
   assert.strictEqual(rowsOf(c.r)[0].club, '3W');
   const st = W.buildState(a.r, [], { clubs: [{ c: 'Driver', y: 255 }, { c: '7i', y: 152.4 }, { c: 'Putter' }, { c: '' }, { c: 'LW' }] });
-  assert.deepStrictEqual(st.clubs, [{ c: 'Driver', y: 255 }, { c: '7i', y: 152 }, { c: 'LW' }]); assert.strictEqual(st.holes.find(h => h.i === 0).rows[0].club, 'Driver');
-  assert.deepStrictEqual(W.buildState(a.r, []).clubs, []);
-  ok('club: set on stroke k (tee shot too), edits change or clear it (and the old wedge details), no club leaves it alone; bag sent without putter'); }
+  assert.deepStrictEqual(st.clubs, [{ c: 'Driver', y: 255 }, { c: '7i', y: 152 }, { c: 'LW' }, { c: 'Putter' }]); assert.strictEqual(st.holes.find(h => h.i === 0).rows[0].club, 'Driver');
+  assert.deepStrictEqual(W.buildState(a.r, []).clubs, [{ c: 'Putter' }]);
+  ok('club: set on stroke k (tee shot too), edits change or clear it (and the old wedge details), no club leaves it alone; Putter always last in the bag sent'); }
+
+// ---- v289: Putter from off the green; the read of a putt (Uphill / Flat / Downhill, then the break) ----
+{ const a = run('putter from the fringe', mk([R('tee', 400), R('rough', 30)]), [ev('shot', 0, { k: 1, fin: 'green', dist: 4, club: 'Putter' })]);
+  assert.deepStrictEqual(rowsOf(a.r), [R('tee', 400), R('rough', 30, { club: 'Putter' }), R('green', 4)]);
+  const b = run('read on a putt that misses', mk([R('tee', 400), R('green', 25)]), [ev('shot', 0, { k: 1, fin: 'green', dist: 3, rd: 'up-l' })]);
+  assert.deepStrictEqual(rowsOf(b.r), [R('tee', 400), R('green', 25, { rd: 'up-l' }), R('green', 3)]);
+  const c = run('read on a putt that goes in', mk([R('tee', 160), R('green', 12)], 3), [ev('shot', 0, { k: 1, fin: 'in', rd: 'down-r' })]);
+  assert.deepStrictEqual(rowsOf(c.r), [R('tee', 160), R('green', 12, { rd: 'down-r', holeOut: true })]); assert.ok(c.r.holes[0].finished);
+  const d = run('read ignored off the green / junk', mk([R('tee', 400), R('fairway', 150)]), [ev('shot', 0, { k: 1, fin: 'green', dist: 20, rd: 'up-l' }), ev('shot', 0, { k: 2, fin: 'green', dist: 2, rd: 'sideways-l' })]);
+  assert.ok(!rowsOf(d.r)[1].rd && !rowsOf(d.r)[2].rd);
+  const e = run('read changed on edit', mk([R('tee', 400), R('green', 25, { rd: 'up-l' }), R('green', 3)]), [ev('shot', 0, { k: 1, fin: 'green', dist: 3, rd: 'flat-s', edit: true })]);
+  assert.strictEqual(rowsOf(e.r)[1].rd, 'flat-s');
+  assert.strictEqual(W.buildState(b.r, []).holes.find(h => h.i === 0).rows[1].rd, 'up-l');
+  ok('putter off the green kept on the stroke; read kept on a green putt (missed or holed), changed on edit, sent back in the state; ignored off the green and when junk'); }
 
 if (process.argv.includes('--write-vectors')) { fs.writeFileSync(path.join(__dirname, 'fixtures/watch-vectors.json'), JSON.stringify(VEC, null, 1) + '\n'); console.log('  wrote tests/fixtures/watch-vectors.json (' + VEC.length + ' scenarios)'); }
 console.log('watch-core: all passed');

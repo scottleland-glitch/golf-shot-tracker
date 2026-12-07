@@ -177,6 +177,23 @@ enum Rules {
         h.strokes = rowStrokes(h.rows)
         if autoFinish && h.complete { h.fin = true } else if h.fin && !h.complete { h.fin = false }
     }
+    /// v289 (Scott): the distance left after a shot of the club's carry – 330 yd with a 250 yd Driver = 80; a shot that carries past
+    /// the pin is that far past it (150 yd, 160 yd 7 iron = 10). nil when the start or the carry isn't known, so the old default is used.
+    static func predictLeft(from: Int?, carry: Int?) -> Int? {
+        guard let f = from, f > 0, let c = carry, c > 0 else { return nil }
+        return min(999, max(1, abs(f - c)))
+    }
+    /// v289: the read of putt k (watch-core.js readOf) – kept only when stroke k is from the green and the value is one of the nine.
+    static let readSlopes = ["up", "flat", "down"]
+    static let readBreaks = ["l", "s", "r"]
+    static func validRead(_ v: String) -> Bool {
+        let p = v.split(separator: "-").map(String.init)
+        return p.count == 2 && readSlopes.contains(p[0]) && readBreaks.contains(p[1])
+    }
+    private static func setRead(_ rows: inout [Row], _ k: Int, _ rd: String?) {
+        guard let v = rd, validRead(v), lieOf(rows, k) == "green" else { return }
+        rows[k].rd = v
+    }
     private static func applyShot(_ h: inout HoleState, _ ev: WatchEvent) -> String {
         let k = ev.k ?? -1
         guard let fin = ev.fin, finishes.contains(fin) else { return "bad" }
@@ -188,10 +205,12 @@ enum Rules {
         if fin == "in" {
             if k > 0 && h.rows[k].loc.isEmpty { return "bad" }
             if let c = ev.club, c.count <= 24 { h.rows[k].club = c.trimmingCharacters(in: .whitespaces) }   // v253: the club of stroke k
+            setRead(&h.rows, k, ev.rd)
             if let d = ev.dist, h.rows[k].dist == nil { h.rows[k].dist = d }
             finish(&h.rows, k, "in", nil); return ""
         }
         if let c = ev.club, c.count <= 24 { h.rows[k].club = c.trimmingCharacters(in: .whitespaces) }   // v253: the club of stroke k
+        setRead(&h.rows, k, ev.rd)
         finish(&h.rows, k, fin, ev.drop)
         if let p = ev.pin, !p.isEmpty, h.pin.isEmpty { h.pin = p }   // v233: the pin picked on the way onto the green
         let n = k + 1

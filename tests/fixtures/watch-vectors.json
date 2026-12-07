@@ -3095,5 +3095,370 @@
     ]
    }
   ]
+ },
+ {
+  "name": "putter from the fringe",
+  "start": {
+   "par": 4,
+   "finished": false,
+   "rows": [
+    {
+     "loc": "tee",
+     "dist": 400,
+     "dir": "",
+     "pen": false
+    },
+    {
+     "loc": "rough",
+     "dist": 30,
+     "dir": "",
+     "pen": false
+    }
+   ]
+  },
+  "events": [
+   {
+    "seq": 1,
+    "t": 0,
+    "id": "e72",
+    "roundId": "r1",
+    "type": "shot",
+    "hole": 0,
+    "k": 1,
+    "fin": "green",
+    "dist": 4,
+    "club": "Putter"
+   }
+  ],
+  "expect": [
+   {
+    "ok": true,
+    "reason": "",
+    "hole": 0,
+    "finished": false,
+    "rows": [
+     {
+      "loc": "tee",
+      "dist": 400,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "rough",
+      "dist": 30,
+      "dir": "",
+      "pen": false,
+      "club": "Putter"
+     },
+     {
+      "loc": "green",
+      "dist": 4,
+      "dir": "",
+      "pen": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "read on a putt that misses",
+  "start": {
+   "par": 4,
+   "finished": false,
+   "rows": [
+    {
+     "loc": "tee",
+     "dist": 400,
+     "dir": "",
+     "pen": false
+    },
+    {
+     "loc": "green",
+     "dist": 25,
+     "dir": "",
+     "pen": false
+    }
+   ]
+  },
+  "events": [
+   {
+    "seq": 1,
+    "t": 0,
+    "id": "e73",
+    "roundId": "r1",
+    "type": "shot",
+    "hole": 0,
+    "k": 1,
+    "fin": "green",
+    "dist": 3,
+    "rd": "up-l"
+   }
+  ],
+  "expect": [
+   {
+    "ok": true,
+    "reason": "",
+    "hole": 0,
+    "finished": false,
+    "rows": [
+     {
+      "loc": "tee",
+      "dist": 400,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "green",
+      "dist": 25,
+      "dir": "",
+      "pen": false,
+      "rd": "up-l"
+     },
+     {
+      "loc": "green",
+      "dist": 3,
+      "dir": "",
+      "pen": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "read on a putt that goes in",
+  "start": {
+   "par": 3,
+   "finished": false,
+   "rows": [
+    {
+     "loc": "tee",
+     "dist": 160,
+     "dir": "",
+     "pen": false
+    },
+    {
+     "loc": "green",
+     "dist": 12,
+     "dir": "",
+     "pen": false
+    }
+   ]
+  },
+  "events": [
+   {
+    "seq": 1,
+    "t": 0,
+    "id": "e74",
+    "roundId": "r1",
+    "type": "shot",
+    "hole": 0,
+    "k": 1,
+    "fin": "in",
+    "rd": "down-r"
+   }
+  ],
+  "expect": [
+   {
+    "ok": true,
+    "reason": "",
+    "hole": 0,
+    "finished": true,
+    "rows": [
+     {
+      "loc": "tee",
+      "dist": 160,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "green",
+      "dist": 12,
+      "dir": "",
+      "pen": false,
+      "rd": "down-r",
+      "holeOut": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "read ignored off the green / junk",
+  "start": {
+   "par": 4,
+   "finished": false,
+   "rows": [
+    {
+     "loc": "tee",
+     "dist": 400,
+     "dir": "",
+     "pen": false
+    },
+    {
+     "loc": "fairway",
+     "dist": 150,
+     "dir": "",
+     "pen": false
+    }
+   ]
+  },
+  "events": [
+   {
+    "seq": 1,
+    "t": 0,
+    "id": "e75",
+    "roundId": "r1",
+    "type": "shot",
+    "hole": 0,
+    "k": 1,
+    "fin": "green",
+    "dist": 20,
+    "rd": "up-l"
+   },
+   {
+    "seq": 2,
+    "t": 0,
+    "id": "e76",
+    "roundId": "r1",
+    "type": "shot",
+    "hole": 0,
+    "k": 2,
+    "fin": "green",
+    "dist": 2,
+    "rd": "sideways-l"
+   }
+  ],
+  "expect": [
+   {
+    "ok": true,
+    "reason": "",
+    "hole": 0,
+    "finished": false,
+    "rows": [
+     {
+      "loc": "tee",
+      "dist": 400,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "fairway",
+      "dist": 150,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "green",
+      "dist": 20,
+      "dir": "",
+      "pen": false
+     }
+    ]
+   },
+   {
+    "ok": true,
+    "reason": "",
+    "hole": 0,
+    "finished": false,
+    "rows": [
+     {
+      "loc": "tee",
+      "dist": 400,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "fairway",
+      "dist": 150,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "green",
+      "dist": 20,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "green",
+      "dist": 2,
+      "dir": "",
+      "pen": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "read changed on edit",
+  "start": {
+   "par": 4,
+   "finished": false,
+   "rows": [
+    {
+     "loc": "tee",
+     "dist": 400,
+     "dir": "",
+     "pen": false
+    },
+    {
+     "loc": "green",
+     "dist": 25,
+     "dir": "",
+     "pen": false,
+     "rd": "up-l"
+    },
+    {
+     "loc": "green",
+     "dist": 3,
+     "dir": "",
+     "pen": false
+    }
+   ]
+  },
+  "events": [
+   {
+    "seq": 1,
+    "t": 0,
+    "id": "e77",
+    "roundId": "r1",
+    "type": "shot",
+    "hole": 0,
+    "k": 1,
+    "fin": "green",
+    "dist": 3,
+    "rd": "flat-s",
+    "edit": true
+   }
+  ],
+  "expect": [
+   {
+    "ok": true,
+    "reason": "",
+    "hole": 0,
+    "finished": false,
+    "rows": [
+     {
+      "loc": "tee",
+      "dist": 400,
+      "dir": "",
+      "pen": false
+     },
+     {
+      "loc": "green",
+      "dist": 25,
+      "dir": "",
+      "pen": false,
+      "rd": "flat-s"
+     },
+     {
+      "loc": "green",
+      "dist": 3,
+      "dir": "",
+      "pen": false
+     }
+    ]
+   }
+  ]
  }
 ]

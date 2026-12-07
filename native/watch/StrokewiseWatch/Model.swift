@@ -13,12 +13,13 @@ struct Row: Codable, Equatable {
     var retee: Bool = false
     var lost: Bool = false
     var club: String = ""         // v253: the club this stroke was hit with ("" = none)
+    var rd: String = ""           // v289: the read of this putt – "up-l" … "down-r" ("" = not recorded)
 
-    init(loc: String = "", dist: Int? = nil, dir: String = "", pen: Bool = false, holeOut: Bool = false, retee: Bool = false, lost: Bool = false, club: String = "") {
-        self.loc = loc; self.dist = dist; self.dir = dir; self.pen = pen; self.holeOut = holeOut; self.retee = retee; self.lost = lost; self.club = club
+    init(loc: String = "", dist: Int? = nil, dir: String = "", pen: Bool = false, holeOut: Bool = false, retee: Bool = false, lost: Bool = false, club: String = "", rd: String = "") {
+        self.loc = loc; self.dist = dist; self.dir = dir; self.pen = pen; self.holeOut = holeOut; self.retee = retee; self.lost = lost; self.club = club; self.rd = rd
     }
 
-    private enum CodingKeys: String, CodingKey { case loc, dist, dir, pen, holeOut, retee, lost, club }
+    private enum CodingKeys: String, CodingKey { case loc, dist, dir, pen, holeOut, retee, lost, club, rd }
 
     // The phone sends dist as a number, or leaves it out; saved rounds can also have "" or "150" – all of those are read.
     init(from decoder: Decoder) throws {
@@ -34,6 +35,7 @@ struct Row: Codable, Equatable {
         retee = (try? c.decodeIfPresent(Bool.self, forKey: .retee)) ?? false
         lost = (try? c.decodeIfPresent(Bool.self, forKey: .lost)) ?? false
         club = (try? c.decodeIfPresent(String.self, forKey: .club)) ?? ""
+        rd = (try? c.decodeIfPresent(String.self, forKey: .rd)) ?? ""
     }
 }
 
@@ -237,6 +239,7 @@ struct WatchEvent: Codable, Equatable, Identifiable {
     var edit: Bool? = nil
     var pin: String? = nil  // v233: shot only – the pin position picked on the way to the green (set when the hole has none)
     var club: String? = nil // v253: shot only – the club of stroke k (nil = not changed, "" = cleared)
+    var rd: String? = nil   // v289: shot only – the read of putt k ("up-l" … "down-r"), nil = not asked / skipped
     // v281: type "drill" (no round: roundId "", hole 0) – a practice drill scored on the watch, logged by the phone
     var drill: String? = nil
     var lv: Int? = nil
