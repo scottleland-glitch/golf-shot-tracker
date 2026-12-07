@@ -177,6 +177,12 @@ enum Rules {
         h.strokes = rowStrokes(h.rows)
         if autoFinish && h.complete { h.fin = true } else if h.fin && !h.complete { h.fin = false }
     }
+    /// v289 (Scott): the distance left after a shot of the club's carry – 330 yd with a 250 yd Driver = 80; a shot that carries past
+    /// the pin is that far past it (150 yd, 160 yd 7 iron = 10). nil when the start or the carry isn't known, so the old default is used.
+    static func predictLeft(from: Int?, carry: Int?) -> Int? {
+        guard let f = from, f > 0, let c = carry, c > 0 else { return nil }
+        return min(999, max(1, abs(f - c)))
+    }
     /// v289: the read of putt k (watch-core.js readOf) – kept only when stroke k is from the green and the value is one of the nine.
     static let readSlopes = ["up", "flat", "down"]
     static let readBreaks = ["l", "s", "r"]

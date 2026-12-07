@@ -299,11 +299,20 @@ struct DistanceScreen: View {
         default: return "To the pin"
         }
     }
+    /// The carry (My Bag, as the phone sends it) of the club this stroke was hit with: the one picked on the watch, else the row's own.
+    private var carry: Int? {
+        let c = (draft.club ?? rows[safe: draft.k]?.club ?? "").lowercased()
+        guard !c.isEmpty else { return nil }
+        return store.state?.clubs?.first(where: { $0.c.lowercased() == c })?.y
+    }
     private var initial: Int {
         if let d = draft.dist { return d }
         if draft.mode == "next" {
             if draft.edit, let n = rows[safe: draft.k + 1]?.dist, rows[safe: draft.k + 1]?.loc != "ob" { return n }
-            return Labels.defaultDistance(unit: unit, from: rows.isEmpty ? nil : Rules.distOf(rows, draft.k))
+            let from = rows.isEmpty ? nil : Rules.distOf(rows, draft.k)
+            // v289 (Scott): start from what's left after the club's carry (330 yd, Driver 250 → 80), not a fixed 150 / 100 / 30
+            if unit == "yd", let left = Rules.predictLeft(from: from, carry: carry) { return left }
+            return Labels.defaultDistance(unit: unit, from: from)
         }
         return rows[safe: draft.k]?.dist ?? Labels.defaultDistance(unit: unit, from: nil)
     }

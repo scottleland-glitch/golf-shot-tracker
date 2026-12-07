@@ -178,6 +178,7 @@ do {
 do {
     var bad: [String] = []
     if Labels.read("up-l") != "Uphill, breaks left" || Labels.read("flat-s") != "Flat, straight" || Labels.read("down-r") != "Downhill, breaks right" || Labels.read("up") != "" || Labels.read("") != "" { bad.append("read names") }
+    if Rules.predictLeft(from: 330, carry: 250) != 80 || Rules.predictLeft(from: 230, carry: 200) != 30 || Rules.predictLeft(from: 150, carry: 160) != 10 || Rules.predictLeft(from: 150, carry: 150) != 1 || Rules.predictLeft(from: nil, carry: 200) != nil || Rules.predictLeft(from: 200, carry: nil) != nil { bad.append("distance left after the club's carry") }
     if !Rules.validRead("down-s") || Rules.validRead("down") || Rules.validRead("side-l") || Rules.validRead("up-x") { bad.append("valid reads") }
     var hs: [Int: HoleState] = [0: HoleState(i: 0, par: 4, rows: [Row(loc: "tee", dist: 400), Row(loc: "fairway", dist: 150)])]
     _ = Rules.apply(ev("shot", hole: 0, k: 1, fin: "rough", dist: 20, club: "Putter"), holes: &hs, pars: Array(repeating: 4, count: 18))
