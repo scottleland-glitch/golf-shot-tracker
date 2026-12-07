@@ -3752,3 +3752,16 @@ html body .sc2 .finq .finqmb i { font-style: normal; font-size: 11px; opacity: .
 html body .sc2 .finq .finqmore select.ddover { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
 html body .sc2 .finqg .finqb[data-v="in"] { font-size: 13px !important; letter-spacing: -.3px; }
 html body .sc2 .finq.finqg { grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; }
+/* v291 (Scott): the shot card in the watch app's colours – every button watch green #0b5d1e with white text; the one picked is the watch's
+   bright green #299e45 with a white ring; Next shot is the watch's big green button */
+html body .sc2 .finq .finqb, html body .readpad .rpc, html body .roundpage .shotcard .misspill, .shotcard .hzopt, html body .roundpage .shotcard .sc-mid .dd,
+html body .roundpage .shotcard .sc-mid select.dd { background: #0b5d1e; border-color: #0b5d1e; color: #fff; box-shadow: none; }
+html body .readpad .rpc, html body .readpad .rpc.up, html body .readpad .rpc.down, html body .roundpage .shotcard .misspill:not(.on) { background: #0b5d1e !important; border-color: #0b5d1e !important; color: #fff !important; }
+html body .readpad .rpc * { color: #fff; }
+html body .roundpage .shotcard .sc-mid select.dd { -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; }
+html body .roundpage .shotcard .misspill .mparr, html body .roundpage .shotcard .misspill .mptxt, html body .roundpage .shotcard .misspill .mptxt b, .shotcard .hzopt b, .shotcard .hzopt small { color: #fff; }
+html body .sc2 .finq .finqb.on, html body .sc2 .finq .finqmore.on .finqb, html body .readpad .rpc.on, html body .roundpage .shotcard .misspill.on, .shotcard .hzopt.sel {
+  background: #299e45 !important; border-color: #fff !important; color: #fff; box-shadow: 0 0 0 2px #299e45, 0 2px 8px rgba(11, 93, 30, .35); }
+html body .readpad .rpc:disabled { opacity: .35; }
+html body .roundpage .shotcard .addshot.big { background: #0b5d1e; background-image: none; border-color: #0b5d1e; color: #fff; }
+.hzplay.sel { color: #0b5d1e; }
