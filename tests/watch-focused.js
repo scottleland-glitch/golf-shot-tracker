@@ -3,6 +3,7 @@
 // golfsg.rounds.v1, shown on the phone's hole screen, acked once, a retry is ignored, and the state pushed back lists them.
 // (3) Same result as tapping the phone's own Finished / Direction / Distance controls. Run: node tests/watch-focused.js
 const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn } = require('child_process'); const fs = require('fs');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const ROOT = __dirname + '/../', PORT = 8851, BASE = 'http://127.0.0.1:' + PORT + '/', ok = m => console.log('  ✓ ' + m);
 const holes = () => Array.from({ length: 18 }, (_, i) => ({ par: 4, finished: false, rows: [{ loc: 'tee', dist: i === 0 ? 400 : 380, dir: '', pen: false }] }));
 const R = { v: 3, dv: 2, id: 'w1', date: new Date().toISOString(), course: 'Ridgeview', tee: 'White', player: 'Scott', baseline: 'pga', holes: holes() };
@@ -30,7 +31,7 @@ const FAKE = () => { // what the native plugin does: a queue until acked, state 
       assert.ok(!fs.readFileSync(ROOT + 'index.html', 'utf8').includes('watch.js'), 'index.html does not load watch.js');
       assert.ok(!fs.readFileSync(ROOT + 'sw.js', 'utf8').includes('watch.js') && !fs.readFileSync(ROOT + 'sw.js', 'utf8').includes('watch-core'), 'sw.js does not cache the watch files');
       await page.click('#resumepill'); await page.waitForSelector('.shotcard[data-k="0"]');
-      await page.selectOption('select[data-f="fin"][data-k="0"]', 'fairway'); await page.click('[data-act="nextshot"][data-k="0"]'); await page.waitForSelector('input[data-row="1"]'); await page.fill('input[data-row="1"]', '150'); await page.dispatchEvent('input[data-row="1"]', 'change');
+      await fin(page, 0, 'fairway'); await page.click('[data-act="nextshot"][data-k="0"]'); await page.waitForSelector('input[data-row="1"]'); await page.fill('input[data-row="1"]', '150'); await page.dispatchEvent('input[data-row="1"]', 'change');
       assert.strictEqual((await stored(page)).rows[1].loc, 'fairway'); ok('website: a hole is entered as before; no watch scripts, no watch objects'); await page.context().close(); }
     // ---- 2. iPhone app with the watch link ----
     { const page = await mkpage(FAKE); await page.goto(BASE + '?x=' + Date.now()); await page.evaluate(seed, R); await page.reload(); await page.waitForSelector('#home');
@@ -100,7 +101,7 @@ const FAKE = () => { // what the native plugin does: a queue until acked, state 
       const viaWatch = await pw.evaluate(evs => { const r = JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0], C = window.StrokewiseWatchCore; evs.forEach((e, i) => { const o = C.applyEvent(r, Object.assign({ id: 'x' + i, roundId: 'w1', type: 'shot', hole: 0 }, e)); if (!o.ok) throw new Error(o.reason); }); return r.holes[0]; }, evs);
       await pw.click('#resumepill'); await pw.waitForSelector('.shotcard[data-k="0"]');
       for (const s of ui) {
-        if (s.sel) { const [f, k, v] = s.sel; const q = 'select[data-f="' + f + '"][data-k="' + k + '"]'; await pw.waitForSelector(q); await pw.selectOption(q, v); }
+        if (s.sel) { const [f, k, v] = s.sel; const q = 'select[data-f="' + f + '"][data-k="' + k + '"]'; await pw.waitForSelector(q); if (f === 'fin') await fin(pw, k, v); else await pw.selectOption(q, v); } // v290: Finished = quick buttons + More ▾
         if (s.fill) { const q = 'input[data-row="' + s.fill[0] + '"]'; await pw.waitForSelector(q); await pw.fill(q, s.fill[1]); await pw.dispatchEvent(q, 'change'); await pw.dispatchEvent(q, 'blur'); }
         if (s.click) { await pw.waitForSelector(s.click); await pw.click(s.click); }
         await pw.waitForTimeout(150);

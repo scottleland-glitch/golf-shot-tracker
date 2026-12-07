@@ -1,5 +1,6 @@
 // In-round pages in the frosted style; SHOT=before|after names the screenshots. Functions still work.
 const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn } = require('child_process');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const BASE = 'http://127.0.0.1:8797/', OUT = '/workspace/golf-app/screenshots/', TAG = process.env.SHOT || 'after';
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', '8797', '--bind', '127.0.0.1'], { cwd: '/workspace/golf-app', stdio: 'ignore' });
@@ -32,10 +33,10 @@ const BASE = 'http://127.0.0.1:8797/', OUT = '/workspace/golf-app/screenshots/',
   assert.match(await page.textContent('#pinbtn'), /Pin: back left/i);
   await page.click('.tline[data-k="1"]'); await page.selectOption('select[data-f="club"][data-k="1"]', '6i'); assert.strictEqual(await page.$eval('select[data-f="club"][data-k="1"]', e => e.value), '6i');
   // v180: the fixture's penalty on shot 2 comes off by picking a plain lie for where shot 1 finished (was the Penalty +1 button)
-  await page.click('.tline[data-k="0"]'); assert.strictEqual(await page.$eval('select[data-f="fin"][data-k="0"]', e => e.value), 'unp'); await page.selectOption('select[data-f="fin"][data-k="0"]', 'rough');
+  await page.click('.tline[data-k="0"]'); assert.strictEqual(await page.$eval('select[data-f="fin"][data-k="0"]', e => e.value), 'unp'); await fin(page, 0, 'rough');
   assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[17].rows[1].pen), false);
   await page.click('.tline[data-k="3"]'); await page.click('[data-act="addShot"]'); assert.strictEqual(await page.locator('.tline, .shotcard[data-k]').count(), 5); assert.strictEqual(await page.locator('.shotcard[data-k]').count(), 1); // v157 shot card
-  await page.fill('input[data-row="4"]', '3'); await page.locator('input[data-row="4"]').blur(); await page.selectOption('select[data-f="fin"][data-k="4"]', 'in');
+  await page.fill('input[data-row="4"]', '3'); await page.locator('input[data-row="4"]').blur(); await fin(page, 4, 'in');
   await page.click('[data-act="finish"]'); await page.waitForSelector('.hole-done'); assert.match(await page.textContent('.hole-done'), /Score 5/);
   await page.evaluate(() => window.scrollTo(0, 0)); await shot('finished');
   await page.click('[data-act="replay"]'); await page.waitForSelector('[data-act="rpclose"]'); await page.waitForTimeout(600); await shot('replay'); await page.click('[data-act="rpclose"] >> nth=0');

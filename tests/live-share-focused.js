@@ -3,6 +3,7 @@
 // offline note → catch-up → stop; viewer (?watch=) rendering, hole shots, birdie oriole, stopped banner, polling fallback, owner data untouched.
 // REAL_DB=1 additionally runs one real round-trip against the Firebase database with a throwaway "selftest-…" id (write, read, delete).
 const assert = require('assert'); const { chromium } = require('playwright-core'); const { spawn } = require('child_process');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const SG = require('../sg.js'); global.SG = SG; const L = require('../live.js');
 const BASE = 'http://127.0.0.1:8807/', OUT = '/workspace/golf-app/screenshots/', DB = 'https://pin-high-live-default-rtdb.firebaseio.com';
 const R = (dist, loc, dir, club) => Object.assign({ dist, loc, dir: dir || '', pen: false }, club ? { club } : {});
@@ -140,7 +141,7 @@ function rig(o) {
   const ups = reqs.filter(r => r.method === 'PUT'); assert.ok(ups.length >= 2 && ups.length <= 3, 'debounced updates: ' + ups.length);
   assert.deepStrictEqual(ups[ups.length - 1].body.h[3].shots.slice(-1), ['18|green']);
   // offline → note → catch up
-  netDown = true; await ctx.setOffline(true); await page.click('[data-act="addShot"]'); await page.fill('input[data-row="3"]', '2'); await page.selectOption('select[data-f="fin"][data-k="3"]', 'in'); // v180: Finished dropdown – In the hole
+  netDown = true; await ctx.setOffline(true); await page.click('[data-act="addShot"]'); await page.fill('input[data-row="3"]', '2'); await fin(page, 3, 'in'); // v180: Finished dropdown – In the hole
   await page.waitForSelector('#livenote', { timeout: 6000 }); assert.match(await page.textContent('#livenote'), /Waiting for signal – will catch up/);
   const nBefore = reqs.length; netDown = false; await ctx.setOffline(false); await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.waitForFunction(() => !document.getElementById('livenote')); const last = reqs[reqs.length - 1];
