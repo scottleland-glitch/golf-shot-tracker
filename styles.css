@@ -3740,3 +3740,15 @@ html body .mygamepage .mgpickfoot { display: flex; align-items: center; justify-
 html body .mygamepage .mgpickfoot .primary { width: auto; min-height: 36px; padding: 0 22px; margin: 0; }
 html body .mygamepage .mgpicksum { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 0; font-size: 14px; font-weight: 600; color: #17301f; }
 html body .mygamepage .mgpicksum .txt { width: auto; min-height: 30px; padding: 0 12px; margin: 0; font-size: 14px; }
+/* v290 (Scott): Finished = one row of quick buttons (Fairway · Rough · Green · Bunker, or on the green In the hole · Green · Rough · Bunker) + More ▾ */
+html body .sc2 .sc-fin .sc-finv { display: block; font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .sc2 .finq { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 10px 0 4px; }
+html body .sc2 .finq .finqb { display: flex; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; height: 44px; min-height: 44px; margin: 0; padding: 0 2px;
+  border-radius: 14px; border: 1px solid rgba(23, 48, 31, .16); background: rgba(255, 255, 255, .78); box-shadow: none; color: #17301f; font-size: 14px !important; font-weight: 600 !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; transform: none; }
+html body .sc2 .finq .finqb.on, html body .sc2 .finq .finqmore.on .finqb { background: #17301f; border-color: #17301f; color: #fff; }
+html body .sc2 .finq .finqmore { position: relative; display: block; min-width: 0; }
+html body .sc2 .finq .finqmb i { font-style: normal; font-size: 11px; opacity: .7; }
+html body .sc2 .finq .finqmore select.ddover { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
+html body .sc2 .finqg .finqb[data-v="in"] { font-size: 13px !important; letter-spacing: -.3px; }
+html body .sc2 .finq.finqg { grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; }

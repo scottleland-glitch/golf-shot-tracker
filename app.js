@@ -4795,12 +4795,11 @@
     var plus = fv === 'hazard' ? (nx && (nx.pen || SG.isRetee(nx))) : fv === 'ob' || fv === 'unp' || fv === 'lost';
     // the box shows a short name; the list itself (the phone's picker) shows the +1s. The select sits invisibly over the box.
     var finName = fv === 'in' ? (k === 0 ? 'Ace!' : 'In the hole') : fv ? (FIN_LIST.filter(function (c) { return c[0] === fv; })[0] || [])[1] || fv : 'Pick';
-    var finSel = '<span class="ddwrap"><span class="dd ddshow' + (fv ? '' : ' ddempty') + (finName.length > 9 ? ' ddlong' : '') + '" aria-hidden="true">' + esc(finName) + '</span><select class="ddover sc-finsel" data-f="fin" data-k="' + k + '" aria-label="Where shot ' + n + ' finished">' + (fv ? '' : '<option value="" selected>Pick</option>') +
-      FIN_LIST.map(function (c) { return '<option value="' + c[0] + '"' + (fv === c[0] ? ' selected' : '') + '>' + c[1] + (c[2] ? '  +1' : '') + '</option>'; }).join('') +
-      '<option value="in"' + (fv === 'in' ? ' selected' : '') + '>' + (k === 0 ? 'In the hole (ace!)' : 'In the hole') + '</option></select></span>';
+    // v290: the Finished dropdown became finQuickHTML (4 quick buttons + More ▾)
     out += '<div class="sc-flow"><div class="sc-from"><span class="sc-lbl">From</span>' + fromHTML + '</div>' +
       '<div class="sc-mid"><span class="sc-hit">' + (hit || '&nbsp;') + '</span>' + ICON_ARROW + club + '</div>' +
-      '<div class="sc-fin"><span class="sc-lbl">Finished</span>' + finSel + (plus ? '<i class="tpen">+1</i>' : '') + '</div></div>';
+      '<div class="sc-fin"><span class="sc-lbl">Finished</span><b class="sc-lie sc-finv' + (fv ? '' : ' sc-lieq') + '" id="scfinv">' + esc(fv ? finName : '–') + '</b>' + (plus ? '<i class="tpen">+1</i>' : '') + '</div></div>' +
+      finQuickHTML(k, fv, green); // v290 (Scott): Finished = 4 quick buttons + More ▾ (the rest)
     // the wedge chart picks the club for wedge shots (its own row, as before)
     if (!green && row.loc !== 'holed' && wOfferFor(row)) out += '<div class="sc-sec sc-clubsec">' + ladderRowHTML(h, k, row, n, '', '') + '</div>';
     if (green) out += readPadHTML(h, k, row, ''); // v202: the read of the putt
@@ -4831,6 +4830,25 @@
     return out + '</div>';
   }
   // "Finished" chip: writes the NEXT row (its lie), adding it when this is the last shot; "In the hole" holes this shot out.
+  // v180: Unplayable = a drop +1; Lost ball = stroke and distance, like OB. v290: shared by the quick-pick buttons and the More ▾ list.
+  // v290 (Scott): one tap for the usual finishes. Off the green: Fairway · Rough · Green · Bunker; on the green: In the hole · Green · Rough · Bunker.
+  // More ▾ (the phone's picker) has the rest – deep rough, trees, the +1s, in the hole – and shows the pick when it's one of those.
+  var FINQ = [['fairway', 'Fairway'], ['rough', 'Rough'], ['green', 'Green'], ['bunker', 'Bunker']], FINQ_GREEN = [['in', 'In the hole'], ['green', 'Green'], ['rough', 'Rough'], ['bunker', 'Bunker']];
+  function finQuickHTML(k, fv, green) {
+    var Q = green ? FINQ_GREEN : FINQ, isQ = Q.some(function (q) { return q[0] === fv; }), rest = FIN_LIST.concat([['in', k === 0 ? 'In the hole (ace!)' : 'In the hole']]).filter(function (c) { return !Q.some(function (q) { return q[0] === c[0]; }); });
+    var more = fv && !isQ ? ((rest.filter(function (c) { return c[0] === fv; })[0] || [])[1] || fv) : 'More';
+    if (fv === 'in' && !isQ) more = k === 0 ? 'Ace!' : 'In the hole';
+    return '<div class="finq' + (green ? ' finqg' : '') + '" id="finq" role="group" aria-label="Where shot ' + (k + 1) + ' finished">' + Q.map(function (q) { var on = fv === q[0];
+      return '<button type="button" class="finqb' + (on ? ' on' : '') + '" data-act="finq" data-k="' + k + '" data-v="' + q[0] + '" aria-pressed="' + on + '">' + q[1] + '</button>'; }).join('') +
+      '<span class="ddwrap finqmore' + (fv && !isQ ? ' on' : '') + '"><span class="finqb finqmb" aria-hidden="true">' + esc(more) + ' <i>▾</i></span><select class="ddover sc-finsel" data-f="fin" data-k="' + k + '" aria-label="Where shot ' + (k + 1) + ' finished – more">' +
+      '<option value=""' + (fv && !isQ ? '' : ' selected') + ' disabled>More…</option>' + rest.map(function (c) { return '<option value="' + c[0] + '"' + (fv === c[0] ? ' selected' : '') + '>' + c[1] + (c[2] ? '  +1' : '') + '</option>'; }).join('') + '</select></span></div>';
+  }
+  function chooseFinish(h, k, fvv) {
+    if (fvv === 'unp') { setFinish(h, k, h.rows[k + 1] && FIN_LIST.some(function (c) { return !c[2] && c[0] === h.rows[k + 1].loc; }) ? h.rows[k + 1].loc : 'rough'); var nu = h.rows[k + 1]; if (nu) { nu.pen = true; delete nu.lost; if (!FIN_LIST.some(function (c) { return !c[2] && c[0] === nu.loc; })) nu.loc = ''; save(); render(); } return; } // keeps a lie already picked (where it was dropped)
+    if (fvv === 'lost') { setFinish(h, k, 'ob'); var nl = h.rows[k + 1]; if (nl) { nl.lost = true; save(); render(); } return; }
+    var nb = h.rows[k + 1]; if (nb) { delete nb.lost; if (nb.pen && fvv !== 'hazard') nb.pen = false; }
+    setFinish(h, k, fvv);
+  }
   function setFinish(h, k, v) {
     var rows = h.rows, cur = rows[k];
     if (v === 'in') {
@@ -7211,6 +7229,7 @@
       case 'paredit': view.parEdit = view.parEdit === view.hole ? null : view.hole; break;
       case 'rowedit': view.edk = { h: view.hole, k: k }; view.menu = null; view.dirk = null; break; // v115: tap a tight line to edit that shot
       case 'fin': setFinish(h, k, v); return;
+      case 'finq': if (roGuard()) return; chooseFinish(h, k, v); return; // v290: a quick-pick Finished button
       case 'hz': { var hr = h.rows[k]; if (!hr) return; view.hzPend = null;
         if (v === 'retee') { hr.retee = true; hr.pen = true; hr.dist = ''; } else if (v === 'drop') { delete hr.retee; hr.pen = true; } else { delete hr.retee; hr.pen = false; }
         save(); break; }
@@ -7271,13 +7290,7 @@
       toast('Benchmark: ' + blName(t.value)); if (old !== t.value) view.pdf = null; render(); return; }
     if (f === 'baseline') { if (t.id === 'sumbl') setBaseline(t.value); else if (t.id === 'stbl') { view.stBl = t.value || ''; view.stSel = null; render(); } else if (t.id === 'histbl') { view.histBl = t.value || ''; render(); } return; }
     var h = round().holes[view.hole], k = +t.getAttribute('data-k'), row = h.rows[k];
-    if (f === 'fin') { // v180: the Finished dropdown (Unplayable = a drop +1; Lost ball = stroke and distance, like OB)
-      var fvv = t.value; if (!fvv) return;
-      if (fvv === 'unp') { setFinish(h, k, h.rows[k + 1] && FIN_LIST.some(function (c) { return !c[2] && c[0] === h.rows[k + 1].loc; }) ? h.rows[k + 1].loc : 'rough'); var nu = h.rows[k + 1]; if (nu) { nu.pen = true; delete nu.lost; if (!FIN_LIST.some(function (c) { return !c[2] && c[0] === nu.loc; })) nu.loc = ''; save(); render(); } return; } // keeps a lie already picked (where it was dropped)
-      if (fvv === 'lost') { setFinish(h, k, 'ob'); var nl = h.rows[k + 1]; if (nl) { nl.lost = true; save(); render(); } return; }
-      var nb = h.rows[k + 1]; if (nb) { delete nb.lost; if (nb.pen && fvv !== 'hazard') nb.pen = false; }
-      setFinish(h, k, fvv); return;
-    }
+    if (f === 'fin') { if (t.value) chooseFinish(h, k, t.value); return; } // v180 the Finished dropdown; v290 the More ▾ list
     if (f === 'loc') {
       var v = t.value, was = row.loc;
       row.loc = v;

@@ -2,6 +2,7 @@
 // pretend native plugin: starting a round on the phone must push that round to the watch (pushState), a shot on the phone must push again, and the
 // debug log (STROKEWISE_WATCH.log) must say so. Run: node tests/watch-bundle-focused.js
 const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn, execSync } = require('child_process'); const fs = require('fs'); const os = require('os');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const ROOT = __dirname + '/../', PORT = 8853, BASE = 'http://127.0.0.1:' + PORT + '/', ok = m => console.log('  ✓ ' + m);
 (async () => {
   const tmp = fs.mkdtempSync(os.tmpdir() + '/sw-bundle-'); execSync('cp -R . ' + JSON.stringify(tmp + '/src') + ' 2>/dev/null; true', { cwd: ROOT });
@@ -28,7 +29,7 @@ const ROOT = __dirname + '/../', PORT = 8853, BASE = 'http://127.0.0.1:' + PORT 
     await page.waitForFunction(() => window.__fake.pushed.slice(-1)[0].roundId); st = await page.evaluate(() => window.__fake.pushed.slice(-1)[0]);
     assert.ok(/^r\d+/.test(st.roundId) && st.hole === 0 && st.holes[0].i === 0 && st.pars.length === 18); ok('starting a round on the phone pushes it to the watch (hole 1)');
     const n = await page.evaluate(() => window.__fake.pushed.length);
-    await page.selectOption('select[data-f="fin"][data-k="0"]', 'fairway'); await page.click('[data-act="nextshot"][data-k="0"]'); await page.waitForSelector('input[data-row="1"]'); await page.fill('input[data-row="1"]', '150'); await page.dispatchEvent('input[data-row="1"]', 'change');
+    await fin(page, 0, 'fairway'); await page.click('[data-act="nextshot"][data-k="0"]'); await page.waitForSelector('input[data-row="1"]'); await page.fill('input[data-row="1"]', '150'); await page.dispatchEvent('input[data-row="1"]', 'change');
     await page.waitForFunction(n => window.__fake.pushed.length > n, n); st = await page.evaluate(() => window.__fake.pushed.slice(-1)[0]); assert.strictEqual(st.holes[0].rows.length, 2); ok('a shot entered on the phone is pushed too');
     fs.writeFileSync(ROOT + 'tests/fixtures/watch-state-real.json', JSON.stringify(await page.evaluate(() => window.__fake.pushed), null, 1)); // what the app really sends – the Swift test decodes it
     const log = await page.evaluate(() => window.STROKEWISE_WATCH.log && window.STROKEWISE_WATCH.log());

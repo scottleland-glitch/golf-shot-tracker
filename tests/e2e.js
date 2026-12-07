@@ -3,6 +3,7 @@ const xt = async (p, id) => { if (!(await p.$('[data-stx="' + id + '"].open')) &
 //   node e2e.js                      (serves /workspace/golf-app on :8765)
 //   NO_SERVER=1 BASE_URL=https://scottleland-glitch.github.io/golf-shot-tracker/ node e2e.js
 const { chromium } = require(process.env.PW || 'playwright-core');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const assert = require('assert');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -34,9 +35,9 @@ let passed = 0; const ok = (m) => { passed++; console.log('  ✓', m); };
   const dist = async (k, v) => { await open(k); return page.fill(`input[data-row="${k}"]`, String(v)); };
   // v157: shot card – "holed" = In the hole on that shot; OB etc. = where the previous shot finished
   // v180: Finished / Direction are dropdowns on the shot card
-  const loc = async (k, v) => { if (v === 'holed') { await open(k); return page.selectOption(`select[data-f="fin"][data-k="${k}"]`, 'in'); }
+  const loc = async (k, v) => { if (v === 'holed') { await open(k); return fin(page, k, 'in'); }
     await open(k); if (await page.$(`select[data-f="loc"][data-k="${k}"] option[value="${v}"]`)) return page.selectOption(`select[data-f="loc"][data-k="${k}"]`, v);
-    await open(k - 1); return page.selectOption(`select[data-f="fin"][data-k="${k - 1}"]`, v); };
+    await open(k - 1); return fin(page, k - 1, v); };
   const setPar = async v => { if (!(await page.$('#parpick'))) await page.click('#hpar'); await act('par', v); }; // v115: no card par → tap "Par 4 ✎", pick 3/4/5
   const OLD = { L: 'left', R: 'right', S: 'short', O: 'long' };
   const dir = async (k, v) => { await open(k - 1); return page.selectOption(`select[data-f="dir"][data-k="${k}"]`, OLD[v] || v); };

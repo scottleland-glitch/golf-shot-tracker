@@ -1,6 +1,7 @@
 // v231 screenshots: Long greyed out on Fairway, Long active on Rough, Driver box for a through-the-green par 4.
 // Do not open the putting data-entry screen. Run: node tests/long-dir-shots.js
 const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn } = require('child_process'); const fs = require('fs');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const ROOT = __dirname + '/../', OUT = '/tmp/long-fix-shots/', PORT = 8878, BASE = 'http://127.0.0.1:' + PORT + '/';
 const ok = m => console.log('  ✓ ' + m);
 fs.mkdirSync(OUT, { recursive: true });
@@ -61,14 +62,14 @@ function statsRound() {
     await page.waitForSelector('.dirgrid', { state: 'detached' });
 
     // switching to Fairway after Long on Rough clears Long
-    await page.selectOption('select[data-f="fin"][data-k="0"]', 'rough');
+    await fin(page, 0, 'rough');
     await page.selectOption('select[data-f="dir"][data-k="1"]', 'long');
     assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[0].rows[1].dir), 'long');
-    await page.selectOption('select[data-f="fin"][data-k="0"]', 'fairway');
+    await fin(page, 0, 'fairway');
     assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[0].rows[1].dir), '');
     ok('choosing Fairway after Long clears Long');
 
-    await page.selectOption('select[data-f="fin"][data-k="0"]', 'rough');
+    await fin(page, 0, 'rough');
     await page.selectOption('select[data-f="dir"][data-k="1"]', 'long');
     assert.strictEqual(await page.$('.readpad, #readpad, [data-f="rd"]'), null, 'still not on the putting screen');
     await page.click('#scdirpick, [data-act="dirpick"][data-k="1"]');

@@ -1,6 +1,7 @@
 // v153 Out of bounds needs a side: on an OB row the direction picker turns off Short and Long (corners stay), and switching a row
 // to OB clears a plain short/long. Penalty areas keep all 8. Run: node tests/ob-dir-focused.js
 const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn } = require('child_process');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const PORT = 8877, BASE = 'http://127.0.0.1:' + PORT + '/', ok = m => console.log('  ✓ ' + m);
 const holes = Array.from({ length: 18 }, () => ({ par: 4, rows: [{ loc: 'tee', dist: '', dir: '', pen: false }] }));
 holes[0].rows = [{ loc: 'tee', dist: 380, dir: '', pen: false }, { loc: 'rough', dist: 150, dir: 'short', pen: false }];
@@ -23,13 +24,13 @@ const R = { v: 3, dv: 2, id: 'obt', date: '2026-11-07T17:00:00.000Z', course: 'T
     // rough: all 8 directions
     assert.strictEqual((await opts()).length, 8); ok('rough: all directions available');
     // switch to OB: the stored "short" is cleared, Short / Long are not offered, corners and sides stay
-    await page.selectOption('select[data-f="fin"][data-k="0"]', 'ob'); assert.strictEqual((await stored()).dir, '');
+    await fin(page, 0, 'ob'); assert.strictEqual((await stored()).dir, '');
     assert.deepStrictEqual((await opts()).sort(), ['left', 'longleft', 'longright', 'right', 'shortleft', 'shortright']);
     assert.match(await page.textContent('select[data-f="dir"][data-k="1"] option[value=""]'), /Which side/);
     await page.selectOption('select[data-f="dir"][data-k="1"]', 'shortleft'); assert.strictEqual((await stored()).dir, 'shortleft');
     ok('OB: short cleared, Short/Long not offered, Short-left still works');
     // penalty area: all 8 again
-    await page.selectOption('select[data-f="fin"][data-k="0"]', 'hazard'); assert.strictEqual((await opts()).length, 8);
+    await fin(page, 0, 'hazard'); assert.strictEqual((await opts()).length, 8);
     await page.selectOption('select[data-f="dir"][data-k="1"]', 'short'); assert.strictEqual((await stored()).dir, 'short'); ok('penalty area: Short still allowed');
     assert.deepStrictEqual(errors, []); console.log('PASS ob-dir-focused');
   } finally { await b.close(); srv.kill(); }

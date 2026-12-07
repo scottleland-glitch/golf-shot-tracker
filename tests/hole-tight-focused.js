@@ -2,6 +2,7 @@
 // finished shots fold into one tight line (# · Hit · Club · Loc · SG chip), only the shot being entered has the entry cells + "Dist to pin" header;
 // tap a line to edit it again. Small light type. Only localhost. iPhone 390x844 @3x. Run: node tests/hole-tight-focused.js
 const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn } = require('child_process');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const ROOT = __dirname + '/../', OUT = __dirname + '/../screenshots/', PORT = +(process.env.PORT || 8864), BASE = 'http://localhost:' + PORT + '/', TAG = process.env.TAG || 'v115';
 const ok = m => console.log('  ✓ ' + m);
 const PARS = [4, 5, 3, 4, 4, 3, 5, 4, 4, 4, 3, 5, 4, 4, 3, 4, 5, 4], HCP = [7, 3, 15, 1, 11, 17, 5, 9, 13, 8, 16, 2, 10, 4, 18, 12, 6, 14];
@@ -70,9 +71,9 @@ const YDS = [349, 512, 165, 401, 377, 142, 530, 365, 388, 372, 158, 545, 380, 41
     await shot('hole-reedit-' + TAG);
     await page.click('.tline[data-k="1"]'); await page.waitForSelector('input[data-row="1"]'); L = await lines(); assert.strictEqual(L[0][2], '3W', 'club change shows on the line');
     // v180: Unplayable +1 and the direction are on shot 1's card (Finished / Direction dropdowns)
-    await page.click('.tline[data-k="0"]'); await page.selectOption('select[data-f="fin"][data-k="0"]', 'unp'); await page.selectOption('select[data-f="dir"][data-k="1"]', 'left'); await page.click('.tline[data-k="1"]'); assert.strictEqual(await page.textContent('#scplaying'), 'playing 3', 'v182: after the drop, shot 2 is playing 3');
+    await page.click('.tline[data-k="0"]'); await fin(page, 0, 'unp'); await page.selectOption('select[data-f="dir"][data-k="1"]', 'left'); await page.click('.tline[data-k="1"]'); assert.strictEqual(await page.textContent('#scplaying'), 'playing 3', 'v182: after the drop, shot 2 is playing 3');
     await page.click('.tline[data-k="3"]'); L = await lines(); assert.strictEqual(L[0][3], 'Tee → Rough+1', 'penalty of shot 1 shows on its line, no miss arrow ' + L[0][3]); assert.strictEqual(await page.$('.tline .tarr'), null);
-    await page.selectOption('select[data-f="fin"][data-k="3"]', 'in'); await page.click('[data-act="finish"]'); await page.waitForSelector('.hole-done');
+    await fin(page, 3, 'in'); await page.click('[data-act="finish"]'); await page.waitForSelector('.hole-done');
     L = await lines(); assert.strictEqual(L.length, 4); assert.deepStrictEqual(L[3].slice(1, 4), ['3 ft', 'Putter', 'Green → Holed']); assert.strictEqual(await page.$('.shotcard[data-k]'), null, 'finished: all tight');
     await page.click('[data-act="reopen"]'); assert.deepStrictEqual(await page.$$eval('.shotcard[data-k]', e => e.map(x => x.getAttribute('data-k'))), ['3']);
     await page.click('.tline[data-k="2"]'); await page.click('[data-act="menu"][data-k="2"]'); await page.click('[data-act="del"][data-k="2"]'); // v180: delete is in ⋯ assert.strictEqual(await page.$$eval('.tline, .shotcard[data-k]', e => e.length), 3, 'delete still works');
@@ -98,7 +99,7 @@ const YDS = [349, 512, 165, 401, 377, 142, 530, 365, 388, 372, 158, 545, 380, 41
     // ---- 8. longest Loc ("Fairway → Bunker" + penalty) is not cut off at 375 px wide
     await page.fill('input[data-row="0"]', '342');
     await page.click('[data-act="addShot"]'); await page.selectOption('select[data-f="loc"][data-k="1"]', 'fairway'); await page.fill('input[data-row="1"]', '60');
-    await page.click('[data-act="addShot"]'); await page.selectOption('select[data-f="loc"][data-k="2"]', 'bunker'); await page.fill('input[data-row="2"]', '10'); await page.click('.tline[data-k="1"]'); await page.selectOption('select[data-f="fin"][data-k="1"]', 'unp'); await page.click('.tline[data-k="2"]');
+    await page.click('[data-act="addShot"]'); await page.selectOption('select[data-f="loc"][data-k="2"]', 'bunker'); await page.fill('input[data-row="2"]', '10'); await page.click('.tline[data-k="1"]'); await fin(page, 1, 'unp'); await page.click('.tline[data-k="2"]');
     await page.click('[data-act="addShot"]'); await page.setViewportSize({ width: 375, height: 812 }); await page.waitForTimeout(200);
     L = await lines(); assert.deepStrictEqual(L.map(l => l[3]), ['Tee → Fairway', 'Fairway → Bunker+1', 'Bunker → –']);
     const cut = await page.$$eval('.tline > span, .tline .tlw', e => e.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent));

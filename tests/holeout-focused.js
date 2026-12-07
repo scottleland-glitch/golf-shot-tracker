@@ -3,6 +3,7 @@
 // Covers: SG model (strokes, start lie, SG split, GIR/chip-in rule), old rounds computing exactly like v89 (git 8e31760),
 // backup/restore, live snapshot + viewer, voice ("holed it" / "in the hole"), and the phone flow (box, one per hole, confirm, hint).
 const assert = require('assert'); const { execSync, spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
+const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const SG = require('../sg.js'); global.SG = SG; const L = require('../live.js');
 const R = (d, l, x) => Object.assign({ dist: d, loc: l, dir: '', pen: false }, x || {});
 const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, m + ': ' + a + ' vs ' + b);
@@ -126,14 +127,14 @@ const hole1 = () => ({ par: 4, finished: true, rows: [R(467, 'tee', { club: 'Dri
     await page.reload(); await page.click('[data-act="resume"]'); await page.waitForSelector('.holecard');
     // v157: the "Hole out" box is now the "In the hole" chip under Finished – only on the shot being entered
     const ins = () => page.$$eval('select[data-f="fin"]', e => e.map(x => +x.getAttribute('data-k'))); // v180: Finished is a dropdown
-    const inSel = k => page.$eval('select[data-f="fin"][data-k="' + k + '"]', x => x.value === 'in');
+    const inSel = k => page.evaluate(k => !!document.querySelector('#finq [data-act="finq"][data-k="' + k + '"][data-v="in"].on') || (document.querySelector('select[data-f="fin"][data-k="' + k + '"]') || {}).value === 'in', k); // v290: on the green In the hole is a quick button
     assert.deepStrictEqual(await ins(), [3], 'In the hole only on the shot being entered (shot 4)');
     assert.strictEqual(await page.$('select[data-f="loc"] option[value="holedx"]'), null, '"In the hole (chip/shot)" is not a From choice');
     assert.match(await page.textContent('#hint'), /pick where the shot finished, or In the hole/);
     // delete shot 4 -> shot 3 is the shot being entered
     await page.click('[data-act="menu"][data-k="3"]'); await page.click('[data-act="del"][data-k="3"]'); await page.waitForTimeout(150);
     assert.match(dialogs[dialogs.length - 1], /Delete row 4/); assert.deepStrictEqual(await ins(), [2]);
-    await page.selectOption('select[data-f="fin"][data-k="2"]', 'in'); await page.waitForTimeout(150);
+    await fin(page, 2, 'in'); await page.waitForTimeout(150);
     assert.strictEqual(await page.$$eval('.tline, .shotcard', e => e.length), 3);
     assert.strictEqual(await page.$eval('select[data-f="loc"][data-k="2"]', s => s.value), 'deep', 'lie kept');
     assert.ok(await inSel(2)); assert.strictEqual(await page.$('[data-act="addShot"], [data-act="nextshot"]'), null, 'no Next shot once holed');
@@ -142,17 +143,17 @@ const hole1 = () => ({ par: 4, finished: true, rows: [R(467, 'tee', { club: 'Dri
     let st = await page.evaluate(() => window.__golf.rounds()[0].holes[0].rows.map(r => [r.loc, !!r.holeOut]));
     assert.deepStrictEqual(st, [['tee', false], ['fairway', false], ['deep', true]]);
     // change of mind: Finished = Green -> no longer holed, shot 4 waits (on the green)
-    await page.selectOption('select[data-f="fin"][data-k="2"]', 'green'); await page.waitForTimeout(100); assert.ok(await page.$('[data-act="nextshot"][data-k="2"]'));
+    await fin(page, 2, 'green'); await page.waitForTimeout(100); assert.ok(await page.$('[data-act="nextshot"][data-k="2"]'));
     st = await page.evaluate(() => window.__golf.rounds()[0].holes[0].rows.map(r => [r.loc, !!r.holeOut])); assert.deepStrictEqual(st, [['tee', false], ['fairway', false], ['deep', false], ['green', false]]);
     // back to In the hole: asks before deleting shot 4
-    const nD0 = dialogs.length; await page.selectOption('select[data-f="fin"][data-k="2"]', 'in'); await page.waitForTimeout(150);
+    const nD0 = dialogs.length; await fin(page, 2, 'in'); await page.waitForTimeout(150);
     assert.strictEqual(dialogs.length, nD0 + 1); assert.match(dialogs[dialogs.length - 1], /Shot 3 went in\?/);
     // Insert shot below the holed-out shot: the new shot becomes the hole-out; deleting it leaves the hole open again
     await page.click('.sc-n[data-k="2"]'); await page.click('[data-act="insAfter"][data-k="2"]'); await page.waitForTimeout(100);
     st = await page.evaluate(() => window.__golf.rounds()[0].holes[0].rows.map(r => !!r.holeOut)); assert.deepStrictEqual(st, [false, false, false, true]);
     assert.deepStrictEqual(await ins(), [3], 'after Insert below the new shot is the one being entered');
     await page.click('[data-act="menu"][data-k="3"]'); await page.click('[data-act="del"][data-k="3"]'); await page.waitForTimeout(100); assert.ok(await page.$('[data-act="addShot"]'));
-    await page.selectOption('select[data-f="fin"][data-k="2"]', 'in'); await page.waitForTimeout(100);
+    await fin(page, 2, 'in'); await page.waitForTimeout(100);
     const nD = dialogs.length; assert.ok(!(await page.isDisabled('[data-act="finish"]')));
     await page.click('[data-act="finish"]'); await page.waitForSelector('.hole-done'); assert.strictEqual(dialogs.length, nD, 'no confirm when nothing after');
     assert.match(await page.textContent('.hole-done'), /Score 3 \(-1\)/);
@@ -182,11 +183,11 @@ const hole1 = () => ({ par: 4, finished: true, rows: [R(467, 'tee', { club: 'Dri
     await page.reload(); await page.click('[data-act="resume"]'); await page.waitForSelector('.holecard');
     // v157: a stale tick on a NON-last shot shows as "Holed" and its In the hole chip is selected when that shot is opened;
     // holing the last shot keeps just one tick per hole (no confirm, nothing deleted)
-    const sel = () => page.$$eval('select[data-f="fin"]', e => e.filter(x => x.value === 'in').map(x => +x.getAttribute('data-k')));
+    const sel = () => page.evaluate(() => [...document.querySelectorAll('select[data-f="fin"]')].filter(x => x.value === 'in').map(x => +x.getAttribute('data-k')).concat([...document.querySelectorAll('#finq [data-v="in"].on')].map(x => +x.getAttribute('data-k')))); // v290
     assert.deepStrictEqual(await sel(), []); assert.match(await page.textContent('.tline[data-k="1"] .t-l'), /Holed/, 'stale tick on shot 2 stays visible');
     await page.click('.tline[data-k="1"]'); await page.waitForSelector('input[data-row="1"]'); assert.deepStrictEqual(await sel(), [1], 'shot 2 opens as holed');
     await page.click('.tline[data-k="3"]'); await page.waitForSelector('input[data-row="3"]');
-    const nD2 = dialogs.length; await page.selectOption('select[data-f="fin"][data-k="3"]', 'in'); await page.waitForTimeout(150);
+    const nD2 = dialogs.length; await fin(page, 3, 'in'); await page.waitForTimeout(150);
     assert.strictEqual(dialogs.length, nD2, 'no confirm for the last shot');
     assert.doesNotMatch(await page.textContent('.tline[data-k="1"] .t-l'), /Holed/);
     st = await page.evaluate(() => window.__golf.rounds()[0].holes[0].rows.map(r => !!r.holeOut)); assert.deepStrictEqual(st, [false, false, false, true]);
