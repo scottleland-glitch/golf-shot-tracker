@@ -4670,14 +4670,24 @@
   // Optional (blank = not recorded, never "flat"); offered on the first putt and any putt over 3 ft. Stored as row.rd = 'up-l'…
   var RD_S = [['up', 'Uphill'], ['flat', 'Flat'], ['down', 'Downhill']], RD_B = [['l', 'Breaks left'], ['s', 'Straight'], ['r', 'Breaks right']];
   function rdName(v) { var p = String(v || '').split('-'), a = RD_S.filter(function (x) { return x[0] === p[0]; })[0], b = RD_B.filter(function (x) { return x[0] === p[1]; })[0]; return a && b ? a[1] + (p[1] === 's' ? ', straight' : ', ' + b[1].toLowerCase()) : ''; }
+  // v292 (Scott): the read in two rows, like the watch (slope, then break) – Uphill · Flat · Downhill and Left · Straight · Right, one tap each, either order.
+  // Stored as before ('up-l' …) once both are picked; a half-picked read waits in view.rdHalf.
+  var RD_ICON = { up: '<path d="M5 18L18 6M18 6h-7M18 6v7"/>', flat: '<path d="M4 12h15M19 12l-5 -5M19 12l-5 5"/>', down: '<path d="M5 6l13 12M18 18h-7M18 18v-7"/>',
+    l: '<path d="M16 19C16 12 13 8 6 6M6 6l1.5 4M6 6l4 -.5"/>', s: '<path d="M12 19V5M12 5l-3 3M12 5l3 3"/>', r: '<path d="M8 19C8 12 11 8 18 6M18 6l-1.5 4M18 6l-4 -.5"/>' };
+  function rdParts(h, k) { var row = h.rows[k] || {}, p = String(row.rd || '').split('-'), hk = view.hole + ':' + k, hf = view.rdHalf && view.rdHalf.k === hk ? view.rdHalf : {};
+    return row.rd ? { sl: p[0], br: p[1] } : { sl: hf.sl || '', br: hf.br || '' }; }
+  function setReadPart(h, k, part, v) {
+    var c = rdParts(h, k), row = h.rows[k]; c[part] = c[part] === v ? '' : v; // tap again = off
+    if (c.sl && c.br) { row.rd = c.sl + '-' + c.br; view.rdHalf = null; } else { delete row.rd; view.rdHalf = { k: view.hole + ':' + k, sl: c.sl, br: c.br }; }
+    save();
+  }
   function readPadHTML(h, k, row, dis) {
     var first = SG.lieOf(h.rows, k - 1) !== 'green'; if (!first && !(+row.dist > 3)) return '';
-    var cur = row.rd || '', BR = { l: '<path d="M16 19C16 12 13 8 6 6M6 6l1.5 4M6 6l4 -.5"/>', s: '<path d="M12 19V5M12 5l-3 3M12 5l3 3"/>', r: '<path d="M8 19C8 12 11 8 18 6M18 6l-1.5 4M18 6l-4 -.5"/>' };
-    var o = '<div class="readpad" data-k="' + k + '" role="group" aria-label="Read of putt ' + (k + 1) + '"><div class="rphead"><small>The putt</small><b id="rdtxt' + k + '">' + esc(rdName(cur) || 'tap the read (optional)') + '</b></div><div class="rpgrid"><i class="rps">Breaks</i>' +
-      RD_B.map(function (b) { var t = b[1].replace('Breaks ', ''); return '<i>' + t.charAt(0).toUpperCase() + t.slice(1) + '</i>'; }).join('');
-    RD_S.forEach(function (sl) { o += '<i class="rps">' + sl[1] + '</i>' + RD_B.map(function (b) { var v = sl[0] + '-' + b[0], on = v === cur;
-      return '<button class="rpc ' + sl[0] + (on ? ' on' : '') + '" data-act="setread" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + on + '" aria-label="' + esc(rdName(v)) + '"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true">' + BR[b[0]] + '</svg></button>'; }).join(''); });
-    return o + '</div></div>';
+    var c = rdParts(h, k), cur = row.rd || '';
+    var txt = cur ? rdName(cur) : c.sl ? (RD_S.filter(function (x) { return x[0] === c.sl; })[0][1] + ' – which way does it break?') : c.br ? 'Up, flat or down?' : 'tap the read (optional)';
+    var seg = function (part, L) { return '<div class="rprow" role="group" aria-label="' + (part === 'sl' ? 'Slope' : 'Break') + '">' + L.map(function (x) { var on = c[part] === x[0], t = part === 'br' ? (x[0] === 's' ? 'Straight' : x[1].replace('Breaks ', '').replace(/^./, function (m) { return m.toUpperCase(); })) : x[1];
+      return '<button class="rpc rpb' + (on ? ' on' : '') + '" data-act="setread2" data-k="' + k + '" data-part="' + part + '" data-v="' + x[0] + '" aria-pressed="' + on + '"' + dis + '><svg viewBox="0 0 24 24" aria-hidden="true">' + RD_ICON[x[0]] + '</svg><span>' + t + '</span></button>'; }).join('') + '</div>'; };
+    return '<div class="readpad rp2" data-k="' + k + '" role="group" aria-label="Read of putt ' + (k + 1) + '"><div class="rphead"><small>The putt</small><b id="rdtxt' + k + '">' + esc(txt) + '</b></div>' + seg('sl', RD_S) + seg('br', RD_B) + '</div>';
   }
   function rowHTML(h, a, row, k, fin) {
     var ob = row.loc === 'ob', bad = !fin && a.bad === k, shotNo = k + 1, dis = fin ? ' disabled' : '';
@@ -7253,6 +7263,7 @@
       }
       case 'reopen': h.finished = false; view.edk = null; save(); break;
       case 'setread': if (h.rows[k].rd === v) delete h.rows[k].rd; else h.rows[k].rd = v; save(); break; // v202
+      case 'setread2': if (roGuard()) return; setReadPart(h, k, b.getAttribute('data-part'), v); break; // v292: slope row / break row
       case 'pen': h.rows[k].pen = !h.rows[k].pen; save(); if (view.penInfo === k && h.rows[k].pen) view.penInfo = null; break;
       case 'peninfo': view.penInfo = view.penInfo === k ? null : k; break;
       case 'del':

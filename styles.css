@@ -3765,3 +3765,9 @@ html body .sc2 .finq .finqb.on, html body .sc2 .finq .finqmore.on .finqb, html b
 html body .readpad .rpc:disabled { opacity: .35; }
 html body .roundpage .shotcard .addshot.big { background: #0b5d1e; background-image: none; border-color: #0b5d1e; color: #fff; }
 .hzplay.sel { color: #0b5d1e; }
+/* v292 (Scott): the putt read as two rows like the watch – Uphill · Flat · Downhill, then Left · Straight · Right (icon over the word) */
+html body .readpad.rp2 .rprow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+html body .readpad.rp2 .rprow + .rprow { margin-top: 8px; }
+html body .readpad.rp2 .rpb { flex-direction: column; gap: 2px; min-height: 54px; height: auto; padding: 6px 4px; border-radius: 14px; }
+html body .readpad.rp2 .rpb svg { width: 22px; height: 22px; }
+html body .readpad.rp2 .rpb span { font-size: 13.5px; font-weight: 600; line-height: 1.1; }
