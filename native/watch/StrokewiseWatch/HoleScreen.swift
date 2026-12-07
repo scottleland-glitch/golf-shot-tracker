@@ -116,7 +116,7 @@ struct HoleScreen: View {
         let unit = h.rows.isEmpty ? "yd" : Rules.unit(h.rows, k)
         var draft = ShotDraft(hole: c, k: k, edit: false, base: 0)
         let club = h.rows.isEmpty ? nil : ClubPick.current(store, hole: c, k: k)
-        let showClub = !h.rows.isEmpty && Rules.lieOf(h.rows, k) != "green" && (club != nil || !(store.state?.clubs ?? []).isEmpty)
+        let showClub = !h.rows.isEmpty && Rules.lieOf(h.rows, k) != "green"   // v289: always – Putter is on the list even with no bag
         draft.club = club
         let lieText = k == 0 ? "Tee" : Labels.lie(row.loc)
         let shot = k + 1

@@ -130,6 +130,17 @@ public struct NavigationStack<Data: MutableCollection & RandomAccessCollection &
 }
 public protocol Shape: PrimitiveView {}
 extension Shape { public func fill<S: ShapeStyle>(_ s: S) -> some View { EmptyView() } }
+// v289: a custom Shape (BreakIcon) – path(in:), Path, stroke with a StrokeStyle
+public enum CGLineCap { case butt, round, square }
+public enum CGLineJoin { case miter, round, bevel }
+public struct StrokeStyle { public init(lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter) {} }
+public struct Path {
+    public init() {}
+    public mutating func move(to p: CGPoint) {}
+    public mutating func addLine(to p: CGPoint) {}
+    public mutating func addCurve(to p: CGPoint, control1: CGPoint, control2: CGPoint) {}
+}
+extension Shape { public func stroke<S: ShapeStyle>(_ s: S, style: StrokeStyle) -> some View { EmptyView() } }
 public struct RoundedRectangle: Shape { public init(cornerRadius: CGFloat) {} }
 public struct Capsule: Shape { public init() {} }
 public struct Circle: Shape { public init() {} }
@@ -152,6 +163,7 @@ public enum DigitalCrownRotationalSensitivity { case low, medium, high }
 public struct AnyTransition { public static var opacity: AnyTransition { AnyTransition() } }
 extension View {
     public func ignoresSafeArea() -> some View { self }
+    public func accessibilityLabel(_ label: String) -> some View { self }
     public func transition(_ t: AnyTransition) -> some View { self }
     public func font(_ f: Font?) -> some View { self }
     public func lineLimit(_ number: Int?) -> some View { self }

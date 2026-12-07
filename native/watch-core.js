@@ -5,7 +5,8 @@
  * the Finished dropdown's Unplayable / Lost ball, the hazard Drop / Re-tee / Played-it choice, "insert after", "delete row"):
  *   { id, seq, t, roundId, type, hole, ... }
  *   shot   – k (the stroke just hit = its row), fin, dir, dist (the distance to the pin AFTER the shot = the next row), hz, edit, pin (v233: set when the hole has none),
- *            club (v253: the club of stroke k; '' clears it)
+ *            club (v253: the club of stroke k; '' clears it; 'Putter' = putting from off the green),
+ *            rd (v289: the read of putt k – up|flat|down + '-' + l|s|r, like the phone's read pad; only kept when stroke k is from the green)
  *            fin: fairway | rough | deep | bunker | green | trees | hazard | ob | unp | lost | in (in the hole)
  *            hz (hazard only): drop | retee | play     drop (unp only, optional): the lie it was dropped in
  *            For "in", dist (optional) is the distance of the stroke that went in (row k), when that row has none yet.
@@ -83,6 +84,9 @@
     if (c) row.club = c; else delete row.club;
     ['wedgeY', 'wedgeF', 'wedgeAuto', 'wedgeOff', 'wedgeClock', 'wedgeLad'].forEach(function (f) { delete row[f]; });
   }
+  // v289 (Scott): the read of the putt (stroke k) picked on the watch – Uphill / Flat / Downhill, then the break. Same value as the phone's pad (row.rd).
+  var RD = /^(up|flat|down)-[lsr]$/;
+  function readOf(rows, k, ev) { if (typeof ev.rd === 'string' && RD.test(ev.rd) && SGx().lieOf(rows, k) === 'green') rows[k].rd = ev.rd; }
   function clubOf(row, ev) { if (typeof ev.club === 'string' && ev.club.length <= 24) setClub(row, ev.club.trim()); } // v253: the club picked on the watch (for stroke k)
   function applyShot(h, ev) {
     var SG = SGx(), rows = h.rows, k = ev.k, fin = ev.fin;
@@ -93,11 +97,11 @@
     var dist = num(ev.dist); if (dist !== dist) return 'bad'; // NaN
     if (fin === 'in') {
       if (k > 0 && !rows[k].loc) return 'bad';
-      clubOf(rows[k], ev);
+      clubOf(rows[k], ev); readOf(rows, k, ev);
       if (dist != null && blank(rows[k].dist)) rows[k].dist = dist;
       finish(h, k, 'in'); return '';
     }
-    clubOf(rows[k], ev);
+    clubOf(rows[k], ev); readOf(rows, k, ev);
     finish(h, k, fin, ev.drop);
     if (ev.pin && !SG.normPin(h.pin) && SG.normPin(ev.pin)) h.pin = SG.normPin(ev.pin); // v233: "Where's the pin?" on the watch (only when the hole has none)
     var nx = rows[k + 1];
@@ -180,6 +184,7 @@
     if (r.retee) o.retee = true;
     if (r.lost) o.lost = true;
     if (r.club) o.club = String(r.club); // v253
+    if (r.rd) o.rd = String(r.rd); // v289: the read of this putt (the watch shows the one picked when a putt is edited)
     return o;
   }
   function holeOut1(h, i) {
@@ -189,9 +194,11 @@
     return o;
   }
   // v253: the bag for the watch's club list – [{ c: '7i', y: 152 }] (y = carry in yards, left out when not set); at most 20 clubs
+  // v289 (Scott): Putter always comes last (no carry), so a putt from off the green – the fringe, a tight fairway – can be logged on the watch like on the phone
   function clubsOut(L) {
-    var out = []; (Array.isArray(L) ? L : []).forEach(function (x) { var c = x && String(x.c || '').trim(); if (!c || c.length > 24 || out.length >= 20 || /^putter$/i.test(c)) return;
+    var out = []; (Array.isArray(L) ? L : []).forEach(function (x) { var c = x && String(x.c || '').trim(); if (!c || c.length > 24 || out.length >= 19 || /^putter$/i.test(c)) return;
       var o = { c: c }, y = Math.round(Number(x.y)); if (y > 0 && y < 450) o.y = y; out.push(o); });
+    out.push({ c: 'Putter' });
     return out;
   }
   /** The compact picture of the round the watch shows. acks = [{ id, ok, why }]. */

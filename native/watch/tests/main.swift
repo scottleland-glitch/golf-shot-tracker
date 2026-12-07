@@ -174,6 +174,17 @@ do {
     if !bad.isEmpty { fails += 1; print("FAIL clubs: " + bad.joined(separator: "; ")) } else { print("clubs: Driver off the tee, nearest carry, none on the green, names, state decode, applied") }
 }
 
+// v289: the read of a putt – the phone's words, which values count, and Putter kept on an off-green stroke
+do {
+    var bad: [String] = []
+    if Labels.read("up-l") != "Uphill, breaks left" || Labels.read("flat-s") != "Flat, straight" || Labels.read("down-r") != "Downhill, breaks right" || Labels.read("up") != "" || Labels.read("") != "" { bad.append("read names") }
+    if !Rules.validRead("down-s") || Rules.validRead("down") || Rules.validRead("side-l") || Rules.validRead("up-x") { bad.append("valid reads") }
+    var hs: [Int: HoleState] = [0: HoleState(i: 0, par: 4, rows: [Row(loc: "tee", dist: 400), Row(loc: "fairway", dist: 150)])]
+    _ = Rules.apply(ev("shot", hole: 0, k: 1, fin: "rough", dist: 20, club: "Putter"), holes: &hs, pars: Array(repeating: 4, count: 18))
+    if hs[0]?.rows[1].club != "Putter" { bad.append("putter on an off-green stroke") }
+    if !bad.isEmpty { fails += 1; print("FAIL read: " + bad.joined(separator: "; ")) } else { print("read: names, valid values, putter off the green") }
+}
+
 // v281: drills – the practice part of the phone's picture decodes (and a bad one never stops the round decoding); a drill event encodes
 do {
     var bad: [String] = []
