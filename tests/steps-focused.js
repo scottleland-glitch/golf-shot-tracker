@@ -74,6 +74,14 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
       await page.click('#streopen'); assert.strictEqual(await step(), 'done', 'Edit this hole → the hole result in the steps, shots tappable');
       await page.click('#stdone'); await page.waitForFunction(() => /Hole 2/.test(document.querySelector('.hc-head h2').textContent)); assert.ok(await page.$('#stepcard'));
       ok('v300: ‹ back a hole stays step by step; Edit this hole → steps; › Hole 2');
+      // v302 (Scott): from the Scorecard to a finished hole → black screen; tap shot 1 → change Fairway to Rough → asked the direction → Save shot stays on the hole, step by step
+      await page.click('#shprev'); await page.click('.tline >> nth=0'); assert.strictEqual(await step(), 'ok', 'tapping a shot on a finished hole edits it in the steps');
+      await page.click('[data-act=stgo][data-s=fin]'); await page.click('[data-act=stfin][data-v=rough]'); assert.strictEqual(await step(), 'dir', 'a changed finish asks the direction');
+      await page.click('[data-act=stdir][data-v=left]'); assert.strictEqual(await step(), 'ok');
+      await page.click('#stepcard [data-act=stok]'); assert.strictEqual(await step(), 'done', 'Save shot → still this hole, step by step (not the full card)');
+      assert.ok(await page.evaluate(() => document.body.classList.contains('stepdark')));
+      await page.click('#stdone'); await page.waitForFunction(() => /Hole 2/.test(document.querySelector('.hc-head h2').textContent));
+      ok('v302: edit a shot on a finished hole – direction asked, Save shot stays step by step');
     }
     // hole 2 (par 5): OB off the tee → same spot (no distance) → club; then a hazard → Drop → Where did you drop?
     assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[0].finished));
