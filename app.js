@@ -4611,11 +4611,12 @@
   // v299: the step-by-step hole screen – sticky big header, then the shots so far and the step card; no tall top bar, no extra rows below
   function stHoleHTML(r, h, a, S, fin, lv, pin) {
     var N = r.holes.length, tot = S.holesDone ? toPar(S.toPar) + ' thru ' + S.holesDone : 'No holes done';
-    var out = '<div class="sthole" id="sthole"><div class="sth1"><button class="sharr" data-act="prev" id="shprev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
-      holeHeadHTML(r, h, fin) + '<button class="sharr" data-act="next" id="shnext" aria-label="Next hole"' + (view.hole >= N - 1 ? ' disabled' : '') + '>›</button></div>' +
-      '<div class="sth2"><span class="shcourse" id="shcourse"><b>' + (r.course ? esc(r.course) : 'Round') + '</b> · ' + tot + '</span>' +
+    // v301 (Scott): top line = course/total, pin and a big ☰ in the corner (Home, Discard round); Share live sits by the shot number
+    var out = '<div class="sthole" id="sthole"><div class="sth2"><span class="shcourse" id="shcourse"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><br>' + tot + '</span>' +
       '<button class="shpin' + (pin ? ' set' : '') + '" id="pinbtn" data-act="pinopen" aria-label="Pin location – tap to change">⛳ ' + (pin ? SG.PIN_NAME[pin] : 'Pin') + '</button>' +
-      (lv ? liveBarHTML(r) + '<button class="holemore shmenu" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button>' : '') + '</div></div>';
+      (lv ? '<button class="holemore shmenu" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button>' : '') + '</div>' +
+      '<div class="sth1"><button class="sharr" data-act="prev" id="shprev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
+      holeHeadHTML(r, h, fin) + '<button class="sharr" data-act="next" id="shnext" aria-label="Next hole"' + (view.hole >= N - 1 ? ' disabled' : '') + '>›</button></div></div>';
     if (lv) out += holeMenuHTML(r);
     out += '<div class="holecard stholecard" id="stholecard">';
     var act = fin ? -1 : stRow(h), thead = false, th = '<div class="thead" id="thead" aria-hidden="true"><span>#</span><span>Hit</span><span>Club</span><span>Loc</span><span>SG</span></div>';
@@ -4629,7 +4630,7 @@
     });
     if (fin) { // v300: a finished hole – its result, the way on, and Edit this hole (back into the steps, tap any shot to change it)
       var dd = a.strokes - h.par, last = view.hole >= N - 1;
-      out += '<div class="stepcard" id="stepcard" data-step="fin"><div class="stdone"><div class="stscore" id="stscore">' + a.strokes + '</div><div class="stq stname">' + scoreName(a.strokes, h.par) + '</div>' +
+      out += '<div class="stepcard" id="stepcard" data-step="fin"><div class="sthead"><span class="stn">Hole ' + (view.hole + 1) + ' done</span>' + stLiveHTML() + '</div><div class="stdone"><div class="stscore" id="stscore">' + a.strokes + '</div><div class="stq stname">' + scoreName(a.strokes, h.par) + '</div>' +
         '<div class="stsub">Par ' + h.par + ' · ' + toPar(dd).replace(/^E$/, 'Even') + ' · SG <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
         (view.hole === 8 && N === 18 && !r.holes.slice(9).some(played9) ? '<button class="stnext end9" data-act="finish9" id="finish9">⛳ End round after 9 – see stats</button>' : '') +
         (last ? '<button class="stnext" data-act="summary" data-end="1" id="stsumm">Finish round – see stats</button>' + (N === 9 && r.nine ? '<button class="stnext end9" data-act="addback9" id="addback9">Add the back 9 ⊕</button>' : '')
@@ -4937,6 +4938,7 @@
     var k = stRow(h); return !(view.stOff && view.stOff[stKey() + ':' + k]);
   }
   var ST_Q = { ok: 'Save this shot?', pin: 'Where\'s the pin?', from: 'Where did you drop?', dist: 'How far to the pin?', club: 'Which club?', read: 'Up, flat or down?', fin: 'Where did it finish?', dir: 'Which way did it miss?', haz: 'Into the hazard – then?' };
+  function stLiveHTML() { return liveOn() ? liveBarHTML(round()) : ''; } // v301 (Scott): Share live, big, next to the shot number
   function scoreName(n, par) { var dd = n - par; return n === 1 ? 'Hole in one' : dd <= -3 ? 'Albatross' : dd === -2 ? 'Eagle' : dd === -1 ? 'Birdie' : dd === 0 ? 'Par' : dd === 1 ? 'Bogey' : dd === 2 ? 'Double bogey' : dd === 3 ? 'Triple bogey' : toPar(dd); } // v297 (Scott): the watch's words
   function stepCardHTML(h, a, k) {
     var rows = h.rows, row = rows[k], nx = rows[k + 1], n = k + 1, green = SG.lieOf(rows, k) === 'green', unit = SG.rowUnit(rows, k), s = stStep(h, k), L = stSteps(h, k);
@@ -4953,7 +4955,7 @@
     }
     var penB = penBefore(h, k);
     var dots = L.map(function (x) { return '<i class="' + (x === s ? 'on' : stDone(h, k, x) ? 'done' : '') + '"></i>'; }).join('');
-    out += '<div class="sthead"><button class="stn" data-act="menu" data-k="' + k + '" aria-label="Shot ' + n + ' options">' + (view.stEdit === k ? '<small class="stedit">EDITING</small> ' : '') + 'Shot ' + n + (penB ? ' <small class="tplay">playing ' + (n + penB) + '</small>' : '') + '</button><span class="stdots" aria-hidden="true">' + dots + '</span></div>';
+    out += '<div class="sthead"><button class="stn" data-act="menu" data-k="' + k + '" aria-label="Shot ' + n + ' options">' + (view.stEdit === k ? '<small class="stedit">EDITING</small> ' : '') + 'Shot ' + n + (penB ? ' <small class="tplay">playing ' + (n + penB) + '</small>' : '') + '</button>' + stLiveHTML() + '<span class="stdots" aria-hidden="true">' + dots + '</span></div>';
     // answers so far – tap one to go back to it
     var ch = [], replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row));
     var chip = function (st, txt, cls) { ch.push('<button class="stchip' + (cls ? ' ' + cls : '') + (st === s ? ' cur' : '') + '" data-act="stgo" data-s="' + st + '" data-k="' + k + '">' + esc(txt) + '</button>'); };
@@ -4964,7 +4966,8 @@
     var fv = finVal(h, k); if (fv && s !== 'fin') chip('fin', fv === 'in' ? 'In the hole' : (FIN_LIST.filter(function (c) { return c[0] === fv; })[0] || [])[1] || fv);
     out += '<div class="stchips">' + ch.join('') + '</div>';
     var fvD = finVal(h, k), dq = fvD === 'fairway' ? 'Which side of the fairway?' : fvD === 'green' ? (green ? 'Where did it finish from the hole?' : 'Where on the green, from the pin?') : ST_Q.dir; // v294
-    out += '<div class="steyebrow">' + (s === 'pin' ? 'ON THE GREEN' : s === 'ok' ? 'SHOT ' + n : green && (s === 'read' || s === 'fin') ? 'THE PUTT' : s === 'dir' ? (fvD === 'green' || fvD === 'fairway' ? 'DIRECTION' : 'MISSED') : 'SHOT ' + n) + '</div><h3 class="stq">' + (s === 'read' && rdParts(h, k).sl ? 'Which way does it break?' : s === 'dir' ? dq : ST_Q[s]) + '</h3>';
+    var eb = s === 'pin' ? 'ON THE GREEN' : s === 'ok' ? 'SHOT ' + n : green && (s === 'read' || s === 'fin') ? 'THE PUTT' : s === 'dir' ? (fvD === 'green' || fvD === 'fairway' ? 'DIRECTION' : 'MISSED') : 'SHOT ' + n;
+    out += '<div class="steyebrow' + (eb === 'SHOT ' + n ? ' stdup' : '') + '">' + eb + '</div><h3 class="stq">' + (s === 'read' && rdParts(h, k).sl ? 'Which way does it break?' : s === 'dir' ? dq : ST_Q[s]) + '</h3>';
     if (s === 'ok') { var sh = a.shots[k] || {}, fvo = finVal(h, k), dvo = nx ? SG.normDir(nx.dir) : '', hzo = nx && nx.loc === 'hazard' ? (SG.isRetee(nx) ? 'Re-tee +1' : nx.pen ? 'Drop +1' : 'Played it') : '';
       var fromo = k === 0 ? 'Tee' : (row.loc === 'ob' || SG.isRetee(row)) ? 'Same spot' : green ? 'Green' : (LOC_SHORT[row.loc] || row.loc || ''), too = fvo === 'in' ? 'In the hole' : fvo === 'unp' ? 'Penalty drop' : fvo === 'hazard' ? 'Hazard' : (FIN_LIST.filter(function (c) { return c[0] === fvo; })[0] || [])[1] || fvo; // v296: plain words
       out += '<div class="stsum"><div class="stsumrow big"><b>' + esc(fromo) + ' → ' + esc(too) + '</b></div>' +
