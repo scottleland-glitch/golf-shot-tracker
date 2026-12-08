@@ -176,7 +176,8 @@
 // v292: The putt read in two rows like the watch – Uphill · Flat · Downhill, then Left · Straight · Right.
 // v293: Step-by-step shot entry like the watch (black; distance → club → finish → direction; putts: slope → break → finish); club picks from the bag with one up / one down.
 // v294: Step entry has every step the watch has – Where's the pin? (onto the green), direction after every finish, Save this shot?; Done editing / Back to step by step on the full card (no dead end).
-const CACHE = 'golf-sg-v294';
+// v295: Step entry can't get stuck off – the full card always offers step by step (even with ⋯ › full card on); full-card / skip choices are per round.
+const CACHE = 'golf-sg-v295';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

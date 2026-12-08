@@ -193,7 +193,7 @@
     if (nc && (!course || course.toLowerCase() === nc.name.toLowerCase())) { r.course = nc.name; r.courseId = nc.id; r.tee = tee || (nc.tees[0] || {}).name || ''; COURSES.prefill(r.holes, nc, r.tee); }
     view.newC = null; view.newAdd = false; view.crsOpen = false;
     rounds.unshift(r); save();
-    view.roundId = r.id; localStorage.setItem(CUR, r.id);
+    view.roundId = r.id; localStorage.setItem(CUR, r.id); view.holeFrom = null; view.st = null; view.edk = null; // v295: a new round isn't a review
     goHole(0, true);
   }
   function goHole(i, focus) {
@@ -4551,8 +4551,9 @@
     var pin = SG.normPin(h.pin);
     out += '<button class="pinbtn frostbtn' + (pin ? ' set' : '') + '" id="pinbtn" data-act="pinopen">⛳ ' + (pin ? 'Pin: ' + SG.PIN_NAME[pin].toLowerCase() + ' <small>change</small>' : 'Set pin location') + '</button>';
     // v115: finished shots are one tight line (# · Hit · Club · Loc · SG); only the shot being entered has the entry cells + its header
-    var act = fin ? -1 : activeRow(h), thead = false, stOn = stepOn(h, fin, reviewing); if (stOn) act = stRow(h); // v293: step-by-step entry
-    view.stCan = !stOn && !fin && !reviewing && !view.preview && !CO.view && localStorage.getItem('golfsg.steps.v1') !== 'off';
+    var stRev = r.id !== localStorage.getItem(CUR) && !view.preview; // v295: steps only care whether this is the round being played (a stale holeFrom from reviewing an old round mustn't switch them off)
+    var act = fin ? -1 : activeRow(h), thead = false, stOn = stepOn(h, fin, stRev); if (stOn) act = stRow(h); // v293: step-by-step entry
+    view.stCan = !stOn && !fin && !stRev && !view.preview && !CO.view; view.stPrefOff = localStorage.getItem('golfsg.steps.v1') === 'off'; // v295: always a way back
     view.stLive = stOn;
     h.rows.forEach(function (row, k) {
       if (k === act) { out += stOn ? stepCardHTML(h, a, k) : shotCardHTML(h, a, row, k); return; }
@@ -4819,7 +4820,8 @@
   // shot's row (as before), so the next shot simply starts at its distance. Tapping an earlier shot's line still opens the full card for edits.
   // State: view.st = { h, k, s } – the shot being entered, and s only when the player went back to a step; skipped optional steps in view.stSkip.
   var ST_FIN_NODIR = { 'in': 1 }; // v294 (Scott): direction after every finish, like the full card – fairway (left / right), the green (long / short / left / right of the pin), putts
-  function stSkipped(k, s) { return !!(view.stSkip && view.stSkip[view.hole + ':' + k + ':' + s]); }
+  function stKey() { var r = round(); return (r ? r.id : '') + ':' + view.hole; } // v295: keys carry the round – a 'full card' / skip / save in one round never carries into the next
+  function stSkipped(k, s) { return !!(view.stSkip && view.stSkip[stKey() + ':' + k + ':' + s]); }
   function stReadOk(h, k) { var row = h.rows[k]; return SG.lieOf(h.rows, k) === 'green' && (SG.lieOf(h.rows, k - 1) !== 'green' || +row.dist > 3); }
   function stSteps(h, k) {
     var rows = h.rows, row = rows[k], nx = rows[k + 1], green = SG.lieOf(rows, k) === 'green', replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row)), fv = finVal(h, k), L = [];
@@ -4827,7 +4829,7 @@
     if (!replay) L.push('dist');
     if (!green) L.push('club'); else if (stReadOk(h, k)) L.push('read');
     L.push('fin');
-    if (fv === 'green' && !green && (!SG.normPin(h.pin) || stSkipped(k, 'pin') || (view.st && view.st.k === k && view.st.s === 'pin') || view.stPinAsked === view.hole + ':' + k)) L.push('pin'); // v294: onto the green, no pin yet – like the watch
+    if (fv === 'green' && !green && (!SG.normPin(h.pin) || stSkipped(k, 'pin') || (view.st && view.st.k === k && view.st.s === 'pin') || view.stPinAsked === stKey() + ':' + k)) L.push('pin'); // v294: onto the green, no pin yet – like the watch
     if (fv && !ST_FIN_NODIR[fv] && nx && nx.loc !== 'holed') L.push('dir');
     if (nx && nx.loc === 'hazard') L.push('haz');
     if (fv && fv !== 'in') L.push('ok'); // v294: Save this shot? – like the watch
@@ -4837,7 +4839,7 @@
     var rows = h.rows, row = rows[k], nx = rows[k + 1];
     switch (s) {
       case 'pin': return !!SG.normPin(h.pin) || stSkipped(k, 'pin');
-      case 'ok': return !!(view.stOk && view.stOk[view.hole + ':' + k]) || !!(nx && (!blank0(nx.dist) || rows[k + 2])) || !!(nx && (nx.loc === 'ob' || SG.isRetee(nx)) && (nx.club || rows[k + 2]));
+      case 'ok': return !!(view.stOk && view.stOk[stKey() + ':' + k]) || !!(nx && (!blank0(nx.dist) || rows[k + 2])) || !!(nx && (nx.loc === 'ob' || SG.isRetee(nx)) && (nx.club || rows[k + 2]));
       case 'from': return row.pen ? !!row.loc && row.loc !== 'hazard' : !!row.loc;
       case 'dist': return !blank0(row.dist);
       case 'club': return (!!row.club && !row.clubAuto) || stSkipped(k, 'club');
@@ -4851,7 +4853,7 @@
   function stFirst(h, k) { var L = stSteps(h, k); for (var i = 0; i < L.length; i++) if (!stDone(h, k, L[i])) return L[i]; return null; }
   function stRow(h) { // which shot is being entered
     var n = h.rows.length; if (view.st && view.st.h === view.hole && view.st.k < n) return view.st.k;
-    if (n >= 2 && !(view.stOff && view.stOff[view.hole + ':' + (n - 2)])) { var f = stFirst(h, n - 2); if (f === 'dir' || f === 'haz' || f === 'pin' || f === 'ok') return n - 2; }
+    if (n >= 2 && !(view.stOff && view.stOff[stKey() + ':' + (n - 2)])) { var f = stFirst(h, n - 2); if (f === 'dir' || f === 'haz' || f === 'pin' || f === 'ok') return n - 2; }
     return n - 1;
   }
   function stStep(h, k) { var st = view.st; return st && st.h === view.hole && st.k === k && st.s ? st.s : stFirst(h, k); }
@@ -4865,7 +4867,7 @@
   function stepOn(h, fin, reviewing) {
     if (fin || reviewing || view.preview || CO.view || localStorage.getItem('golfsg.steps.v1') === 'off') return false; // ⋯ › Full card for every shot
     var n = h.rows.length, e = view.edk; if (e && e.h === view.hole && e.k < n - 1 && !(view.st && view.st.h === view.hole)) return false; // editing an earlier shot → the full card
-    var k = stRow(h); return !(view.stOff && view.stOff[view.hole + ':' + k]);
+    var k = stRow(h); return !(view.stOff && view.stOff[stKey() + ':' + k]);
   }
   var ST_Q = { ok: 'Save this shot?', pin: 'Where\'s the pin?', from: 'Where did you drop?', dist: 'How far to the pin?', club: 'Which club?', read: 'Up, flat or down?', fin: 'Where did it finish?', dir: 'Which way did it miss?', haz: 'Into the hazard – then?' };
   function stepCardHTML(h, a, k) {
@@ -4953,7 +4955,7 @@
     var rows = h.rows, nx = rows[k + 1], n = k + 1, lie = SG.lieOf(rows, k), green = lie === 'green', bad = a.bad === k, fin = finOf(h, k), fv = finVal(h, k);
     var replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row)), s = a.shots[k];
     var out = '<div class="shotcard sc2' + (bad ? ' bad' : '') + (view.vflash && view.vflash.indexOf(k) >= 0 ? ' vflash' : '') + '" data-k="' + k + '" id="shotcard">';
-    if (view.stCan) out += '<button class="stresume" data-act="stresume" id="stresume">' + (k < rows.length - 1 && !(view.stOff && view.stOff[view.hole + ':' + k]) ? '✓ Done editing – back to step by step' : '◐ Back to step by step') + '</button>'; // v294 (Scott): never a dead end
+    if (view.stCan) out += '<button class="stresume" data-act="stresume" id="stresume">' + (view.stPrefOff ? '◐ Enter shots step by step' : k < rows.length - 1 && !(view.stOff && view.stOff[stKey() + ':' + k]) ? '✓ Done editing – back to step by step' : '◐ Back to step by step') + '</button>'; // v294 (Scott): never a dead end
     // top: Shot n ⋯ (⌫) and the distance to the pin
     // v182 (Scott): after a penalty the stroke being played isn't the shot number – "playing 3" under Shot 2
     var penB = (a.shots || []).slice(0, k).reduce(function (t, x) { return t + ((x && x.penStrokes) || 0); }, 0);
@@ -7113,8 +7115,8 @@
       case 'plbench': try { localStorage.setItem('golfsg.plbench.v1', plBenchOn() ? '0' : '1'); } catch (e) {} render(); return;
       case 'newplay': view.newPlay = v; [].forEach.call(document.querySelectorAll('[data-act="newplay"]'), function (x) { var on = x.getAttribute('data-v') === v; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on); }); return; // no re-render: keeps a typed course name
       case 'rplay': { var rp = round(); if (rp) { rp.play = v; save(); toast(v === 'tournament' ? 'Tagged as a tournament round' : 'Tagged as a practice round'); render(); } return; }
-      case 'new': view.from = null; view.holeFrom = null; view.hmenu = null; view.newBl = null; newRound(((document.getElementById('course') || {}).value || '').trim()); return;
-      case 'resume': view.from = null; view.holeFrom = null; view.roundId = localStorage.getItem(CUR); goHole(firstOpenHole(round()), true); return;
+      case 'new': exitAthlete(); view.from = null; view.holeFrom = null; view.hmenu = null; view.newBl = null; newRound(((document.getElementById('course') || {}).value || '').trim()); return; // v295: your own round – never inside an athlete's view
+      case 'resume': exitAthlete(); view.from = null; view.holeFrom = null; view.roundId = localStorage.getItem(CUR); goHole(firstOpenHole(round()), true); return;
       case 'open': view.pdf = null; view.addr = null; view.send = null; view.mv = null; view.roundId = b.getAttribute('data-id'); view.from = view.screen === 'history' ? 'history' : null; view.screen = 'summary'; view.map = null; render(); window.scrollTo(0, 0); return;
       case 'home': view.screen = 'home'; view.from = null; view.hmenu = null; view.mgBack = null; view.inRound = false; view.exitAsk = false; break;
       case 'archive': view.screen = 'archive'; view.hmenu = null; render(); window.scrollTo(0, 0); return;
@@ -7419,15 +7421,15 @@
       case 'stnext': { if (!(+h.rows[k].dist > 0)) return; clubAuto(h, k, h.rows[k]); view.st = null; stAdvance(h, k); break; }
       case 'stgo': view.st = { h: view.hole, k: k, s: b.getAttribute('data-s') }; view.menu = null; break;
       case 'stclub': { var cr2 = h.rows[k]; cr2.club = v; delete cr2.clubAuto; delete cr2.wedgeY; delete cr2.wedgeF; delete cr2.wedgeClock; delete cr2.wedgeLad; save(); view.st = null; stAdvance(h, k); break; }
-      case 'stskip': { (view.stSkip = view.stSkip || {})[view.hole + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; stAdvance(h, k); break; }
+      case 'stskip': { (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; stAdvance(h, k); break; }
       case 'stread': { var part = b.getAttribute('data-part'); setReadPart(h, k, part, v); if (part === 'sl' && !h.rows[k].rd) { view.st = { h: view.hole, k: k, s: 'read' }; break; } view.st = null; stAdvance(h, k); break; }
       case 'stfrom': { var fr = h.rows[k]; fr.loc = v; save(); view.st = null; stAdvance(h, k); break; }
       case 'stfin': { view.st = null; chooseFinish(h, k, v); if (v !== 'in') stAdvance(h, k); else view.st = null; render(); return; }
       case 'stdir': { var dn = h.rows[k + 1]; if (!dn) return; dn.dir = v; save(); view.st = null; stAdvance(h, k); break; }
-      case 'stfull': (view.stOff = view.stOff || {})[view.hole + ':' + k] = 1; view.st = null; break;
-      case 'stpin': h.pin = SG.normPin(v); save(); view.stPinAsked = view.hole + ':' + k; view.st = null; stAdvance(h, k); break; // v294
-      case 'stresume': view.stOff = null; view.edk = null; view.st = null; view.menu = null; break; // v294: back to step-by-step from the full card
-      case 'stok': (view.stOk = view.stOk || {})[view.hole + ':' + k] = 1; view.st = null; stAdvance(h, k); break; // v294: Save this shot
+      case 'stfull': (view.stOff = view.stOff || {})[stKey() + ':' + k] = 1; view.st = null; break;
+      case 'stpin': h.pin = SG.normPin(v); save(); view.stPinAsked = stKey() + ':' + k; view.st = null; stAdvance(h, k); break; // v294
+      case 'stresume': localStorage.removeItem('golfsg.steps.v1'); view.stOff = null; view.edk = null; view.st = null; view.menu = null; break; // v294: back to step-by-step from the full card
+      case 'stok': (view.stOk = view.stOk || {})[stKey() + ':' + k] = 1; view.st = null; stAdvance(h, k); break; // v294: Save this shot
       case 'stmode': if (localStorage.getItem('golfsg.steps.v1') === 'off') localStorage.removeItem('golfsg.steps.v1'); else localStorage.setItem('golfsg.steps.v1', 'off'); view.holeMenu = false; view.st = null; view.stOff = null; break;
       case 'stdone': case 'stdoneonly': { var ad = SG.analyzeHole(h); if (!ad.complete) { toast(hintText(h, ad)); return; } h.finished = true; save(); backupDirty(1500); view.st = null;
         toast('Hole ' + (view.hole + 1) + ': ' + ad.strokes + ' (' + toPar(ad.strokes - h.par) + ')'); if (act === 'stdone' && view.hole < round().holes.length - 1) { goHole(view.hole + 1, true); return; } break; }

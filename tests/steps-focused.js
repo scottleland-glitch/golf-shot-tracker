@@ -13,7 +13,7 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   try {
     const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' })).newPage();
-    page.setDefaultTimeout(10000); page.on('pageerror', (e) => errors.push(String(e)));
+    page.setDefaultTimeout(10000); page.on('pageerror', (e) => errors.push(String(e))); 
     await page.goto(BASE + '?x=' + Date.now());
     await page.evaluate(([r, bg]) => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.bag.v1', JSON.stringify(bg)); localStorage.setItem('golfsg.rounds.v1', JSON.stringify([r])); localStorage.setItem('golfsg.current.v1', r.id); }, [R, bag]);
     await page.reload(); await page.click('#resumepill'); await page.waitForSelector('#stepcard');
@@ -72,6 +72,8 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     await tap('[data-act="stfull"]'); await page.waitForSelector('.shotcard[data-k="2"]'); assert.match(await page.textContent('#stresume'), /Back to step by step/); if (OUT) await page.screenshot({ path: OUT + '/steps-5-fullcard.png' });
     await page.click('#stresume'); await page.waitForSelector('#stepcard'); assert.strictEqual(await step(), 'dist'); ok('Full card (this shot) → Back to step by step');
     await tap('[data-act="stfull"]'); await page.waitForSelector('.shotcard[data-k="2"]');
+    await page.click('#holemore'); await page.click('#stmode'); await page.waitForSelector('.shotcard'); assert.match(await page.textContent('#stresume'), /Enter shots step by step/, 'v295: the way back even with the full card switched on');
+    await page.click('#stresume'); await page.waitForSelector('#stepcard'); assert.strictEqual(await page.evaluate(() => localStorage.getItem('golfsg.steps.v1')), null); ok('⋯ full card for every shot → the full card still offers "Enter shots step by step"');
     await page.click('#holemore'); await page.click('#stmode'); await page.click('#holemore'); assert.match(await page.textContent('#stmode'), /step by step/); await page.click('#stmode');
     await page.goto(BASE + '?x=' + Date.now()); await page.click('#resumepill'); await page.waitForSelector('#stepcard'); ok('⋯ › Use the full card for every shot / Enter shots step by step');
     // hole 3: tee shot in the fairway → Which side of the fairway? with Middle in the centre (and no long)
@@ -79,6 +81,17 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     await page.click('[data-act="next"]'); await page.waitForSelector('#stepcard'); await tap('[data-act="stclub"][data-v="Driver"]'); await tap('[data-act="stfin"][data-v="fairway"]');
     assert.strictEqual(await step(), 'dir'); assert.strictEqual(await q(), 'Which side of the fairway?'); assert.ok(await page.$eval('#stepcard [data-act="stdir"][data-v="longleft"]', (e) => e.disabled));
     await tap('[data-act="stskip"][data-s="dir"]'); assert.strictEqual(await step(), 'ok'); ok('fairway → Which side of the fairway? (Left / Middle / Right…)');
+    // v295: "Full card" on hole 3 shot 1 of this round doesn't carry into a new round
+    await tap('[data-act="stfull"]'); await page.waitForSelector('.shotcard[data-k="0"]');
+    await page.evaluate(() => { const R = JSON.parse(localStorage.getItem('golfsg.rounds.v1')), r = JSON.parse(JSON.stringify(R[0])); r.id = 'st2'; r.holes.forEach((h) => { h.finished = false; h.pin = ''; h.rows = [{ loc: 'tee', dist: 392, dir: '', pen: false }]; }); R[0].finished = true; R.push(r); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); localStorage.setItem('golfsg.current.v1', 'st2'); });
+    await page.goto(BASE + '?x=' + Date.now()); await page.click('#resumepill'); await page.waitForSelector('#stepcard'); ok('a new round starts step by step (choices are per round)');
+    // v295 (Scott): a brand-new round from + › Start round – after reviewing an old round's hole – opens step by step
+    await page.evaluate(() => { const R = JSON.parse(localStorage.getItem('golfsg.rounds.v1')); R.forEach((r) => { r.holes.forEach((h) => { h.finished = true; }); }); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); localStorage.removeItem('golfsg.current.v1'); });
+    await page.goto(BASE + '?x=' + Date.now()); await page.waitForSelector('#home');
+    await page.click('[data-act="history"]').catch(() => {}); if (await page.$('#histlist [data-act="open"]')) { await page.click('#histlist [data-act="open"] >> nth=0'); await page.waitForSelector('#editround'); await page.click('[data-act="goHole"] >> nth=0'); await page.waitForSelector('#holenav'); await page.click('#holeback'); await page.waitForSelector('#editround'); }
+    await page.click('#tbplus'); if (await page.$('[data-act="newform"]')) await page.click('[data-act="newform"]');
+    await page.click('.sheet-go[data-act="new"]'); await page.waitForTimeout(400);  await page.waitForSelector('#stepcard'); assert.ok(await page.evaluate(() => document.body.classList.contains('stepdark')));
+    ok('+ › Start round (after reviewing an old hole) → step by step');
     assert.deepStrictEqual(errors, []); console.log('PASS steps-focused');
   } finally { await b.close(); srv.kill(); }
 })().catch((e) => { console.error(e); process.exit(1); });
