@@ -3863,3 +3863,44 @@ html body .roundpage.holepage .thead, html body .roundpage.holepage .tline { gri
 html body .roundpage.holepage .tline .tpen { font-size: 14.5px !important; font-weight: 800 !important; color: #e5484d !important; margin-left: 3px; }
 html body .roundpage.holepage .t-n { white-space: nowrap; } html body .roundpage.holepage .t-n .tplay { font-style: normal; font-weight: 700; color: #e5484d; margin-left: 1px; font-size: .88em; }
 html body .stepcard .stn small.tplay { color: #ff5a52 !important; font-size: 17px !important; font-weight: 700 !important; }
+/* v299 (Scott): step entry – a big sticky hole header that never scrolls away, and a tighter card so each step fits on one screen */
+html body .sthole { position: sticky !important; top: 0 !important; z-index: 7 !important; margin: 0 -6px 4px !important; padding: calc(env(safe-area-inset-top) + 6px) 6px 8px !important; background: #000 !important; border-bottom: 1px solid #222 !important; }
+html body .sthole .sth1 { display: flex !important; align-items: center !important; gap: 8px !important; }
+html body .sthole .sharr { flex: none !important; width: 50px !important; height: 50px !important; min-width: 50px !important; min-height: 50px !important; margin: 0 !important; padding: 0 0 3px !important; border-radius: 25px !important; border: 0 !important; background: #1c1c1e !important; color: #fff !important; font-size: 32px !important; font-weight: 400 !important; line-height: 1 !important; box-shadow: none !important; }
+html body .sthole .sharr:disabled { opacity: .25 !important; }
+html body .sthole .hc-head { flex: 1 !important; min-width: 0 !important; display: block !important; text-align: center !important; padding: 0 !important; margin: 0 !important; border: 0 !important; }
+html body .sthole .hc-head h2 { margin: 0 !important; font-size: 42px !important; font-weight: 800 !important; line-height: 1.02 !important; letter-spacing: -.5px !important; color: #fff !important; }
+html body .sthole .hmeta { display: flex !important; justify-content: center !important; align-items: baseline !important; flex-wrap: wrap !important; gap: 0 !important; margin: 3px 0 0 !important; font-size: 23px !important; line-height: 1.2 !important; }
+html body .sthole .hmeta > * { font-size: 23px !important; font-weight: 600 !important; color: #fff !important; background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; box-shadow: none !important; width: auto !important; }
+html body .sthole .hmeta > *::before, html body .sthole .hmeta > *::after { content: none !important; }
+html body .sthole .hmeta .hpar { order: -1 !important; font-weight: 800 !important; }
+html body .sthole .hmeta .hyd::before, html body .sthole .hmeta .hsi::before { content: "·" !important; display: inline !important; margin: 0 9px !important; color: #666 !important; font-weight: 400 !important; }
+html body .sthole .hmeta .hsi { color: #b5b5b5 !important; }
+html body .sthole .hmeta .hpar small { font-size: 13px !important; color: #777 !important; margin-left: 3px !important; }
+html body .sthole .hmeta .parpick { order: -1 !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+html body .sthole .hmeta .parpick::before { content: none !important; }
+html body .sthole .hmeta .parpick .plbl { font-size: 20px !important; color: #b5b5b5 !important; }
+html body .sthole .hmeta .parpick button { width: 46px !important; min-width: 46px !important; height: 40px !important; min-height: 40px !important; margin: 0 !important; border-radius: 12px !important; font-size: 21px !important; font-weight: 700 !important; }
+html body .sthole .hmeta .parpick button::before { content: none !important; }
+html body .sthole .sth2 { display: flex !important; align-items: center !important; gap: 6px !important; margin-top: 8px !important; }
+html body .sthole .shcourse { flex: 1 !important; min-width: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 13.5px !important; color: #9e9e9e !important; }
+html body .sthole .shcourse b { font-weight: 600 !important; color: #d0d0d0 !important; }
+html body .sthole .shpin, html body .sthole .livebtn, html body .sthole .shmenu { flex: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; width: auto !important; min-width: 0 !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 11px !important; border-radius: 17px !important; border: 0 !important; background: #1c1c1e !important; color: #fff !important; font-size: 13.5px !important; font-weight: 600 !important; box-shadow: none !important; white-space: nowrap !important; }
+html body .sthole .shmenu { width: 38px !important; padding: 0 !important; } html body .sthole .shmenu svg { width: 18px !important; height: 18px !important; }
+html body .sthole .shpin:not(.set) { color: #9e9e9e !important; }
+html body .sthole #livebar { display: contents !important; } html body .sthole .livenote { display: none !important; } html body .sthole .liveico { width: 15px !important; height: 15px !important; }
+html body .stholecard { margin: 0 !important; padding: 0 2px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html body .stholecard .stepcard { margin: 6px 0 0 !important; }
+html body .stholecard .stepcard .steyebrow { margin: 8px 0 0 !important; }
+html body .stholecard .stepcard .stq { margin: 0 0 10px !important; font-size: 25px !important; }
+html body .stholecard .stepcard .stchips { margin-top: 6px !important; }
+html body .stholecard .stepcard .stb { min-height: 52px !important; } html body .stholecard .stepcard .stb.tall { min-height: 60px !important; }
+html body .stholecard .stepcard .stkey { height: 50px !important; min-height: 50px !important; }
+html body .stholecard .stepcard .stnum { margin-bottom: 8px !important; } html body .stholecard .stepcard .stnum b { font-size: 54px !important; }
+html body .stholecard .stepcard .stnext { min-height: 54px !important; margin-top: 10px !important; }
+html body .stholecard .stepcard .stfoot { margin-top: 8px !important; }
+html body .stholecard .stepcard .stdir .dirb { min-height: 58px !important; }
+html body .stholecard .stepcard .stpingrid .pinb { min-height: 54px !important; }
+html body .sthole .shmenu { position: static !important; inset: auto !important; transform: none !important; }
+html:has(body.stepdark) { background: #000 !important; }
+html body .stepcard .stnext.end9 { background: #1c1c1e !important; color: #fff !important; }

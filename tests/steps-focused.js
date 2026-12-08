@@ -22,6 +22,14 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     const rows = (hi = 0) => page.evaluate((hi) => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[hi].rows, hi);
     const keys = async (d) => { for (const c of String(d)) await tap('[data-act="stkey"][data-v="' + c + '"]'); };
     assert.ok(await page.evaluate(() => document.body.classList.contains('stepdark')), 'black, like the watch');
+    { // v299 (Scott): big sticky hole header – Hole / Par / yards large, never scrolled away, and the step fits above the tab bar
+      const H = await page.evaluate(() => { const hd = document.querySelector('#sthole'), h2 = hd.querySelector('h2'), par = hd.querySelector('#hpar'), sc = document.querySelector('#stepcard').getBoundingClientRect();
+        window.scrollTo(0, 500); const top = hd.getBoundingClientRect().top; window.scrollTo(0, 0);
+        return { h2: parseFloat(getComputedStyle(h2).fontSize), par: parseFloat(getComputedStyle(par).fontSize), parColor: getComputedStyle(par).color, top, pos: getComputedStyle(hd).position, bottom: sc.bottom, vh: innerHeight, topbar: !!document.querySelector('.topbar') }; });
+      assert.ok(H.h2 >= 40 && H.par >= 22, 'Hole and Par are big'); assert.strictEqual(H.parColor, 'rgb(255, 255, 255)', 'Par in white, not dim');
+      assert.strictEqual(H.pos, 'sticky'); assert.ok(H.top <= 12, 'the header stays at the top: ' + H.top); assert.ok(!H.topbar, 'no extra top bar');
+      assert.ok(H.bottom <= H.vh - 70, 'the whole step fits above the tab bar: ' + H.bottom); ok('v299: big sticky hole header, step fits on the screen');
+    }
     // hole 1: tee – the 392 from the course is in, so it starts on the club
     assert.strictEqual(await step(), 'club'); assert.strictEqual(await q(), 'Which club?');
     assert.deepStrictEqual(await page.$$eval('#stepcard [data-act="stclub"] b', (e) => e.map((x) => x.textContent)), ['Driver', '3W', '5W']); assert.ok(await page.$('#stepcard [data-act="stclub"][data-v="Driver"].sel'), 'Driver picked on a par 4 tee');

@@ -252,7 +252,7 @@
     document.body.classList.toggle('onhome', !!el.querySelector('#home'));
     document.body.classList.toggle('stepdark', view.screen === 'hole' && !!el.querySelector('#stepcard')); // v293: black, like the watch, while entering shots
     var stc = view.screen === 'hole' && el.querySelector('#stepcard'); // v293: keep the whole step (its Next / last button) above the bottom bar
-    if (stc) requestAnimationFrame(function () { var rb = stc.getBoundingClientRect(), lim = window.innerHeight - 96; if (rb.bottom > lim) window.scrollBy(0, Math.min(rb.bottom - lim, rb.top - 8)); });
+    if (stc) requestAnimationFrame(function () { var rb = stc.getBoundingClientRect(), lim = window.innerHeight - 96, hd = el.querySelector('#sthole'), top = hd ? hd.getBoundingClientRect().bottom + 4 : 8; if (rb.bottom > lim) window.scrollBy(0, Math.min(rb.bottom - lim, rb.top - top)); /* v299: never under the sticky hole header */ });
     if (view.screen !== 'hole') document.body.classList.toggle('noscroll', !!((view.map || (view.story && view.story.full)) && view.screen === 'summary'));
     if (view.replay != null) document.body.classList.add('noscroll');
     if (view.screen !== 'about') { legendNotes(el); infoize(el); }
@@ -4537,6 +4537,10 @@
     var lv = liveOn(), rv = reviewing && !lv; // v284 (Scott): reviewing = ‹ Round stats at the top, ‹ Hole n › at the bottom
     var ttl = '<div class="title"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><span>' +
       (S.holesDone ? 'Total ' + S.strokes + ' (' + toPar(S.toPar) + ') thru ' + S.holesDone : 'No holes finished yet') + '<br>SG vs ' + esc(blName(blOf(r))) + '</span></div>';
+    var stRev = r.id !== localStorage.getItem(CUR) && !view.preview; // v295: steps only care whether this is the round being played (a stale holeFrom from reviewing an old round mustn't switch them off)
+    var stOn = stepOn(h, fin, stRev), pin = SG.normPin(h.pin);
+    // v299 (Scott): entering shots step by step – one big sticky header (‹ Hole 7 ›, Par 4 · 404 yd · SI 5) that never scrolls away, with the course/total, Share live, pin and ☰ on one small line
+    if (stOn) return stHoleHTML(r, h, a, S, fin, lv, pin);
     var out = rv ? '<div class="topbar frost rvtop"><button class="txt frostbtn holeback" data-act="holeback" id="holeback">‹ Round stats</button>' + ttl + '</div>'
       : '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' + ttl +
       '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (view.hole >= r.holes.length - 1 ? ' disabled' : '') + '>›</button></div>';
@@ -4548,11 +4552,9 @@
     else if (!rv) out += liveBarHTML(r);
     else if (r.id === localStorage.getItem(CUR)) out += liveBarHTML(r); // v284: Share live only for the round in progress – not on a finished round's review
     out += '<div class="holecard frostcard' + (fin ? ' fin' : '') + '">' + holeHeadHTML(r, h, fin);
-    var pin = SG.normPin(h.pin);
     out += '<button class="pinbtn frostbtn' + (pin ? ' set' : '') + '" id="pinbtn" data-act="pinopen">⛳ ' + (pin ? 'Pin: ' + SG.PIN_NAME[pin].toLowerCase() + ' <small>change</small>' : 'Set pin location') + '</button>';
     // v115: finished shots are one tight line (# · Hit · Club · Loc · SG); only the shot being entered has the entry cells + its header
-    var stRev = r.id !== localStorage.getItem(CUR) && !view.preview; // v295: steps only care whether this is the round being played (a stale holeFrom from reviewing an old round mustn't switch them off)
-    var act = fin ? -1 : activeRow(h), thead = false, stOn = stepOn(h, fin, stRev); if (stOn) act = stRow(h); // v293: step-by-step entry
+    var act = fin ? -1 : activeRow(h), thead = false; if (stOn) act = stRow(h); // v293: step-by-step entry
     view.stCan = !stOn && !fin && !stRev && !view.preview && !CO.view; view.stPrefOff = localStorage.getItem('golfsg.steps.v1') === 'off'; // v295: always a way back
     view.stLive = stOn;
     h.rows.forEach(function (row, k) {
@@ -4598,6 +4600,34 @@
       'The shot that went in: tick "Hole out" on its row – its Loc (e.g. Rough) stays, so strokes gained counts it from there. Dir = where the shot before ended vs its target (8 ways: Short = toward you, Long = past it, Left, Right, and the corners). For an approach that missed the green, pick where it missed the green; if it found the green, pick where it stopped vs the hole. ' +
       'P = penalty stroke (+1), e.g. a drop. "OB re-hit" = +1 and you hit again from the same spot. Score = rows + penalties.</p>';
     if (view.dirk != null && h.rows[view.dirk] && !fin) out += dirSheetHTML(h, view.dirk);
+    if (view.liveCard && live) out += liveCardHTML(r);
+    return out;
+  }
+  function holeMenuHTML(r) {
+    return view.holeMenu ? '<div class="sheet-back hmback" data-act="holemenu"></div><div class="hsheet glass holemenu" id="holemenu" role="menu"><button class="sheet-item" role="menuitem" data-act="home">Home</button>' +
+      '<button class="sheet-item" role="menuitem" data-act="stmode" id="stmode">' + (localStorage.getItem('golfsg.steps.v1') === 'off' ? 'Enter shots step by step' : 'Use the full card for every shot') + '</button>' +
+      '<button class="sheet-item danger" role="menuitem" data-act="discard" data-id="' + esc(r.id) + '">Discard round</button></div>' : '';
+  }
+  // v299: the step-by-step hole screen – sticky big header, then the shots so far and the step card; no tall top bar, no extra rows below
+  function stHoleHTML(r, h, a, S, fin, lv, pin) {
+    var N = r.holes.length, tot = S.holesDone ? toPar(S.toPar) + ' thru ' + S.holesDone : 'No holes done';
+    var out = '<div class="sthole" id="sthole"><div class="sth1"><button class="sharr" data-act="prev" id="shprev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
+      holeHeadHTML(r, h, fin) + '<button class="sharr" data-act="next" id="shnext" aria-label="Next hole"' + (view.hole >= N - 1 ? ' disabled' : '') + '>›</button></div>' +
+      '<div class="sth2"><span class="shcourse" id="shcourse"><b>' + (r.course ? esc(r.course) : 'Round') + '</b> · ' + tot + '</span>' +
+      '<button class="shpin' + (pin ? ' set' : '') + '" id="pinbtn" data-act="pinopen" aria-label="Pin location – tap to change">⛳ ' + (pin ? SG.PIN_NAME[pin] : 'Pin') + '</button>' +
+      (lv ? liveBarHTML(r) + '<button class="holemore shmenu" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button>' : '') + '</div></div>';
+    if (lv) out += holeMenuHTML(r);
+    out += '<div class="holecard stholecard" id="stholecard">';
+    var act = stRow(h), thead = false, th = '<div class="thead" id="thead" aria-hidden="true"><span>#</span><span>Hit</span><span>Club</span><span>Loc</span><span>SG</span></div>';
+    view.stCan = false; view.stPrefOff = localStorage.getItem('golfsg.steps.v1') === 'off'; view.stLive = true;
+    h.rows.forEach(function (row, k) {
+      if (k === act) { if (a.complete && !stStep(h, k) && !view.stUndo) { if (!thead) { thead = true; out += th; } out += tightHTML(h, a, k, false); } // v298: the shot that went in is listed too
+        out += stepCardHTML(h, a, k); return; }
+      if (k > act && view.stEdit !== act) return;
+      if (!thead) { thead = true; out += th; }
+      out += tightHTML(h, a, k, fin);
+    });
+    out += '</div>';
     if (view.liveCard && live) out += liveCardHTML(r);
     return out;
   }
@@ -4906,6 +4936,7 @@
       var dd = a.strokes - h.par, nm = a.strokes === 1 ? 'Hole in one' : dd <= -3 ? 'Albatross' : dd === -2 ? 'Eagle' : dd === -1 ? 'Birdie' : dd === 0 ? 'Par' : dd === 1 ? 'Bogey' : dd === 2 ? 'Double bogey' : dd === 3 ? 'Triple bogey' : toPar(dd); // v297 (Scott): the watch's words
       out += '<div class="stdone"><div class="stflag">⛳</div><div class="stscore" id="stscore">' + a.strokes + '</div><div class="stq stname">' + nm + '</div><div class="stsub">Par ' + h.par + ' · ' + toPar(dd).replace(/^E$/, 'Even') + ' · SG <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
         '<button class="stnext" data-act="stdone" id="stdone">' + (view.hole < round().holes.length - 1 ? 'Finish hole · Hole ' + (view.hole + 2) + ' ›' : 'Finish hole ✓') + '</button>' +
+        (view.hole === 8 && round().holes.length === 18 && !round().holes.slice(9).some(played9) ? '<button class="stnext end9" data-act="finish9" id="finish9">⛳ End round after 9 – see stats</button>' : '') + // v299: on the done card now that the step screen has no rows below
         '<button class="stlink" data-act="stdoneonly" id="stdoneonly">Finish hole – stay here</button>' + (view.stUndo ? '' : '<button class="stlink stundolink" data-act="stundoask" id="stundoask">↶ Undo last shot</button>') + '</div></div>';
       return out;
     }
