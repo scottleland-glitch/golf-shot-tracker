@@ -4626,7 +4626,7 @@
         out += stepCardHTML(h, a, k); return; }
       if (!fin && k > act && view.stEdit !== act) return;
       if (!thead) { thead = true; out += th; }
-      out += tightHTML(h, a, k, fin);
+      out += tightHTML(h, a, k, false); // v302: tappable on a finished hole too – reopens it and edits that shot
     });
     if (fin) { // v300: a finished hole – its result, the way on, and Edit this hole (back into the steps, tap any shot to change it)
       var dd = a.strokes - h.par, last = view.hole >= N - 1;
@@ -4933,7 +4933,7 @@
   }
   function stepOn(h, fin, reviewing) {
     if (reviewing || view.preview || CO.view || localStorage.getItem('golfsg.steps.v1') === 'off') return false; // ⋯ › Full card for every shot
-    if (fin) return !view.holeFrom; // v300 (Scott): ‹ back to a finished hole stays on the black step screen (its result); from Round stats it's the review page
+    if (fin) return true; // v300 (Scott): ‹ back to a finished hole stays on the black step screen (its result); v302: from the Scorecard/Stats too, while this is the round being played
     var n = h.rows.length, e = view.edk; if (e && e.h === view.hole && e.k < n - 1 && !(view.st && view.st.h === view.hole)) return false; // editing an earlier shot → the full card
     var k = stRow(h); return !(view.stOff && view.stOff[stKey() + ':' + k]);
   }
@@ -7490,7 +7490,7 @@
       case 'par': h.par = +v; view.parEdit = null; save(); break;
       case 'paredit': view.parEdit = view.parEdit === view.hole ? null : view.hole; break;
       case 'rowedit': view.menu = null; view.dirk = null; view.stUndo = false;
-        if (view.stLive) { view.stEdit = k; view.st = { h: view.hole, k: k, s: 'ok' }; view.edk = null; break; } // v296 (Scott): edit an earlier shot right in the steps – its summary, tap an answer to change it
+        if (view.stLive) { if (h.finished) { h.finished = false; view.edk = null; save(); } /* v302: tapping a shot on a finished hole reopens it and edits that shot, on the black screen */ view.stEdit = k; view.st = { h: view.hole, k: k, s: 'ok' }; view.edk = null; break; } // v296 (Scott): edit an earlier shot right in the steps – its summary, tap an answer to change it
         view.edk = { h: view.hole, k: k }; view.st = null; break; // the full card // v115: tap a tight line to edit that shot
       case 'fin': setFinish(h, k, v); return;
       case 'finq': if (roGuard()) return; chooseFinish(h, k, v); return;
@@ -7503,12 +7503,12 @@
       case 'stskip': { (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; stAdvance(h, k); break; }
       case 'stread': { var part = b.getAttribute('data-part'); setReadPart(h, k, part, v); if (part === 'sl' && !h.rows[k].rd) { view.st = { h: view.hole, k: k, s: 'read' }; break; } view.st = null; stAdvance(h, k); break; }
       case 'stfrom': { var fr = h.rows[k]; fr.loc = v; save(); view.st = null; stAdvance(h, k); break; }
-      case 'stfin': { view.st = null; chooseFinish(h, k, v); if (v !== 'in') stAdvance(h, k); else view.st = null; render(); return; }
+      case 'stfin': { view.st = null; chooseFinish(h, k, v); view.edk = null; /* v302: chooseFinish opens the full card for that shot – not in the steps */ if (v !== 'in') { stAdvance(h, k); if (view.stEdit === k && stSteps(h, k).indexOf('dir') >= 0) view.st = { h: view.hole, k: k, s: 'dir' }; /* v302: a changed finish asks the direction again */ } else view.st = null; render(); return; }
       case 'stdir': { var dn = h.rows[k + 1]; if (!dn) return; dn.dir = v; save(); view.st = null; stAdvance(h, k); break; }
       case 'stfull': (view.stOff = view.stOff || {})[stKey() + ':' + k] = 1; view.st = null; view.stEdit = null; view.edk = { h: view.hole, k: k }; break; // v296: the full card for exactly this shot
       case 'stpin': h.pin = SG.normPin(v); save(); view.stPinAsked = stKey() + ':' + k; view.st = null; stAdvance(h, k); break; // v294
       case 'stresume': localStorage.removeItem('golfsg.steps.v1'); view.stOff = null; view.edk = null; view.st = null; view.menu = null; break; // v294: back to step-by-step from the full card
-      case 'stok': if (view.stEdit === k) { view.stEdit = null; view.st = null; break; } (view.stOk = view.stOk || {})[stKey() + ':' + k] = 1; view.st = null; stAdvance(h, k); break; // v294: Save this shot (v296: or done editing an earlier one)
+      case 'stok': if (view.stEdit === k) { view.stEdit = null; view.st = null; view.edk = null; break; } /* v302: Save shot after editing → stay on the hole, step by step */ (view.stOk = view.stOk || {})[stKey() + ':' + k] = 1; view.st = null; stAdvance(h, k); break; // v294: Save this shot (v296: or done editing an earlier one)
       case 'stundoask': view.stUndo = true; view.menu = null; break; // v296
       case 'stundono': view.stUndo = false; break;
       case 'stundo': { var ut1 = undoTarget(); view.stUndo = false; if (!ut1) break; applyUndo(ut1.hole); toast('Undone'); break; }
