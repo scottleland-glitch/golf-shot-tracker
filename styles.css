@@ -3843,3 +3843,10 @@ html body .stepcard .stdots i { display: block !important; flex: none !important
 html body .stepcard .stb b, html body .stepcard .stq, html body .stepcard .stnum b { color: #fff !important; }
 html body .stepcard .stb.sel b { color: #fff !important; }
 html body.stepdark .infopill, html body.stepdark .helppill { display: none !important; }
+/* v294 (Scott): every step the watch has – Where's the pin? (onto the green), direction after every finish, Save this shot?; Back to step by step on the full card */
+html body .stepcard .stpinwrap { margin: 0 0 4px; } html body .stepcard .stpinlbl { text-align: center; font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px; color: #8a8a8a; margin: 4px 0; }
+html body .stepcard .stpingrid .pinb { min-height: 62px !important; font-size: 14px !important; font-weight: 600 !important; border-radius: 12px !important; background: #0b3d17 !important; }
+html body .stepcard .stpingrid .pinb.sel { background: #0b5d1e !important; }
+html body .stepcard .stsum { padding: 14px 16px; border-radius: 16px; background: #1c1c1e; }
+html body .stepcard .stsumrow { color: #d0d0d0; font-size: 17px; line-height: 1.5; } html body .stepcard .stsumrow.big b { color: #fff !important; font-size: 22px; }
+html body .roundpage .shotcard .stresume, html body .stresume { display: block; width: 100%; min-height: 50px; margin: 0 0 12px; border-radius: 16px; border: 0; background: #111 !important; color: #3fbf5f !important; font-size: 16px; font-weight: 700; box-shadow: none; }
