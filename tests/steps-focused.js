@@ -64,6 +64,14 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     await tap('#stundoask'); assert.match(await page.textContent('#stepcard .stsum'), /shot 3 · In the hole/); await tap('#stundo'); assert.strictEqual(await step(), 'fin'); assert.ok(!(await rows())[2].holeOut);
     await tap('[data-act="stfin"][data-v="in"]'); assert.strictEqual(await step(), 'done'); ok('hole result → ↶ Undo last shot → the putt back on Where did it finish?');
     await tap('#stdone'); await page.waitForFunction(() => /Hole 2/.test(document.querySelector('.hc-head h2').textContent)); ok('putt: 18 ft → Uphill → breaks right → In the hole → Par 4 · 3 → Hole 2');
+    { // v300 (Scott): ‹ from hole 2 goes back to hole 1 on the black step screen (its result), not the review page; Edit this hole goes back into the steps
+      await page.click('#shprev'); await page.waitForFunction(() => /Hole 1/.test(document.querySelector('.hc-head h2').textContent));
+      assert.ok(await page.evaluate(() => document.body.classList.contains('stepdark')), 'still the black step screen'); assert.strictEqual(await step(), 'fin');
+      assert.strictEqual(await page.textContent('#stscore'), '3'); assert.ok(!(await page.$('.topbar')), 'not the review page');
+      await page.click('#streopen'); assert.strictEqual(await step(), 'done', 'Edit this hole → the hole result in the steps, shots tappable');
+      await page.click('#stdone'); await page.waitForFunction(() => /Hole 2/.test(document.querySelector('.hc-head h2').textContent)); assert.ok(await page.$('#stepcard'));
+      ok('v300: ‹ back a hole stays step by step; Edit this hole → steps; › Hole 2');
+    }
     // hole 2 (par 5): OB off the tee → same spot (no distance) → club; then a hazard → Drop → Where did you drop?
     assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[0].finished));
     await tap('[data-act="stclub"][data-v="Driver"]'); await page.selectOption('#stepcard select[data-f="stfin"]', 'ob'); await page.waitForTimeout(80);

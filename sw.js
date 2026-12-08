@@ -181,7 +181,8 @@
 // v297: The hole's result in plain words – the score big, its name (Bogey), then Par 4 · +1 · SG.
 // v298: Penalties easier to follow – a bigger red +1 on the penalty line, each shot after it shows the stroke being played in red, 2 (3) (step header: Shot 4 playing 5 in red); the shot that went in is listed on the hole result.
 // v299: Entering shots step by step – a big hole header (Hole 7 · Par 4 · 404 yd · SI 5) that stays at the top, and every step fits on one screen.
-const CACHE = 'golf-sg-v299';
+// v300: ‹ in the step screen goes back a hole and stays on the black step screen (a finished hole shows its shots and result, with Edit this hole) – no detour to the review page.
+const CACHE = 'golf-sg-v300';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
