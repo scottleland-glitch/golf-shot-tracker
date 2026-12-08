@@ -7,7 +7,7 @@ const fin = require('./fin.js'); // v290: Finished = quick buttons + More ▾
 const ROOT = __dirname + '/../', PORT = 8851, BASE = 'http://127.0.0.1:' + PORT + '/', ok = m => console.log('  ✓ ' + m);
 const holes = () => Array.from({ length: 18 }, (_, i) => ({ par: 4, finished: false, rows: [{ loc: 'tee', dist: i === 0 ? 400 : 380, dir: '', pen: false }] }));
 const R = { v: 3, dv: 2, id: 'w1', date: new Date().toISOString(), course: 'Ridgeview', tee: 'White', player: 'Scott', baseline: 'pga', holes: holes() };
-const seed = r => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
+const seed = r => { localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
   localStorage.setItem('golfsg.rounds.v1', JSON.stringify([r])); localStorage.setItem('golfsg.current.v1', r.id); };
 const FAKE = () => { // what the native plugin does: a queue until acked, state pushes recorded
   const f = window.__fake = { pending: [], pushed: [], acked: [], n: 0, listeners: {}, launched: 0, launchAnswer: { ok: true, reason: '' } };

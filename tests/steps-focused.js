@@ -1,0 +1,71 @@
+// v293 step-by-step shot entry (like the watch): distance pad → club (bag: likely ± one) → finish → direction; putts: slope → break → finish; hole result.
+// Also: OB (same spot, no distance), a hazard drop (where did you drop?), going back via the answers, Full card, ⋯ › full card for every shot. iPhone 390x844.
+// Run: node tests/steps-focused.js [outDir]
+const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn } = require('child_process');
+const ROOT = __dirname + '/../', OUT = process.argv[2] || '', PORT = 8873, BASE = 'http://127.0.0.1:' + PORT + '/', ok = (m) => console.log('  ✓ ' + m);
+const carries = [['Driver', 245], ['3W', 220], ['5W', 205], ['4H', 190], ['5i', 178], ['6i', 168], ['7i', 157], ['8i', 146], ['9i', 135], ['PW', 122], ['50', 108], ['54', 95], ['58', 80]];
+const bag = { v: 1, base: { elev: 0, temp: 70 }, cond: { elev: 0, temp: 70 }, useCond: false, useDA: false, sort: 'club', clubs: carries.map(([code, carry]) => ({ code, carry })) };
+const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Ridgeview', tee: 'White', player: 'Scott', baseline: 'pga',
+  holes: Array.from({ length: 18 }, (_, i) => ({ par: i === 1 ? 5 : 4, finished: false, rows: [{ loc: 'tee', dist: i === 1 ? 520 : 392, dir: '', pen: false }] })) };
+(async () => {
+  const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
+  await new Promise((r) => setTimeout(r, 1200)); const errors = [];
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  try {
+    const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' })).newPage();
+    page.setDefaultTimeout(10000); page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(BASE + '?x=' + Date.now());
+    await page.evaluate(([r, bg]) => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.bag.v1', JSON.stringify(bg)); localStorage.setItem('golfsg.rounds.v1', JSON.stringify([r])); localStorage.setItem('golfsg.current.v1', r.id); }, [R, bag]);
+    await page.reload(); await page.click('#resumepill'); await page.waitForSelector('#stepcard');
+    const step = () => page.getAttribute('#stepcard', 'data-step'), q = () => page.textContent('#stepcard .stq');
+    const tap = async (sel) => { await page.click('#stepcard ' + sel); await page.waitForTimeout(60); };
+    const rows = (hi = 0) => page.evaluate((hi) => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[hi].rows, hi);
+    const keys = async (d) => { for (const c of String(d)) await tap('[data-act="stkey"][data-v="' + c + '"]'); };
+    assert.ok(await page.evaluate(() => document.body.classList.contains('stepdark')), 'black, like the watch');
+    // hole 1: tee – the 392 from the course is in, so it starts on the club
+    assert.strictEqual(await step(), 'club'); assert.strictEqual(await q(), 'Which club?');
+    assert.deepStrictEqual(await page.$$eval('#stepcard [data-act="stclub"] b', (e) => e.map((x) => x.textContent)), ['Driver', '3W', '5W']); assert.ok(await page.$('#stepcard [data-act="stclub"][data-v="Driver"].sel'), 'Driver picked on a par 4 tee');
+    if (OUT) await page.screenshot({ path: OUT + '/steps-1-club.png' });
+    await tap('[data-act="stclub"][data-v="Driver"]'); assert.strictEqual(await step(), 'fin'); assert.strictEqual(await q(), 'Where did it finish?');
+    await tap('[data-act="stfin"][data-v="rough"]'); assert.strictEqual(await step(), 'dir'); assert.strictEqual(await page.$eval('#stepcard [data-act="stdir"][data-v="long"]', (e) => e.disabled), false);
+    await tap('[data-act="stdir"][data-v="right"]'); ok('tee: Which club? (Driver) → Where did it finish? (Rough) → Which way did it miss? (Right)');
+    // shot 2: distance on the pad → club picks the bag number → green, no direction
+    assert.strictEqual(await step(), 'dist'); assert.match(await page.textContent('#stepcard .stchips'), /From Rough/); assert.ok(await page.$eval('#stnext', (e) => e.disabled), 'Next waits for a distance');
+    await keys(152); assert.strictEqual(await page.textContent('#stnum b'), '152'); await tap('[data-act="stkey"][data-v="del"]'); await keys(2); await tap('#stnext');
+    assert.strictEqual(await step(), 'club'); assert.ok(await page.$('#stepcard [data-act="stclub"][data-v="7i"].sel'), '152 yd → 7i (157)'); assert.match(await page.textContent('#stepcard [data-v="6i"] small'), /club up/);
+    if (OUT) await page.screenshot({ path: OUT + '/steps-2-club.png' });
+    await tap('[data-act="stclub"][data-v="6i"]'); assert.strictEqual(await step(), 'fin');
+    // back via the answers: change the club
+    await tap('.stchip[data-s="club"]'); assert.strictEqual(await step(), 'club'); await tap('[data-act="stclub"][data-v="7i"]'); assert.strictEqual(await step(), 'fin');
+    await tap('[data-act="stfin"][data-v="green"]'); assert.strictEqual(await step(), 'dist'); ok('shot 2: 152 on the pad → 7i picked (6i / 8i either side) → tap the club answer to change it → Green (no direction)');
+    // the putt: distance (feet) → slope → break → In the hole → the hole's result
+    assert.match(await page.textContent('#stnum span'), /feet/); await keys(18); await tap('#stnext');
+    assert.strictEqual(await step(), 'read'); await tap('[data-act="stread"][data-v="up"]'); assert.strictEqual(await q(), 'Which way does it break?'); await tap('[data-act="stread"][data-v="r"]');
+    assert.strictEqual(await step(), 'fin'); assert.ok(await page.$('#stepcard [data-act="stfin"][data-v="in"]'));
+    if (OUT) await page.screenshot({ path: OUT + '/steps-3-putt.png' });
+    await tap('[data-act="stfin"][data-v="in"]'); assert.strictEqual(await step(), 'done'); assert.match(await page.textContent('#stepcard .stdone'), /Par 4 · 3/);
+    const r1 = await rows(); assert.deepStrictEqual(r1.map((x) => [x.loc, x.dist, x.club || '', x.dir || '', x.rd || '']), [['tee', 392, 'Driver', '', ''], ['rough', 152, '7i', 'right', ''], ['green', 18, '', '', 'up-r']]);
+    assert.ok(r1[2].holeOut && !r1.some((x) => x.clubAuto));
+    if (OUT) await page.screenshot({ path: OUT + '/steps-4-done.png' });
+    await tap('#stdone'); await page.waitForFunction(() => /Hole 2/.test(document.querySelector('.hc-head h2').textContent)); ok('putt: 18 ft → Uphill → breaks right → In the hole → Par 4 · 3 → Hole 2');
+    // hole 2 (par 5): OB off the tee → same spot (no distance) → club; then a hazard → Drop → Where did you drop?
+    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[0].finished));
+    await tap('[data-act="stclub"][data-v="Driver"]'); await page.selectOption('#stepcard select[data-f="stfin"]', 'ob'); await page.waitForTimeout(80);
+    assert.strictEqual(await step(), 'dir'); assert.ok(await page.$eval('#stepcard [data-act="stdir"][data-v="short"]', (e) => e.disabled), 'OB: no short / long');
+    await tap('[data-act="stdir"][data-v="left"]'); assert.strictEqual(await step(), 'club'); assert.match(await page.textContent('#stepcard .stchips'), /Same spot \+1/);
+    await tap('[data-act="stclub"][data-v="3W"]'); await page.selectOption('#stepcard select[data-f="stfin"]', 'hazard'); await page.waitForTimeout(80);
+    assert.strictEqual(await step(), 'dir'); await tap('[data-act="stlink"][data-s="dir"], [data-act="stskip"][data-s="dir"]');
+    assert.strictEqual(await step(), 'haz'); await tap('[data-act="hz"][data-v="drop"]'); assert.strictEqual(await step(), 'from'); assert.strictEqual(await q(), 'Where did you drop?');
+    await tap('[data-act="stfrom"][data-v="rough"]'); assert.strictEqual(await step(), 'dist');
+    const r2 = await rows(1); assert.strictEqual(r2[1].loc, 'ob'); assert.strictEqual(r2[2].loc, 'rough'); assert.ok(r2[2].pen); ok('OB → same spot (no distance) → club; hazard → skip direction → Drop → Where did you drop? (Rough +1)');
+    // an earlier shot's line opens the full card; Next shot brings the steps back
+    await page.click('.tline[data-k="0"]'); await page.waitForSelector('.shotcard[data-k="0"]'); assert.strictEqual(await page.$('#stepcard'), null);
+    assert.ok(!(await page.evaluate(() => document.body.classList.contains('stepdark'))), 'the full card is the normal look');
+    await page.click('[data-act="nextshot"][data-k="0"]'); await page.click('[data-act="nextshot"][data-k="1"]'); await page.waitForSelector('#stepcard'); assert.strictEqual(await step(), 'dist'); ok('tap an earlier shot → the full card; Next shot → back to the steps');
+    // Full card for one shot; ⋯ › full card for every shot and back
+    await tap('[data-act="stfull"]'); await page.waitForSelector('.shotcard[data-k="2"]'); ok('Full card (this shot)');
+    await page.click('#holemore'); await page.click('#stmode'); await page.click('#holemore'); assert.match(await page.textContent('#stmode'), /step by step/); await page.click('#stmode');
+    await page.goto(BASE + '?x=' + Date.now()); await page.click('#resumepill'); await page.waitForSelector('#stepcard'); ok('⋯ › Use the full card for every shot / Enter shots step by step');
+    assert.deepStrictEqual(errors, []); console.log('PASS steps-focused');
+  } finally { await b.close(); srv.kill(); }
+})().catch((e) => { console.error(e); process.exit(1); });

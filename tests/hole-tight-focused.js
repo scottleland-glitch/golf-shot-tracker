@@ -23,7 +23,7 @@ const YDS = [349, 512, 165, 401, 377, 142, 530, 365, 388, 372, 158, 545, 380, 41
       holes[0].rows = [R(349, 'tee', { club: 'Driver' }), R(152, 'rough', { club: '7i', dir: 'right' }), R(14, 'green', { dir: 'short' })];
       holes[3] = { par: 4, finished: true, pin: 'center', rows: [R(401, 'tee', { club: 'Driver' }), R(168, 'fairway', { club: '6i', dir: 'left' }), R(22, 'rough', { dir: 'left' }), R(6, 'green', { dir: 'short' }), R(2, 'green', { dir: 'long', holeOut: true })] };
       holes[5] = { par: '', rows: [R('', 'tee')] }; // a hole with no par from the card
-      localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
+      localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
       const PC = P.slice(); PC[5] = null;
       localStorage.setItem('golfsg.courses.v1', JSON.stringify([{ id: 'wg', name: 'Washoe Golf Course', pars: PC, hcp: H, updated: '2026-10-31T20:00:00Z', tees: [{ name: 'White', yards: Y }] }]));
       localStorage.setItem('golfsg.rounds.v1', JSON.stringify([{ v: 3, dv: 2, id: 'r1', date: '2026-10-31T17:00:00Z', course: 'Washoe Golf Course', courseId: 'wg', tee: 'White', baseline: 'pga', player: 'Scott', holes }]));

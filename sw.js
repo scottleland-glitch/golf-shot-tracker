@@ -174,7 +174,8 @@
 // v290: Finished = quick buttons (Fairway · Rough · Green · Bunker; on the green In the hole · Green · Rough · Bunker) + More ▾ for the rest.
 // v291: The shot card in the watch app's colours – every button watch green, the one picked bright green with a white ring, Next shot the watch's big green button.
 // v292: The putt read in two rows like the watch – Uphill · Flat · Downhill, then Left · Straight · Right.
-const CACHE = 'golf-sg-v292';
+// v293: Step-by-step shot entry like the watch (black; distance → club → finish → direction; putts: slope → break → finish); club picks from the bag with one up / one down.
+const CACHE = 'golf-sg-v293';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

@@ -40,7 +40,7 @@ function statsRound() {
     page.on('pageerror', e => errors.push(String(e)));
 
     await page.goto(BASE + '?x=' + Date.now());
-    await page.evaluate(r => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
+    await page.evaluate(r => { localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
       localStorage.setItem('golfsg.rounds.v1', JSON.stringify([r])); localStorage.setItem('golfsg.current.v1', r.id); }, liveRound());
     await page.reload(); await page.waitForSelector('#home'); await page.click('#resumepill');
     await page.waitForSelector('.shotcard, .tline[data-k="0"]');

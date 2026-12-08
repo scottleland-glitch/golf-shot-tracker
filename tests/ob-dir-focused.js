@@ -14,7 +14,7 @@ const R = { v: 3, dv: 2, id: 'obt', date: '2026-11-07T17:00:00.000Z', course: 'T
     const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' })).newPage();
     page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(String(e)));
     await page.goto(BASE + '?x=' + Date.now());
-    await page.evaluate(r => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
+    await page.evaluate(r => { localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1');
       localStorage.setItem('golfsg.rounds.v1', JSON.stringify([r])); localStorage.setItem('golfsg.current.v1', r.id); }, R);
     await page.reload(); await page.waitForSelector('#home'); await page.click('#resumepill');
     await page.waitForSelector('.shotcard[data-k="1"]'); await page.click('.tline[data-k="0"]'); await page.waitForSelector('.shotcard[data-k="0"]'); // v157: shot 1's card – Finished + which way it missed

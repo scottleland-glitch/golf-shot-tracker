@@ -118,7 +118,7 @@ function rig(o) {
   await ctx.addInitScript(() => { window.__shared = []; navigator.share = d => { window.__shared.push(d); return Promise.resolve(); }; });
   const page = await ctx.newPage(); page.setDefaultTimeout(20000); page.on('pageerror', e => errors.push(String(e))); page.on('dialog', d => d.accept());
   await page.goto(BASE + '?x=' + Date.now());
-  await page.evaluate(r => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Quincy'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify([r])); localStorage.setItem('golfsg.current.v1', r.id); }, makeRound());
+  await page.evaluate(r => { localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Quincy'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify([r])); localStorage.setItem('golfsg.current.v1', r.id); }, makeRound());
   await page.reload(); await page.click('[data-act="resume"]'); await page.waitForSelector('[data-act="liveshare"]');
   assert.match(await page.textContent('.hc-head h2'), /Hole 4/); assert.strictEqual(reqs.length, 0, 'nothing sent before sharing');
   await page.screenshot({ path: OUT + 'live-share-button.png' });

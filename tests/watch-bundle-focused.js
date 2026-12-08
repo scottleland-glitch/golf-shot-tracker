@@ -20,7 +20,7 @@ const ROOT = __dirname + '/../', PORT = 8853, BASE = 'http://127.0.0.1:' + PORT 
         Plugins: { StrokewiseWatch: ({ getInfo: async () => ({ supported: true, activated: true, paired: true, installed: true, reachable: false, lastSend: 'ok (fake)', sent: 2, hasState: true }), getPending: async () => ({ items: f.pending }), ack: async () => {},
           pushState: async o => { f.pushed.push(JSON.parse(o.json)); }, addListener: () => Promise.resolve({ remove() {} }) }) } }; });
     const page = await ctx.newPage(); page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(String(e)));
-    await page.goto(BASE + '?x=' + Date.now()); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1'); });
+    await page.goto(BASE + '?x=' + Date.now()); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1'); });
     await page.reload(); await page.waitForSelector('#home');
     assert.strictEqual(await page.evaluate(() => typeof window.STROKEWISE_WATCH), 'object', 'watch link is live in the app bundle'); ok('window.STROKEWISE_WATCH exists in the real bundle');
     await page.waitForFunction(() => window.__fake.pushed.length >= 1); let st = await page.evaluate(() => window.__fake.pushed.slice(-1)[0]);

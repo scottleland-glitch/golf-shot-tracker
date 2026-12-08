@@ -39,7 +39,7 @@ const PORT = 8813, BASE = `http://127.0.0.1:${PORT}/`, OUT = '/workspace/golf-ap
   await page.goto(BASE + '?x=' + Date.now());
   // an older phone still has the scanner's cache: the new service worker deletes it
   await page.evaluate(() => caches.open('pinhigh-ocr-v1').then(c => c.put('./vendor/tesseract/x.js', new Response('x'))));
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Quincy'); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Quincy'); });
   await page.reload(); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
   if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) { await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller); }
   const SWV = SW.match(/golf-sg-v\d+/)[0];

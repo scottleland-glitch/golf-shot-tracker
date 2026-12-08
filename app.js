@@ -250,6 +250,9 @@
     else if (view.screen === 'about') el.innerHTML = aboutHTML();
     else { el.innerHTML = '<div class="frostpage roundpage' + roundTheme() + '">' + summaryHTML() + (view.send && round() && view.send.id === round().id ? sendSheetHTML(round()) : '') + (view.mv && view.mv.from === 'summary' && view.mv.sheet ? mvSheetHTML() : '') + (view.map ? mapHTML() : '') + (view.replay != null ? replayHTML() : '') + '</div>'; if (view.map) applyHeat(); if (view.preview) previewOnly(el); }
     document.body.classList.toggle('onhome', !!el.querySelector('#home'));
+    document.body.classList.toggle('stepdark', view.screen === 'hole' && !!el.querySelector('#stepcard')); // v293: black, like the watch, while entering shots
+    var stc = view.screen === 'hole' && el.querySelector('#stepcard'); // v293: keep the whole step (its Next / last button) above the bottom bar
+    if (stc) requestAnimationFrame(function () { var rb = stc.getBoundingClientRect(), lim = window.innerHeight - 96; if (rb.bottom > lim) window.scrollBy(0, Math.min(rb.bottom - lim, rb.top - 8)); });
     if (view.screen !== 'hole') document.body.classList.toggle('noscroll', !!((view.map || (view.story && view.story.full)) && view.screen === 'summary'));
     if (view.replay != null) document.body.classList.add('noscroll');
     if (view.screen !== 'about') { legendNotes(el); infoize(el); }
@@ -3928,6 +3931,34 @@
   // ---------- My Bag (v92): clubs + carries, and carries for other elevations / temperatures (physics in bag.js) ----------
   // Club picker on the shot rows / voice card: the bag's clubs when it has any (else the standard list). A club already on a
   // shot that isn't in the bag is still listed, so older rounds show what was picked.
+  // v293 (Scott): club quick keys – the bag club whose carry is closest to the distance (Driver off the tee on a par 4 / 5), with the club either
+  // side of it (club up / club down); More ▾ has the rest of the bag. The likely club is filled in for you (row.clubAuto) and follows the
+  // distance until you tap a club yourself. No carries in the bag → the plain club list, as before.
+  function clubPlan(h, k, row) {
+    var b = bag(), L = BAG.pickerClubs(b).filter(function (c) { return c.carry > 0 && !/^putter$/i.test(c.code); }); if (L.length < 3) return null;
+    var cy = function (c) { return b.useCond ? (BAG.clubCarry(c, b) || c.carry) : c.carry; }, d = +row.dist, tee = k === 0, par = Number(h.par) || 4, i;
+    var drv = L.map(function (c) { return /^driver$/i.test(c.code); }).indexOf(true);
+    if (tee && par >= 4 && drv >= 0) i = drv;
+    else if (!(d > 0)) return { L: L, cy: cy, likely: null };
+    else { var M = L.map(function (c, j) { return j; }).filter(function (j) { return tee || j !== drv; });
+      i = M.reduce(function (best, j) { return Math.abs(cy(L[j]) - d) < Math.abs(cy(L[best]) - d) ? j : best; }, M[0]); }
+    return { L: L, cy: cy, likely: L[i].code };
+  }
+  function clubAuto(h, k, row) { // keeps the likely club filled in until the player picks one
+    if (row.club && !row.clubAuto) return; if (SG.lieOf(h.rows, k) === 'green') return; var P = clubPlan(h, k, row); if (!P || !P.likely) return; // putts: Putter
+    if (row.club !== P.likely) { row.club = P.likely; row.clubAuto = true; save(); }
+  }
+  function clubQuickHTML(h, k, row) {
+    var P = clubPlan(h, k, row); if (!P) return '';
+    var L = P.L, codes = L.map(function (c) { return c.code; }), at = codes.indexOf(row.club || P.likely || ''); if (at < 0) at = codes.indexOf(P.likely); if (at < 0) at = 0;
+    var s0 = Math.max(0, Math.min(at - 1, L.length - 3)), Q = L.slice(s0, s0 + 3), inQ = Q.some(function (c) { return c.code === row.club; });
+    var rest = clubChoices(row.club).filter(function (c) { return !Q.some(function (q) { return q.code === c.code; }); });
+    var more = row.club && !inQ ? row.club : 'More';
+    return '<div class="clubq" role="group" aria-label="Shot ' + (k + 1) + ' club">' + Q.map(function (c) { var on = row.club === c.code;
+      return '<button type="button" class="cqb' + (on ? ' on' : '') + (c.code === P.likely ? ' likely' : '') + '" data-act="clubq" data-k="' + k + '" data-v="' + esc(c.code) + '" aria-pressed="' + on + '"><b>' + esc(c.code) + '</b><small>' + Math.round(P.cy(c)) + '</small></button>'; }).join('') +
+      '<span class="ddwrap cqmore' + (row.club && !inQ ? ' on' : '') + '"><span class="cqb cqmb" aria-hidden="true"><b>' + esc(more) + ' <i>▾</i></b></span><select class="ddover" data-f="club" data-k="' + k + '" aria-label="Shot ' + (k + 1) + ' club – more">' +
+      '<option value="" disabled' + (inQ ? ' selected' : '') + '>More…</option>' + rest.map(function (c) { return '<option value="' + esc(c.code) + '"' + (row.club === c.code ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select></span></div>';
+  }
   function clubChoices(cur) {
     var b = bag(), L = BAG.pickerClubs(b), out = L.length ? L.map(function (c) { var a = b.useCond && c.carry ? BAG.clubCarry(c, b) : null;
       return { code: c.code, label: c.code + (a ? ' · ' + Math.round(a) : '') }; }) : SG.CLUBS.map(function (c) { return { code: c, label: c }; });
@@ -4511,6 +4542,7 @@
       '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (view.hole >= r.holes.length - 1 ? ' disabled' : '') + '>›</button></div>';
     if (lv) out += '<div class="holetop holetop2">' + liveBarHTML(r) + '<button class="frostbtn holemore" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button></div>' +
       (view.holeMenu ? '<div class="sheet-back hmback" data-act="holemenu"></div><div class="hsheet glass holemenu" id="holemenu" role="menu"><button class="sheet-item" role="menuitem" data-act="home">Home</button>' +
+        '<button class="sheet-item" role="menuitem" data-act="stmode" id="stmode">' + (localStorage.getItem('golfsg.steps.v1') === 'off' ? 'Enter shots step by step' : 'Use the full card for every shot') + '</button>' + // v293
         '<button class="sheet-item danger" role="menuitem" data-act="discard" data-id="' + esc(r.id) + '">Discard round</button></div>' : '') + // v188: Home + Discard live in ⋯
       ''; // v189
     else if (!rv) out += liveBarHTML(r);
@@ -4519,9 +4551,11 @@
     var pin = SG.normPin(h.pin);
     out += '<button class="pinbtn frostbtn' + (pin ? ' set' : '') + '" id="pinbtn" data-act="pinopen">⛳ ' + (pin ? 'Pin: ' + SG.PIN_NAME[pin].toLowerCase() + ' <small>change</small>' : 'Set pin location') + '</button>';
     // v115: finished shots are one tight line (# · Hit · Club · Loc · SG); only the shot being entered has the entry cells + its header
-    var act = fin ? -1 : activeRow(h), thead = false;
+    var act = fin ? -1 : activeRow(h), thead = false, stOn = stepOn(h, fin, reviewing); if (stOn) act = stRow(h); // v293: step-by-step entry
+    view.stLive = stOn;
     h.rows.forEach(function (row, k) {
-      if (k === act) { out += shotCardHTML(h, a, row, k); return; }
+      if (k === act) { out += stOn ? stepCardHTML(h, a, k) : shotCardHTML(h, a, row, k); return; }
+      if (stOn && k > act) return; // v293: the shots after the one being entered come with its finish
       if (k === act + 1 && k === h.rows.length - 1 && blank0(row.dist) && row.loc !== 'ob' && !SG.isRetee(row) && !SG.isHoled(row, k)) return; // v157: the next shot is waiting – its card comes with Next shot // v157: one card per shot – From · Club · Finished
       if (!thead) { thead = true; out += '<div class="thead" id="thead" aria-hidden="true"><span>#</span><span>Hit</span><span>Club</span><span>Loc</span><span>SG</span></div>'; }
       out += tightHTML(h, a, k, fin);
@@ -4778,6 +4812,126 @@
     if (!nm) return '';
     return (dv && lie !== 'green' ? SG.DIR_NAME[dv] + ' ' + nm.toLowerCase() : nm);
   }
+  // ---------- v293 (Scott): step-by-step shot entry, like the watch ----------
+  // One question at a time – distance (its own pad) → club → where it finished → which way it missed → (hazard: drop / re-tee) – and a tap moves on.
+  // Putts: distance → up / flat / down → break → finished. Answers so far sit at the top (tap one to go back to it). Picking a finish makes the next
+  // shot's row (as before), so the next shot simply starts at its distance. Tapping an earlier shot's line still opens the full card for edits.
+  // State: view.st = { h, k, s } – the shot being entered, and s only when the player went back to a step; skipped optional steps in view.stSkip.
+  var ST_FIN_NODIR = { fairway: 1, green: 1, 'in': 1 };
+  function stSkipped(k, s) { return !!(view.stSkip && view.stSkip[view.hole + ':' + k + ':' + s]); }
+  function stReadOk(h, k) { var row = h.rows[k]; return SG.lieOf(h.rows, k) === 'green' && (SG.lieOf(h.rows, k - 1) !== 'green' || +row.dist > 3); }
+  function stSteps(h, k) {
+    var rows = h.rows, row = rows[k], nx = rows[k + 1], green = SG.lieOf(rows, k) === 'green', replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row)), fv = finVal(h, k), L = [];
+    if (k > 0 && !replay && (!row.loc || row.pen)) L.push('from');
+    if (!replay) L.push('dist');
+    if (!green) L.push('club'); else if (stReadOk(h, k)) L.push('read');
+    L.push('fin');
+    if (fv && !ST_FIN_NODIR[fv] && nx && nx.loc !== 'holed') L.push('dir');
+    if (nx && nx.loc === 'hazard') L.push('haz');
+    return L;
+  }
+  function stDone(h, k, s) {
+    var rows = h.rows, row = rows[k], nx = rows[k + 1];
+    switch (s) {
+      case 'from': return row.pen ? !!row.loc && row.loc !== 'hazard' : !!row.loc;
+      case 'dist': return !blank0(row.dist);
+      case 'club': return (!!row.club && !row.clubAuto) || stSkipped(k, 'club');
+      case 'read': return !!row.rd || stSkipped(k, 'read');
+      case 'fin': return !!finVal(h, k);
+      case 'dir': return !!(nx && nx.dir) || stSkipped(k, 'dir');
+      case 'haz': return view.hzPend !== (k + 1) + ':' + view.hole;
+    }
+    return true;
+  }
+  function stFirst(h, k) { var L = stSteps(h, k); for (var i = 0; i < L.length; i++) if (!stDone(h, k, L[i])) return L[i]; return null; }
+  function stRow(h) { // which shot is being entered
+    var n = h.rows.length; if (view.st && view.st.h === view.hole && view.st.k < n) return view.st.k;
+    if (n >= 2) { var f = stFirst(h, n - 2); if (f === 'dir' || f === 'haz') return n - 2; }
+    return n - 1;
+  }
+  function stStep(h, k) { var st = view.st; return st && st.h === view.hole && st.k === k && st.s ? st.s : stFirst(h, k); }
+  // after an answer: the next step on this shot, else the next shot (its row was made by the finish), else the hole is done
+  function stAdvance(h, k) {
+    var f = stFirst(h, k);
+    if (f) { view.st = { h: view.hole, k: k }; return; }
+    if (h.rows[k + 1]) { view.st = { h: view.hole, k: k + 1 }; if (blank0(h.rows[k + 1].dist) && h.rows[k + 1].loc !== 'ob') clubAuto(h, k + 1, h.rows[k + 1]); return; }
+    view.st = { h: view.hole, k: k };
+  }
+  function stepOn(h, fin, reviewing) {
+    if (fin || reviewing || view.preview || CO.view || localStorage.getItem('golfsg.steps.v1') === 'off') return false; // ⋯ › Full card for every shot
+    var n = h.rows.length, e = view.edk; if (e && e.h === view.hole && e.k < n - 1 && !(view.st && view.st.h === view.hole)) return false; // editing an earlier shot → the full card
+    var k = stRow(h); return !(view.stOff && view.stOff[view.hole + ':' + k]);
+  }
+  var ST_Q = { from: 'Where did you drop?', dist: 'How far to the pin?', club: 'Which club?', read: 'Up, flat or down?', fin: 'Where did it finish?', dir: 'Which way did it miss?', haz: 'Into the hazard – then?' };
+  function stepCardHTML(h, a, k) {
+    var rows = h.rows, row = rows[k], nx = rows[k + 1], n = k + 1, green = SG.lieOf(rows, k) === 'green', unit = SG.rowUnit(rows, k), s = stStep(h, k), L = stSteps(h, k);
+    var holedNow = SG.isHoled(row, k) || (k === 0 && row.loc === 'holedx') || (a.complete && !nx);
+    var out = '<div class="stepcard" id="stepcard" data-k="' + k + '" data-step="' + (holedNow && !s ? 'done' : s) + '">';
+    if (holedNow && !s) { // the hole's result, like the watch
+      out += '<div class="stdone"><div class="stflag">⛳</div><div class="stq">Par ' + h.par + ' · ' + a.strokes + '</div><div class="stsub">' + toPar(a.strokes - h.par).replace(/^E$/, 'Even') + ' · SG on the hole <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
+        '<button class="stnext" data-act="stdone" id="stdone">' + (view.hole < round().holes.length - 1 ? 'Finish hole · Hole ' + (view.hole + 2) + ' ›' : 'Finish hole ✓') + '</button>' +
+        '<button class="stlink" data-act="stdoneonly" id="stdoneonly">Finish hole – stay here</button></div></div>';
+      return out;
+    }
+    var penB = (a.shots || []).slice(0, k).reduce(function (t, x) { return t + ((x && x.penStrokes) || 0); }, 0);
+    var dots = L.map(function (x) { return '<i class="' + (x === s ? 'on' : stDone(h, k, x) ? 'done' : '') + '"></i>'; }).join('');
+    out += '<div class="sthead"><button class="stn" data-act="menu" data-k="' + k + '" aria-label="Shot ' + n + ' options">Shot ' + n + (penB ? ' <small>playing ' + (n + penB) + '</small>' : '') + '</button><span class="stdots" aria-hidden="true">' + dots + '</span></div>';
+    // answers so far – tap one to go back to it
+    var ch = [], replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row));
+    var chip = function (st, txt, cls) { ch.push('<button class="stchip' + (cls ? ' ' + cls : '') + (st === s ? ' cur' : '') + '" data-act="stgo" data-s="' + st + '" data-k="' + k + '">' + esc(txt) + '</button>'); };
+    if (k === 0) ch.push('<span class="stchip ro">From the tee</span>'); else if (replay) ch.push('<span class="stchip ro">Same spot +1</span>'); else if (row.loc && !(row.pen && row.loc === 'hazard')) chip('from', green ? 'On the green' : 'From ' + (LOC_SHORT[row.loc] || row.loc) + (row.pen ? ' +1' : ''));
+    if (!replay && !blank0(row.dist)) chip('dist', row.dist + ' ' + unit);
+    if (!green && row.club && (!row.clubAuto || s !== 'club')) chip('club', clubShort(row.club));
+    if (green && row.rd) chip('read', rdName(row.rd));
+    var fv = finVal(h, k); if (fv && s !== 'fin') chip('fin', fv === 'in' ? 'In the hole' : (FIN_LIST.filter(function (c) { return c[0] === fv; })[0] || [])[1] || fv);
+    out += '<div class="stchips">' + ch.join('') + '</div>';
+    out += '<div class="steyebrow">' + (green && (s === 'read' || s === 'fin') ? 'THE PUTT' : s === 'dir' ? 'MISSED' : 'SHOT ' + n) + '</div><h3 class="stq">' + (s === 'read' && rdParts(h, k).sl ? 'Which way does it break?' : ST_Q[s]) + '</h3>';
+    if (s === 'from') out += '<div class="stgrid g2">' + FROM_LOCS.filter(function (l) { return l[0] !== 'hazard' && l[0] !== 'green'; }).map(function (l) { return '<button class="stb' + (row.loc === l[0] ? ' sel' : '') + '" data-act="stfrom" data-k="' + k + '" data-v="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>';
+    else if (s === 'dist') {
+      out += '<div class="stnum" id="stnum"><b>' + (blank0(row.dist) ? '<i>–</i>' : esc(row.dist)) + '</b><span>' + (unit === 'ft' ? 'feet' : 'yards') + '</span></div><div class="stpad">' +
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(function (d) { return d === '' ? '<span></span>' : '<button class="stkey" data-act="stkey" data-k="' + k + '" data-v="' + d + '" aria-label="' + (d === 'del' ? 'Delete' : d) + '">' + (d === 'del' ? '⌫' : d) + '</button>'; }).join('') +
+        '</div><button class="stnext" data-act="stnext" data-k="' + k + '" id="stnext"' + (+row.dist > 0 ? '' : ' disabled') + '>Next ›</button>';
+    } else if (s === 'club') {
+      clubAuto(h, k, row); // the likely club is filled in when the step opens
+      var P = clubPlan(h, k, row);
+      if (P && P.likely) { var cs = P.L.map(function (c) { return c.code; }), at = cs.indexOf(row.club || P.likely); if (at < 0) at = cs.indexOf(P.likely); var s0 = Math.max(0, Math.min(at - 1, P.L.length - 3)), Q = P.L.slice(s0, s0 + 3);
+        out += '<div class="stgrid g1">' + Q.map(function (c) { var tag = c.code === P.likely ? 'your number' : P.L.indexOf(c) < cs.indexOf(P.likely) ? 'club up' : 'club down';
+          return '<button class="stb tall' + (row.club === c.code ? ' sel' : '') + '" data-act="stclub" data-k="' + k + '" data-v="' + esc(c.code) + '"><b>' + esc(c.code) + '</b><small>' + Math.round(P.cy(c)) + ' · ' + tag + '</small></button>'; }).join('') + '</div>';
+        var rest = clubChoices(row.club).filter(function (c) { return !Q.some(function (q) { return q.code === c.code; }); });
+        out += '<span class="ddwrap stmore"><span class="stb more" aria-hidden="true">More clubs ▾</span><select class="ddover" data-f="stclub" data-k="' + k + '" aria-label="More clubs"><option value="" selected disabled>More clubs…</option>' + rest.map(function (c) { return '<option value="' + esc(c.code) + '">' + esc(c.label) + '</option>'; }).join('') + '</select></span>';
+      } else out += '<div class="stgrid g3">' + clubChoices(row.club).map(function (c) { return '<button class="stb' + (row.club === c.code ? ' sel' : '') + '" data-act="stclub" data-k="' + k + '" data-v="' + esc(c.code) + '"><b>' + esc(String(c.label).split(' · ')[0]) + '</b></button>'; }).join('') + '</div>';
+      if (wOfferFor(row)) out += '<div class="stwedge sc-sec sc-clubsec">' + ladderRowHTML(h, k, row, n, '', '') + '</div>';
+      out += '<button class="stlink" data-act="stskip" data-k="' + k + '" data-s="club">Skip</button>';
+    } else if (s === 'read') {
+      var c = rdParts(h, k);
+      if (!c.sl) out += '<div class="stgrid g1">' + RD_S.map(function (x) { return '<button class="stb tall lft" data-act="stread" data-k="' + k + '" data-part="sl" data-v="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + RD_ICON[x[0]] + '</svg>' + x[1] + '</button>'; }).join('') + '</div>';
+      else out += '<div class="stgrid g3">' + RD_B.map(function (x) { return '<button class="stb tall col' + (c.br === x[0] ? ' sel' : '') + '" data-act="stread" data-k="' + k + '" data-part="br" data-v="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + RD_ICON[x[0]] + '</svg>' + (x[0] === 's' ? 'Straight' : x[0] === 'l' ? 'Left' : 'Right') + '</button>'; }).join('') + '</div>';
+      out += '<button class="stlink" data-act="stskip" data-k="' + k + '" data-s="read">Skip the read</button>';
+    } else if (s === 'fin') {
+      var Qf = green ? FINQ_GREEN : FINQ, restf = FIN_LIST.concat([['in', k === 0 ? 'In the hole (ace!)' : 'In the hole']]).filter(function (c) { return !Qf.some(function (q) { return q[0] === c[0]; }); });
+      out += green ? '<div class="stgrid g1"><button class="stb tall go' + (fv === 'in' ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="in">⛳ In the hole</button></div><div class="stgrid g3">' + Qf.slice(1).map(function (q) { return '<button class="stb tall go' + (fv === q[0] ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>'
+        : '<div class="stgrid g2">' + [['green', 'Green'], ['fairway', 'Fairway'], ['rough', 'Rough'], ['bunker', 'Bunker']].map(function (q) { return '<button class="stb tall go' + (fv === q[0] ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>';
+      out += '<span class="ddwrap stmore"><span class="stb more" aria-hidden="true">More ▾ <small>' + (green ? 'fringe, trees, hazard…' : 'deep rough, trees, hazard, OB…') + '</small></span><select class="ddover" data-f="stfin" data-k="' + k + '" aria-label="More places it finished"><option value="" selected disabled>More…</option>' +
+        restf.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + (c[2] ? '  +1' : '') + '</option>'; }).join('') + '</select></span>';
+      if (k === 0 && Number(h.par) !== 3) out += '<label class="layup stlayup"><input type="checkbox" data-f="layup" data-k="0"' + (row.layup ? ' checked' : '') + '> Layup <small>(not in strokes gained)</small></label>';
+    } else if (s === 'dir') {
+      var dv = nx ? SG.normDir(nx.dir) : '', obx = nx && nx.loc === 'ob', noLong = nx && noLongDir(nx.loc);
+      var G = [['longleft', 'long', 'longright'], ['left', '', 'right'], ['shortleft', 'short', 'shortright']];
+      out += '<div class="stdir">' + G.map(function (r3) { return r3.map(function (d) { if (!d) return '<span class="stpin">the pin</span>';
+        var off = (obx && (d === 'short' || d === 'long')) || (noLong && /^long/.test(d)) || DIR_LIST.indexOf(d) < 0;
+        return '<button class="stb dirb' + (dv === d ? ' sel' : '') + '" data-act="stdir" data-k="' + k + '" data-v="' + d + '"' + (off ? ' disabled' : '') + '><i>' + (ARROW[d] || '') + '</i>' + (SG.DIR_NAME[d] || d) + '</button>'; }).join(''); }).join('') + '</div>' +
+        '<button class="stlink" data-act="stskip" data-k="' + k + '" data-s="dir">Skip</button>';
+    } else if (s === 'haz') {
+      out += '<div class="stgrid g1">' + [['drop', 'Drop', '+1, play from the drop'], ['retee', k === 0 ? 'Re-tee' : 'Replay', '+1, again from the same spot'], ['play', 'Played it from the hazard', 'no penalty']].map(function (o) {
+        return '<button class="stb tall" data-act="hz" data-k="' + (k + 1) + '" data-v="' + o[0] + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') + '</div>';
+    }
+    var Li = L.indexOf(s);
+    out += '<div class="stfoot">' + (Li > 0 ? '<button class="stlink stback" data-act="stgo" data-k="' + k + '" data-s="' + L[Li - 1] + '">‹ Back</button>' : '<span></span>') +
+      '<button class="stlink" data-act="stfull" data-k="' + k + '">Full card</button></div>';
+    if (view.menu === k) out += '<div class="rowmenu">' + (k > 0 ? '<button data-act="insBefore" data-k="' + k + '">Insert shot above</button>' : '') +
+      '<button data-act="insAfter" data-k="' + k + '">Insert shot below</button>' + (k > 0 ? '<button class="del" data-act="del" data-k="' + k + '" aria-label="Delete shot ' + n + '">Delete shot ' + n + '</button>' : '') + '<button data-act="menu" data-k="' + k + '">Close</button></div>';
+    return out + '</div>';
+  }
   function shotCardHTML(h, a, row, k) {
     var rows = h.rows, nx = rows[k + 1], n = k + 1, lie = SG.lieOf(rows, k), green = lie === 'green', bad = a.bad === k, fin = finOf(h, k), fv = finVal(h, k);
     var replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row)), s = a.shots[k];
@@ -4799,7 +4953,8 @@
     else fromHTML = '<span class="ddwrap fromwrap"><b class="sc-lie">' + esc(fromText(h, k)) + '<i class="fromchev" aria-hidden="true"></i></b><select class="ddover sc-liesel" data-f="loc" data-k="' + k + '" aria-label="Shot ' + n + ' from">' + // tap the words to change the lie
       FROM_LOCS.concat(row.loc === 'holed' ? [['holed', 'Green']] : row.loc === 'holedx' ? [['holedx', 'In the hole']] : []).map(function (l) { return '<option value="' + l[0] + '"' + (row.loc === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></span>';
     var hit = s && !green && s.hit != null && s.end && s.end.lie !== 'holed' && !s.ob ? s.hit + ' yd' : s && s.end && s.end.lie === 'holed' ? (green ? 'holed' : s.hit != null ? s.hit + ' yd' : '') : '';
-    var club = green || row.loc === 'holed' ? '<span class="dd ddtxt">Putter</span>' : wOfferFor(row) ? '<span class="dd ddtxt">' + esc(row.club ? ((clubChoices(row.club).filter(function (c) { return c.code === row.club; })[0] || {}).label || row.club) : 'Wedge ↓') + '</span>'
+    var cqOn = false; // v293: club keys live in the step flow (Which club?); the full card keeps its club list for edits
+    var club = cqOn ? '<span class="dd ddtxt cqname">' + esc(row.club || 'Club') + '</span>' : green || row.loc === 'holed' ? '<span class="dd ddtxt">Putter</span>' : wOfferFor(row) ? '<span class="dd ddtxt">' + esc(row.club ? ((clubChoices(row.club).filter(function (c) { return c.code === row.club; })[0] || {}).label || row.club) : 'Wedge ↓') + '</span>'
       : '<select class="dd" data-f="club" data-k="' + k + '" aria-label="Shot ' + n + ' club"><option value=""' + (row.club ? '' : ' selected') + '>Club</option>' +
         clubChoices(row.club).map(function (c) { return '<option value="' + esc(c.code) + '"' + (row.club === c.code ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select>';
     var plus = fv === 'hazard' ? (nx && (nx.pen || SG.isRetee(nx))) : fv === 'ob' || fv === 'unp' || fv === 'lost';
@@ -4809,7 +4964,7 @@
     out += '<div class="sc-flow"><div class="sc-from"><span class="sc-lbl">From</span>' + fromHTML + '</div>' +
       '<div class="sc-mid"><span class="sc-hit">' + (hit || '&nbsp;') + '</span>' + ICON_ARROW + club + '</div>' +
       '<div class="sc-fin"><span class="sc-lbl">Finished</span><b class="sc-lie sc-finv' + (fv ? '' : ' sc-lieq') + '" id="scfinv">' + esc(fv ? finName : '–') + '</b>' + (plus ? '<i class="tpen">+1</i>' : '') + '</div></div>' +
-      finQuickHTML(k, fv, green); // v290 (Scott): Finished = 4 quick buttons + More ▾ (the rest)
+      (cqOn ? clubQuickHTML(h, k, row) : '') + finQuickHTML(k, fv, green); // v290 (Scott): Finished = 4 quick buttons + More ▾ (the rest)
     // the wedge chart picks the club for wedge shots (its own row, as before)
     if (!green && row.loc !== 'holed' && wOfferFor(row)) out += '<div class="sc-sec sc-clubsec">' + ladderRowHTML(h, k, row, n, '', '') + '</div>';
     if (green) out += readPadHTML(h, k, row, ''); // v202: the read of the putt
@@ -7237,12 +7392,28 @@
       case 'next': goHole(view.hole + 1, true); return;
       case 'par': h.par = +v; view.parEdit = null; save(); break;
       case 'paredit': view.parEdit = view.parEdit === view.hole ? null : view.hole; break;
-      case 'rowedit': view.edk = { h: view.hole, k: k }; view.menu = null; view.dirk = null; break; // v115: tap a tight line to edit that shot
+      case 'rowedit': view.edk = { h: view.hole, k: k }; view.menu = null; view.dirk = null; view.st = null; break; // v293: an earlier shot opens the full card // v115: tap a tight line to edit that shot
       case 'fin': setFinish(h, k, v); return;
-      case 'finq': if (roGuard()) return; chooseFinish(h, k, v); return; // v290: a quick-pick Finished button
+      case 'finq': if (roGuard()) return; chooseFinish(h, k, v); return;
+      // v293: step-by-step entry
+      case 'stkey': { var sr = h.rows[k], d0 = String(blank0(sr.dist) ? '' : sr.dist); d0 = v === 'del' ? d0.slice(0, -1) : (d0 + v).replace(/^0+/, '').slice(0, 3); sr.dist = d0 === '' ? '' : +d0; save();
+        var nm = document.getElementById('stnum'), nb2 = document.getElementById('stnext'); if (nm) { nm.querySelector('b').innerHTML = d0 === '' ? '<i>–</i>' : d0; if (nb2) nb2.disabled = !(+d0 > 0); return; } break; }
+      case 'stnext': { if (!(+h.rows[k].dist > 0)) return; clubAuto(h, k, h.rows[k]); view.st = null; stAdvance(h, k); break; }
+      case 'stgo': view.st = { h: view.hole, k: k, s: b.getAttribute('data-s') }; view.menu = null; break;
+      case 'stclub': { var cr2 = h.rows[k]; cr2.club = v; delete cr2.clubAuto; delete cr2.wedgeY; delete cr2.wedgeF; delete cr2.wedgeClock; delete cr2.wedgeLad; save(); view.st = null; stAdvance(h, k); break; }
+      case 'stskip': { (view.stSkip = view.stSkip || {})[view.hole + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; stAdvance(h, k); break; }
+      case 'stread': { var part = b.getAttribute('data-part'); setReadPart(h, k, part, v); if (part === 'sl' && !h.rows[k].rd) { view.st = { h: view.hole, k: k, s: 'read' }; break; } view.st = null; stAdvance(h, k); break; }
+      case 'stfrom': { var fr = h.rows[k]; fr.loc = v; save(); view.st = null; stAdvance(h, k); break; }
+      case 'stfin': { view.st = null; chooseFinish(h, k, v); if (v !== 'in') stAdvance(h, k); else view.st = null; render(); return; }
+      case 'stdir': { var dn = h.rows[k + 1]; if (!dn) return; dn.dir = v; save(); view.st = null; stAdvance(h, k); break; }
+      case 'stfull': (view.stOff = view.stOff || {})[view.hole + ':' + k] = 1; view.st = null; break;
+      case 'stmode': if (localStorage.getItem('golfsg.steps.v1') === 'off') localStorage.removeItem('golfsg.steps.v1'); else localStorage.setItem('golfsg.steps.v1', 'off'); view.holeMenu = false; view.st = null; view.stOff = null; break;
+      case 'stdone': case 'stdoneonly': { var ad = SG.analyzeHole(h); if (!ad.complete) { toast(hintText(h, ad)); return; } h.finished = true; save(); backupDirty(1500); view.st = null;
+        toast('Hole ' + (view.hole + 1) + ': ' + ad.strokes + ' (' + toPar(ad.strokes - h.par) + ')'); if (act === 'stdone' && view.hole < round().holes.length - 1) { goHole(view.hole + 1, true); return; } break; }
+      case 'clubq': if (roGuard()) return; { var cr = h.rows[k]; cr.club = v; delete cr.clubAuto; save(); } break; // v293: a club tapped = the player's pick // v290: a quick-pick Finished button
       case 'hz': { var hr = h.rows[k]; if (!hr) return; view.hzPend = null;
         if (v === 'retee') { hr.retee = true; hr.pen = true; hr.dist = ''; } else if (v === 'drop') { delete hr.retee; hr.pen = true; } else { delete hr.retee; hr.pen = false; }
-        save(); break; }
+        save(); if (view.stLive) { view.st = null; stAdvance(h, k - 1); } break; }
       case 'nextshot': {
         if (view.hzPend === (k + 1) + ':' + view.hole) { toast('Into the hazard – Drop or Re-tee?'); return; }
         var n2 = k + 1; view.edk = n2 < h.rows.length - 1 ? { h: view.hole, k: n2 } : null; view.menu = null; render();
@@ -7311,8 +7482,10 @@
       clearLongOnFairway(row);
       save(); render();
       if (v !== 'ob' && row.dist === '') focusDist(k);
-    } else if (f === 'dir') { if (noLongDir(row.loc) && /^long/.test(t.value || '')) return; row.dir = t.value; save(); render(); }
-    else if (f === 'club') { if (t.value) row.club = t.value; else delete row.club; delete row.wedgeY; delete row.wedgeF; delete row.wedgeAuto; delete row.wedgeOff; delete row.wedgeClock; delete row.wedgeLad; save(); }
+    } else if (f === 'stclub') { if (!t.value) return; row.club = t.value; delete row.clubAuto; save(); view.st = null; stAdvance(h, k); render();
+    } else if (f === 'stfin') { if (!t.value) return; view.st = null; chooseFinish(h, k, t.value); if (t.value !== 'in') stAdvance(h, k); render();
+        } else if (f === 'dir') { if (noLongDir(row.loc) && /^long/.test(t.value || '')) return; row.dir = t.value; save(); render(); }
+    else if (f === 'club') { delete row.clubAuto; if (t.value) row.club = t.value; else delete row.club; delete row.wedgeY; delete row.wedgeF; delete row.wedgeAuto; delete row.wedgeOff; delete row.wedgeClock; delete row.wedgeLad; save(); }
     else if (f === 'wladder') {
       var we = /^w([hl])(\d+)$/.exec(t.value), wf = we && (we[1] === 'l' ? 'low' : 'high'), wr = we && WEDGES.rowsOf(wedges(), wf)[we[2]];
       var ck = WEDGES.parseClockVal(t.value), ce = ck && WEDGES.clockEntries(wedges()).filter(function (e) { return e.club === ck.club && e.label === ck.label; })[0];
@@ -7467,8 +7640,14 @@
     var wasL = !!wOfferFor(h.rows[k]), wasC = wOfferKey(h.rows[k]);
     h.rows[k].dist = t.value === '' ? '' : +t.value; save();
     if ((wasL && wasC !== wOfferKey(h.rows[k])) || wasL !== !!wOfferFor(h.rows[k])) clubRowRefresh(h, k);
+    clubQuickRefresh(h, k); // v293: the likely club follows the distance as it's typed
     refreshInfo(h);
   });
+  function clubQuickRefresh(h, k) {
+    var card = document.querySelector('.shotcard[data-k="' + k + '"]'), el = card && card.querySelector('.clubq'); if (!el) return;
+    var row = h.rows[k]; clubAuto(h, k, row); var tmp = document.createElement('div'); tmp.innerHTML = clubQuickHTML(h, k, row);
+    if (tmp.firstChild) el.parentNode.replaceChild(tmp.firstChild, el); var nm = card.querySelector('.cqname'); if (nm) nm.textContent = row.club || 'Club';
+  }
   // Update the per-shot info lines in place (no re-render, so taps and the keyboard aren't disturbed)
   function refreshInfo(h) {
     var a = AH(h), hint = document.getElementById('hint');

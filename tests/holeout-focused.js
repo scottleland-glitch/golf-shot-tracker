@@ -121,7 +121,7 @@ const hole1 = () => ({ par: 4, finished: true, rows: [R(467, 'tee', { club: 'Dri
       const holes = Array.from({ length: 18 }, () => ({ par: 4, finished: false, rows: [R('', 'tee')] }));
       holes[0] = { par: 4, finished: false, rows: [R(467, 'tee', { club: 'Driver' }), R(155, 'fairway', { club: '7i' }), R(25, 'deep', { club: '56', dir: 'right' }), R(4, 'green')] };
       holes[1] = { par: 4, finished: true, rows: [R(400, 'tee'), R(150, 'fairway'), R(12, 'green'), R(2, 'holed')] }; // an old-style finished hole
-      localStorage.clear(); localStorage.setItem('golfsg.rounds.v1', JSON.stringify([{ v: 3, dv: 2, id: 'rho', date: new Date().toISOString(), course: 'Arcade Creek', baseline: 'pga', player: 'Quincy', holes }]));
+      localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify([{ v: 3, dv: 2, id: 'rho', date: new Date().toISOString(), course: 'Arcade Creek', baseline: 'pga', player: 'Quincy', holes }]));
       localStorage.setItem('golfsg.current.v1', 'rho'); localStorage.setItem('golfsg.player.v1', 'Quincy');
     });
     await page.reload(); await page.click('[data-act="resume"]'); await page.waitForSelector('.holecard');
