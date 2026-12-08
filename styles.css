@@ -3855,3 +3855,6 @@ html body .stepcard .stnext.stred { background: #b3261e !important; color: #fff 
 html body .stepcard .stfoot { flex-wrap: wrap; gap: 4px; } html body .stepcard .stfoot .stundolink { color: #ff8a80 !important; }
 html body .stepcard .stdone .stundolink { color: #ff8a80 !important; }
 html body .stepcard .stn small.stedit { color: #f2ad26 !important; font-size: 12px !important; font-weight: 800 !important; letter-spacing: 1px; margin: 0 2px 0 0 !important; }
+/* v297 (Scott): the hole's result reads like the watch – the score big, its name (Bogey), then Par 4 · +1 · SG */
+html body .stepcard .stdone .stscore { font-size: 76px !important; font-weight: 300 !important; line-height: 1 !important; color: #fff !important; margin-top: 2px; }
+html body .stepcard .stdone .stname { margin: 2px 0 6px !important; font-size: 30px !important; }
