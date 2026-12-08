@@ -58,7 +58,7 @@ const pct = (a, b) => (a / b - 1) * 100;
     const dialogs = []; page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
     const shot = async (name, opt) => { await page.evaluate(() => { const t = document.getElementById('toast'); if (t) t.className = ''; }); await page.waitForTimeout(300); await page.screenshot(Object.assign({ path: OUT + name + '.png' }, opt || {})); };
     const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.bag.v1') || 'null'));
-    await page.goto(BASE + '?x=' + Date.now()); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Quincy'); localStorage.setItem('golfsg.nameasked.v1', '1'); });
+    await page.goto(BASE + '?x=' + Date.now()); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Quincy'); localStorage.setItem('golfsg.nameasked.v1', '1'); });
     await page.reload(); await page.waitForSelector('#home');
     assert.strictEqual(await page.$('[data-act="bag"]'), null, 'nothing new on the clean home screen');
     await page.click('#navbtn'); await page.waitForSelector('#navmenu');

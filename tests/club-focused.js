@@ -10,7 +10,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:8773/';
   await page.evaluate(() => { const R = (d, l, dir) => ({ dist: d, loc: l, dir: dir || '', pen: false });
     const holes = Array.from({ length: 18 }, () => ({ par: 4, rows: [R('', 'tee')] }));
     holes[0] = { par: 4, rows: [R(400, 'tee'), R(150, 'fairway'), R(20, 'green', 'right'), R(3, 'holed')] };
-    localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott');
+    localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott');
     localStorage.setItem('golfsg.rounds.v1', JSON.stringify([{ v: 3, dv: 2, id: 'rc', date: '2026-10-15T17:00:00.000Z', course: 'Club test', baseline: 'pga', player: 'Scott', holes }]));
     localStorage.setItem('golfsg.current.v1', 'rc'); });
   await page.reload(); await page.click('[data-act="resume"]'); await page.waitForSelector('select[data-f="loc"]');

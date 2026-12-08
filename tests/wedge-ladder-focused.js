@@ -49,7 +49,7 @@ const LABELS = ['40 yd · 60° · Back · P1', '50 yd · 58° · Front · P1', '
       holes[1] = { par: 4, rows: [R(410, 'tee'), R(101, 'fairway'), R(100, 'rough', { club: '7i' }), R(15, 'fairway'), R(8, 'green'), R(1, 'holed')] };
       holes[2] = { par: 4, rows: [R(360, 'tee'), R('', 'fairway')] };
       holes[3] = { par: 4, rows: [R(350, 'tee'), R(72, 'fairway', { club: '54', wedgeY: 70, wedgeF: 'high', wedgeAuto: true })] }; // a v94 automatic pick
-      localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott');
+      localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott');
       localStorage.setItem('golfsg.rounds.v1', JSON.stringify([{ v: 3, dv: 2, id: 'rw', date: '2026-10-28T17:00:00.000Z', course: 'Wedge test', baseline: 'pga', player: 'Scott', holes }]));
       localStorage.setItem('golfsg.current.v1', 'rw'); });
     const resume = async (i) => { await page.reload(); await page.click('[data-act="resume"]'); await page.waitForSelector('select[data-f="loc"]');

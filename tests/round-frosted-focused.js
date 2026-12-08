@@ -13,7 +13,7 @@ const BASE = 'http://127.0.0.1:8797/', OUT = '/workspace/golf-app/screenshots/',
     const done = () => ({ par: 4, finished: true, pin: 'center', rows: [R(400, 'tee', { club: 'Driver' }), R(150, 'fairway', { club: '8i' }), R(12, 'green', { dir: 'left' }), R(2, 'holed', { dir: 'long' })] });
     const holes = Array.from({ length: 17 }, done);
     holes.push({ par: 4, rows: [R(410, 'tee', { club: 'Driver' }), R(165, 'rough', { club: '7i', dir: 'right', pen: true }), R(25, 'green', { dir: 'short' }), R(3, 'green', { dir: 'long' })] });
-    localStorage.clear(); localStorage.setItem('golfsg.player.v1', 'Scott');
+    localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott');
     localStorage.setItem('golfsg.rounds.v1', JSON.stringify([{ v: 3, dv: 2, id: 'r1', date: '2026-10-16T17:00:00Z', course: 'Lakeridge', baseline: 'pga', player: 'Scott', holes }]));
     localStorage.setItem('golfsg.current.v1', 'r1'); });
   await page.reload(); await page.click('#resumepill'); await page.waitForSelector('.holecard');
