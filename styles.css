@@ -3858,3 +3858,8 @@ html body .stepcard .stn small.stedit { color: #f2ad26 !important; font-size: 12
 /* v297 (Scott): the hole's result reads like the watch – the score big, its name (Bogey), then Par 4 · +1 · SG */
 html body .stepcard .stdone .stscore { font-size: 76px !important; font-weight: 300 !important; line-height: 1 !important; color: #fff !important; margin-top: 2px; }
 html body .stepcard .stdone .stname { margin: 2px 0 6px !important; font-size: 30px !important; }
+/* v298 (Scott): the penalty +1 bigger on its line; after a penalty each shot shows the stroke being played in red – 2 (3), like the watch */
+html body .roundpage.holepage .thead, html body .roundpage.holepage .tline { grid-template-columns: minmax(16px, auto) 46px minmax(0, .62fr) minmax(0, 1.8fr) 46px; column-gap: 4px; }
+html body .roundpage.holepage .tline .tpen { font-size: 14.5px !important; font-weight: 800 !important; color: #e5484d !important; margin-left: 3px; }
+html body .roundpage.holepage .t-n { white-space: nowrap; } html body .roundpage.holepage .t-n .tplay { font-style: normal; font-weight: 700; color: #e5484d; margin-left: 1px; font-size: .88em; }
+html body .stepcard .stn small.tplay { color: #ff5a52 !important; font-size: 17px !important; font-weight: 700 !important; }

@@ -49,7 +49,7 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     assert.strictEqual(await step(), 'read'); await tap('[data-act="stread"][data-v="up"]'); assert.strictEqual(await q(), 'Which way does it break?'); await tap('[data-act="stread"][data-v="r"]');
     assert.strictEqual(await step(), 'fin'); assert.ok(await page.$('#stepcard [data-act="stfin"][data-v="in"]'));
     if (OUT) await page.screenshot({ path: OUT + '/steps-3-putt.png' });
-    await tap('[data-act="stfin"][data-v="in"]'); assert.strictEqual(await step(), 'done'); assert.strictEqual(await page.textContent('#stscore'), '3'); assert.match(await page.textContent('#stepcard .stdone'), /Birdie[\s\S]*Par 4 · -1/);
+    await tap('[data-act="stfin"][data-v="in"]'); assert.strictEqual(await step(), 'done'); assert.strictEqual(await page.textContent('#stscore'), '3'); assert.strictEqual(await page.$$eval('.tline', (e) => e.length), 3, 'v298: all 3 shots listed, the putt that went in too'); assert.match(await page.textContent('#stepcard .stdone'), /Birdie[\s\S]*Par 4 · -1/);
     const r1 = await rows(); assert.deepStrictEqual(r1.map((x) => [x.loc, x.dist, x.club || '', x.dir || '', x.rd || '']), [['tee', 392, 'Driver', '', ''], ['rough', 152, '7i', 'right', ''], ['green', 18, '', 'short', 'up-r']]);
     assert.ok(r1[2].holeOut && !r1.some((x) => x.clubAuto));
     if (OUT) await page.screenshot({ path: OUT + '/steps-4-done.png' });
@@ -65,6 +65,8 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     assert.strictEqual(await step(), 'dir'); await tap('[data-act="stlink"][data-s="dir"], [data-act="stskip"][data-s="dir"]');
     assert.strictEqual(await step(), 'haz'); await tap('[data-act="hz"][data-v="drop"]'); assert.strictEqual(await step(), 'ok'); assert.match(await page.textContent('#stepcard .stsum'), /Hazard · Drop \+1/); await tap('#stok');
     assert.strictEqual(await step(), 'from'); assert.strictEqual(await q(), 'Where did you drop?'); await tap('[data-act="stfrom"][data-v="rough"]'); assert.strictEqual(await step(), 'dist');
+    assert.match(await page.textContent('.tline[data-k="1"] .t-n'), /^2\(3\)$/, 'v298: after the OB, shot 2 is playing 3'); assert.match(await page.textContent('#stepcard .stn'), /Shot 3 playing 5/);
+    if (OUT) await page.screenshot({ path: OUT + '/steps-8-playing.png' });
     const r2 = await rows(1); assert.strictEqual(r2[1].loc, 'ob'); assert.strictEqual(r2[2].loc, 'rough'); assert.ok(r2[2].pen); ok('OB → same spot (no distance) → club; hazard → skip direction → Drop → Where did you drop? (Rough +1)');
     // v296: an earlier shot's line opens it in the steps (its summary, EDITING) – change an answer – Save → back to the shot being entered
     await page.click('.tline[data-k="1"]'); await page.waitForSelector('#stepcard[data-k="1"][data-step="ok"]'); assert.match(await page.textContent('#stepcard .stn'), /EDITING/);
