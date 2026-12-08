@@ -179,7 +179,8 @@
 // v295: Step entry can't get stuck off – the full card always offers step by step (even with ⋯ › full card on); full-card / skip choices are per round.
 // v296: Step entry – ↶ Undo last shot with a confirm like the watch; an earlier shot's line opens it in the steps (summary, change an answer, Save) instead of the full card.
 // v297: The hole's result in plain words – the score big, its name (Bogey), then Par 4 · +1 · SG.
-const CACHE = 'golf-sg-v297';
+// v298: Penalties easier to follow – a bigger red +1 on the penalty line, each shot after it shows the stroke being played in red, 2 (3) (step header: Shot 4 playing 5 in red); the shot that went in is listed on the hole result.
+const CACHE = 'golf-sg-v298';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

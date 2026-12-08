@@ -4556,7 +4556,8 @@
     view.stCan = !stOn && !fin && !stRev && !view.preview && !CO.view; view.stPrefOff = localStorage.getItem('golfsg.steps.v1') === 'off'; // v295: always a way back
     view.stLive = stOn;
     h.rows.forEach(function (row, k) {
-      if (k === act) { out += stOn ? stepCardHTML(h, a, k) : shotCardHTML(h, a, row, k); return; }
+      if (k === act) { if (stOn && a.complete && !stStep(h, k) && !view.stUndo) { if (!thead) { thead = true; out += '<div class="thead" id="thead" aria-hidden="true"><span>#</span><span>Hit</span><span>Club</span><span>Loc</span><span>SG</span></div>'; } out += tightHTML(h, a, k, false); } // v298: the shot that went in is listed too
+        out += stOn ? stepCardHTML(h, a, k) : shotCardHTML(h, a, row, k); return; }
       if (stOn && k > act && view.stEdit !== act) return; // v293: the shots after the one being entered come with its finish (v296: shown while editing an earlier one)
       if (k === act + 1 && k === h.rows.length - 1 && blank0(row.dist) && row.loc !== 'ob' && !SG.isRetee(row) && !SG.isHoled(row, k)) return; // v157: the next shot is waiting – its card comes with Next shot // v157: one card per shot – From · Club · Finished
       if (!thead) { thead = true; out += '<div class="thead" id="thead" aria-hidden="true"><span>#</span><span>Hit</span><span>Club</span><span>Loc</span><span>SG</span></div>'; }
@@ -4693,11 +4694,14 @@
     return { hit: hit, loc: loc, pen: pen, club: club, s: s, from: from };
   }
   function clubShort(code) { var c = clubChoices(code).filter(function (x) { return x.code === code; })[0]; return c ? String(c.label).split(' · ')[0] : code; }
+  // penalty strokes up to this shot: an OB / re-tee / drop row carries its +1 (the shot played from it is that much further on)
+  function penBefore(h, k) { var n = 0; for (var j = 0; j <= k && j < h.rows.length; j++) if (SG.isPenalty(h.rows[j], j)) n++; return n; }
   function tightHTML(h, a, k, fin) {
     var P = tightParts(h, a, k), s = P.s, bad = !fin && a.bad === k, n = k + 1, dash = '<i class="tdash">–</i>';
     var sg = s ? (s.layup ? '<span class="sgchip lay" title="Layup – not counted">layup</span>' : '<span class="sgchip ' + (sgCls(s.sg) || 'zero') + '">' + fmtSG(s.sg) + '</span>') : '';
     var loc = '<span class="tlw">' + (P.from ? esc(P.from) + ' <i class="tto">→</i> ' : '') + (P.loc ? esc(P.loc) : dash) + '</span>' + (P.pen ? '<i class="tpen">+1</i>' : '');
-    var inner = '<span class="t-n">' + n + '</span><span class="t-h">' + (P.hit || dash) + '</span><span class="t-c">' + (P.club ? esc(P.club) : dash) + '</span><span class="t-l">' + loc + '</span><span class="t-s">' + sg + '</span>';
+    var penB = penBefore(h, k); // v298 (Scott): after a penalty, the stroke being played in red – 2 (3), like the watch
+    var inner = '<span class="t-n">' + n + (penB ? '<i class="tplay">(' + (n + penB) + ')</i>' : '') + '</span><span class="t-h">' + (P.hit || dash) + '</span><span class="t-c">' + (P.club ? esc(P.club) : dash) + '</span><span class="t-l">' + loc + '</span><span class="t-s">' + sg + '</span>';
     var lbl = 'Shot ' + n + (P.from ? ' from the ' + P.from.toLowerCase() : '') + (P.hit ? ', hit ' + P.hit : '') + (P.club ? ', ' + P.club : '') + (P.loc ? ', ended ' + P.loc : '') + (s && !s.layup ? ', SG ' + fmtSG(s.sg) : '');
     return fin ? '<div class="tline fin" data-k="' + k + '" role="group" aria-label="' + esc(lbl) + '">' + inner + '</div>'
       : '<button type="button" class="tline' + (bad ? ' bad' : '') + '" data-act="rowedit" data-k="' + k + '" aria-label="' + esc(lbl) + ' – tap to edit">' + inner + '</button>';
@@ -4905,9 +4909,9 @@
         '<button class="stlink" data-act="stdoneonly" id="stdoneonly">Finish hole – stay here</button>' + (view.stUndo ? '' : '<button class="stlink stundolink" data-act="stundoask" id="stundoask">↶ Undo last shot</button>') + '</div></div>';
       return out;
     }
-    var penB = (a.shots || []).slice(0, k).reduce(function (t, x) { return t + ((x && x.penStrokes) || 0); }, 0);
+    var penB = penBefore(h, k);
     var dots = L.map(function (x) { return '<i class="' + (x === s ? 'on' : stDone(h, k, x) ? 'done' : '') + '"></i>'; }).join('');
-    out += '<div class="sthead"><button class="stn" data-act="menu" data-k="' + k + '" aria-label="Shot ' + n + ' options">' + (view.stEdit === k ? '<small class="stedit">EDITING</small> ' : '') + 'Shot ' + n + (penB ? ' <small>playing ' + (n + penB) + '</small>' : '') + '</button><span class="stdots" aria-hidden="true">' + dots + '</span></div>';
+    out += '<div class="sthead"><button class="stn" data-act="menu" data-k="' + k + '" aria-label="Shot ' + n + ' options">' + (view.stEdit === k ? '<small class="stedit">EDITING</small> ' : '') + 'Shot ' + n + (penB ? ' <small class="tplay">playing ' + (n + penB) + '</small>' : '') + '</button><span class="stdots" aria-hidden="true">' + dots + '</span></div>';
     // answers so far – tap one to go back to it
     var ch = [], replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row));
     var chip = function (st, txt, cls) { ch.push('<button class="stchip' + (cls ? ' ' + cls : '') + (st === s ? ' cur' : '') + '" data-act="stgo" data-s="' + st + '" data-k="' + k + '">' + esc(txt) + '</button>'); };
