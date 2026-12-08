@@ -3904,3 +3904,7 @@ html body .stholecard .stepcard .stpingrid .pinb { min-height: 54px !important; 
 html body .sthole .shmenu { position: static !important; inset: auto !important; transform: none !important; }
 html:has(body.stepdark) { background: #000 !important; }
 html body .stepcard .stnext.end9 { background: #1c1c1e !important; color: #fff !important; }
+/* v300: the black step screen fills the phone even when the page is short (a finished hole) */
+html body.stepdark #app { min-height: 100vh !important; min-height: 100dvh !important; }
+html body.stepdark .roundpage::before, html body.stepdark .roundpage::after, html body.stepdark .frostpage::before, html body.stepdark .frostpage::after { display: none !important; }
+html body .stepcard[data-step="fin"] .stdone { padding-top: 10px !important; }
