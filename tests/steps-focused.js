@@ -49,7 +49,7 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     assert.strictEqual(await step(), 'read'); await tap('[data-act="stread"][data-v="up"]'); assert.strictEqual(await q(), 'Which way does it break?'); await tap('[data-act="stread"][data-v="r"]');
     assert.strictEqual(await step(), 'fin'); assert.ok(await page.$('#stepcard [data-act="stfin"][data-v="in"]'));
     if (OUT) await page.screenshot({ path: OUT + '/steps-3-putt.png' });
-    await tap('[data-act="stfin"][data-v="in"]'); assert.strictEqual(await step(), 'done'); assert.match(await page.textContent('#stepcard .stdone'), /Par 4 · 3/);
+    await tap('[data-act="stfin"][data-v="in"]'); assert.strictEqual(await step(), 'done'); assert.strictEqual(await page.textContent('#stscore'), '3'); assert.match(await page.textContent('#stepcard .stdone'), /Birdie[\s\S]*Par 4 · -1/);
     const r1 = await rows(); assert.deepStrictEqual(r1.map((x) => [x.loc, x.dist, x.club || '', x.dir || '', x.rd || '']), [['tee', 392, 'Driver', '', ''], ['rough', 152, '7i', 'right', ''], ['green', 18, '', 'short', 'up-r']]);
     assert.ok(r1[2].holeOut && !r1.some((x) => x.clubAuto));
     if (OUT) await page.screenshot({ path: OUT + '/steps-4-done.png' });

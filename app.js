@@ -4899,7 +4899,8 @@
     var out = '<div class="stepcard" id="stepcard" data-k="' + k + '" data-step="' + (holedNow && !s ? 'done' : s) + '">';
     if (holedNow && !s && view.stUndo) { var ut0 = undoTarget(); out += '<div class="steyebrow">UNDO</div><h3 class="stq">Undo last shot?</h3>' + (ut0 ? '<div class="stsum"><div class="stsumrow big"><b>' + esc(ut0.text) + '</b></div></div><button class="stnext stred" data-act="stundo" id="stundo">Undo shot</button>' : '') + '<button class="stlink" data-act="stundono" id="stundono">Keep it</button></div>'; return out; }
     if (holedNow && !s) { // the hole's result, like the watch
-      out += '<div class="stdone"><div class="stflag">⛳</div><div class="stq">Par ' + h.par + ' · ' + a.strokes + '</div><div class="stsub">' + toPar(a.strokes - h.par).replace(/^E$/, 'Even') + ' · SG on the hole <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
+      var dd = a.strokes - h.par, nm = a.strokes === 1 ? 'Hole in one' : dd <= -3 ? 'Albatross' : dd === -2 ? 'Eagle' : dd === -1 ? 'Birdie' : dd === 0 ? 'Par' : dd === 1 ? 'Bogey' : dd === 2 ? 'Double bogey' : dd === 3 ? 'Triple bogey' : toPar(dd); // v297 (Scott): the watch's words
+      out += '<div class="stdone"><div class="stflag">⛳</div><div class="stscore" id="stscore">' + a.strokes + '</div><div class="stq stname">' + nm + '</div><div class="stsub">Par ' + h.par + ' · ' + toPar(dd).replace(/^E$/, 'Even') + ' · SG <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
         '<button class="stnext" data-act="stdone" id="stdone">' + (view.hole < round().holes.length - 1 ? 'Finish hole · Hole ' + (view.hole + 2) + ' ›' : 'Finish hole ✓') + '</button>' +
         '<button class="stlink" data-act="stdoneonly" id="stdoneonly">Finish hole – stay here</button>' + (view.stUndo ? '' : '<button class="stlink stundolink" data-act="stundoask" id="stundoask">↶ Undo last shot</button>') + '</div></div>';
       return out;
