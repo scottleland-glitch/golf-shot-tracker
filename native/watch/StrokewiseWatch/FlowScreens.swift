@@ -169,9 +169,14 @@ struct ClubScreen: View {
     let k: Int
     @EnvironmentObject var store: WatchStore
     @EnvironmentObject var nav: Nav
+    /// v289: the bag plus a Putter (putting from off the green). Built here, not in `body`: a statement like append() inside a
+    /// SwiftUI body is read as a view and fails to compile ("type '()' cannot conform to 'View'").
+    private var clubs: [ClubInfo] {
+        var list = store.state?.clubs ?? []
+        if !list.contains(where: { $0.c.lowercased() == "putter" }) { list.append(ClubInfo(c: "Putter")) }
+        return list
+    }
     var body: some View {
-        var clubs = store.state?.clubs ?? []
-        if !clubs.contains(where: { $0.c.lowercased() == "putter" }) { clubs.append(ClubInfo(c: "Putter")) }   // v289: putting from off the green
         let cur = ClubPick.current(store, hole: hole, k: k)
         ScrollViewReader { sv in
             List {
