@@ -53,6 +53,8 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     const r1 = await rows(); assert.deepStrictEqual(r1.map((x) => [x.loc, x.dist, x.club || '', x.dir || '', x.rd || '']), [['tee', 392, 'Driver', '', ''], ['rough', 152, '7i', 'right', ''], ['green', 18, '', 'short', 'up-r']]);
     assert.ok(r1[2].holeOut && !r1.some((x) => x.clubAuto));
     if (OUT) await page.screenshot({ path: OUT + '/steps-4-done.png' });
+    await tap('#stundoask'); assert.match(await page.textContent('#stepcard .stsum'), /shot 3 · In the hole/); await tap('#stundo'); assert.strictEqual(await step(), 'fin'); assert.ok(!(await rows())[2].holeOut);
+    await tap('[data-act="stfin"][data-v="in"]'); assert.strictEqual(await step(), 'done'); ok('hole result → ↶ Undo last shot → the putt back on Where did it finish?');
     await tap('#stdone'); await page.waitForFunction(() => /Hole 2/.test(document.querySelector('.hc-head h2').textContent)); ok('putt: 18 ft → Uphill → breaks right → In the hole → Par 4 · 3 → Hole 2');
     // hole 2 (par 5): OB off the tee → same spot (no distance) → club; then a hazard → Drop → Where did you drop?
     assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1'))[0].holes[0].finished));
@@ -64,18 +66,28 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
     assert.strictEqual(await step(), 'haz'); await tap('[data-act="hz"][data-v="drop"]'); assert.strictEqual(await step(), 'ok'); assert.match(await page.textContent('#stepcard .stsum'), /Hazard · Drop \+1/); await tap('#stok');
     assert.strictEqual(await step(), 'from'); assert.strictEqual(await q(), 'Where did you drop?'); await tap('[data-act="stfrom"][data-v="rough"]'); assert.strictEqual(await step(), 'dist');
     const r2 = await rows(1); assert.strictEqual(r2[1].loc, 'ob'); assert.strictEqual(r2[2].loc, 'rough'); assert.ok(r2[2].pen); ok('OB → same spot (no distance) → club; hazard → skip direction → Drop → Where did you drop? (Rough +1)');
-    // an earlier shot's line opens the full card; Next shot brings the steps back
-    await page.click('.tline[data-k="0"]'); await page.waitForSelector('.shotcard[data-k="0"]'); assert.strictEqual(await page.$('#stepcard'), null);
-    assert.ok(!(await page.evaluate(() => document.body.classList.contains('stepdark'))), 'the full card is the normal look');
-    assert.match(await page.textContent('#stresume'), /Done editing/); await page.click('#stresume'); await page.waitForSelector('#stepcard'); assert.strictEqual(await step(), 'dist'); ok('tap an earlier shot → the full card → ✓ Done editing → back to the steps');
+    // v296: an earlier shot's line opens it in the steps (its summary, EDITING) – change an answer – Save → back to the shot being entered
+    await page.click('.tline[data-k="1"]'); await page.waitForSelector('#stepcard[data-k="1"][data-step="ok"]'); assert.match(await page.textContent('#stepcard .stn'), /EDITING/);
+    assert.ok(await page.evaluate(() => document.body.classList.contains('stepdark')), 'still the black steps'); assert.ok(await page.$('.tline[data-k="0"]'), 'the other shots still listed');
+    await tap('.stchip[data-s="club"]'); assert.strictEqual(await step(), 'club'); await tap('[data-act="stclub"][data-v="5W"]'); assert.strictEqual(await step(), 'ok'); assert.match(await page.textContent('#stepcard .stsum'), /5W/);
+    if (OUT) await page.screenshot({ path: OUT + '/steps-6-edit.png' });
+    await tap('#stok'); assert.strictEqual(await page.getAttribute('#stepcard', 'data-k'), '2'); assert.strictEqual(await step(), 'dist'); assert.strictEqual((await rows(1))[1].club, '5W');
+    ok('tap an earlier shot → its summary in the steps (EDITING) → tap the club → 5W → Save → back to shot 3');
+    // v296: Undo last shot, with a confirm like the watch
+    await tap('#stundoask'); assert.strictEqual(await q(), 'Undo last shot?'); assert.match(await page.textContent('#stepcard .stsum'), /Hole 2: shot 2 · Same spot → (Hazard|Penalty drop)/);
+    if (OUT) await page.screenshot({ path: OUT + '/steps-7-undo.png' });
+    await tap('#stundono'); assert.strictEqual(await step(), 'dist'); ok('↶ Undo last shot → Undo last shot? (Hole 2: shot 2 · … → Hazard) → Keep it');
+    await tap('#stundoask'); await tap('#stundo'); assert.strictEqual(await page.getAttribute('#stepcard', 'data-k'), '1'); assert.strictEqual(await step(), 'fin'); assert.strictEqual((await rows(1)).length, 2);
+    await page.selectOption('#stepcard select[data-f="stfin"]', 'hazard'); await page.waitForTimeout(80); await tap('[data-act="stskip"][data-s="dir"]'); await tap('[data-act="hz"][data-v="drop"]'); await tap('#stok'); await tap('[data-act="stfrom"][data-v="rough"]');
+    assert.strictEqual(await step(), 'dist'); ok('Undo shot → shot 2 back to Where did it finish? (entered again)');
     // Full card for one shot → Back to step by step (v294: no dead end)
-    await tap('[data-act="stfull"]'); await page.waitForSelector('.shotcard[data-k="2"]'); assert.match(await page.textContent('#stresume'), /Back to step by step/); if (OUT) await page.screenshot({ path: OUT + '/steps-5-fullcard.png' });
+    await tap('[data-act="stfull"]');  await page.waitForSelector('.shotcard[data-k="2"]'); assert.match(await page.textContent('#stresume'), /Back to step by step/); if (OUT) await page.screenshot({ path: OUT + '/steps-5-fullcard.png' });
     await page.click('#stresume'); await page.waitForSelector('#stepcard'); assert.strictEqual(await step(), 'dist'); ok('Full card (this shot) → Back to step by step');
     await tap('[data-act="stfull"]'); await page.waitForSelector('.shotcard[data-k="2"]');
     await page.click('#holemore'); await page.click('#stmode'); await page.waitForSelector('.shotcard'); assert.match(await page.textContent('#stresume'), /Enter shots step by step/, 'v295: the way back even with the full card switched on');
     await page.click('#stresume'); await page.waitForSelector('#stepcard'); assert.strictEqual(await page.evaluate(() => localStorage.getItem('golfsg.steps.v1')), null); ok('⋯ full card for every shot → the full card still offers "Enter shots step by step"');
     await page.click('#holemore'); await page.click('#stmode'); await page.click('#holemore'); assert.match(await page.textContent('#stmode'), /step by step/); await page.click('#stmode');
-    await page.goto(BASE + '?x=' + Date.now()); await page.click('#resumepill'); await page.waitForSelector('#stepcard'); ok('⋯ › Use the full card for every shot / Enter shots step by step');
+    await page.waitForTimeout(300); await page.goto(BASE + '?x=' + Date.now()); await page.click('#resumepill'); await page.waitForSelector('#stepcard'); ok('⋯ › Use the full card for every shot / Enter shots step by step');
     // hole 3: tee shot in the fairway → Which side of the fairway? with Middle in the centre (and no long)
     await page.evaluate(() => { const R = JSON.parse(localStorage.getItem('golfsg.rounds.v1')); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); });
     await page.click('[data-act="next"]'); await page.waitForSelector('#stepcard'); await tap('[data-act="stclub"][data-v="Driver"]'); await tap('[data-act="stfin"][data-v="fairway"]');
