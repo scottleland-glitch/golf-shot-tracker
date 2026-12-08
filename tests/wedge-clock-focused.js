@@ -42,7 +42,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8963, BASE = 'http://127.0.0.1:'
     P.on('dialog', d => d.accept());
     await P.goto(BASE);
     await P.evaluate(() => {
-      localStorage.clear();
+      localStorage.clear(); localStorage.setItem('golfsg.steps.v1', 'off');
       localStorage.setItem('golfsg.player.v1', 'Scott');
       localStorage.setItem('golfsg.nameasked.v1', '1');
       localStorage.setItem('golfsg.role.v1', 'play');

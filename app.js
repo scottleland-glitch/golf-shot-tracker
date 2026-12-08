@@ -197,7 +197,7 @@
     goHole(0, true);
   }
   function goHole(i, focus) {
-    view.screen = 'hole'; view.hole = Math.max(0, Math.min(round().holes.length - 1, i)); /* v219: a 9-hole round stops at 9 */ view.menu = null; if (!view.preview && view.from !== 'history' && view.roundId === localStorage.getItem(CUR)) view.inRound = true; // v189 view.edk = null; view.parEdit = null; view.liveCard = false; view.dirk = null; view.pinOpen = false;
+    view.screen = 'hole'; view.stEdit = null; view.stUndo = false; view.hole = Math.max(0, Math.min(round().holes.length - 1, i)); /* v219: a 9-hole round stops at 9 */ view.menu = null; if (!view.preview && view.from !== 'history' && view.roundId === localStorage.getItem(CUR)) view.inRound = true; // v189 view.edk = null; view.parEdit = null; view.liveCard = false; view.dirk = null; view.pinOpen = false;
     render(); window.scrollTo(0, 0);
     var h = round().holes[view.hole];
     if (focus && h.rows.length === 1 && h.rows[0].dist === '') focusDist(0);
@@ -4557,7 +4557,7 @@
     view.stLive = stOn;
     h.rows.forEach(function (row, k) {
       if (k === act) { out += stOn ? stepCardHTML(h, a, k) : shotCardHTML(h, a, row, k); return; }
-      if (stOn && k > act) return; // v293: the shots after the one being entered come with its finish
+      if (stOn && k > act && view.stEdit !== act) return; // v293: the shots after the one being entered come with its finish (v296: shown while editing an earlier one)
       if (k === act + 1 && k === h.rows.length - 1 && blank0(row.dist) && row.loc !== 'ob' && !SG.isRetee(row) && !SG.isHoled(row, k)) return; // v157: the next shot is waiting – its card comes with Next shot // v157: one card per shot – From · Club · Finished
       if (!thead) { thead = true; out += '<div class="thead" id="thead" aria-hidden="true"><span>#</span><span>Hit</span><span>Club</span><span>Loc</span><span>SG</span></div>'; }
       out += tightHTML(h, a, k, fin);
@@ -4860,9 +4860,32 @@
   // after an answer: the next step on this shot, else the next shot (its row was made by the finish), else the hole is done
   function stAdvance(h, k) {
     var f = stFirst(h, k);
+    if (view.stEdit === k) { view.st = { h: view.hole, k: k, s: f || 'ok' }; return; } // v296: editing an earlier shot – back to its summary
     if (f) { view.st = { h: view.hole, k: k }; return; }
     if (h.rows[k + 1]) { view.st = { h: view.hole, k: k + 1 }; if (blank0(h.rows[k + 1].dist) && h.rows[k + 1].loc !== 'ob') clubAuto(h, k + 1, h.rows[k + 1]); return; }
     view.st = { h: view.hole, k: k };
+  }
+  // v296 (Scott): Undo last shot, like the watch – removes the last shot's result (or the hole-out); on a hole with no shots yet it reopens the hole before
+  function undoTarget() {
+    var r = round(), c = view.hole, h = r.holes[c], rows = h.rows, last = rows.length - 1, row = rows[last];
+    var holed = function (rw, j) { return !!rw.holeOut || rw.loc === 'holed' || (j === 0 && rw.loc === 'holedx'); };
+    if (rows.length > 1 || holed(row, 0)) {
+      if (holed(row, last)) return { hole: c, text: 'Hole ' + (c + 1) + ': shot ' + (last + 1) + ' · In the hole' };
+      var k = last - 1, fv = finVal(h, k), rk = rows[k], fromU = k === 0 ? 'Tee' : (rk.loc === 'ob' || SG.isRetee(rk)) ? 'Same spot' : SG.lieOf(rows, k) === 'green' ? 'Green' : (LOC_SHORT[rk.loc] || rk.loc);
+      var toU = fv === 'unp' ? 'Penalty drop' : fv === 'hazard' ? 'Hazard' : ((FIN_LIST.filter(function (x) { return x[0] === fv; })[0] || [])[1] || fv || '?');
+      return { hole: c, k: k, text: 'Hole ' + (c + 1) + ': shot ' + (k + 1) + ' · ' + fromU + ' → ' + String(toU).replace(/\s*\+1$/, '') };
+    }
+    var p = c > 0 && r.holes[c - 1]; if (p && (p.finished || SG.analyzeHole(p).complete) && p.rows.length) return { hole: c - 1, reopen: true, text: 'Reopen hole ' + c + ': ' + SG.analyzeHole(p).strokes + ' (' + toPar(SG.analyzeHole(p).strokes - p.par) + ')' };
+    return null;
+  }
+  function applyUndo(hi) {
+    var r = round(), h = r.holes[hi], rows = h.rows, last = rows.length - 1, row = rows[last];
+    if (rows.length === 1 && !(row.holeOut || row.loc === 'holedx')) { if (hi > 0) return applyUndo(hi - 1); return; }
+    if (row.holeOut || row.loc === 'holed' || (last === 0 && row.loc === 'holedx')) { if (row.holeOut && last > 0) delete row.holeOut; else if (last === 0) row.loc = 'tee'; else rows.pop(); }
+    else rows.pop();
+    h.finished = false; view.hzPend = null; save();
+    var pre = (round().id || '') + ':' + hi + ':'; ['stOk', 'stSkip', 'stOff'].forEach(function (key) { var o = view[key]; if (o) Object.keys(o).forEach(function (x) { if (x.indexOf(pre) === 0) delete o[x]; }); });
+    view.st = null; view.stEdit = null; view.stPinAsked = null; if (hi !== view.hole) goHole(hi);
   }
   function stepOn(h, fin, reviewing) {
     if (fin || reviewing || view.preview || CO.view || localStorage.getItem('golfsg.steps.v1') === 'off') return false; // ⋯ › Full card for every shot
@@ -4874,15 +4897,16 @@
     var rows = h.rows, row = rows[k], nx = rows[k + 1], n = k + 1, green = SG.lieOf(rows, k) === 'green', unit = SG.rowUnit(rows, k), s = stStep(h, k), L = stSteps(h, k);
     var holedNow = SG.isHoled(row, k) || (k === 0 && row.loc === 'holedx') || (a.complete && !nx);
     var out = '<div class="stepcard" id="stepcard" data-k="' + k + '" data-step="' + (holedNow && !s ? 'done' : s) + '">';
+    if (holedNow && !s && view.stUndo) { var ut0 = undoTarget(); out += '<div class="steyebrow">UNDO</div><h3 class="stq">Undo last shot?</h3>' + (ut0 ? '<div class="stsum"><div class="stsumrow big"><b>' + esc(ut0.text) + '</b></div></div><button class="stnext stred" data-act="stundo" id="stundo">Undo shot</button>' : '') + '<button class="stlink" data-act="stundono" id="stundono">Keep it</button></div>'; return out; }
     if (holedNow && !s) { // the hole's result, like the watch
       out += '<div class="stdone"><div class="stflag">⛳</div><div class="stq">Par ' + h.par + ' · ' + a.strokes + '</div><div class="stsub">' + toPar(a.strokes - h.par).replace(/^E$/, 'Even') + ' · SG on the hole <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
         '<button class="stnext" data-act="stdone" id="stdone">' + (view.hole < round().holes.length - 1 ? 'Finish hole · Hole ' + (view.hole + 2) + ' ›' : 'Finish hole ✓') + '</button>' +
-        '<button class="stlink" data-act="stdoneonly" id="stdoneonly">Finish hole – stay here</button></div></div>';
+        '<button class="stlink" data-act="stdoneonly" id="stdoneonly">Finish hole – stay here</button>' + (view.stUndo ? '' : '<button class="stlink stundolink" data-act="stundoask" id="stundoask">↶ Undo last shot</button>') + '</div></div>';
       return out;
     }
     var penB = (a.shots || []).slice(0, k).reduce(function (t, x) { return t + ((x && x.penStrokes) || 0); }, 0);
     var dots = L.map(function (x) { return '<i class="' + (x === s ? 'on' : stDone(h, k, x) ? 'done' : '') + '"></i>'; }).join('');
-    out += '<div class="sthead"><button class="stn" data-act="menu" data-k="' + k + '" aria-label="Shot ' + n + ' options">Shot ' + n + (penB ? ' <small>playing ' + (n + penB) + '</small>' : '') + '</button><span class="stdots" aria-hidden="true">' + dots + '</span></div>';
+    out += '<div class="sthead"><button class="stn" data-act="menu" data-k="' + k + '" aria-label="Shot ' + n + ' options">' + (view.stEdit === k ? '<small class="stedit">EDITING</small> ' : '') + 'Shot ' + n + (penB ? ' <small>playing ' + (n + penB) + '</small>' : '') + '</button><span class="stdots" aria-hidden="true">' + dots + '</span></div>';
     // answers so far – tap one to go back to it
     var ch = [], replay = k > 0 && (row.loc === 'ob' || SG.isRetee(row));
     var chip = function (st, txt, cls) { ch.push('<button class="stchip' + (cls ? ' ' + cls : '') + (st === s ? ' cur' : '') + '" data-act="stgo" data-s="' + st + '" data-k="' + k + '">' + esc(txt) + '</button>'); };
@@ -4895,7 +4919,7 @@
     var fvD = finVal(h, k), dq = fvD === 'fairway' ? 'Which side of the fairway?' : fvD === 'green' ? (green ? 'Where did it finish from the hole?' : 'Where on the green, from the pin?') : ST_Q.dir; // v294
     out += '<div class="steyebrow">' + (s === 'pin' ? 'ON THE GREEN' : s === 'ok' ? 'SHOT ' + n : green && (s === 'read' || s === 'fin') ? 'THE PUTT' : s === 'dir' ? (fvD === 'green' || fvD === 'fairway' ? 'DIRECTION' : 'MISSED') : 'SHOT ' + n) + '</div><h3 class="stq">' + (s === 'read' && rdParts(h, k).sl ? 'Which way does it break?' : s === 'dir' ? dq : ST_Q[s]) + '</h3>';
     if (s === 'ok') { var sh = a.shots[k] || {}, fvo = finVal(h, k), dvo = nx ? SG.normDir(nx.dir) : '', hzo = nx && nx.loc === 'hazard' ? (SG.isRetee(nx) ? 'Re-tee +1' : nx.pen ? 'Drop +1' : 'Played it') : '';
-      var fromo = k === 0 ? 'Tee' : green ? 'Green' : (LOC_SHORT[row.loc] || row.loc || ''), too = fvo === 'in' ? 'In the hole' : (FIN_LIST.filter(function (c) { return c[0] === fvo; })[0] || [])[1] || fvo;
+      var fromo = k === 0 ? 'Tee' : (row.loc === 'ob' || SG.isRetee(row)) ? 'Same spot' : green ? 'Green' : (LOC_SHORT[row.loc] || row.loc || ''), too = fvo === 'in' ? 'In the hole' : fvo === 'unp' ? 'Penalty drop' : fvo === 'hazard' ? 'Hazard' : (FIN_LIST.filter(function (c) { return c[0] === fvo; })[0] || [])[1] || fvo; // v296: plain words
       out += '<div class="stsum"><div class="stsumrow big"><b>' + esc(fromo) + ' → ' + esc(too) + '</b></div>' +
         '<div class="stsumrow"><span>' + (green ? 'Putt' : esc(row.club ? clubShort(row.club) : 'No club')) + (!blank0(row.dist) ? ' · from ' + row.dist + ' ' + unit : '') + (sh.hit != null && !green ? ' · hit ' + sh.hit + ' yd' : '') + '</span></div>' +
         (dvo ? '<div class="stsumrow"><span>' + (ARROW[dvo] || '') + ' ' + SG.DIR_NAME[dvo] + '</span></div>' : '') + (hzo ? '<div class="stsumrow"><span>Hazard · ' + hzo + '</span></div>' : '') +
@@ -4944,9 +4968,12 @@
       out += '<div class="stgrid g1">' + [['drop', 'Drop', '+1, play from the drop'], ['retee', k === 0 ? 'Re-tee' : 'Replay', '+1, again from the same spot'], ['play', 'Played it from the hazard', 'no penalty']].map(function (o) {
         return '<button class="stb tall" data-act="hz" data-k="' + (k + 1) + '" data-v="' + o[0] + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>'; }).join('') + '</div>';
     }
-    var Li = L.indexOf(s);
+    var Li = L.indexOf(s), ut = undoTarget();
+    if (view.stUndo) { out = out.slice(0, out.indexOf('<div class="stchips">')) + '<div class="steyebrow">UNDO</div><h3 class="stq">Undo last shot?</h3>' +
+      (ut ? '<div class="stsum"><div class="stsumrow big"><b>' + esc(ut.text) + '</b></div></div><button class="stnext stred" data-act="stundo" id="stundo">' + (ut.reopen ? 'Reopen hole' : 'Undo shot') + '</button>' : '<p class="stsub">Nothing to undo.</p>') +
+      '<button class="stlink" data-act="stundono" id="stundono">Keep it</button></div>'; return out; }
     out += '<div class="stfoot">' + (Li > 0 ? '<button class="stlink stback" data-act="stgo" data-k="' + k + '" data-s="' + L[Li - 1] + '">‹ Back</button>' : '<span></span>') +
-      '<button class="stlink" data-act="stfull" data-k="' + k + '">Full card</button></div>';
+      (ut ? '<button class="stlink stundolink" data-act="stundoask" id="stundoask">↶ Undo last shot</button>' : '') + '<button class="stlink" data-act="stfull" data-k="' + k + '">Full card</button></div>';
     if (view.menu === k) out += '<div class="rowmenu">' + (k > 0 ? '<button data-act="insBefore" data-k="' + k + '">Insert shot above</button>' : '') +
       '<button data-act="insAfter" data-k="' + k + '">Insert shot below</button>' + (k > 0 ? '<button class="del" data-act="del" data-k="' + k + '" aria-label="Delete shot ' + n + '">Delete shot ' + n + '</button>' : '') + '<button data-act="menu" data-k="' + k + '">Close</button></div>';
     return out + '</div>';
@@ -7412,7 +7439,9 @@
       case 'next': goHole(view.hole + 1, true); return;
       case 'par': h.par = +v; view.parEdit = null; save(); break;
       case 'paredit': view.parEdit = view.parEdit === view.hole ? null : view.hole; break;
-      case 'rowedit': view.edk = { h: view.hole, k: k }; view.menu = null; view.dirk = null; view.st = null; break; // v293: an earlier shot opens the full card // v115: tap a tight line to edit that shot
+      case 'rowedit': view.menu = null; view.dirk = null; view.stUndo = false;
+        if (view.stLive) { view.stEdit = k; view.st = { h: view.hole, k: k, s: 'ok' }; view.edk = null; break; } // v296 (Scott): edit an earlier shot right in the steps – its summary, tap an answer to change it
+        view.edk = { h: view.hole, k: k }; view.st = null; break; // the full card // v115: tap a tight line to edit that shot
       case 'fin': setFinish(h, k, v); return;
       case 'finq': if (roGuard()) return; chooseFinish(h, k, v); return;
       // v293: step-by-step entry
@@ -7426,10 +7455,13 @@
       case 'stfrom': { var fr = h.rows[k]; fr.loc = v; save(); view.st = null; stAdvance(h, k); break; }
       case 'stfin': { view.st = null; chooseFinish(h, k, v); if (v !== 'in') stAdvance(h, k); else view.st = null; render(); return; }
       case 'stdir': { var dn = h.rows[k + 1]; if (!dn) return; dn.dir = v; save(); view.st = null; stAdvance(h, k); break; }
-      case 'stfull': (view.stOff = view.stOff || {})[stKey() + ':' + k] = 1; view.st = null; break;
+      case 'stfull': (view.stOff = view.stOff || {})[stKey() + ':' + k] = 1; view.st = null; view.stEdit = null; view.edk = { h: view.hole, k: k }; break; // v296: the full card for exactly this shot
       case 'stpin': h.pin = SG.normPin(v); save(); view.stPinAsked = stKey() + ':' + k; view.st = null; stAdvance(h, k); break; // v294
       case 'stresume': localStorage.removeItem('golfsg.steps.v1'); view.stOff = null; view.edk = null; view.st = null; view.menu = null; break; // v294: back to step-by-step from the full card
-      case 'stok': (view.stOk = view.stOk || {})[stKey() + ':' + k] = 1; view.st = null; stAdvance(h, k); break; // v294: Save this shot
+      case 'stok': if (view.stEdit === k) { view.stEdit = null; view.st = null; break; } (view.stOk = view.stOk || {})[stKey() + ':' + k] = 1; view.st = null; stAdvance(h, k); break; // v294: Save this shot (v296: or done editing an earlier one)
+      case 'stundoask': view.stUndo = true; view.menu = null; break; // v296
+      case 'stundono': view.stUndo = false; break;
+      case 'stundo': { var ut1 = undoTarget(); view.stUndo = false; if (!ut1) break; applyUndo(ut1.hole); toast('Undone'); break; }
       case 'stmode': if (localStorage.getItem('golfsg.steps.v1') === 'off') localStorage.removeItem('golfsg.steps.v1'); else localStorage.setItem('golfsg.steps.v1', 'off'); view.holeMenu = false; view.st = null; view.stOff = null; break;
       case 'stdone': case 'stdoneonly': { var ad = SG.analyzeHole(h); if (!ad.complete) { toast(hintText(h, ad)); return; } h.finished = true; save(); backupDirty(1500); view.st = null;
         toast('Hole ' + (view.hole + 1) + ': ' + ad.strokes + ' (' + toPar(ad.strokes - h.par) + ')'); if (act === 'stdone' && view.hole < round().holes.length - 1) { goHole(view.hole + 1, true); return; } break; }

@@ -3850,3 +3850,8 @@ html body .stepcard .stpingrid .pinb.sel { background: #0b5d1e !important; }
 html body .stepcard .stsum { padding: 14px 16px; border-radius: 16px; background: #1c1c1e; }
 html body .stepcard .stsumrow { color: #d0d0d0; font-size: 17px; line-height: 1.5; } html body .stepcard .stsumrow.big b { color: #fff !important; font-size: 22px; }
 html body .roundpage .shotcard .stresume, html body .stresume { display: block; width: 100%; min-height: 50px; margin: 0 0 12px; border-radius: 16px; border: 0; background: #111 !important; color: #3fbf5f !important; font-size: 16px; font-weight: 700; box-shadow: none; }
+/* v296 (Scott): Undo last shot (confirm, like the watch) and editing an earlier shot inside the steps */
+html body .stepcard .stnext.stred { background: #b3261e !important; color: #fff !important; }
+html body .stepcard .stfoot { flex-wrap: wrap; gap: 4px; } html body .stepcard .stfoot .stundolink { color: #ff8a80 !important; }
+html body .stepcard .stdone .stundolink { color: #ff8a80 !important; }
+html body .stepcard .stn small.stedit { color: #f2ad26 !important; font-size: 12px !important; font-weight: 800 !important; letter-spacing: 1px; margin: 0 2px 0 0 !important; }
