@@ -58,6 +58,49 @@
   }
   // the copy that goes into this phone's history: original id kept, player = this phone's player (none → unnamed = theirs)
   function prepare(r, player) { var o = clone(r); if (player) o.player = player; else delete o.player; delete o.movedFrom; return o; } // v99: the sender's "moved from" note isn't theirs
-  var API = { PREFIX: PREFIX, LONG: LONG, payload: payload, fileName: fileName, fileText: fileText, encode: encode, read: read, check: check, findDup: findDup, prepare: prepare, b64u: b64u, unb64u: unb64u };
+  // ---------- v303 Send a link: the round's code is kept under /sent/<random id> in the live-sharing database for 30 days ----------
+  // The person taps the link (https://app.strokewise.app/?round=<id>) and gets the same "Add this round?" card – no file to save or upload.
+  // The long random id is what keeps it private (same as live links); database.rules.json only lets a link be created, never changed,
+  // and stops reading it after it expires. The receiving phone still re-stamps the player (prepare), so Scott's round becomes Quincy's.
+  var LINK_DAYS = 30, LINK_PAGE = 'https://app.strokewise.app/', ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  function linkToken(c) {
+    var g = typeof globalThis !== 'undefined' ? globalThis : root;
+    c = c || (g.crypto && g.crypto.getRandomValues ? g.crypto : null) || (typeof require !== 'undefined' ? require('crypto').webcrypto : null);
+    if (!c || !c.getRandomValues) throw new Error('No secure random numbers available');
+    var out = '';
+    while (out.length < 32) { var b = new Uint8Array(64); c.getRandomValues(b); for (var i = 0; i < b.length && out.length < 32; i++) if (b[i] < 248) out += ALPHA[b[i] % 62]; }
+    return out;
+  }
+  function validLinkId(id) { return typeof id === 'string' && /^[A-Za-z0-9]{24,64}$/.test(id); }
+  // any text that holds a round link (?round=… or strokewise://round?id=…) → its id, else null
+  function linkIdIn(text) { var m = /(?:[?&]round=|strokewise:\/\/round\?id=)([A-Za-z0-9]+)/.exec(String(text || '')); return m && validLinkId(m[1]) ? m[1] : null; }
+  function linkUrl(id, page) { return (page || LINK_PAGE) + '?round=' + id; }
+  function appLink(id) { return 'strokewise://round?id=' + id; }
+  function gfetch() { var g = typeof globalThis !== 'undefined' ? globalThis : root; return g.fetch ? g.fetch.bind(g) : null; }
+  function sentUrl(base, id) { return String(base).replace(/\/+$/, '') + '/sent/' + encodeURIComponent(id) + '.json'; }
+  // sendLink(round, { base, fetch, crypto, now, page }) → Promise<{ id, url, exp }>
+  function sendLink(r, o) {
+    o = o || {}; var F = o.fetch || gfetch(), now = o.now != null ? o.now : Date.now();
+    if (!o.base || !F) return Promise.reject(new Error('Links aren’t switched on'));
+    var id = linkToken(o.crypto), exp = now + LINK_DAYS * 864e5;
+    return encode(r).then(function (code) {
+      return F(sentUrl(o.base, id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: code, at: now, exp: exp }), cache: 'no-store' });
+    }).then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return { id: id, url: linkUrl(id, o.page), exp: exp }; });
+  }
+  // openLink(id, { base, fetch, now }) → Promise<{ round } | { error, gone? }>
+  function openLink(id, o) {
+    o = o || {}; var F = o.fetch || gfetch(), now = o.now != null ? o.now : Date.now();
+    var gone = { gone: true, error: 'This round link has expired or isn’t valid. Ask for the round to be sent again.' };
+    if (!validLinkId(id) || !o.base || !F) return Promise.resolve(gone);
+    return F(sentUrl(o.base, id), { cache: 'no-store' }).then(function (res) {
+      if (res.status === 401 || res.status === 403 || res.status === 404) return null;
+      if (!res.ok) throw new Error('HTTP ' + res.status); return res.json();
+    }).then(function (d) {
+      if (!d || typeof d.c !== 'string' || !(d.exp > now)) return gone;
+      return read(d.c, o);
+    }, function () { return { error: 'Couldn’t open the round link – check your signal and try again.' }; });
+  }
+  var API = { PREFIX: PREFIX, LONG: LONG, payload: payload, fileName: fileName, fileText: fileText, encode: encode, read: read, check: check, findDup: findDup, prepare: prepare, b64u: b64u, unb64u: unb64u,
+    LINK_DAYS: LINK_DAYS, linkToken: linkToken, validLinkId: validLinkId, linkIdIn: linkIdIn, linkUrl: linkUrl, appLink: appLink, sentUrl: sentUrl, sendLink: sendLink, openLink: openLink };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.SHARE = API;
 })(this);

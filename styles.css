@@ -1096,6 +1096,8 @@ html body .roundpage.theme-sky .clubrow .holeout.on { color: #1f6b3a; background
   border-radius: 18px; padding: 11px 14px; font-size: 17px; font-weight: 500; text-align: center; box-shadow: none; cursor: pointer; }
 .rsheet .rsh-go { background: #2f6b3f; color: #fff; border: 0; }
 .rsheet .rsh-item { background: rgba(255, 255, 255, .85); color: #17301f; border: 1px solid rgba(23, 48, 31, .12); }
+a.rsh-item { text-decoration: none; box-sizing: border-box; } /* v303 Add it in the iPhone app */
+.rsheet .rsh-go:disabled { opacity: .7; }
 .rsheet .rsh-item.muted { background: transparent; border: 0; color: #4b6355; font-size: 16px; min-height: 44px; }
 .rsheet .rsh-go small, .rsheet .rsh-item small { font-size: 12px; font-weight: 400; opacity: .8; word-break: break-all; }
 .rsheet .rsh-or { text-align: center; font-size: 13px; color: #6a7f72; }

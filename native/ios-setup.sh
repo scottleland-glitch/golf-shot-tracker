@@ -21,6 +21,13 @@ set_plist NSLocationWhenInUseUsageDescription "Finds golf courses near you." str
 set_plist NSPhotoLibraryAddUsageDescription "Saves your round story pictures to Photos so you can post them." string
 set_plist NSPhotoLibraryUsageDescription "Saves your round story pictures to Photos so you can post them." string
 set_plist ITSAppUsesNonExemptEncryption false bool
+# v303 round links: strokewise://round?id=… opens the app on "Add this round?" (native/native.js, @capacitor/app)
+/usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PL" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PL"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PL"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string com.strokewise.app" "$PL"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PL"
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string strokewise" "$PL"
 /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PL" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PL"
 /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$PL"
