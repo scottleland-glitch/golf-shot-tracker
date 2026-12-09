@@ -184,7 +184,8 @@
 // v300: ‹ in the step screen goes back a hole and stays on the black step screen (a finished hole shows its shots and result, with Edit this hole) – no detour to the review page.
 // v301: Step screen – a big ☰ in the top-right corner (Home, Discard round), Share live big next to the shot number, no double gap under the status bar.
 // v302: Editing a finished hole stays on the black step screen – from the Scorecard too; a changed finish asks the direction; Save shot stays on the hole.
-const CACHE = 'golf-sg-v302';
+// v303: Send a link – Send round makes a 30-day link; tapping it opens "Add this round?" (website, or the iPhone app via strokewise://). Add a round also takes a pasted link.
+const CACHE = 'golf-sg-v303';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

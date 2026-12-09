@@ -8,7 +8,17 @@
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   window.STROKEWISE_NATIVE = true;
   var plug = function (n) { try { return (C.registerPlugin ? C.registerPlugin(n) : null) || (C.Plugins && C.Plugins[n]); } catch (e) { return C.Plugins && C.Plugins[n]; } };
-  var Share = plug('Share'), FS = plug('Filesystem');
+  var Share = plug('Share'), FS = plug('Filesystem'), App = plug('App');
+  // v303 round links: Safari's "Add it in the Strokewise iPhone app" opens strokewise://round?id=… → the app shows "Add this round?".
+  // app.js may not be running yet on a cold start, so the id waits in STROKEWISE_PENDING_ROUND until it is.
+  var openRound = function (url) {
+    var m = /(?:[?&]round=|strokewise:\/\/round\?id=)([A-Za-z0-9]{24,64})/.exec(String(url || '')); if (!m) return;
+    if (typeof window.STROKEWISE_OPEN_ROUND === 'function') window.STROKEWISE_OPEN_ROUND(m[1]); else window.STROKEWISE_PENDING_ROUND = m[1];
+  };
+  if (App) {
+    try { App.addListener('appUrlOpen', function (e) { openRound(e && e.url); }); } catch (e) {}
+    try { App.getLaunchUrl().then(function (r) { openRound(r && r.url); }, function () {}); } catch (e) {}
+  }
   if (!Share) return;
   var abort = function () { var e; try { e = new DOMException('Share canceled', 'AbortError'); } catch (x) { e = new Error('Share canceled'); e.name = 'AbortError'; } return e; };
   var b64 = function (file) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(file); }); };

@@ -1887,11 +1887,14 @@
     var V = view.send, L = roundLine(r);
     return '<div class="rsheet-bg" data-act="sendclose"></div><div class="rsheet" id="sendsheet" role="dialog" aria-modal="true" aria-labelledby="sendh">' +
       '<div class="rsh-h" id="sendh">Send round</div><p class="rsh-sub">' + esc(L.day) + (r.course ? ' · ' + esc(r.course) : '') + (L.S.holesDone ? ' · ' + L.S.strokes + ' (' + toPar(L.S.toPar) + ')' : '') + '</p>' +
-      '<button class="rsh-go" data-act="sendfile" id="sendfile">📄 Send as a file<small>' + esc(SHARE.fileName(r)) + '</small></button>' +
+      (linkOn() ? '<button class="rsh-go" data-act="sendlink" id="sendlink"' + (V.busy ? ' disabled' : '') + '>' + (V.busy ? 'Making the link…' : '🔗 Send a link') + '<small>they tap it and the round is added · works for 30 days</small></button>' +
+        (V.link ? '<p class="rsh-ok" id="sendlinkok" role="status">' + (V.linkCopied ? '✓ Link copied – paste it into a message' : '✓ Link ready') + '</p>' : '') +
+        (V.linkErr ? '<p class="rsh-err" id="sendlinkerr" role="alert">' + esc(V.linkErr) + '</p>' : '') : '') +
+      '<button class="' + (linkOn() ? 'rsh-item' : 'rsh-go') + '" data-act="sendfile" id="sendfile">📄 Send as a file<small>' + esc(SHARE.fileName(r)) + '</small></button>' +
       '<button class="rsh-item" data-act="sendcode" id="sendcode">💬 Send as a text code<small>' + codeNote(V.code) + '</small></button>' +
       (V.copied ? '<p class="rsh-ok" id="sendcopied" role="status">✓ Copied – paste it into a message</p>' : '') +
       (V.showCode ? '<label class="rsh-lbl" for="sendcodebox">' + (V.copied ? 'The code' : 'Copy this code') + '</label><textarea id="sendcodebox" class="rsh-code" readonly rows="3">' + esc(V.code || '') + '</textarea>' : '') +
-      '<p class="rsh-help">On the other phone: Strokewise → Rounds → 📥 Add a round, then choose the file or paste the code.</p>' +
+      '<p class="rsh-help">' + (linkOn() ? 'A link opens straight into “Add this round?”. ' : '') + 'A file or code: on the other phone, Strokewise → Rounds → 📥 Add a round. The round goes in under their player name.</p>' +
       '<button class="rsh-item muted" data-act="sendclose">Close</button></div>';
   }
   function sendOpen() {
@@ -1923,8 +1926,53 @@
     };
     if (view.send.code) go(view.send.code); else SHARE.encode(r).then(go);
   }
+  // v303 Send a link (share.js sendLink): one tap on the other phone instead of save file → Add a round → choose file
+  function linkOn() { return !!LIVE_DB; }
+  function sendLinkGo() {
+    var r = round(); if (!r || !view.send || view.send.busy) return;
+    var V = view.send, line = 'Strokewise round – ' + roundLine(r).day + (r.course ? ', ' + r.course : '') + '. Tap to add it to your rounds:';
+    var share = function (url) {
+      var text = line + '\n' + url;
+      var copy = function () {
+        var ok = function () { if (view.send) { view.send.linkCopied = true; render(); } toast('Link copied'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () { if (view.send) { view.send.linkErr = 'Copy this link: ' + url; render(); } });
+        else if (view.send) { view.send.linkErr = 'Copy this link: ' + url; render(); }
+      };
+      if (navigator.share) navigator.share({ text: text }).then(function () { toast('Link sent'); }).catch(function (e) { if (e && e.name === 'AbortError') return; copy(); });
+      else copy();
+    };
+    if (V.link && V.link.round === r.id) { share(V.link.url); return; } // same link again – no second copy in the database
+    V.busy = true; V.linkErr = ''; render();
+    SHARE.sendLink(r, { base: LIVE_DB }).then(function (L) {
+      if (!view.send || view.send.id !== r.id) return;
+      view.send.busy = false; view.send.link = { round: r.id, url: L.url }; render(); share(L.url);
+    }, function () {
+      if (!view.send) return; view.send.busy = false;
+      view.send.linkErr = navigator.onLine === false ? 'No signal – try again when you have one, or send it as a file or text code.' : 'Couldn’t make the link – try again, or send it as a file or text code.'; render();
+    });
+  }
+  // a round link was opened (?round=… on the website, strokewise://round?id=… in the iPhone app, or pasted into Add a round)
+  function linkOpen(id) {
+    if (CO && CO.view) exitAthlete(); // a coach looking at an athlete goes back to their own rounds first
+    view.hmenu = null; view.mv = null; view.send = null; view.notice = null; view.screen = 'history'; // the sheet lives on Rounds
+    view.addr = { step: 'loading' }; render(); window.scrollTo(0, 0);
+    SHARE.openLink(id, { base: LIVE_DB }).then(function (res) {
+      if (!view.addr) return;
+      view.addr = res.error ? { step: 'pick', err: res.error } : { step: 'confirm', round: res.round, linkId: id }; render();
+    });
+  }
+  window.STROKEWISE_OPEN_ROUND = linkOpen; // native.js calls this when the iPhone app is opened from a link
+  function linkInit() {
+    var id = SHARE.linkIdIn(location.search);
+    if (id) { try { history.replaceState(null, '', location.pathname); } catch (e) {} linkOpen(id); }
+    else if (window.STROKEWISE_PENDING_ROUND) linkOpen(window.STROKEWISE_PENDING_ROUND);
+    window.STROKEWISE_PENDING_ROUND = null;
+  }
+  // in Safari on an iPhone, the round may belong in the iPhone app instead (it keeps its own rounds)
+  function iosBrowser() { return !window.STROKEWISE_NATIVE && /iPhone|iPad|iPod/.test(navigator.userAgent || '') && !(navigator.standalone); }
   function addSheetHTML() {
     var A = view.addr, o = '<div class="rsheet-bg" data-act="addclose"></div><div class="rsheet" id="addsheet" role="dialog" aria-modal="true" aria-labelledby="addh">';
+    if (A.step === 'loading') return o + '<div class="rsh-h" id="addh">Opening the round…</div><p class="rsh-sub" id="addloading" role="status">Getting the round from the link.</p><button class="rsh-item muted" data-act="addclose">Cancel</button></div>';
     if (A.step === 'confirm' || A.step === 'done') {
       var r = A.round, L = roundLine(r), S = L.S, pn = playerName();
       o += '<div class="rsh-h" id="addh">' + (A.step === 'done' ? (A.dup ? 'Already in your rounds' : 'Round added') : 'Add this round to your rounds?') + '</div>' +
@@ -1932,20 +1980,23 @@
         '<div class="arnums"><div><small>Score</small><b id="arscore">' + (S.holesDone ? S.strokes : '–') + '</b></div><div><small>To par</small><b id="artopar">' + (S.holesDone ? toPar(S.toPar) : '–') + '</b></div>' +
         '<div><small>Holes</small><b id="arholes">' + (S.holesDone === r.holes.length ? r.holes.length : S.holesDone + '/' + r.holes.length) + '</b></div></div>' +
         '<small class="arwho" id="arwho">' + (A.step === 'confirm' ? (pn ? 'Goes into ' + esc(pn) + '’s rounds' : 'Goes into your rounds') : (pn ? 'In ' + esc(pn) + '’s rounds' : 'In your rounds')) + '</small></div>';
-      if (A.step === 'confirm') o += '<button class="rsh-go" data-act="addyes" id="addyes">Add</button><button class="rsh-item muted" data-act="addclose" id="addno">Cancel</button>';
+      if (A.step === 'confirm') o += '<button class="rsh-go" data-act="addyes" id="addyes">Add</button>' +
+        (A.linkId && iosBrowser() ? '<a class="rsh-item" id="addinapp" href="' + esc(SHARE.appLink(A.linkId)) + '">📱 Add it in the Strokewise iPhone app<small>if you use the app – it keeps its own rounds</small></a>' : '') +
+        '<button class="rsh-item muted" data-act="addclose" id="addno">Cancel</button>';
       else o += '<p class="rsh-ok" id="adddone" role="status">' + (A.dup ? 'This round is already in your rounds.' : '✓ Added to your rounds.') + '</p>' +
         '<button class="rsh-go" data-act="open" data-id="' + esc(A.viewId) + '" id="addview">View round</button><button class="rsh-item muted" data-act="addclose">Done</button>';
       return o + '</div>';
     }
     return o + '<div class="rsh-h" id="addh">Add a round</div><p class="rsh-sub">Got a round from someone’s Strokewise? Add it to your rounds.</p>' +
       '<label class="rsh-go filebtn" for="addroundfile" id="addfilebtn">📂 Choose file</label><input type="file" id="addroundfile" accept=".json,application/json,text/plain" hidden>' +
-      '<div class="rsh-or">or</div><label class="rsh-lbl" for="addcode">Paste code</label>' +
-      '<textarea id="addcode" class="rsh-code" rows="3" placeholder="PINHIGH1:…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' + esc(A.text || '') + '</textarea>' +
+      '<div class="rsh-or">or</div><label class="rsh-lbl" for="addcode">Paste a link or code</label>' +
+      '<textarea id="addcode" class="rsh-code" rows="3" placeholder="Link or PINHIGH1:…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' + esc(A.text || '') + '</textarea>' +
       '<button class="rsh-item rsh-add" data-act="addcode" id="addcodego">Add</button>' +
       (A.err ? '<p class="rsh-err' + (A.backup ? ' rsh-note' : '') + '" id="adderr" role="alert">' + esc(A.err) + '</p>' : '') +
       '<button class="rsh-item muted" data-act="addclose">Cancel</button></div>';
   }
   function addRead(text, keep) {
+    var lid = SHARE.linkIdIn(text); if (lid && view.addr) { linkOpen(lid); return; } // v303 a pasted round link
     SHARE.read(text).then(function (res) {
       if (!view.addr) return;
       view.addr = res.error ? { step: 'pick', err: res.error, backup: !!res.backup, text: keep || '' } : { step: 'confirm', round: res.round }; render();
@@ -7398,6 +7449,7 @@
       case 'sendfile': sendFile(); return;
       case 'sendcode': sendCode(); return;
       case 'addopen': view.addr = { step: 'pick' }; render(); return;
+      case 'sendlink': sendLinkGo(); return;
       case 'addclose': view.addr = null; render(); return;
       case 'addcode': var tx = (document.getElementById('addcode') || {}).value || ''; addRead(tx, tx); return;
       case 'addyes': addYes(); return;
@@ -7819,7 +7871,7 @@
       var ae = document.activeElement; if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) render();
     }
   };
-  coInit(); render(); // v212: coInit opens a coach's Athletes / an invite link
+  coInit(); render(); linkInit(); // v303 linkInit: a round link opens "Add this round?". v212: coInit opens a coach's Athletes / an invite link
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // When a new version is installed, reload once so the update shows right away.
     var hadController = !!navigator.serviceWorker.controller, reloaded = false;

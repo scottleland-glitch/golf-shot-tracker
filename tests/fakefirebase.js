@@ -22,6 +22,7 @@ function start(port) {
   function canRead(uid, s) {
     const [a, b, c, d] = s;
     if (a === 'live') return !!b && b.length >= 24;
+    if (a === 'sent') { const x = b && get(['sent', b]); return !!b && b.length >= 24 && s.length === 2 && !!x && x.exp > now(); } // v303 round links
     if (!uid) return false;
     if (a === 'codes') return !!b;
     if (a === 'teams' && b) { if (c === 'info') return true; if (c === 'members') return coachOf(b) === uid || (!!d && d === uid); return false; }
@@ -32,6 +33,7 @@ function start(port) {
   function canWrite(uid, s, v) {
     const [a, b, c, d] = s;
     if (a === 'live') return !!b && b.length >= 24;
+    if (a === 'sent') return !!b && b.length >= 24 && s.length === 2 && get(s) === undefined && !!v && typeof v.c === 'string' && v.c.length < 400000 && typeof v.exp === 'number' && v.exp > now() && v.exp <= now() + 2678400000;
     if (!uid || !b) return false;
     if (a === 'codes' && s.length === 2) { const old = get(s); if (old === undefined && typeof v === 'string') return coachOf(v) === uid; if (v === null && old !== undefined) return coachOf(old) === uid; return false; }
     if (a === 'teams' && c === 'info') { const old = get(['teams', b, 'info']); if (!old) return s.length === 3 && v && v.coach === uid; return old.coach === uid; }
