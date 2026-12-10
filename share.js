@@ -78,11 +78,11 @@
   function appLink(id) { return 'strokewise://round?id=' + id; }
   function gfetch() { var g = typeof globalThis !== 'undefined' ? globalThis : root; return g.fetch ? g.fetch.bind(g) : null; }
   function sentUrl(base, id) { return String(base).replace(/\/+$/, '') + '/sent/' + encodeURIComponent(id) + '.json'; }
-  // sendLink(round, { base, fetch, crypto, now, page }) → Promise<{ id, url, exp }>
+  // sendLink(round, { base, fetch, crypto, now, page, id }) – id: made beforehand (v304), so the share sheet can open on the tap itself → Promise<{ id, url, exp }>
   function sendLink(r, o) {
     o = o || {}; var F = o.fetch || gfetch(), now = o.now != null ? o.now : Date.now();
     if (!o.base || !F) return Promise.reject(new Error('Links aren’t switched on'));
-    var id = linkToken(o.crypto), exp = now + LINK_DAYS * 864e5;
+    var id = validLinkId(o.id) ? o.id : linkToken(o.crypto), exp = now + LINK_DAYS * 864e5;
     return encode(r).then(function (code) {
       return F(sentUrl(o.base, id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ c: code, at: now, exp: exp }), cache: 'no-store' });
     }).then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return { id: id, url: linkUrl(id, o.page), exp: exp }; });

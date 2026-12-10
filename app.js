@@ -1303,7 +1303,7 @@
       if (list.length) h += bmRowHTML('histbl', histBlNow(), 'Each round’s benchmark') + notMineHTML(histBlNow(), view.histPlayer && view.histPlayer !== '~none' ? view.histPlayer : playerName(), 'blminehist');
     }
     if (!list.length) h += '<p class="muted frostnote">No rounds yet. Start one from Home.</p>';
-    else h += '<div class="hhead" id="hhead" aria-hidden="true">' + (M ? '<span class="hcchk"></span>' : '') + '<span class="hc1">Score</span><span class="hc2">Holes</span><span class="hc3">Date</span><span class="hc4">To par<br>SG</span><span class="hc5">Course</span>' + (M ? '' : '<span class="hc6"></span>') + '</div>';
+    else h += '<div class="hhead" id="hhead" aria-hidden="true">' + (M ? '<span class="hcchk"></span>' : '') + '<span class="hc1">Score</span><span class="hc2">Holes</span><span class="hc3">Date</span><span class="hc4">To par<br>SG</span><span class="hc5">Course</span>' + (M ? '' : '<span class="hc6' + (linkOn() ? ' hc6w' : '') + '"></span>') + '</div>';
     var curId = localStorage.getItem(CUR);
     h += '<div id="histlist" class="hlist">';
     list.forEach(function (r) {
@@ -1318,6 +1318,7 @@
         '<span class="hdate"><b>' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2) + '</b><small>' + d.getFullYear() + '</small></span>' +
         '<span class="hpar"><b>' + (S.holesDone ? toPar(S.toPar) : '–') + '</b><small class="' + sgCls(S.sgTotal) + '">' + (S.holesDone ? fmtSG(S.sgTotal) : '') + '</small></span>' +
         '<span class="hmain"><b>' + esc(r.course || 'Round') + '</b><small>' + (MYGAME.playOf(r) === 'tournament' ? '<i class="htour" title="Tournament round">🏆 Tournament</i>' + (unf || sub ? ' · ' : '') : '') + (unf ? '<i class="hunf">Unfinished</i>' + (sub ? ' · ' : '') : '') + (sub || (unf ? '' : '&nbsp;')) + '</small></span></button>' +
+        (M || !linkOn() ? '' : '<button class="hshare" data-act="shareHist" data-id="' + r.id + '" aria-label="Send round ' + esc(lbl) + ' by text or email"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></button>') +
         (M ? '' : '<button class="hdel" data-act="delHist" data-id="' + r.id + '" aria-label="Delete round ' + esc(lbl) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>') + '</div>';
     });
     return h + '</div>' + (view.addr ? addSheetHTML() : '') + (M ? mvBarHTML() : '') + (view.mv && view.mv.from === 'history' && view.mv.sheet ? mvSheetHTML() : '') + '</div>';
@@ -1887,7 +1888,7 @@
     var V = view.send, L = roundLine(r);
     return '<div class="rsheet-bg" data-act="sendclose"></div><div class="rsheet" id="sendsheet" role="dialog" aria-modal="true" aria-labelledby="sendh">' +
       '<div class="rsh-h" id="sendh">Send round</div><p class="rsh-sub">' + esc(L.day) + (r.course ? ' · ' + esc(r.course) : '') + (L.S.holesDone ? ' · ' + L.S.strokes + ' (' + toPar(L.S.toPar) + ')' : '') + '</p>' +
-      (linkOn() ? '<button class="rsh-go" data-act="sendlink" id="sendlink"' + (V.busy ? ' disabled' : '') + '>' + (V.busy ? 'Making the link…' : '🔗 Send a link') + '<small>they tap it and the round is added · works for 30 days</small></button>' +
+      (linkOn() ? '<button class="rsh-go" data-act="sendlink" id="sendlink"' + '>🔗 Send a link' + '<small>they tap it and the round is added · works for 30 days</small></button>' +
         (V.link ? '<p class="rsh-ok" id="sendlinkok" role="status">' + (V.linkCopied ? '✓ Link copied – paste it into a message' : '✓ Link ready') + '</p>' : '') +
         (V.linkErr ? '<p class="rsh-err" id="sendlinkerr" role="alert">' + esc(V.linkErr) + '</p>' : '') : '') +
       '<button class="' + (linkOn() ? 'rsh-item' : 'rsh-go') + '" data-act="sendfile" id="sendfile">📄 Send as a file<small>' + esc(SHARE.fileName(r)) + '</small></button>' +
@@ -1928,27 +1929,32 @@
   }
   // v303 Send a link (share.js sendLink): one tap on the other phone instead of save file → Add a round → choose file
   function linkOn() { return !!LIVE_DB; }
-  function sendLinkGo() {
-    var r = round(); if (!r || !view.send || view.send.busy) return;
-    var V = view.send, line = 'Strokewise round – ' + roundLine(r).day + (r.course ? ', ' + r.course : '') + '. Tap to add it to your rounds:';
-    var share = function (url) {
-      var text = line + '\n' + url;
-      var copy = function () {
-        var ok = function () { if (view.send) { view.send.linkCopied = true; render(); } toast('Link copied'); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () { if (view.send) { view.send.linkErr = 'Copy this link: ' + url; render(); } });
-        else if (view.send) { view.send.linkErr = 'Copy this link: ' + url; render(); }
-      };
-      if (navigator.share) navigator.share({ text: text }).then(function () { toast('Link sent'); }).catch(function (e) { if (e && e.name === 'AbortError') return; copy(); });
-      else copy();
+  // v304: the share sheet opens on the tap itself (Safari refuses a share that comes after waiting on the network), with a link whose
+  // random id is made first; the round is saved under that id at the same time. If the save fails, the person is told the link won't work.
+  // Used by Send round → 🔗 Send a link and by the share icon on each row in Rounds. Messages and Mail are in the share sheet.
+  var LINKS = {}; // round id → link already saved this session (sharing the unchanged round again makes no second copy; an edited round gets a new link)
+  function shareRoundLink(r, o) {
+    o = o || {};
+    var line = 'Strokewise round – ' + roundLine(r).day + (r.course ? ', ' + r.course : '') + '. Tap to add it to your rounds:';
+    var sig = JSON.stringify(r), have = LINKS[r.id] && LINKS[r.id].sig === sig ? LINKS[r.id] : null, id = have ? have.id : SHARE.linkToken(), url = SHARE.linkUrl(id), text = line + '\n' + url;
+    var saved = have ? Promise.resolve(true) : SHARE.sendLink(r, { base: LIVE_DB, id: id }).then(function () { LINKS[r.id] = { id: id, sig: sig }; return true; }, function () { return false; });
+    var failMsg = function () { return navigator.onLine === false ? 'No signal – the link wasn’t saved, so it won’t open. Try again when you have one.' : 'The link couldn’t be saved, so it won’t open – try again, or send the round as a file.'; };
+    saved.then(function (ok) { if (!ok) { toast('Link not saved – try again'); if (o.onFail) o.onFail(failMsg()); } else if (o.onSaved) o.onSaved(url); });
+    var copy = function () {
+      var ok = function () { if (o.onCopied) o.onCopied(url); toast('Link copied'); };
+      var no = function () { if (o.onFail) o.onFail('Copy this link: ' + url); };
+      saved.then(function (good) { if (!good) return; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, no); else no(); });
     };
-    if (V.link && V.link.round === r.id) { share(V.link.url); return; } // same link again – no second copy in the database
-    V.busy = true; V.linkErr = ''; render();
-    SHARE.sendLink(r, { base: LIVE_DB }).then(function (L) {
-      if (!view.send || view.send.id !== r.id) return;
-      view.send.busy = false; view.send.link = { round: r.id, url: L.url }; render(); share(L.url);
-    }, function () {
-      if (!view.send) return; view.send.busy = false;
-      view.send.linkErr = navigator.onLine === false ? 'No signal – try again when you have one, or send it as a file or text code.' : 'Couldn’t make the link – try again, or send it as a file or text code.'; render();
+    if (navigator.share) navigator.share({ title: 'Strokewise round', text: text }).then(function () { saved.then(function (good) { if (good) toast('Link sent'); }); }).catch(function (e) { if (e && e.name === 'AbortError') return; copy(); });
+    else copy();
+  }
+  function sendLinkGo() {
+    var r = round(); if (!r || !view.send) return;
+    view.send.linkErr = ''; view.send.linkCopied = false;
+    shareRoundLink(r, {
+      onSaved: function () { if (view.send && view.send.id === r.id) { view.send.link = true; render(); } },
+      onCopied: function () { if (view.send && view.send.id === r.id) { view.send.link = true; view.send.linkCopied = true; render(); } },
+      onFail: function (m) { if (view.send && view.send.id === r.id) { view.send.linkErr = m; render(); } }
     });
   }
   // a round link was opened (?round=… on the website, strokewise://round?id=… in the iPhone app, or pasted into Add a round)
@@ -7419,6 +7425,9 @@
       case 'stcur': var oD = statsData(); if (!oD.openP) return; view.stMode = 'sel'; view.stRid = oD.openP.id; view.stCmp = true; view.stSel = null; (view.stOpen = view.stOpen || {}).scoring = true; render();
         var sc2 = document.getElementById('stcat-scoring'); if (sc2) window.scrollTo(0, window.scrollY + sc2.getBoundingClientRect().top - 8); return;
       case 'stpt': var sc = b.getAttribute('data-c'), si = +b.getAttribute('data-i'); view.stSel = view.stSel && view.stSel.c === sc && view.stSel.i === si ? null : { c: sc, i: si }; render(); return;
+      case 'shareHist': { // v304 share icon on a row: link → share sheet (Messages, Mail …)
+        var sr = rounds.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; if (sr) shareRoundLink(sr); return;
+      }
       case 'delHist': {
         var dr = rounds.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]; if (!dr) return;
         if (!confirm('Delete the round from ' + new Date(dr.date).toLocaleDateString() + (dr.course ? ' (' + dr.course + ')' : '') + ' for good?')) return;
