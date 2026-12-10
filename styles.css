@@ -1251,6 +1251,12 @@ table.gapt tbody tr:last-child td { border-bottom: 0; }
   background: transparent; box-shadow: none; color: rgba(23, 48, 31, .32); }
 .histpage .hdel svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .histpage .hdel:active { color: #b3473d; }
+/* v304 share icon on each round (Rounds) */
+.histpage .hshare { flex: 0 0 34px; display: flex; align-items: center; justify-content: center; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; color: #2f6b3f; }
+.histpage .hshare svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.histpage .hshare:active { color: #17301f; background: rgba(47, 107, 63, .08); }
+.histpage .hhead:has(.hc6w) { grid-template-columns: 40px 30px 40px 46px minmax(0, 1fr) 64px; }
 .histpage .hrow.mvon .hist, .histpage .hhead:has(.hcchk) { grid-template-columns: 24px 40px 30px 40px 46px minmax(0, 1fr); }
 .histpage .hrow.mvon .hist { padding-right: 10px; column-gap: 8px; row-gap: 0; }
 .histpage .hrow.mvon .mvchk { width: 24px; height: 24px; font-size: 14px; }

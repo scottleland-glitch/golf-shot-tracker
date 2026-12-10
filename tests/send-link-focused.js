@@ -3,7 +3,7 @@
 // Quincy opens the link → "Add this round?" → Add → it's in HER rounds under her name. Also: pasting the link into Add a round,
 // the "Add it in the Strokewise iPhone app" choice in Safari on an iPhone, an expired link, and no signal.
 const { chromium } = require('playwright-core'); const assert = require('assert'); const { spawn } = require('child_process'); const path = require('path');
-const FF = require('./fakefirebase.js'), ARC = require('./fixtures/arcade-78.js');
+const FF = require('./fakefirebase.js'), SHARE = require('../share.js'), ARC = require('./fixtures/arcade-78.js');
 const ROOT = path.join(__dirname, '..'), OUT = process.env.SHOTS || '/tmp/shots/', PORT = 8837, FPORT = 8838, BASE = 'http://127.0.0.1:' + PORT + '/';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 (async () => {
@@ -75,13 +75,29 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebK
     await I.screenshot({ path: OUT + 'send-link-iphone-safari.png' });
     console.log('  Safari on an iPhone: "Add it in the Strokewise iPhone app" → strokewise://round?id=…');
 
+    // ---------- v304 share icon on each row in Rounds ----------
+    const RW = await phone('Scott', [R, Object.assign(ARC.round(), { id: 'arc80', date: '2026-11-05T16:00:00.000Z', course: 'Wolf Run', player: 'Quincy' })]);
+    await hist(RW);
+    assert.strictEqual((await RW.$$('#histlist .hshare')).length, 2, 'a share icon on every round');
+    assert.match(await RW.getAttribute('#histlist .hrow[data-id="arc80"] .hshare', 'aria-label'), /by text or email/);
+    await RW.screenshot({ path: OUT + 'rounds-share-icons.png' });
+    await RW.click('#histlist .hrow[data-id="arc80"] .hshare'); await RW.waitForFunction(() => window.__shared.length === 1);
+    const rmsg = await RW.evaluate(() => window.__shared[0]); assert.match(rmsg, /Wolf Run\. Tap to add it to your rounds:\nhttps:\/\/app\.strokewise\.app\/\?round=[A-Za-z0-9]{32}$/);
+    assert.ok(await RW.$('#histlist'), 'stays on Rounds (the round isn’t opened)');
+    const rid = rmsg.match(/round=([A-Za-z0-9]{32})/)[1];
+    await RW.waitForFunction(() => /Link sent/.test(document.getElementById('toast').textContent));
+    assert.strictEqual((await SHARE.openLink(rid, { base: DB })).round.course, 'Wolf Run', 'the link opens that round');
+    await RW.click('#chgplayer'); await RW.waitForSelector('.hrow.mvon'); assert.strictEqual((await RW.$$('#histlist .hshare')).length, 0, 'hidden while picking rounds to move');
+    console.log('  Rounds: share icon on each row → share sheet with that round’s link (Messages / Mail), stays on Rounds');
+
     // ---------- expired link; no signal ----------
     fb.setNow(() => Date.now() + 31 * 864e5);
     await Q.goto(BASE + '?round=' + id); await Q.waitForSelector('#adderr');
     assert.match(await Q.textContent('#adderr'), /expired/); fb.setNow(() => Date.now());
-    await S.evaluate(() => { const s = document.querySelector('[data-act="sendclose"]'); if (s) s.click(); });
-    fb.offline = true; await S.click('#sendround'); await S.click('#sendlink'); await S.waitForSelector('#sendlinkerr');
-    assert.match(await S.textContent('#sendlinkerr'), /try again|No signal/); fb.offline = false;
+    const R2 = Object.assign(ARC.round(), { id: 'arc79', date: '2026-11-02T16:00:00.000Z', player: 'Scott' });
+    const S2 = await phone('Scott', [R2]); await hist(S2); await S2.click('#histlist [data-act="open"][data-id="arc79"]'); await S2.waitForSelector('#rs-top');
+    fb.offline = true; await S2.click('#sendround'); await S2.click('#sendlink'); await S2.waitForSelector('#sendlinkerr');
+    assert.match(await S2.textContent('#sendlinkerr'), /won’t open/); fb.offline = false;
     console.log('  expired link → "expired" message; no connection → try again / send as a file');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('send-link-focused: all passed');
