@@ -2791,7 +2791,7 @@
   function tourPages(who) {
     var so = scoreOnly(who), full = !so && recsOn(who), P = [];
     P.push(so ? { img: 'score', h: 'Entering a round', t: 'Tap − or + if the hole wasn\'t par, then your putts. Save moves to the next hole. On hole 9 you can finish a 9-hole round.' } :
-      { img: 'entry', h: 'Entering a round', t: 'After each shot, put in the yards to the pin and tap where it finished. Next shot moves on; tap In the hole to finish the hole.' });
+      { img: 'entry', h: 'Entering a round', t: 'One question at a time, like your watch: yards to the pin, the club, then where it finished. Save moves to the next shot; In the hole finishes the hole.' });
     P.push({ watch: true, h: 'On your watch', t: so ? 'Start the round on your phone and it shows on your watch. A score-only watch screen is on its way – for now, score on the phone.' :
       'Start the round on your phone and it shows on your watch. Tap where each shot finished, turn the Digital Crown for the distance. Your phone keeps up.' });
     P.push({ img: 'rounds', h: 'Your rounds', t: 'Every round is saved here. Tap one to open its card' + (so ? ', with your score, putts and greens.' : ' and the hole-by-hole stats.') });
