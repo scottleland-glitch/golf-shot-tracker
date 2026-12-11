@@ -141,7 +141,7 @@
     function runHTML() {
       var s = S(), test = byId(s.id); if (!test) { s.mode = 'hub'; return hubHTML(); }
       var st = T.STATIONS[s.st], a = test.shots[st.id], done = T.stationDone(test, st), i = Math.min(s.i, st.shots.length - 1), spec = st.shots[i], last = s.st === T.STATIONS.length - 1;
-      var h = '<div class="frostpage theme-sky sgtpage sgtrun" id="sgtrun">' + top('<button class="txt frostbtn" data-act="sgthub" id="sgthubbtn">‹ Tests</button>', st.id === 'compass' ? 'Short putts' : st.id === 'flop' ? 'Flop shots' : st.name, 'Station ' + (s.st + 1) + ' of ' + T.STATIONS.length);
+      var h = '<div class="frostpage theme-sky sgtpage sgtrun" id="sgtrun">' + top(test.done ? '<button class="txt frostbtn" data-act="sgthub" id="sgthubbtn">‹ Tests</button>' : '<button class="txt frostbtn" data-act="sgtprog" id="sgthubbtn">‹ Progress</button>', st.id === 'compass' ? 'Short putts' : st.id === 'flop' ? 'Flop shots' : st.name, 'Station ' + (s.st + 1) + ' of ' + T.STATIONS.length);
       h += '<div class="sgtdots" role="group" aria-label="Stations">' + T.STATIONS.map(function (x, k) { var d = T.stationDone(test, x), some = test.shots[x.id].some(Boolean);
         return '<button class="sgtdot' + (k === s.st ? ' cur' : '') + (d ? ' done' : some ? ' some' : '') + '" data-act="sgtstation" data-v="' + k + '" aria-label="' + esc(x.name + (d ? ', done' : '')) + '">' + (k + 1) + '</button>'; }).join('') + '</div>';
       var showSetup = s.setup != null ? s.setup : !a.some(Boolean);
@@ -185,7 +185,7 @@
           return '<button class="sgtshot' + (G0.from <= i && i < G0.from + G0.n && !(done && !s.edit) ? ' cur' : '') + (any ? ' in' : '') + '" data-act="sgtshot" data-v="' + G0.from + '"><span>' + esc(st.kind === 'lag' ? st.shots[G0.from].dist + ' ft' : 'All ' + G0.n) + '</span><b>' + esc(txt) + '</b></button>'; }).join('') + '</div>'; }
       else h += '<div class="sgtchipsrow" id="sgtshots">' + st.shots.map(function (x, k) { var e = a[k];
         return '<button class="sgtshot' + (k === i && !(done && !s.edit) ? ' cur' : '') + (e ? ' in' : '') + '" data-act="sgtshot" data-v="' + k + '"><span>' + esc(st.kind === 'ladder' || st.kind === 'updown' ? x.label : st.kind === 'leave' || st.kind === 'bunker' ? '#' + (k + 1) : x.label.replace(' · ', ' ').replace('breaks ', '').replace('hill', '')) + '</span><b>' + esc(e ? entryText(st, e) : '–') + '</b></button>'; }).join('') + '</div>';
-      h += '<div class="sgtfoot">' + (!done && !last ? '<button class="txt sgtlink" data-act="sgtskip">Skip this station</button>' : '') + (T.entered(test) ? '<button class="txt sgtlink" data-act="sgtfinish">Finish the test now</button>' : '') + '</div>';
+      h += '<div class="sgtfoot">' + (test.done ? '' : '<button class="primary big sgtresumebtn" data-act="sgtsback" id="sgtresumebtn">Resume test</button>') + (!done && !last ? '<button class="txt sgtlink" data-act="sgtskip">Skip this station</button>' : '') + (T.entered(test) ? '<button class="txt sgtlink" data-act="sgtfinish">Finish the test now</button>' : '') + '</div>';
       return h + '</div>';
     }
 
@@ -345,7 +345,7 @@
     function introSync() { var k = introAt(), d = document.querySelectorAll('#sgtidots i'), nb = document.getElementById('sgtintronext');
       [].forEach.call(d, function (x, j) { x.className = j === k ? 'on' : ''; }); if (nb) nb.textContent = k >= INTRO_N - 1 ? (S().introThen === 'start' ? 'Start the test' : 'Done') : 'Next ›'; }
     document.addEventListener('scroll', function (ev) { if (ev.target && ev.target.id === 'sgtislides') introSync(); }, true);
-    function startTest(s) { var t = T.blank('sgt' + Date.now().toString(36), new Date().toISOString(), s.who, env.baselineOf(s.who)); t.cond = { green: (s.cond || {}).green || '', wind: (s.cond || {}).wind || '' }; put(t); goto(t, 0, 0); env.render(); window.scrollTo(0, 0); }
+    function startTest(s) { var t = T.blank('sgt' + Date.now().toString(36), new Date().toISOString(), s.who, env.baselineOf(s.who)); t.cond = { green: (s.cond || {}).green || '', wind: (s.cond || {}).wind || '' }; put(t); goto(t, 0, 0); s.mode = 'step'; s.sn = null; s.sdone = null; env.render(); window.scrollTo(0, 0); }
     var MENU_IC = '<svg class="menuic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     // ---------- v193 (Scott): Trend – each area across your tests, oldest to newest ----------
     function trendHTML() {
@@ -377,7 +377,93 @@
       });
       return h + '</div>';
     }
-    function html() { var s = S(); return s.mode === 'intro' ? introHTML() : s.mode === 'run' ? runHTML() : s.mode === 'result' ? resultHTML() : s.mode === 'trend' ? trendHTML() : hubHTML(); }
+    // ---------- v312 (Scott): the test runs as steps – black like the watch, one thing to enter at a time (the same steps the watch shows) ----------
+    // Entry is this page, not the blue station page. ‹ Pause goes back to Tests (the test stays open), Progress shows the bars;
+    // the blue station page is still there for looking at or fixing one station, with Resume test to come back.
+    var CATN = { putting: 'Putting', chipping: 'Chipping', bunker: 'Bunker', wedge: 'Wedges · on the range' };
+    function stepAt(test) { var s = S(), L = T.steps(test), p = null;
+      if (s.sn != null && L[s.sn] && !L[s.sn].done) p = L[s.sn];
+      if (!p) { p = T.nextStep(test); s.sn = p ? p.n : null; s.stc = null; s.sft = ''; }
+      return { L: L, p: p }; }
+    function stationsOf(test) { return T.STATIONS.filter(function (st) { return st.id !== 'updown' || test.ud; }); }
+    function shotsOf(test, st) { if (st.kind === 'updown') { var u = test.shots.updown[0]; return { n: u ? u.n : 0, of: T.UD_BALLS }; } var a = test.shots[st.id], n = 0, of = 0; a.forEach(function (e, i) { if (st.kind === 'lag' && test.l3 && i % T.LAG_N >= 3) return; of++; if (e) n++; }); return { n: n, of: of }; }
+    function sgsBarRow(test, st, act) { var c = shotsOf(test, st), sk = !!(test.skip && test.skip[st.id]), d = T.stationDone(test, st), cur = S().curSt === st.id && !d, pct = sk || d ? 100 : Math.round(c.n / Math.max(1, c.of) * 100);
+      return '<button class="sgsbar' + (sk ? ' skip' : d ? ' done' : cur ? ' now' : c.n ? ' some' : '') + '" data-act="' + (act || 'sgtpst') + '" data-v="' + T.STATIONS.indexOf(st) + '" id="sgsbar-' + st.id + '"><span>' + esc(st.id === 'compass' ? 'Short & breaking' : st.name) + '</span>' +
+        '<i><em style="width:' + pct + '%"></em></i><b>' + (sk ? 'Skipped' : d ? '✓' : c.n + '/' + c.of) + '</b></button>'; }
+    function sgsBarsHTML(test, act) { var L = stationsOf(test); return Object.keys(CATN).map(function (cat) { var M = L.filter(function (st) { return st.cat === cat; }); return M.length ? '<p class="sgsh">' + esc(CATN[cat]) + '</p>' + M.map(function (st) { return sgsBarRow(test, st, act); }).join('') : ''; }).join(''); }
+    function stripHTML(test, p) { var L = stationsOf(test); return '<div class="sgsstrip" aria-hidden="true">' + L.map(function (st) { var d = T.stationDone(test, st); return '<span class="' + (d ? 'd' : p && p.st === st.id ? 'c' : '') + '"></span>'; }).join('') + '</div>' +
+      '<p class="sgssub" id="sgssub">' + (p ? 'Station ' + (L.map(function (x) { return x.id; }).indexOf(p.st) + 1) + ' of ' + L.length + ' · ' : '') + T.entered(test) + ' of ' + T.totalOf(test) + ' shots</p>'; }
+    function stepTop(test, p) { return '<div class="sgstop"><button class="sgstxt" data-act="sgthub" id="sgspause">‹ Pause</button><button class="sgsprog" data-act="sgtprog" id="sgsprogbtn"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><rect y="1" width="12" height="3" rx="1.5"/><rect y="6" width="17" height="3" rx="1.5"/><rect y="11" width="6" height="3" rx="1.5" opacity=".5"/></svg>Progress</button></div>' + stripHTML(test, p); }
+    function stepHTML() {
+      var s = S(), test = byId(s.id); if (!test) { s.mode = 'hub'; return hubHTML(); }
+      if (s.sdone) { // a station just finished: its result and the bars, then on
+        var st0 = T.STATION[s.sdone], nx0 = T.nextStep(test);
+        return '<div class="sgspage" id="sgspage">' + stepTop(test, nx0) + '<div class="sgsdone" id="sgsdone"><div class="sgscheck">✓</div><h1>' + esc((st0.id === 'compass' ? 'Short putts' : st0.name) + ' done') + '</h1><p>' + esc(stationSummary(test, st0, s.who)) + '</p></div>' +
+          '<div class="sgsbox"><p class="sgsh">Your test so far</p>' + sgsBarsHTML(test) + '</div><div class="sgsfoot">' + (nx0 ? '<p class="sgsnext">Next: ' + esc(nx0.title) + '</p><button class="sgsbtn go" data-act="sgtsgo" id="sgsnextst">Next station ›</button>' : '<button class="sgsbtn go" data-act="sgtsfin" id="sgsfinish">Finish the test</button>') +
+          '<button class="sgstxt c" data-act="sgtprog">See all stations</button></div></div>';
+      }
+      var X = stepAt(test), p = X.p;
+      if (!p) return '<div class="sgspage" id="sgspage">' + stepTop(test, null) + '<div class="sgsdone"><div class="sgscheck">✓</div><h1>All stations done</h1><p>Finish to see your result.</p></div><div class="sgsfoot"><button class="sgsbtn go" data-act="sgtsfin" id="sgsfinish">Finish the test</button></div></div>';
+      s.curSt = p.st;
+      var h = '<div class="sgspage" id="sgspage">' + stepTop(test, p) + '<p class="sgseb">' + esc(p.station + (p.sub ? ' · ' + p.sub : '')) + '</p><h1 class="sgst" id="sgswhat">' + esc(p.kind === 'tally' && p.st === 'lag' ? p.title.replace('Lag · ', '') + ' · ' + p.balls + ' balls' : p.kind === 'tally' ? 'Count your ' + p.balls : p.title) + '</h1>';
+      if (p.kind === 'tally') {
+        var c = s.stc && s.stc.n === p.n ? s.stc.c : null; if (!c) { c = {}; p.boxes.forEach(function (x) { c[x.k] = 0; }); s.stc = { n: p.n, c: c }; }
+        var tot = p.boxes.reduce(function (n, x) { return n + c[x.k]; }, 0);
+        var cell = function (x, wide) { var n = c[x.k]; return '<div class="sgsc' + (wide ? ' wide' : '') + (n ? ' on' : '') + '"><button class="sgscadd" data-act="sgtsc" data-v="' + x.k + '" id="sgsc' + x.k + '"><b>' + esc(x.l) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</button>' +
+          (n ? '<button class="sgscm" data-act="sgtscm" data-v="' + x.k + '" aria-label="One fewer">−</button>' : '') + '<span class="sgscn">' + n + '</span></div>'; };
+        h += '<p class="sgsd">' + (p.st === 'lag' ? 'Putt all ' + p.balls + ', then tap once for each ball.' : 'Hit all ' + p.balls + ', then tap once for each ball.') + '</p>';
+        if (p.st === 'lag') h += cell(p.boxes[0], true) + '<p class="sgsh">Outside 3 ft</p><div class="sgsg">' + p.boxes.slice(1).map(function (x) { return cell(x); }).join('') + '</div>';
+        else h += '<div class="sgsg one">' + p.boxes.map(function (x) { return cell(x, true); }).join('') + '</div>';
+        h += '<p class="sgsd c" id="sgscount">' + tot + ' of ' + p.balls + ' counted' + (tot ? '' : ' · saves after the last one') + '</p>';
+      } else if (p.kind === 'made') {
+        h += '<p class="sgsd">' + esc(p.count) + '</p><button class="sgsbtn go big" data-act="sgtsmade" id="sgsmade">Made it</button><p class="sgsh">Missed – where?</p><div class="sgsg">' +
+          p.boxes.map(function (x) { return '<button class="sgsbtn" data-act="sgtsmiss" data-v="' + x.k + '">' + esc(x.l) + '</button>'; }).join('') + '</div>';
+      } else if (p.kind === 'count') {
+        var n = s.scnt != null && s.scnt.n === p.n ? s.scnt.v : (p.val != null ? p.val : 0); s.scnt = { n: p.n, v: n };
+        h += '<p class="sgsd">' + esc(p.sub) + '</p><div class="sgsstep"><button class="sgsbtn" data-act="sgtscnt" data-v="-1" aria-label="One fewer">−</button><b id="sgscnt">' + n + '</b><button class="sgsbtn" data-act="sgtscnt" data-v="1" aria-label="One more">+</button></div>' +
+          '<button class="sgsbtn go" data-act="sgtscsave" id="sgscsave">Save</button>';
+      } else {
+        h += '<p class="sgsd">' + (p.dirs.length ? 'Feet from the hole, then where it finished.' : 'Feet from the hole.') + '</p><label class="sgsft"><input id="sgsft" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Feet away"><span>ft</span></label>';
+        if (p.dirs.length) h += '<div class="sgsg g3">' + p.dirs.map(function (d) { return '<button class="sgsbtn sm" data-act="sgtsft" data-v="' + d.k + '">' + esc(d.l) + '</button>'; }).join('') + '</div>';
+        else h += '<button class="sgsbtn go" data-act="sgtsft" data-v="" id="sgsftsave">Save</button>';
+        h += '<div class="sgsg">' + '<button class="sgsbtn" data-act="sgtsholed">Holed it</button>' + p.boxes.map(function (x) { return '<button class="sgsbtn" data-act="sgtsres" data-v="' + x.k + '">' + esc(x.l) + '</button>'; }).join('') + '</div>';
+      }
+      return h + '<div class="sgsfoot"><button class="sgstxt c dim" data-act="sgtsskip" id="sgsskip">Skip this station</button></div></div>';
+    }
+    function progHTML() {
+      var s = S(), test = byId(s.id); if (!test) { s.mode = 'hub'; return hubHTML(); }
+      var nx = T.nextStep(test), pct = Math.round(T.entered(test) / Math.max(1, T.totalOf(test)) * 100);
+      return '<div class="sgspage" id="sgsprog"><div class="sgstop"><button class="sgstxt" data-act="sgtsback" id="sgsback">‹ Back to test</button><span class="sgssub">' + esc(dLong(test.date)) + '</span></div>' +
+        '<p class="sgseb">Short game test</p><h1 class="sgst">' + T.entered(test) + ' of ' + T.totalOf(test) + ' shots</h1><div class="sgsall"><em style="width:' + pct + '%"></em></div>' + sgsBarsHTML(test) +
+        '<p class="sgsd">Tap a station to see or fix it.</p><div class="sgsfoot"><button class="sgsbtn go" data-act="sgtsback" id="sgsresume">' + (nx ? 'Resume test · ' + esc(nx.station) : 'Finish the test') + '</button></div></div>';
+    }
+    function stepSave(test, val) { var s = S(), p = stepAt(test).p; if (!p) return; var why = T.applyStep(test, p.n, val);
+      if (why) { env.toast(why === 'count' ? 'Count every ball first' : 'Enter the feet away first (0 to 200)'); return; }
+      test.u = Date.now(); put(test); s.stc = null; s.scnt = null; s.sn = null;
+      var nx = T.nextStep(test); if (!nx || nx.st !== p.st) s.sdone = p.st; // the station is finished: show its result
+      env.render(); window.scrollTo(0, 0); }
+    function stepAct(a, v, test) {
+      var s = S(), p = stepAt(test).p, num = function () { var f = document.getElementById('sgsft'), r = f ? String(f.value).trim().replace(',', '.') : ''; return r === '' || !/^\d+(\.\d+)?$/.test(r) ? null : Number(r); };
+      if (a === 'sgtprog') { s.mode = 'prog'; s.sdone = null; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'sgtsback' || a === 'sgtsgo') { s.mode = 'step'; s.sdone = null; s.sn = null; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'sgtpst') { s.mode = 'run'; s.st = +v; s.i = 0; var a0 = test.shots[T.STATIONS[+v].id]; for (var k = 0; k < a0.length; k++) if (!a0[k]) { s.i = k; break; } s.setup = null; s.edit = false; s.lad = null; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'sgtsfin') { if (T.entered(test) < T.totalOf(test) && !window.confirm('Finish with ' + T.entered(test) + ' of ' + T.totalOf(test) + ' shots entered? Skills with no shots are left out.')) return true; s.sdone = null; finish(test); return true; }
+      if (!p) { env.render(); return true; }
+      if (a === 'sgtsskip') { T.skipStation(test, p.st); test.u = Date.now(); put(test); s.sn = null; s.stc = null; s.sdone = null; env.toast('Skipped ' + p.station); env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'sgtsc' || a === 'sgtscm') { var c = s.stc && s.stc.n === p.n ? s.stc.c : null; if (!c) return true; var tot = p.boxes.reduce(function (n, x) { return n + c[x.k]; }, 0);
+        if (a === 'sgtscm') { if (c[v] > 0) c[v]--; env.render(); return true; }
+        if (tot >= p.balls) return true; c[v]++; tot++;
+        if (tot >= p.balls) { stepSave(test, { c: c }); return true; } env.render(); return true; }
+      if (a === 'sgtsmade') { stepSave(test, { made: true }); return true; }
+      if (a === 'sgtsmiss') { stepSave(test, { made: false, miss: v }); return true; }
+      if (a === 'sgtscnt') { var cn = s.scnt && s.scnt.n === p.n ? s.scnt.v : 0; cn = Math.max(0, Math.min(p.max, cn + Number(v))); s.scnt = { n: p.n, v: cn }; env.render(); return true; }
+      if (a === 'sgtscsave') { stepSave(test, { n: s.scnt && s.scnt.n === p.n ? s.scnt.v : 0 }); return true; }
+      if (a === 'sgtsholed') { stepSave(test, { ft: 0, dir: '' }); return true; }
+      if (a === 'sgtsres') { stepSave(test, { res: v }); return true; }
+      if (a === 'sgtsft') { var f = num(); if (f == null) { env.toast('Type the feet away first'); return true; } stepSave(test, { ft: f, dir: v || '' }); return true; }
+      return false;
+    }
+    function html() { var s = S(); return s.mode === 'step' ? stepHTML() : s.mode === 'prog' ? progHTML() : s.mode === 'intro' ? introHTML() : s.mode === 'run' ? runHTML() : s.mode === 'result' ? resultHTML() : s.mode === 'trend' ? trendHTML() : hubHTML(); }
     // My Game: a small card that opens the test
     function cardHTML(who) {
       // v183 (Scott): + starts a new test (straight into the intro); below it, the last 4 tests – tap one for its result
@@ -396,13 +482,7 @@
     // Lag putts: one spot (3 balls) at a time – Inside 3 ft (holed counts), and outside 3 split short / long at 3–6 and past 6.
     // Chips: the whole station (5 balls) – inside the inner circle, between the circles, outside (flop: didn't reach the green).
     // When every ball is counted it saves and moves on by itself; − takes one back.
-    var TALLY_LAG = [['in', 'Inside 3 ft', 'holed counts'], ['midshort', '3–6 ft short', ''], ['midlong', '3–6 ft long', ''], ['outshort', 'Past 6 ft short', ''], ['outlong', 'Past 6 ft long', '']];
-    function tallyKeys(st) { if (st.kind === 'lag') return TALLY_LAG; var r = T.ZONES[st.id];
-      return [['in', 'Inside ' + r[0] + ' ft', 'holed counts'], ['mid', r[0] + '–' + r[1] + ' ft', ''], ['out', 'Outside ' + r[1] + ' ft', '']].concat(st.id === 'flop' ? [['short', 'Didn’t reach the green', '']] : []); }
-    function tallyEntry(k) { return k === 'in' ? { zone: 'in' } : k === 'mid' ? { zone: 'mid' } : k === 'out' ? { zone: 'out' } : k === 'short' ? { res: 'short' }
-      : { zone: /^mid/.test(k) ? 'mid' : 'out', dir: /short$/.test(k) ? 'short' : 'long' }; }
-    function tallyKeyOf(st, e) { if (!e) return null; if (e.res === 'short') return 'short'; var z = T.zoneOf(st, e); if (!z) return null; if (z === 'holed' || z === 'in') return 'in';
-      return st.kind === 'lag' ? z + (e.dir === 'long' ? 'long' : 'short') : z; }
+    var tallyKeys = T.tallyKeys, tallyEntry = T.tallyEntry, tallyKeyOf = T.tallyKeyOf; // v312: shared with the watch steps (shortgame.js)
     function tallyGroup(st, i) { if (st.kind === 'lag') { var g = Math.floor(i / T.LAG_N); return { g: g, from: g * T.LAG_N, n: T.LAG_N }; } return { g: 0, from: 0, n: st.shots.length }; }
     function tallyState(st, a, i) { var s = S(), G = tallyGroup(st, i), key = st.id + ':' + G.g;
       if (!s.tl || s.tl.key !== key) { var c = {}; tallyKeys(st).forEach(function (x) { c[x[0]] = 0; }); for (var b = 0; b < G.n; b++) { var k = tallyKeyOf(st, a[G.from + b]); if (k) c[k]++; } s.tl = { key: key, c: c, G: G }; }
@@ -432,6 +512,7 @@
     function feet() { var f = document.getElementById('sgtft'), raw = f ? String(f.value).trim().replace(',', '.') : ''; return raw === '' || !/^\d+(\.\d+)?$/.test(raw) ? null : Number(raw); }
     function act(a, v, b) {
       var s = S(), test = s.id ? byId(s.id) : null;
+      if (test && /^sgt(prog|sback|sgo|pst|sfin|sskip|sc|scm|smade|smiss|scnt|scsave|sholed|sres|sft)$/.test(a) && stepAct(a, v, test)) return; // v312
       if (a === 'sgtintroskip' || a === 'sgtintroback') { introDone(); s.introThen = null; s.mode = 'hub'; if (s.fromMg) { s.fromMg = false; view.screen = 'mygame'; } env.render(); window.scrollTo(0, 0); return; }
       // v183 (Scott): My Game's + (card and menu) – straight into the intro, then the test; a test already under way just carries on
       if (a === 'sgtnew') { view.hmenu = null; view.mgMenu = null; view.screen = 'sgtest'; if (view.mgPlayer) s.who = view.mgPlayer;
@@ -448,7 +529,7 @@
       // v174 (Scott): a month is a long time between tests – starting one always runs the intro first as a refresher (no skip; Back returns to Tests)
       // v310 (Scott): …unless they've just been through it ("What is this test?" to the end) – then Start the test starts it
       if (a === 'sgtstart') { if (s.introSeen && Date.now() - s.introSeen < 30 * 60e3) { s.introThen = null; startTest(s); return; } s.introThen = 'start'; s.mode = 'intro'; env.render(); window.scrollTo(0, 0); return; }
-      if (a === 'sgtresume') { var t2 = byId(v); if (!t2) return; view.screen = 'sgtest'; view.mgMenu = null; if (t2.done) { t2.done = false; put(t2); } var nx = T.nextOpen(t2) || { st: 0, i: 0 }; goto(t2, nx.st, nx.i); env.render(); window.scrollTo(0, 0); focus(); return; }
+      if (a === 'sgtresume') { var t2 = byId(v); if (!t2) return; view.screen = 'sgtest'; view.mgMenu = null; if (t2.done) { t2.done = false; put(t2); } var nx = T.nextOpen(t2) || { st: 0, i: 0 }; goto(t2, nx.st, nx.i); s.mode = 'step'; s.sn = null; s.sdone = null; env.render(); window.scrollTo(0, 0); return; } // v312: the step-through
       if (a === 'sgtmenu') { s.menu = !s.menu; env.render(); return; } // v193
       if (a === 'sgtpdf') { s.menu = false; if (env.makePdf) env.makePdf(s.who, s.id); return; }
       if (a === 'sgttrend') { s.menu = false; s.mode = 'trend'; env.render(); window.scrollTo(0, 0); return; }
@@ -494,6 +575,7 @@
     // v203: the last finished test for the practice plan – strokes per shot by area and the test's own notes
     function planTest(who) { var t = mine(who).filter(function (x) { return x.done; })[0]; if (!t) return null; var A = analysed(t, who), p = {};
       T.CATS.forEach(function (c) { var x = A.cur.cats[c.k]; p[c.k] = x && x.sg != null ? x.sg : null; }); return { date: t.date, perShot: p, coach: A.I.coach.map(function (c) { return { k: c.k, text: c.text, ask: c.ask }; }) }; }
-    return { html: html, act: act, cardHTML: cardHTML, key: key, reportData: reportData, testFlags: testFlags, trendTests: trendTests, planTest: planTest };
+    function full() { var m = S().mode; return m === 'step' || m === 'prog'; } // v312: black full-screen pages (no tab bar)
+    return { full: full, html: html, act: act, cardHTML: cardHTML, key: key, reportData: reportData, testFlags: testFlags, trendTests: trendTests, planTest: planTest };
   };
 })(this);

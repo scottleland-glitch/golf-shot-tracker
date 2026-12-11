@@ -183,6 +183,7 @@
           if (lv >= 1 && lv <= 3) o.lv = lv; if (e.score != null && e.score !== '' && !isNaN(sc) && sc >= 0 && sc <= 100) o.score = Math.round(sc); }
         // v281: part of a session (Start a session): its id and the item's place in it
         if (typeof e.sess === 'string' && /^[a-z0-9]{2,20}$/.test(e.sess) && Number(e.si) >= 0 && Number(e.si) < 20) { o.sess = e.sess; o.si = Math.round(Number(e.si)); }
+        if (e.src === 'watch' || e.src === 'timer') o.src = e.src; // v312: logged by the practice timer (on the watch or the phone)
         if (e.kind === 'tour') { o.kind = 'tour'; o.min = Math.round(Number(e.min) * 10) / 10; if (e.round) o.round = String(e.round); } // v269: tournament-round credit (built, never saved)
         if (e.kind === 'lesson') { o.kind = 'lesson'; o.change = e.change === 'big' ? 'big' : 'tune'; if (e.what) o.what = String(e.what).slice(0, 30); if (e.coach) o.coach = String(e.coach).slice(0, 40); if (e.lesson) o.lesson = String(e.lesson).slice(0, 40); }
         return o; });

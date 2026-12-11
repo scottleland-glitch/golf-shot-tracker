@@ -14,7 +14,7 @@ const { chromium } = require('playwright-core'); const { spawn } = require('chil
     await p.click('#sgtintroopen'); await p.waitForSelector('#sgtintro');
     for (let k = 0; k < 8 && await p.$('#sgtintro'); k++) { await p.click('#sgtintronext'); await p.waitForTimeout(500); }
     await p.waitForSelector('#sgtstart'); await p.click('#sgtstart'); await p.waitForTimeout(400);
-    assert.strictEqual(await p.$('#sgtintro'), null, 'no second intro'); assert.ok(await p.$('#sgtft, .sgtrun, [data-act="sgtnext"]'), 'in the test');
+    assert.strictEqual(await p.$('#sgtintro'), null, 'no second intro'); assert.ok(await p.$('#sgspage'), 'in the test (v312: the step-through)');
     console.log('  ✓ What is this test? to the end → Start the test goes straight to the first station');
     assert.deepStrictEqual(errs, []); console.log('SGT INTRO OK');
   } finally { await b.close(); srv.kill(); }

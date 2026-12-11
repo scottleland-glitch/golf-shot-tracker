@@ -55,6 +55,8 @@ struct Snapshot: Codable, Equatable {
     var ended: [String] = []    // rounds whose workout was ended on purpose (so it is not started again for them)
     var workoutRound: String? = nil  // the round the running workout belongs to
     var lastRound: RoundSummary? = nil  // score to show after the phone finishes the round (survives a relaunch)
+    var ptimer: PTimer? = nil           // v312: the practice timer as this watch last changed it (optional: older files have none)
+    var sgtMarks: [String]? = nil       // v312: test steps entered / stations skipped here that the phone hasn't shown as done yet ("test:n", "test:skip:st")
 }
 
 final class Persistence {

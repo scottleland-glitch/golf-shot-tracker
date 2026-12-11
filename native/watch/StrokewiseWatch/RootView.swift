@@ -14,11 +14,11 @@ struct RootView: View {
         .onChange(of: store.exitPhase) { phase in
             if phase != nil { nav.home() }   // behind the card: back to the home screen, which shows "No round" for an ended round
         }
-        // v282: a session started on the phone opens its screen by itself (as a round opens its hole screen)
-        .onChange(of: store.session?.id) { id in
-            if id != nil && store.sessionOnWatch { nav.home(); nav.push(.session) }
+        // v312: a practice timer or a short game test started on the phone opens its screen by itself (as a round opens its hole screen)
+        .onChange(of: store.activityKey) { key in
+            if let k = key { nav.home(); nav.push(k.hasPrefix("pt:") ? .ptimer : .test) }
         }
-        .onAppear { if store.sessionOnWatch && nav.path.isEmpty { nav.push(.session) } }
+        .onAppear { if let k = store.activityKey, nav.path.isEmpty { nav.push(k.hasPrefix("pt:") ? .ptimer : .test) } }
     }
 
     private var stack: some View {
@@ -47,6 +47,12 @@ struct RootView: View {
                     case .drillScore(let id, let lv, let si): DrillScoreScreen(id: id, level: lv, si: si)
                     case .session: SessionScreen()
                     case .sessionItem(let si): SessionItemScreen(si: si)
+                    case .ptimer: PTimerScreen()
+                    case .ptFocus: PTFocusScreen()
+                    case .ptSwitch: PTSwitchScreen()
+                    case .ptFinish: PTFinishScreen()
+                    case .test: TestScreen()
+                    case .testProgress: TestProgressScreen()
                     }
                 }
         }

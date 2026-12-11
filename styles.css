@@ -4051,3 +4051,71 @@ html body .sgttally .sgttalm { position: absolute; top: -8px; right: -6px; width
 html body .sgttalrows { grid-template-columns: 1fr; } html body .sgttalrows .sgtshot { text-align: left; padding: 10px 14px; } html body .sgttalrows .sgtshot b { white-space: normal; }
 html body .sgttally .sgttalm { top: 50%; right: 44px; transform: translateY(-50%); width: 30px; height: 30px; min-height: 0; padding: 0; align-self: auto; background: rgba(255,255,255,.9); color: #0b5d1e; font-size: 18px; font-weight: 800; box-shadow: none; }
 html body .sgttally .sgttal.on .sgttaladd { padding-right: 84px; }
+
+/* v312 (Scott): practice timer – black like the watch, one clock per area, a session clock, Switch always on screen */
+.ptpage{position:fixed;inset:0;z-index:40;overflow-y:auto;background:#000;color:#fff;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 12px) 20px calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:12px;font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.ptpage button{font-family:inherit;min-height:0;border:0;-webkit-tap-highlight-color:transparent}
+.pttop{display:flex;align-items:center;justify-content:space-between;min-height:40px}
+.pttxt{background:none;border:0;color:#2fb052;font-size:17px;font-weight:600;padding:8px 0}
+.pttxt.warn{color:#ff6961;align-self:center}
+.ptsesl{font-size:15px;color:#a1a1a6}.ptsesl b{color:#fff;font-variant-numeric:tabular-nums}
+.pteb{margin:4px 0 0;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#2fb052;text-transform:uppercase}
+.ptt{margin:0;font-size:30px;font-weight:800;line-height:1.1}
+.ptd{margin:0;font-size:16px;color:#a1a1a6}
+.ptwatch{margin:4px 0 0;font-size:14px;color:#a1a1a6;text-align:center}
+.ptclock{font-size:96px;font-weight:800;text-align:center;line-height:1;margin:14px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.ptclock.paused{color:#8e8e93}
+.pth{margin:10px 0 0;font-size:13px;font-weight:800;letter-spacing:1px;color:#8e8e93;text-transform:uppercase}
+.ptchips{display:flex;flex-wrap:wrap;gap:8px}
+.ptchip{border:0;border-radius:22px;background:#2c2c2e;color:#fff;font-size:15px;font-weight:600;min-height:44px;padding:0 16px}
+.ptchip.on{background:#0b5d1e;box-shadow:0 0 0 2px #2fb052}
+.ptgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ptgrid.g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ptarea{border:0;border-radius:16px;background:#2c2c2e;color:#fff;min-height:54px;font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+.ptarea.big{min-height:84px;font-size:20px}
+.ptarea small{font-size:12px;color:#a1a1a6;font-weight:500;font-variant-numeric:tabular-nums}
+.ptarea.on{background:#0b5d1e;box-shadow:0 0 0 2px #2fb052}.ptarea.on small{color:#c9f0d2}
+.ptrow{display:flex;gap:10px}.ptrow>*{flex:1}
+.ptfoot{margin-top:auto;padding-top:14px}
+.ptbtn{border:0;border-radius:16px;background:#2c2c2e;color:#fff;font-size:18px;font-weight:600;min-height:56px}
+.ptbtn.go{background:#299e45}
+.ptask{margin-top:auto;background:#1c1c1e;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.ptask b{font-size:19px}.ptask span{color:#a1a1a6;font-size:15px}
+.ptresume{background:#0b5d1e!important;color:#fff!important}
+
+/* v312 (Scott): the short game test step-through – black like the watch; progress bars; a station's result between stations */
+.sgspage{position:fixed;inset:0;z-index:40;overflow-y:auto;background:#000;color:#fff;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:10px;font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.sgspage button{font-family:inherit;font-weight:600;min-height:0;border:0;-webkit-tap-highlight-color:transparent;color:#fff}
+.sgspage .sgstop{display:flex;align-items:center;justify-content:space-between;min-height:40px}
+.sgspage .sgstxt{background:none;border:0;color:#2fb052!important;font-size:17px;font-weight:600;padding:8px 0}
+.sgspage .sgstxt.c{align-self:center}.sgstxt.dim{color:#a1a1a6!important;font-size:16px;font-weight:500;text-decoration:underline}
+.sgspage .sgsprog{display:flex;align-items:center;gap:6px;background:#1c1c1e;border:0;border-radius:16px;padding:8px 12px;font-size:15px;font-weight:600}.sgsprog svg{fill:#2fb052}
+.sgspage .sgsstrip{display:flex;gap:3px}.sgsstrip span{flex:1;height:6px;border-radius:3px;background:#3a3a3c}.sgsstrip span.d{background:#299e45}.sgsstrip span.c{background:#2fb052;box-shadow:0 0 8px rgba(47,176,82,.6)}
+.sgspage .sgssub{margin:0;font-size:13px;color:#a1a1a6}
+.sgspage .sgseb{margin:6px 0 0;font-size:13px;font-weight:800;letter-spacing:1.2px;color:#2fb052;text-transform:uppercase}
+.sgspage .sgst{margin:0;font-size:30px;font-weight:800;color:#fff;font-family:inherit;line-height:1.1}
+.sgspage .sgsd{margin:0;font-size:16px;color:#a1a1a6;line-height:1.4}.sgsd.c{text-align:center;font-size:15px}
+.sgspage .sgsh{margin:6px 0 0;font-size:13px;font-weight:800;letter-spacing:1px;color:#8e8e93;text-transform:uppercase}
+.sgspage .sgsg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sgsg.one{grid-template-columns:1fr}.sgsg.g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sgspage .sgsc{position:relative;display:flex;align-items:center;background:#1c1c1e;border-radius:18px;min-height:76px}
+.sgspage .sgsc.wide{min-height:86px}.sgsc.on{background:#0b5d1e}
+.sgspage .sgscadd{flex:1;align-self:stretch;background:none;border:0;text-align:left;padding:0 64px 0 16px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.sgspage .sgscadd b{font-size:18px;line-height:1.15}.sgsc.wide .sgscadd b{font-size:21px}.sgscadd small{font-size:14px;opacity:.8}
+.sgspage .sgscn{position:absolute;right:16px;font-size:30px;font-weight:800;pointer-events:none}
+.sgspage .sgscm{position:absolute;right:50px;width:34px;height:34px;border-radius:17px;border:0;background:rgba(255,255,255,.85);color:#0b5d1e!important;font-size:24px;font-weight:800;line-height:1}
+.sgspage .sgsbtn{border:0;border-radius:16px;background:#2c2c2e;font-size:18px;font-weight:600;min-height:60px;padding:0 10px}
+.sgspage .sgsbtn.sm{min-height:52px;font-size:15px}.sgsbtn.go{background:#299e45}.sgsbtn.big{min-height:96px;font-size:24px}
+.sgspage .sgsstep{display:flex;align-items:center;justify-content:center;gap:24px}.sgsstep b{font-size:72px;font-weight:800;min-width:90px;text-align:center}.sgsstep .sgsbtn{width:72px;font-size:30px}
+.sgspage .sgsft{display:flex;align-items:baseline;gap:8px;justify-content:center}.sgsft input{width:150px;font-size:56px;font-weight:800;text-align:center;background:#1c1c1e;color:#fff;border:0;border-radius:18px;padding:8px}.sgsft span{font-size:22px;color:#a1a1a6}
+.sgspage .sgsfoot{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.sgspage .sgsnext{margin:0;text-align:center;color:#a1a1a6;font-size:15px}
+.sgspage .sgsdone{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin-top:10px}.sgsdone h1{margin:0;font-size:28px}.sgsdone p{margin:0;color:#c7c7cc;font-size:16px;line-height:1.4}
+.sgspage .sgscheck{width:72px;height:72px;border-radius:50%;background:#299e45;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800}
+.sgspage .sgsbox{background:#1c1c1e;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.sgspage .sgsbar{min-height:0;width:100%;display:grid;grid-template-columns:118px 1fr 58px;align-items:center;gap:10px;background:none;border:0;padding:5px 0;font-size:14px;text-align:left}
+.sgspage .sgsbar span{color:#a1a1a6}.sgsbar.done span,.sgsbar.now span,.sgsbar.some span,.sgsbar.skip span{color:#fff}
+.sgspage .sgsbar i{height:12px;border-radius:6px;background:#2c2c2e;overflow:hidden;display:block}.sgsbar i em{display:block;height:100%;border-radius:6px;background:#299e45}
+.sgspage .sgsbar.now i em{background:#2fb052;box-shadow:0 0 10px rgba(47,176,82,.6)}.sgsbar.skip i em{background:repeating-linear-gradient(135deg,#3a3a3c 0 6px,#2c2c2e 6px 12px)}
+.sgspage .sgsbar b{text-align:right;font-size:13px;color:#8e8e93}.sgsbar.done b{color:#2fb052}.sgsbar.now b{color:#fff}
+.sgspage .sgsall{height:14px;border-radius:7px;background:#2c2c2e;overflow:hidden}.sgsall em{display:block;height:100%;background:#299e45;border-radius:7px}
+.sgtresumebtn{width:100%;margin-bottom:8px}

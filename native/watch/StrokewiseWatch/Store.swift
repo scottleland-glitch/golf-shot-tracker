@@ -38,7 +38,9 @@ final class WatchStore: ObservableObject {
 
     var hasRound: Bool { !model.roundId.isEmpty }
     /// Shots waiting to reach the phone (the "round ended" note is not a shot).
-    var pendingCount: Int { snapshot.pending.filter { $0.event.type != "end" && $0.event.type != "drill" }.count }
+    var pendingCount: Int { snapshot.pending.filter { $0.event.type != "end" && !WatchStore.offRound($0.event.type) }.count }
+    /// v312: events that belong to no round (a drill, the practice timer, a test step): kept until the phone acks them.
+    static func offRound(_ type: String) -> Bool { type == "drill" || type == "ptimer" || type == "sgt" }
     /// v281: drills scored here that the phone hasn't logged yet.
     var drillsWaiting: Int { snapshot.pending.filter { $0.event.type == "drill" }.count }
     /// v281: the drills the phone sent (nil = the practice plan is off on the phone, or nothing has arrived yet).
@@ -60,6 +62,98 @@ final class WatchStore: ObservableObject {
         if !snapshot.ended.contains("sess:" + s.id) { snapshot.ended.append("sess:" + s.id) }
         if snapshot.workoutRound == "sess:" + s.id { endWorkout(markEnded: false) } else { persistence.save(snapshot) }
     }
+    // MARK: v312 (Scott) – the practice timer and the short game test, run on the watch and the phone together
+
+    /// The timer: the newer of this watch's copy and the phone's.
+    var timer: PTimer? {
+        switch (snapshot.ptimer, snapshot.state?.ptimer) {
+        case (nil, nil): return nil
+        case (let a?, nil): return a
+        case (nil, let b?): return b
+        case (let a?, let b?): return b.u > a.u ? b : a
+        }
+    }
+    /// A timer running (or paused) today that wasn't finished.
+    var timerActive: Bool { guard let t = timer else { return false }; return t.active && t.day == WatchStore.today() }
+    static func newTimerId() -> String {
+        let cs = Array("abcdefghijklmnopqrstuvwxyz0123456789")
+        return "pt" + String((0..<8).map { _ in cs[Int.random(in: 0..<cs.count)] })
+    }
+    /// Change the timer here (start one if there is none, or the last one is finished), keep it on disk, send the whole timer to the phone.
+    func changeTimer(_ change: (inout PTimer) -> Void) {
+        let now = PTimer.nowMs()
+        var t = timer ?? PTimer(id: WatchStore.newTimerId(), day: WatchStore.today(), u: now)
+        if t.done || t.day != WatchStore.today() { t = PTimer(id: WatchStore.newTimerId(), day: WatchStore.today(), u: now) }
+        change(&t)
+        t.src = "watch"
+        t.u = Swift.max(t.u, now)
+        snapshot.ptimer = t
+        if !t.done { snapshot.ended.removeAll { $0 == "pt:" + t.id } }
+        guard let data = try? JSONEncoder().encode(t), let js = String(data: data, encoding: .utf8) else { persistence.save(snapshot); return }
+        snapshot.seq += 1
+        let ev = WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: now, roundId: "", type: "ptimer", hole: 0, pt: js)
+        snapshot.pending.removeAll { $0.event.type == "ptimer" && !$0.sent }   // only the latest timer needs to go
+        snapshot.pending.append(Pending(event: ev, sent: false))
+        persistence.save(snapshot)
+        Connectivity.shared.flush()
+        evaluateWorkout()
+    }
+
+    /// The test open on the phone (nil = none, or ended on this watch).
+    var test: SgtInfo? { guard let g = snapshot.state?.sgt, !snapshot.ended.contains("sgt:" + g.id) else { return nil }; return g }
+    func stepDone(_ p: SgtStep) -> Bool {
+        guard let g = snapshot.state?.sgt else { return true }
+        let m = snapshot.sgtMarks ?? []
+        return p.done || m.contains(g.id + ":" + String(p.n)) || m.contains(g.id + ":skip:" + p.st)
+    }
+    var testCurrent: SgtStep? { test?.steps.first { !stepDone($0) } }
+    var testEntered: Int { guard let g = test else { return 0 }; return Swift.min(g.total, g.entered + g.steps.filter { !$0.done && stepDone($0) && !$0.skip }.reduce(0) { $0 + $1.balls }) }
+    /// A station just finished here: its name and what it showed (the result screen between stations).
+    @Published var stationDone: StationDone? = nil
+    struct StationDone: Equatable { var name: String; var lines: [String]; var next: String }
+    private var spotLines: [String: [String]] = [:]
+
+    func sendStep(_ p: SgtStep, _ v: SgtVal) {
+        guard let g = test else { return }
+        snapshot.sgtMarks = (snapshot.sgtMarks ?? []) + [g.id + ":" + String(p.n)]
+        if p.kind == "tally", p.st == "lag" { spotLines["lag", default: []].append(p.title.replacingOccurrences(of: "Lag · ", with: "") + "  \(v.c?["in"] ?? 0)/\(p.balls)") }
+        queueTest(WatchEvent(id: UUID().uuidString, seq: snapshot.seq + 1, t: PTimer.nowMs(), roundId: "", type: "sgt", hole: 0, test: g.id, step: p.n, val: v))
+        finishedStation(p)
+    }
+    func skipStation(_ p: SgtStep) {
+        guard let g = test else { return }
+        snapshot.sgtMarks = (snapshot.sgtMarks ?? []) + [g.id + ":skip:" + p.st]
+        queueTest(WatchEvent(id: UUID().uuidString, seq: snapshot.seq + 1, t: PTimer.nowMs(), roundId: "", type: "sgt", hole: 0, test: g.id, skip: p.st))
+    }
+    private func queueTest(_ ev: WatchEvent) {
+        snapshot.seq += 1
+        snapshot.pending.append(Pending(event: ev, sent: false))
+        persistence.save(snapshot)
+        Connectivity.shared.flush()
+        objectWillChange.send()
+    }
+    private func finishedStation(_ p: SgtStep) {
+        let next = testCurrent
+        guard next?.st != p.st else { return }
+        let lines = p.st == "lag" ? (spotLines["lag"] ?? []) : (p.kind == "tally" ? ["\(p.balls) balls counted"] : [])
+        stationDone = StationDone(name: p.station, lines: lines, next: next.map { $0.station } ?? "")
+    }
+    /// Stop showing the test here (the phone keeps it open).
+    func endTestHere() {
+        guard let g = test else { return }
+        snapshot.ended.append("sgt:" + g.id)
+        persistence.save(snapshot)
+        objectWillChange.send()
+        evaluateWorkout()
+    }
+    /// v312: the timer or the test in play on this watch – what the app opens by itself and keeps a workout for. A round wins.
+    var activityKey: String? {
+        if roundOnWatch { return nil }
+        if let t = timer, timerActive, !snapshot.ended.contains("pt:" + t.id) { return "pt:" + t.id }
+        if let g = test, testCurrent != nil, PTimer.nowMs() - g.u < 6 * 3600 * 1000 { return "sgt:" + g.id }
+        return nil
+    }
+
     /// The round the golfer is playing on this watch: the phone's round, unless the golfer already ended it here (End round / Close).
     /// An ended round shows the plain "No round" screen; a new round on the phone has a new id and shows up by itself.
     var roundOnWatch: Bool { hasRound && !snapshot.ended.contains(model.roundId) }
@@ -70,7 +164,7 @@ final class WatchStore: ObservableObject {
 
     private func rebuild() {
         var m = snapshot.state.map { RoundModel(state: $0) } ?? RoundModel()
-        for p in snapshot.pending where p.event.roundId == m.roundId && p.event.type != "drill" { _ = m.apply(p.event) }
+        for p in snapshot.pending where p.event.roundId == m.roundId && !WatchStore.offRound(p.event.type) { _ = m.apply(p.event) }
         model = m
     }
     private func commit() {
@@ -93,7 +187,8 @@ final class WatchStore: ObservableObject {
         let acked = Set((st.acks ?? []).map { $0.id })
         snapshot.state = st
         // a drill (v281) has no round: it stays until the phone lists it as logged
-        snapshot.pending.removeAll { acked.contains($0.event.id) || ($0.event.type != "drill" && ((st.roundId != nil && $0.event.roundId != st.roundId) || st.roundId == nil)) }
+        snapshot.pending.removeAll { acked.contains($0.event.id) || (!WatchStore.offRound($0.event.type) && ((st.roundId != nil && $0.event.roundId != st.roundId) || st.roundId == nil)) }
+        if let g = st.sgt { snapshot.sgtMarks = (snapshot.sgtMarks ?? []).filter { $0.hasPrefix(g.id + ":") } } else { snapshot.sgtMarks = nil }   // v312: marks of another test go
         commit()
         let incoming = (st.roundId ?? "").isEmpty ? nil : RoundSummary.from(model)
         let next = RoundSummary.afterPhoneState(wasOnWatch: wasOnWatch, incomingRoundId: st.roundId, incoming: incoming,
@@ -216,8 +311,8 @@ final class WatchStore: ObservableObject {
                 phoneLaunchAt = nil
                 return
             }
-            if sessionOnWatch, let s = session {   // v282: the phone woke us for a session
-                snapshot.workoutRound = "sess:" + s.id
+            if let key = activityKey {   // v312: the phone woke us for the practice timer or the test
+                snapshot.workoutRound = key
                 persistence.save(snapshot)
                 w.markLaunchedByPhone(false)
                 phoneLaunchAt = nil
@@ -226,16 +321,16 @@ final class WatchStore: ObservableObject {
             if awaitingPhoneRound { return }
             if snapshot.state == nil { endWorkout(markEnded: false); return }   // nothing ever arrived: don't leave a workout running for no round
         }
-        // v282: a session's workout runs while the session has steps left; it ends when the session is done, ended or gone
-        if let wr = snapshot.workoutRound, wr.hasPrefix("sess:") {
-            let live = session.map { "sess:" + $0.id == wr } == true && sessionOnWatch
+        // v312: a timer's / test's workout runs while it is in play; it ends when it is finished, ended here or gone
+        if let wr = snapshot.workoutRound, wr.hasPrefix("pt:") || wr.hasPrefix("sgt:") || wr.hasPrefix("sess:") {
+            let live = activityKey == wr
             if w.isActive && !live { endWorkout(markEnded: false); return }
             if live && !w.isActive && exitPhase == nil { w.recover(); return }
             if live { return }
             snapshot.workoutRound = nil; persistence.save(snapshot)
         }
-        if !roundOnWatch, sessionOnWatch, let s = session, !w.isActive, exitPhase == nil, s.day == WatchStore.today() {
-            snapshot.workoutRound = "sess:" + s.id       // a session in play today (app opened by hand): keep the app alive for it too
+        if let key = activityKey, !w.isActive, exitPhase == nil {
+            snapshot.workoutRound = key       // a timer or test in play (app opened by hand): keep the app alive for it too
             persistence.save(snapshot)
             w.start()
             return

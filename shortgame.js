@@ -130,7 +130,8 @@
         var c = t.cond || {};
         // sl: ladders were flat / uphill / downhill (tests started from v168 on); before that all three were flat attempts
         return { v: 4, l3: l3 || undefined, sl: slopeLadders(t), ud: t.ud === true, id: t.id, date: t.date, player: String(t.player || ''), baseline: String(t.baseline || ''), done: !!t.done,
-          cond: { green: /^(slow|medium|fast)$/.test(c.green) ? c.green : '', wind: /^(calm|breezy|windy)$/.test(c.wind) ? c.wind : '' }, shots: shots };
+          cond: { green: /^(slow|medium|fast)$/.test(c.green) ? c.green : '', wind: /^(calm|breezy|windy)$/.test(c.wind) ? c.wind : '' }, shots: shots,
+          skip: skipOf(t.skip), u: Number(t.u) > 0 ? Number(t.u) : undefined };
       });
   }
   // tests saved before v168 kept lag putts in a mixed order (30, 40, 50, 40, 50, 30, 50, 30, 40) – move each into its distance's slots
@@ -142,6 +143,7 @@
   function slopeLadders(t) { if (t.v >= 3) return !!t.sl; /* v4 (v311) too */ if (t.v === 2) return t.sl !== false || Date.parse(t.date) >= V168_OUT; return !!t.sl; }
   // v311: tests before v311 had 3 lag balls from each spot (9 slots); now 5 (15). Old balls go in the first 3 of each spot's 5, the
   // other two stay empty – they don't count, so an old spot reads "2 of 3", a new one "4 of 5".
+  function skipOf(k) { var o = {}; if (k && typeof k === 'object') Object.keys(k).forEach(function (id) { if (STATION[id] && k[id]) o[id] = 1; }); return Object.keys(o).length ? o : undefined; } // v312: stations skipped
   function lag5(a) { var out = []; for (var g = 0; g < LAG_D.length; g++) for (var b = 0; b < LAG_N; b++) out.push(b < 3 && a[g * 3 + b] != null ? a[g * 3 + b] : null); return out; }
   function lagV2(a) { var out = [], used = {}; LAG_OLD.forEach(function (d, i) { var g = LAG_D.indexOf(d), k = used[d] || 0; used[d] = k + 1; out[g * 3 + k] = a[i] == null ? null : a[i]; });
     for (var i = 0; i < 9; i++) if (out[i] === undefined) out[i] = null; return out; }
@@ -152,10 +154,10 @@
   }
   function blank(id, date, player, baseline) { return validTests([{ id: id, date: date, player: player, baseline: baseline, sl: true, ud: true, shots: {} }])[0]; }
   function entered(test) { return STATIONS.reduce(function (t, st) { return t + (inTest(test, st) ? slots(test, st).filter(Boolean).length * weight(st) : 0); }, 0); }
-  function stationDone(test, st) { return !inTest(test, st) || slots(test, st).every(Boolean); }
+  function stationDone(test, st) { return !inTest(test, st) || !!(test.skip && test.skip[st.id]) || slots(test, st).every(Boolean); }
   // first station with a shot still to enter, and that shot
   function nextOpen(test) {
-    for (var i = 0; i < STATIONS.length; i++) { if (!inTest(test, STATIONS[i])) continue; var a = test.shots[STATIONS[i].id]; for (var j = 0; j < a.length; j++) if (!a[j] && slotIn(test, STATIONS[i], j)) return { st: i, i: j }; }
+    for (var i = 0; i < STATIONS.length; i++) { if (!inTest(test, STATIONS[i])) continue; if (test.skip && test.skip[STATIONS[i].id]) continue; var a = test.shots[STATIONS[i].id]; for (var j = 0; j < a.length; j++) if (!a[j] && slotIn(test, STATIONS[i], j)) return { st: i, i: j }; }
     return null;
   }
 
@@ -392,7 +394,65 @@
     return s + '</svg>';
   }
 
-  var API = { LAG_D: LAG_D, LAG_N: LAG_N, lag5: lag5, slotIn: slotIn, STATIONS: STATIONS, STATION: STATION, ZONES: ZONES, ZONE_KEYS: ZONE_KEYS, zoneOf: zoneOf, zoneFt: zoneFt, zoneLabel: zoneLabel, scoreFt: scoreFt, SKILLS: SKILLS, SKILL: SKILL, CATS: CATS, LINES: LINES, TOTAL: TOTAL, totalOf: totalOf, inTest: inTest, UD_BALLS: UD_BALLS, udBench: udBench, COMPASS_D: COMPASS_D, WEDGE_D: WEDGE_D,
+  // ---------- v312 (Scott): the test as steps – one screen each on the watch, and the phone's step-through ----------
+  // A step is one thing to enter: a lag spot (5 balls) or a chip station (5) as a count per box, one putt made/missed, one ladder, one bunker
+  // or wedge ball in feet, the up-and-down count. The watch only draws what a step says and sends back a value; applyStep() turns that value
+  // into the same entries the phone saves, so both stay one test.
+  var TALLY_LAG = [['in', 'Inside 3 ft', 'holed counts'], ['midshort', '3–6 ft short', ''], ['midlong', '3–6 ft long', ''], ['outshort', 'Past 6 ft short', ''], ['outlong', 'Past 6 ft long', '']];
+  var W_DIRS = [['longleft', 'Long left'], ['long', 'Long'], ['longright', 'Long right'], ['left', 'Left'], ['', 'On line'], ['right', 'Right'], ['shortleft', 'Short left'], ['short', 'Short'], ['shortright', 'Short right']];
+  function tallyKeys(st) { if (st.kind === 'lag') return TALLY_LAG; var r = ZONES[st.id];
+    return [['in', 'Inside ' + r[0] + ' ft', 'holed counts'], ['mid', r[0] + '–' + r[1] + ' ft', ''], ['out', 'Outside ' + r[1] + ' ft', '']].concat(st.id === 'flop' ? [['short', 'Didn’t reach the green', '']] : []); }
+  function tallyEntry(k) { return k === 'in' ? { zone: 'in' } : k === 'mid' ? { zone: 'mid' } : k === 'out' ? { zone: 'out' } : k === 'short' ? { res: 'short' }
+    : { zone: /^mid/.test(k) ? 'mid' : 'out', dir: /short$/.test(k) ? 'short' : 'long' }; }
+  function tallyKeyOf(st, e) { if (!e) return null; if (e.res === 'short') return 'short'; var z = zoneOf(st, e); if (!z) return null; if (z === 'holed' || z === 'in') return 'in';
+    return st.kind === 'lag' ? z + (e.dir === 'long' ? 'long' : 'short') : z; }
+  function isTally(st) { return !!ZONES[st.id]; }
+  function steps(test) {
+    var out = [];
+    STATIONS.forEach(function (st, si) {
+      if (!inTest(test, st)) return;
+      var a = test.shots[st.id], skipped = !!(test.skip && test.skip[st.id]);
+      var base = function (from, n, extra) { var done = true; for (var b = from; b < from + n; b++) if (slotIn(test, st, b) && !a[b]) done = false;
+        return Object.assign({ n: out.length, st: st.id, si: si, from: from, balls: n, station: st.id === 'compass' ? 'Short putts' : st.name, done: done || skipped, skip: skipped }, extra); };
+      if (isTally(st)) {
+        var groups = st.kind === 'lag' ? LAG_D.map(function (d, g) { return { from: g * LAG_N, n: test.l3 ? 3 : LAG_N, title: 'Lag · ' + d + ' ft', sub: 'Spot ' + (g + 1) + ' of ' + LAG_D.length }; })
+          : [{ from: 0, n: st.shots.length, title: st.name + ' · ' + st.dist + ' yd', sub: 'All ' + st.shots.length + ' balls' }];
+        groups.forEach(function (G) { var c = {}; tallyKeys(st).forEach(function (x) { c[x[0]] = 0; }); for (var b = 0; b < G.n; b++) { var k = tallyKeyOf(st, a[G.from + b]); if (k) c[k]++; }
+          out.push(base(G.from, G.n, { kind: 'tally', title: G.title, sub: G.sub, boxes: tallyKeys(st).map(function (x) { return { k: x[0], l: x[1], s: x[2] }; }), c: c })); });
+        return;
+      }
+      if (st.kind === 'updown') { out.push(base(0, 1, { kind: 'count', title: 'Up and down', sub: 'How many of ' + UD_BALLS + '?', max: UD_BALLS, val: a[0] ? a[0].n : null })); return; }
+      st.shots.forEach(function (x, i) {
+        var e = a[i];
+        if (st.kind === 'ladder') out.push(base(i, 1, { kind: 'count', title: x.label + ' ladder', sub: 'How many balls?', max: 40, val: e ? e.n : null }));
+        else if (st.kind === 'compass') { var straight = LINES.filter(function (l) { return l.k === x.line; })[0].straight;
+          out.push(base(i, 1, { kind: 'made', title: x.dist + ' ft', sub: LINES.filter(function (l) { return l.k === x.line; })[0].name, count: (i + 1) + ' of ' + st.shots.length,
+            boxes: (straight ? ['short', 'long', 'left', 'right'] : ['high', 'low', 'short', 'long']).map(function (m) { return { k: m, l: m === 'high' ? 'High side' : m === 'low' ? 'Low side' : m.charAt(0).toUpperCase() + m.slice(1) }; }) })); }
+        else out.push(base(i, 1, { kind: 'feet', title: st.kind === 'wedge' ? 'Wedges · ' + x.label : st.name + ' · ' + st.dist + ' yd', sub: 'Ball ' + (i + 1) + ' of ' + st.shots.length,
+          boxes: st.kind === 'bunker' ? [{ k: 'sand', l: 'Still in sand' }, { k: 'over', l: 'Over the green' }] : [], dirs: st.kind === 'wedge' ? W_DIRS.map(function (d) { return { k: d[0], l: d[1] }; }) : [], val: e && e.ft != null ? e.ft : null }));
+      });
+    });
+    return out;
+  }
+  // v: tally { c: { key: count } } · made { made: true } / { made: false, miss } · count { n } · feet { ft, dir } / { res: 'sand' | 'over' }. Returns '' or why not.
+  function applyStep(test, n, v) {
+    var S = steps(test), p = S[n]; if (!p || !v || typeof v !== 'object') return 'bad';
+    var st = STATION[p.st], a = test.shots[st.id];
+    if (p.kind === 'tally') {
+      var keys = tallyKeys(st).map(function (x) { return x[0]; }), list = [];
+      keys.forEach(function (k) { var c = Math.round(Number(v.c && v.c[k])) || 0; for (var j = 0; j < c && c > 0; j++) list.push(tallyEntry(k)); });
+      if (list.length !== p.balls) return 'count';
+      list.forEach(function (e, b) { a[p.from + b] = validEntry(st, e); });
+    } else if (p.kind === 'made') { var m = validEntry(st, v.made ? { made: true } : { made: false, miss: v.miss }); if (!m) return 'bad'; a[p.from] = m; }
+    else if (p.kind === 'count') { var c2 = validEntry(st, { n: v.n }); if (!c2) return 'bad'; a[p.from] = c2; }
+    else { var f = v.res === 'sand' || v.res === 'over' ? validEntry(st, { res: v.res }) : validEntry(st, { ft: v.ft, dir: v.dir }); if (!f) return 'bad'; a[p.from] = f; }
+    if (test.skip) delete test.skip[st.id];
+    return '';
+  }
+  // the next step to do (first not done), and a station can be skipped – a skipped station counts as done and isn't scored
+  function nextStep(test) { var S = steps(test); for (var i = 0; i < S.length; i++) if (!S[i].done) return S[i]; return null; }
+  function skipStation(test, id) { if (!STATION[id]) return 'bad'; test.skip = test.skip || {}; test.skip[id] = 1; return ''; }
+  var API = { steps: steps, applyStep: applyStep, nextStep: nextStep, skipStation: skipStation, tallyKeys: tallyKeys, tallyEntry: tallyEntry, tallyKeyOf: tallyKeyOf, LAG_D: LAG_D, LAG_N: LAG_N, lag5: lag5, slotIn: slotIn, STATIONS: STATIONS, STATION: STATION, ZONES: ZONES, ZONE_KEYS: ZONE_KEYS, zoneOf: zoneOf, zoneFt: zoneFt, zoneLabel: zoneLabel, scoreFt: scoreFt, SKILLS: SKILLS, SKILL: SKILL, CATS: CATS, LINES: LINES, TOTAL: TOTAL, totalOf: totalOf, inTest: inTest, UD_BALLS: UD_BALLS, udBench: udBench, COMPASS_D: COMPASS_D, WEDGE_D: WEDGE_D,
     validTests: validTests, mergeTests: mergeTests, blank: blank, entered: entered, stationDone: stationDone, nextOpen: nextOpen, validEntry: validEntry,
     neutralLeave: neutralLeave, score: score, compare: compare, interpret: interpret, indexOf: indexOf, fmtVal: fmtVal, fmtNum: fmtNum,
     spiderSVG: spiderSVG, spiderKey: spiderKey, sparkSVG: sparkSVG, compassSVG: compassSVG, esc: esc, r1: r1 };

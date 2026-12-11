@@ -51,12 +51,6 @@ const ROOT = __dirname + '/../', PORT = 8991, OUT = process.argv[2] || '', ok = 
     assert.match(await page.textContent('#drsheet .drlv .on'), /Medium ★/); assert.ok((await page.textContent('#drsheet .drsteps')).indexOf(d.lv[1][0]) >= 0, 'Medium setup');
     await page.click('[data-act="drlv"][data-v="3"]'); assert.ok((await page.textContent('#drsheet .drsteps')).indexOf(d.lv[2][0]) >= 0, 'pick Hard by hand'); await shot('4-medium');
     await page.click('#drsheet .cslink2'); assert.strictEqual(await page.$('#drsheet'), null); ok('the sheet opens on Medium ★, any level can be picked by hand, Cancel closes');
-    // 4. the session shows the drill and logs which one
-    await page.click('#prsess'); await page.click('[data-act="sesst"][data-v="45"]'); await page.waitForSelector('.sesslist');
-    const sd = await page.$$eval('.sesslist .planitem', L2 => L2.map(x => [x.dataset.k, !!x.querySelector('.sessdr')])); sd.forEach(x => assert.strictEqual(x[1], ['short', 'lag', 'chip', 'bunker'].indexOf(x[0]) >= 0, x[0]));
-    await shot('5-session'); await page.click('#sesslog'); await page.waitForTimeout(150);
-    L = await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1'))); const sl = L.slice(2);
-    sl.forEach(x => { if (['short', 'lag', 'chip', 'bunker'].indexOf(x.spoke) >= 0) assert.ok(x.drill && x.lv && !('score' in x), JSON.stringify(x)); }); ok('a session lists each drill and logs it (no score)');
     assert.deepStrictEqual(errs, []); console.log('PASS drills-focused');
   } finally { await b.close(); srv.kill(); }
 })().catch(e => { console.error(e); process.exit(1); });
