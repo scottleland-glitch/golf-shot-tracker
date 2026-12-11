@@ -22,7 +22,7 @@ workflows:
         #   certificates: [Strokewise Distribution]
       vars:
         STROKEWISE_WATCH: "1"       # turns on the watch link in the web files, the watch plugin and the watch target (native/ios-setup.sh)
-        STROKEWISE_APPLE_SIGNIN: "0"  # v305: "1" once the App ID has the Sign in with Apple capability and Firebase has Apple as a provider
+        STROKEWISE_APPLE_SIGNIN: "1"  # v305: on. The App ID has the Sign in with Apple capability and Firebase has Apple as a provider (Dec 10)
       node: 22
       xcode: latest
     scripts:
