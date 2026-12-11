@@ -238,6 +238,10 @@
     if (view.screen !== 'home') { if (view.hmenu !== 'new') { view.newC = null; view.newAdd = false; } view.crsOpen = false; view.nameSheet = null; }
     if (view.hmenu !== 'new') view.newPEdit = false;
     document.body.classList.toggle('noscroll', !!(view.pinOpen && view.screen === 'hole'));
+    // v313 (Scott): sheets and full-screen cards belong to their page – leaving the page (‹ Home, a tab, the back swipe) closes them.
+    // Before, an open Log practice sheet (or week card) stayed "open" off-screen and hid the tab bar on every page until a restart.
+    if (view.screen !== 'practice' && view.screen !== 'mygame') { view.prLog = null; view.wkFull = false; view.prFull = false; }
+    if (view.screen !== 'session' && view.screen !== 'practice') view.sess = null;
     if (view.screen !== 'practice' && view.screen !== 'session') view.sessPeek = false; // v282: a peek at Practice lasts until you go elsewhere
     if (!view.setup && needSetup() && (view.screen === 'home' || !round())) SETUPUI.start({ code: view.firstCode });
     if (view.setup) { document.body.classList.add('onsetup'); el.innerHTML = SETUPUI.html(); bareScreen(); return; } document.body.classList.remove('onsetup'); // v305
@@ -3205,7 +3209,10 @@
     return o + '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + Y1 + '" y2="' + Y1 + '" class="wkbase"/></svg>';
   }
   // v206: the three views swipe (CSS scroll-snap); this keeps the dots in step and the view across re-renders
-  function wkStart() { swipeCard('weekcard', 'wkpages', 'wkFull', 'wkPage'); swipeCard('prcard', 'prpages', 'prFull', 'prPage'); document.body.classList.toggle('wkopen', !!(view.wkFull || view.prFull)); }
+  function wkStart() {
+    // v313: a full-screen card is moved onto <body> (outside the page) – once it is closed (or its page is left, see render) take it off again, or it stays over everything
+    [['weekcard', 'wkFull'], ['prcard', 'prFull']].forEach(function (x) { if (!view[x[1]]) [].forEach.call(document.querySelectorAll('body > #' + x[0]), function (n) { n.remove(); }); });
+    swipeCard('weekcard', 'wkpages', 'wkFull', 'wkPage'); swipeCard('prcard', 'prpages', 'prFull', 'prPage'); document.body.classList.toggle('wkopen', !!(view.wkFull || view.prFull)); }
   // v211: the swipe pages, full screen on body and swipe down to close – shared by This week and My Practice
   function swipeCard(cardId, pagesId, FK, PK) { var c = document.getElementById(pagesId); if (!c) return; var pg = view[PK] || 0;
     var card = document.getElementById(cardId), old = document.querySelectorAll('body > #' + cardId); [].forEach.call(old, function (x) { if (x !== card) x.remove(); });
