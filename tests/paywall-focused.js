@@ -1,4 +1,4 @@
-// v309 subscription: 5 free finished 18-hole rounds, then the subscription screen on Start round; Subscribe / Restore / Not now; the Keychain
+// v309 subscription: 5 free finished 9- or 18-hole rounds, then the subscription screen on Start round; Subscribe / Restore / Not now; the Keychain
 // count survives deleted rounds; Settings › Subscription; no paywall without the store (web app) or for a coach viewing an athlete.
 // A stand-in for window.STROKEWISE_STORE (native/native.js → StoreKit 2). Run: node tests/paywall-focused.js [outDir]
 const { chromium } = require('playwright-core'); const { spawn } = require('child_process'); const assert = require('assert'); const path = require('path'); const fs = require('fs');
@@ -22,9 +22,11 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
       localStorage.setItem('golfsg.player.v1', 'Sam'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); Object.keys(extra || {}).forEach((x) => localStorage.setItem(x, extra[x])); }, [R, extra]); await p.reload(); await p.waitForSelector('#home'); };
     const start = async () => { await p.click('#tbplus'); await p.click('[data-act="newform"]'); await p.waitForSelector('[data-act="new"]'); await p.click('[data-act="new"]'); await p.waitForSelector('#paywall, .holecard, #stepcard'); return !!(await p.$('#paywall')); };
     await p.goto('http://127.0.0.1:' + PORT + '/'); await p.evaluate(() => localStorage.clear());
-    // 4 finished 18s + a 9-hole round: still free
+    // 3 finished 18s + a finished 9-hole round = 4 used: still free; a 5th (another 9) = the subscription screen
+    await seed([0, 1, 2].map(done18).concat([nine()]));
+    assert.strictEqual(await start(), false, '3 finished 18s + a 9: still free'); ok('3 finished 18-hole rounds + a finished 9-hole round (4 used): Start round starts');
     await seed([0, 1, 2, 3].map(done18).concat([nine()]));
-    assert.strictEqual(await start(), false, '4 finished 18s + a 9: still free'); ok('4 finished 18-hole rounds (+ a 9-hole round): Start round starts');
+    assert.strictEqual(await start(), true, '4 finished 18s + a 9 = 5 used'); ok('a finished 9-hole round counts: 4 18s + a 9 shows the subscription screen');
     // Settings card
     await seed([0, 1, 2, 3].map(done18)); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#paycard'); assert.match(await p.textContent('#paystat'), /4 of 5/);
     if (OUT) { await p.evaluate(() => document.getElementById('paycard').scrollIntoView()); await p.screenshot({ path: OUT + '/pay-settings.png' }); } ok('Settings › Subscription: 4 of 5 free rounds used');
