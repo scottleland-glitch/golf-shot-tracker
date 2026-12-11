@@ -23,6 +23,14 @@
   // (STROKEWISE_APPLE_SIGNIN=1 → Info.plist flag + entitlement). app.js reads window.STROKEWISE_AUTH.
   var W = plug('StrokewiseWatch');
   if (W && W.appleAvailable) { try { W.appleAvailable().then(function (r) { if (r && r.available) window.STROKEWISE_AUTH = { bundleId: 'com.strokewise.app', apple: function (o) { return W.appleSignIn({ nonce: o && o.nonce }); } }; }, function () {}); } catch (e) {} }
+  // v309 subscription (StoreKit 2) + Keychain: the same local plugin; on only when the build turned it on (STROKEWISE_PAYWALL=1). app.js reads
+  // window.STROKEWISE_STORE: products(ids), purchase(id), entitlement(), restore(), kcGet(key), kcSet(key, value), onChange(fn).
+  if (W && W.storeAvailable) { try { W.storeAvailable().then(function (r) { if (!r || !r.available) return;
+    window.STROKEWISE_STORE = { products: function (ids) { return W.storeProducts({ ids: ids }).then(function (o) { return (o && o.products) || []; }); },
+      purchase: function (id) { return W.storePurchase({ id: id }); }, entitlement: function () { return W.storeEntitlement(); }, restore: function () { return W.storeRestore(); },
+      kcGet: function (k) { return W.keychainGet({ key: k }).then(function (o) { return o && o.value != null ? o.value : null; }); }, kcSet: function (k, v) { return W.keychainSet({ key: k, value: String(v) }); },
+      onChange: function (fn) { try { W.addListener('storeChange', fn); } catch (e) {} } };
+    if (typeof window.STROKEWISE_STORE_READY === 'function') window.STROKEWISE_STORE_READY(); }, function () {}); } catch (e) {} }
   if (!Share) return;
   var abort = function () { var e; try { e = new DOMException('Share canceled', 'AbortError'); } catch (x) { e = new Error('Share canceled'); e.name = 'AbortError'; } return e; };
   var b64 = function (file) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(file); }); };

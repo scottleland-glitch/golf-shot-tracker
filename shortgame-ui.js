@@ -519,7 +519,7 @@
         var op = mine(s.who).filter(function (t) { return !t.done; })[0]; if (op) { act('sgtresume', op.id); return; }
         s.fromMg = true; s.introThen = 'start'; s.mode = 'intro'; env.render(); window.scrollTo(0, 0); return; }
       if (a === 'sgtintronext') { var sl = document.getElementById('sgtislides'), k0 = introAt();
-        if (k0 >= INTRO_N - 1 || !sl) { introDone(); if (s.introThen === 'start') { s.introThen = null; startTest(s); return; } s.mode = 'hub'; env.render(); window.scrollTo(0, 0); return; }
+        if (k0 >= INTRO_N - 1 || !sl) { introDone(); s.introSeen = Date.now(); /* v310: watched to the end – Start the test won't repeat it */ if (s.introThen === 'start') { s.introThen = null; startTest(s); return; } s.mode = 'hub'; env.render(); window.scrollTo(0, 0); return; }
         try { sl.scrollTo({ left: (k0 + 1) * sl.clientWidth, behavior: 'smooth' }); } catch (e) { sl.scrollLeft = (k0 + 1) * sl.clientWidth; } setTimeout(introSync, 400); return; }
       if (a === 'sgtintro') { s.mode = 'intro'; s.introThen = null; env.render(); window.scrollTo(0, 0); return; }
       if (a === 'sgtopen') { view.hmenu = null; view.screen = 'sgtest'; s.mode = 'hub'; s.introThen = null; /* v174: the intro now runs when a test is started (sgtstart), not on opening */ if (view.mgPlayer) s.who = view.mgPlayer; env.render(); window.scrollTo(0, 0); return; }
@@ -527,7 +527,8 @@
       if (a === 'sgtplayer') { s.who = v; env.render(); return; }
       if (a === 'sgtcond') { var p = v.split(':'); s.cond = s.cond || {}; s.cond[p[0]] = s.cond[p[0]] === p[1] ? '' : p[1]; env.render(); return; }
       // v174 (Scott): a month is a long time between tests – starting one always runs the intro first as a refresher (no skip; Back returns to Tests)
-      if (a === 'sgtstart') { s.introThen = 'start'; s.mode = 'intro'; env.render(); window.scrollTo(0, 0); return; }
+      // v310 (Scott): …unless they've just been through it ("What is this test?" to the end) – then Start the test starts it
+      if (a === 'sgtstart') { if (s.introSeen && Date.now() - s.introSeen < 30 * 60e3) { s.introThen = null; startTest(s); return; } s.introThen = 'start'; s.mode = 'intro'; env.render(); window.scrollTo(0, 0); return; }
       if (a === 'sgtresume') { var t2 = byId(v); if (!t2) return; view.screen = 'sgtest'; view.mgMenu = null; if (t2.done) { t2.done = false; put(t2); } var nx = T.nextOpen(t2) || { st: 0, i: 0 }; goto(t2, nx.st, nx.i); s.mode = 'step'; s.sn = null; s.sdone = null; env.render(); window.scrollTo(0, 0); return; } // v312: the step-through
       if (a === 'sgtmenu') { s.menu = !s.menu; env.render(); return; } // v193
       if (a === 'sgtpdf') { s.menu = false; if (env.makePdf) env.makePdf(s.who, s.id); return; }

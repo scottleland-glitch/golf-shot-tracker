@@ -4019,6 +4019,12 @@ html body .blcard .blbtns { display: flex; gap: 8px; margin-top: 4px; } html bod
 .blcard .blcmp li.up b { color: #1f6f4a; } .blcard .blcmp li.down b { color: #b0473f; }
 html body .acctcard .acctapple { background: #000; color: #fff; margin-top: 6px; } html body .acctcard .acctdellink { color: #b0473f; } .acctcard .acctdel { margin-top: 10px; }
 .trbase0 { fill: #fff; stroke: #0b5d1e; stroke-width: 2; } .trbase0.on { fill: #299e45; } .trkey.base { display: inline-block; width: 9px; height: 9px; background: #fff; border: 2px solid #0b5d1e; transform: rotate(45deg); margin: 0 6px 0 2px; vertical-align: 0; }
+/* v309: the subscription screen (watch look, like the setup) */
+.supage.su-pay .paylist { margin: 6px 0 18px; } .supage.su-pay .payprice { margin-top: 4px; } .supage.su-pay .payprice .sunote { margin-top: 6px; }
+.supage .sufine a { color: #299e45; } html body .paycard .csrow { flex-wrap: wrap; }
+/* v309: the free-round counter – Round stats note and the Home chip */
+html body .paynote { display: block; margin: 10px 0; padding: 12px 14px; } html body .paynote p { margin: 0; line-height: 1.4; } html body .paynote.last .cspri { display: block; width: 100%; min-height: 46px; margin-top: 10px; }
+html body .paychip small { display: block; }
 /* v311 (Scott): lag putts and chips by zone – one tap a ball */
 html body .sgtlag .sgtlagrow { grid-template-columns: 1fr; gap: 6px; padding: 10px 0; }
 html body .sgtlag .sgtlagdir { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

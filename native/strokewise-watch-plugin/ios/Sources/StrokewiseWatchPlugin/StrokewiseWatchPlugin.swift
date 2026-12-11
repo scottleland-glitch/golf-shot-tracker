@@ -13,10 +13,21 @@ public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatch
         CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startWatchApp", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleAvailable", returnType: CAPPluginReturnPromise),   // v305 Sign in with Apple
-        CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "storeAvailable", returnType: CAPPluginReturnPromise),   // v309 subscription (StrokewiseStore.swift)
+        CAPPluginMethod(name: "storeProducts", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "storePurchase", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "storeEntitlement", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "storeRestore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keychainGet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "keychainSet", returnType: CAPPluginReturnPromise)
     ]
 
     override public func load() {
+        if StrokewiseStore.enabled {   // v309: renewals / cancellations while the app runs → "storeChange" for the web app
+            StrokewiseStore.shared.onChange = { [weak self] in self?.notifyListeners("storeChange", data: [:]) }
+            StrokewiseStore.shared.start()
+        }
         StrokewiseWatchBridge.shared.listener = self
         StrokewiseWatchBridge.shared.activate()   // a no-op when AppDelegate already did
     }
@@ -60,6 +71,29 @@ public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatch
                 }
             }
         }
+    }
+
+    // MARK: v309 subscription + Keychain (StrokewiseStore.swift)
+    @objc func storeAvailable(_ call: CAPPluginCall) { call.resolve(["available": StrokewiseStore.enabled]) }
+    @objc func storeProducts(_ call: CAPPluginCall) {
+        let ids = (call.getArray("ids") as? [String]) ?? []
+        Task { do { call.resolve(["products": try await StrokewiseStore.shared.products(ids)]) } catch { call.reject(error.localizedDescription) } }
+    }
+    @objc func storePurchase(_ call: CAPPluginCall) {
+        guard let id = call.getString("id") else { call.reject("id is required"); return }
+        Task { do { call.resolve(try await StrokewiseStore.shared.purchase(id)) } catch { call.reject(error.localizedDescription) } }
+    }
+    @objc func storeEntitlement(_ call: CAPPluginCall) { Task { call.resolve(await StrokewiseStore.shared.entitlement()) } }
+    @objc func storeRestore(_ call: CAPPluginCall) {
+        Task { do { call.resolve(try await StrokewiseStore.shared.restore()) } catch { call.reject(error.localizedDescription) } }
+    }
+    @objc func keychainGet(_ call: CAPPluginCall) {
+        guard let k = call.getString("key") else { call.reject("key is required"); return }
+        if let v = StrokewiseKeychain.get(k) { call.resolve(["value": v]) } else { call.resolve([:]) }
+    }
+    @objc func keychainSet(_ call: CAPPluginCall) {
+        guard let k = call.getString("key"), let v = call.getString("value") else { call.reject("key and value are required"); return }
+        call.resolve(["ok": StrokewiseKeychain.set(k, v)])
     }
 
     // MARK: StrokewiseWatchListener (called on WatchConnectivity's queue)
