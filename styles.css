@@ -4119,3 +4119,10 @@ html body .sgttally .sgttal.on .sgttaladd { padding-right: 84px; }
 .sgspage .sgsbar b{text-align:right;font-size:13px;color:#8e8e93}.sgsbar.done b{color:#2fb052}.sgsbar.now b{color:#fff}
 .sgspage .sgsall{height:14px;border-radius:7px;background:#2c2c2e;overflow:hidden}.sgsall em{display:block;height:100%;background:#299e45;border-radius:7px}
 .sgtresumebtn{width:100%;margin-bottom:8px}
+
+/* v314: Appearance – Light / Dark / Match iPhone */
+.themecard { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.seg3 { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.seg3 button { flex: 1; border: 0; border-radius: 0; min-height: 46px; font-size: 16px; background: transparent; }
+.seg3 button + button { border-left: 1px solid var(--line); }
+.seg3 button.on { background: var(--green); color: #fff; }

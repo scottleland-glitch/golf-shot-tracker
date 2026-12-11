@@ -1,0 +1,9 @@
+/* the blurred photo / sky behind the frosted pages becomes plain warm charcoal (the Home photo stays) */
+html.dark .frostpage::before, html.dark .roundpage::before { background: #262624 !important; filter: none !important; }
+html.dark:has(.frostpage) { background: #262624; }
+/* frosted cards: a step lighter than the page, a hairline edge (like the Claude app) */
+html.dark .frost, html.dark .frostcard, html.dark .frostbtn, html.dark .frostchip, html.dark .frostnote, html.dark .card { border-color: rgba(255, 255, 255, .08); }
+/* the Home photo: a little dimmer so white text and cards sit on it */
+html.dark .home-bg { filter: brightness(.72); }
+/* switches: the knob stays white, like iOS */
+html.dark body .sw i { background: #f3f1ea; }

@@ -78,6 +78,7 @@
   (function () { var n = playerName(), ch = false; if (n) rounds.forEach(function (r) { if (!r.player) { r.player = n; ch = true; } }); if (ch) localStorage.setItem(KEY, JSON.stringify(rounds)); })(); // rounds belong to this phone's player
   var view = { screen: 'home', roundId: localStorage.getItem(CUR), hole: 0, menu: null };
   // v312 (Scott): the practice timer (ptimer.js) – one clock per area, a session clock, Finish logs it. Runs on the watch too.
+  THEME.init({ render: function () { render(); } }); // v314: Light / Dark / Match my iPhone (theme.js, dark.css)
   var PTK = 'golfsg.ptimer.v1';
   function ptLoad() { try { return JSON.parse(localStorage.getItem(PTK) || 'null'); } catch (e) { return null; } }
   function ptSave(o) { if (typeof roGuard === 'function' && roGuard()) return; try { if (o) localStorage.setItem(PTK, JSON.stringify(o)); else localStorage.removeItem(PTK); } catch (e) {} try { if (window.STROKEWISE_WATCH) window.STROKEWISE_WATCH.changed(); } catch (e) {} }
@@ -3209,6 +3210,11 @@
     return o + '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + Y1 + '" y2="' + Y1 + '" class="wkbase"/></svg>';
   }
   // v206: the three views swipe (CSS scroll-snap); this keeps the dots in step and the view across re-renders
+  // v314 (Scott): Appearance – Light, Dark (warm charcoal, not black) or Match my iPhone
+  function themeCardHTML() { var m = THEME.mode();
+    return '<div class="card frost themecard" id="themecard"><b>Appearance</b><div class="seg3" role="radiogroup" aria-label="Appearance">' +
+      [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match iPhone']].map(function (x) { return '<button class="' + (m === x[0] ? 'on' : '') + '" role="radio" aria-checked="' + (m === x[0]) + '" data-act="theme" data-v="' + x[0] + '" id="theme-' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+      '</div><small class="muted">Dark is easier on the eyes indoors and at night; Light reads best in bright sun.</small></div>'; }
   function wkStart() {
     // v313: a full-screen card is moved onto <body> (outside the page) – once it is closed (or its page is left, see render) take it off again, or it stays over everything
     [['weekcard', 'wkFull'], ['prcard', 'prFull']].forEach(function (x) { if (!view[x[1]]) [].forEach.call(document.querySelectorAll('body > #' + x[0]), function (n) { n.remove(); }); });
@@ -3953,6 +3959,7 @@
     h += '<button class="big frostbtn crsbtn" data-act="courses">⛳ Courses<small>' + (nC ? nC + ' saved' : 'add par &amp; yardages') + '</small></button>';
     if (cur) h += '<button class="danger discard frostdanger" data-act="discard" data-id="' + esc(cur.id) + '">🗑 Discard round in progress' + (cur.course ? ' – ' + esc(cur.course) : '') + '</button>';
     h += '<h2>Your data</h2>' + playerHTML() + trackRowHTML(playerName()) + (!scoreOnly() ? modeRowHTML(playerName(), 'setmoderow') : ''); // v209; v242: what you track first
+    h += themeCardHTML(); // v314: Light / Dark / Match my iPhone
     h += baselineCardHTML(); // v305
     h += coachCardHTML(); // v212
     h += payCardHTML(); // v309: the subscription
@@ -7489,6 +7496,7 @@
     if (act === 'prmore') { view.prMore = view.prMore === v ? null : v; render(); return; }
     if (CO.view && act === 'home') { exitAthlete(); view.screen = 'athletes'; render(); window.scrollTo(0, 0); return; } // an athlete's ‹ Home → back to the list
     if (/^dsp/.test(act)) { DISPUI.act(act, v, b); return; } // v245 sim dispersion
+    if (act === 'theme') { THEME.set(v); toast(v === 'dark' ? 'Dark' : v === 'auto' ? 'Matches your iPhone' : 'Light'); return; } // v314
     if (/^pt(open|leave|area|focus|pause|resume|end|endno|save|discard)$/.test(act)) { PTUI.act(act, v); return; } // v312 practice timer
     if (/^sgt/.test(act) && act !== 'sgtoggle') { SGTUI.act(act, v, b); return; } // v166 short game test (v167: not Round stats' Strokes gained toggle, 'sgtoggle')
     switch (act) {
