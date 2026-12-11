@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>StrokeWise</string>
+	<string>Strokewise</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -31,8 +31,8 @@
 		<string>workout-processing</string>
 	</array>
 	<key>NSHealthShareUsageDescription</key>
-	<string>StrokeWise reads your heart rate and activity during a round so the Golf workout it records is complete.</string>
+	<string>Strokewise reads your heart rate and activity during a round so the Golf workout it records is complete.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>StrokeWise saves your round as a Golf workout in Health, and uses it to stay running on your wrist for the whole round.</string>
+	<string>Strokewise saves your round as a Golf workout in Health, and uses it to stay running on your wrist for the whole round.</string>
 </dict>
 </plist>
