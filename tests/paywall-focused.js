@@ -18,8 +18,8 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
         entitlement: () => Promise.resolve(Object.assign({}, st)), restore: () => { window.__calls.push('restore'); return Promise.resolve(Object.assign({}, st)); },
         kcGet: (key) => Promise.resolve(k[key] != null ? String(k[key]) : null), kcSet: (key, v) => { k[key] = v; localStorage.setItem('__kc', JSON.stringify(k)); return Promise.resolve({ ok: true }); }, onChange: () => {} }; });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(String(e))); p.on('dialog', (d) => d.accept());
-    const seed = async (R, extra) => { await p.evaluate(([R, extra]) => { const kc = localStorage.getItem('__kc'), stx = localStorage.getItem('__store'); localStorage.clear(); if (kc) localStorage.setItem('__kc', kc); if (stx) localStorage.setItem('__store', stx);
-      localStorage.setItem('golfsg.player.v1', 'Sam'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); Object.keys(extra || {}).forEach((x) => localStorage.setItem(x, extra[x])); }, [R, extra]); await p.reload(); await p.waitForSelector('#home'); };
+    const seed = async (R, extra) => { await p.evaluate(([R, extra]) => { const kc = extra && extra.__fresh ? null : localStorage.getItem('__kc'), stx = localStorage.getItem('__store'); localStorage.clear(); if (kc) localStorage.setItem('__kc', kc); if (stx) localStorage.setItem('__store', stx);
+      localStorage.setItem('golfsg.player.v1', 'Sam'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); Object.keys(extra || {}).forEach((x) => { if (x !== '__fresh') localStorage.setItem(x, extra[x]); }); }, [R, extra]); await p.reload(); await p.waitForSelector('#home'); };
     const start = async () => { await p.click('#tbplus'); await p.click('[data-act="newform"]'); await p.waitForSelector('[data-act="new"]'); await p.click('[data-act="new"]'); await p.waitForSelector('#paywall, .holecard, #stepcard'); return !!(await p.$('#paywall')); };
     await p.goto('http://127.0.0.1:' + PORT + '/'); await p.evaluate(() => localStorage.clear());
     // 3 finished 18s + a finished 9-hole round = 4 used: still free; a 5th (another 9) = the subscription screen
@@ -28,8 +28,21 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
     await seed([0, 1, 2, 3].map(done18).concat([nine()]));
     assert.strictEqual(await start(), true, '4 finished 18s + a 9 = 5 used'); ok('a finished 9-hole round counts: 4 18s + a 9 shows the subscription screen');
     // Settings card
-    await seed([0, 1, 2, 3].map(done18)); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#paycard'); assert.match(await p.textContent('#paystat'), /4 of 5/);
+    await seed([0, 1, 2, 3].map(done18), { __fresh: '1' }); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#paycard'); assert.match(await p.textContent('#paystat'), /4 of 5/);
     if (OUT) { await p.evaluate(() => document.getElementById('paycard').scrollIntoView()); await p.screenshot({ path: OUT + '/pay-settings.png' }); } ok('Settings › Subscription: 4 of 5 free rounds used');
+    // the counter: Home chip only for the last 2 free rounds; Round stats note after a free round
+    await seed([0, 1].map(done18), { __fresh: '1' }); assert.strictEqual(await p.$('#paychip'), null, '3 left: no chip');
+    await p.click('#navbtn'); await p.click('[data-act="history"]'); await p.waitForSelector('#histlist'); await p.click('#histlist [data-act="open"]'); await p.waitForSelector('#paynote');
+    assert.match(await p.textContent('#paynote'), /Free round 2 of 5 · 3 free rounds left, then \$2\.99 a month/);
+    await p.click('#navbtn').catch(() => {}); await p.goto('http://127.0.0.1:' + PORT + '/'); await p.waitForSelector('#home'); await p.click('#navbtn'); await p.click('[data-act="history"]'); await p.waitForSelector('#histlist');
+    await p.click('#histlist [data-act="open"] >> nth=1'); await p.waitForSelector('#rsactions, #sosum', { state: 'attached' }); assert.strictEqual(await p.$('#paynote'), null, 'an older round doesn\'t repeat it');
+    ok('Round stats: "Free round 2 of 5 · 3 free rounds left" on the round just played (not on older ones)');
+    await seed([0, 1, 2, 3].map(done18), { __fresh: '1' }); await p.waitForSelector('#paychip'); assert.match(await p.textContent('#paychip'), /1 free round left/);
+    if (OUT) await p.screenshot({ path: OUT + '/pay-chip.png' });
+    await seed([0, 1, 2].map(done18), { __fresh: '1' }); await p.waitForSelector('#paychip'); assert.match(await p.textContent('#paychip'), /2 free rounds left/); ok('Home chip: 2 left, 1 left (none before)');
+    await seed([0, 1, 2, 3, 4].map(done18)); await p.waitForSelector('#paychip'); assert.match(await p.textContent('#paychip'), /Free rounds used/);
+    await p.click('#navbtn'); await p.click('[data-act="history"]'); await p.waitForSelector('#histlist'); await p.click('#histlist [data-act="open"]'); await p.waitForSelector('#paynote');
+    assert.match(await p.textContent('#paynote'), /last free round/); if (OUT) { await p.evaluate(() => { const e = document.getElementById('paynote'); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 330); }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/pay-note-last.png' }); } ok('the 5th round: "That was your last free round" + Subscribe; Home: Free rounds used');
     // 5 → the subscription screen; Not now → Home, nothing started
     await seed([0, 1, 2, 3, 4].map(done18)); assert.strictEqual(await start(), true, '5 used → the subscription screen');
     await p.waitForSelector('#paybuy:not([disabled])'); assert.match(await p.textContent('#paybuy'), /Subscribe – \$2\.99 a month/); assert.match(await p.textContent('#paywall'), /Restore Purchases/); assert.ok(await p.$('#paywall a[href="terms.html"]') && await p.$('#paywall a[href="privacy.html"]'));

@@ -4022,3 +4022,6 @@ html body .acctcard .acctapple { background: #000; color: #fff; margin-top: 6px;
 /* v309: the subscription screen (watch look, like the setup) */
 .supage.su-pay .paylist { margin: 6px 0 18px; } .supage.su-pay .payprice { margin-top: 4px; } .supage.su-pay .payprice .sunote { margin-top: 6px; }
 .supage .sufine a { color: #299e45; } html body .paycard .csrow { flex-wrap: wrap; }
+/* v309: the free-round counter – Round stats note and the Home chip */
+html body .paynote { display: block; margin: 10px 0; padding: 12px 14px; } html body .paynote p { margin: 0; line-height: 1.4; } html body .paynote.last .cspri { display: block; width: 100%; min-height: 46px; margin-top: 10px; }
+html body .paychip small { display: block; }

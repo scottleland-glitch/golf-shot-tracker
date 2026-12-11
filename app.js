@@ -2316,13 +2316,14 @@
   // stopped: every round, stat, test, practice log, backup and coach share stays open. Coaches viewing athletes and the web app are never asked.
   var PAY = { ID: 'com.strokewise.app.monthly', FREE: 5, KC: 'freeRoundsUsed', st: null, prod: null, kc: 0, busy: false, err: null, msg: null };
   function payOn() { return !!window.STROKEWISE_STORE && !CO.view; }
-  function payUsedHere() { return rounds.filter(function (r) { var n = r.holes && r.holes.length; return (n === 9 || n === 18) && SG.summarize(r).holesDone === n; }).length; }
+  function payCounts(r) { var n = r && r.holes && r.holes.length; return (n === 9 || n === 18) && SG.summarize(r).holesDone === n; } // a finished 9 or 18
+  function payUsedHere() { return rounds.filter(payCounts).length; }
   function payUsed() { return Math.max(payUsedHere(), PAY.kc || 0); }
   function payActive() { return !!(PAY.st && PAY.st.active); }
   function payKcSync() { var S = window.STROKEWISE_STORE, n = payUsedHere(); if (S && n > (PAY.kc || 0)) { PAY.kc = n; S.kcSet(PAY.KC, n).catch(function () {}); } }
   function payRefresh() {
     var S = window.STROKEWISE_STORE; if (!S) return Promise.resolve();
-    var redraw = function () { if (view.screen === 'paywall' || view.screen === 'archive') render(); };
+    var redraw = function () { if (view.screen === 'paywall' || view.screen === 'archive' || view.screen === 'home' || view.screen === 'summary') render(); };
     S.products([PAY.ID]).then(function (l) { PAY.prod = (l || [])[0] || null; redraw(); }, function () {});
     S.kcGet(PAY.KC).then(function (v) { PAY.kc = Math.max(PAY.kc || 0, +v || 0); payKcSync(); redraw(); }, function () {});
     return S.entitlement().then(function (e) { PAY.st = e || { active: false }; redraw(); }, function () {});
@@ -2334,6 +2335,21 @@
     if (!payOn() || payActive()) { newRound(course); return; }
     payKcSync(); if (payUsed() < PAY.FREE) { newRound(course); return; }
     payRefresh().then(function () { if (payActive()) newRound(course); else { view.payCourse = course; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); } });
+  }
+  // v309 (Scott): the counter where players see it – after a free round (Round stats) and on Home for the last 2 free rounds
+  function payLeft() { return Math.max(0, PAY.FREE - payUsed()); }
+  function payNoteHTML(r) {
+    if (!payOn() || payActive() || !payCounts(r)) return '';
+    // only on the round just played (the latest counted one) – an older round's page doesn't repeat it
+    var L = rounds.filter(payCounts).sort(function (a, b) { return Date.parse(a.date) - Date.parse(b.date); });
+    if (!L.length || L[L.length - 1].id !== r.id) return '';
+    payKcSync(); var used = payUsed(), left = payLeft(); if (used > PAY.FREE) return '';
+    if (!left) return '<div class="card frost paynote last" id="paynote"><p><b>That was your last free round.</b> Subscribe to keep starting rounds – everything you\'ve entered stays open.</p><button class="cspri" data-act="payopen" id="paynotego">Subscribe</button></div>';
+    return '<div class="card frost paynote" id="paynote"><p><b>Free round ' + used + ' of ' + PAY.FREE + '</b> · ' + left + ' free round' + (left === 1 ? '' : 's') + ' left, then ' + esc(PAY.prod ? PAY.prod.displayPrice : '$2.99') + ' a month.</p></div>';
+  }
+  function payChipHTML() {
+    if (!payOn() || payActive()) return ''; var left = payLeft(); if (left > 2) return '';
+    return '<button class="glass pill paychip" id="paychip" data-act="payopen">' + (left ? left + ' free round' + (left === 1 ? '' : 's') + ' left' : 'Free rounds used') + '<small>' + (left ? 'then ' + esc(PAY.prod ? PAY.prod.displayPrice : '$2.99') + ' a month' : 'Subscribe to start new rounds') + '</small></button>';
   }
   function paywallHTML() {
     var P = PAY.prod, price = P ? P.displayPrice : null, per = P && P.unit ? (P.count > 1 ? P.count + ' ' + P.unit + 's' : P.unit) : 'month';
@@ -2413,6 +2429,7 @@
 ''; // v89: no Player row on Home (kept clean) – it lives in the New round sheet
     var bot = '';
     if (!view.nameSheet && !view.hmenu) bot += backupReminderHTML('home');
+    if (!cur) bot += payChipHTML(); // v309: the last 2 free rounds
     if (!cur) bot += homeCardHTML(); // v200: the "next thing" card (rotates); a round in progress pins Resume instead
     if (cur) { var S = SG.summarize(cur); bot += '<button class="glass pill" id="resumepill" data-act="resume">Resume round<small>' + (cur.course ? esc(cur.course) + ' · ' : '') + S.holesDone + ' holes done</small></button>';
       // v199 (Scott): an empty round in progress could only be removed from inside it – discard it right here
@@ -5717,6 +5734,7 @@
     var S = SG.summarize(r, blOf(r)), n = r.holes.length;
     var o = '<div class="topbar frost"><button class="txt frostbtn" data-act="history" id="sorounds">‹ Rounds</button><div class="title"><b>' + esc(r.course || 'Round') + '</b><span>' + new Date(r.date).toLocaleDateString() + (r.nine || n === 9 ? ' · 9 holes' : '') + '</span></div>' +
       '<button class="txt frostbtn" data-act="goHole" data-i="0" id="soedit">Edit</button></div>';
+    o += payNoteHTML(r); // v309: the free-round counter
     o += '<div class="card frost sosum" id="sosum"><div class="sotot"><div><b id="sostrokes">' + (S.holesDone ? S.strokes : '–') + '</b><small>Score</small></div><div><b>' + (S.holesDone ? toPar(S.toPar) : '–') + '</b><small>To par</small></div>' +
       '<div><b>' + (S.puttHoles ? S.putts : '–') + '</b><small>Putts' + (S.puttHoles && S.puttHoles < S.holesDone ? ' (' + S.puttHoles + ' holes)' : '') + '</small></div><div><b>' + (S.girHoles ? S.gir + '/' + S.girHoles : '–') + '</b><small>Greens</small></div></div>';
     var nine = function (a) { var b = Math.min(a + 9, n); if (a >= n) return ''; var pr = 0, sc = 0, pt = 0, ptK = 0;
@@ -5747,7 +5765,7 @@
     // v179 (Scott): the PDF report and the story picture side by side at the top, with line icons instead of emoji
     out += '<div class="rsactions" id="rsactions">' + (view.pdfAt === 'top' ? pdfHTML() : '') + (S.holesDone ? storyHTML() : '') + '</div>'; // the PDF / story panels open here (from ☰)
     // v191: the quick view sits right under the score; the benchmark warning (if any) next; then the takeaway
-    out += rsTopHTML(r, S) + quickViewHTML(S) + t5CardHTML(r, S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r); // v190: round type is set when the round starts; change it after the round
+    out += rsTopHTML(r, S) + payNoteHTML(r) /* v309 */ + quickViewHTML(S) + t5CardHTML(r, S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r); // v190: round type is set when the round starts; change it after the round
     if (!part) out += scorecardHTML(r, S) + '<button class="big rpbtn" data-act="replay" data-v="0" id="sumreplay">▶ Hole replay (hole by hole)</button>'; // v188: during a round the scorecard has its own screen
     var B = SG.baseline(bl), main = out; out = '';
     out += '<h2>Strokes gained: <span class="' + sgCls(S.sgTotal) + '" id="sgtotal">' + fmtSG(S.sgTotal) + '</span></h2>' +
