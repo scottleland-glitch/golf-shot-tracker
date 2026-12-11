@@ -16,10 +16,15 @@ npx @capacitor/assets generate --ios --assetPath native/assets --iconBackgroundC
 PL=ios/App/App/Info.plist
 set_plist() { /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :$1 $3 $2" "$PL"; }
 set_plist CFBundleDisplayName "Strokewise" string
-set_plist NSLocationWhenInUseUsageDescription "Finds golf courses near you." string
-# Photos: "Save to Photos" on a long-pressed picture (story picture) crashes the app without these messages.
-set_plist NSPhotoLibraryAddUsageDescription "Saves your round story pictures to Photos so you can post them." string
-set_plist NSPhotoLibraryUsageDescription "Saves your round story pictures to Photos so you can post them." string
+# v305: permissions in context – location is asked only when "Find courses near me" is tapped (the screen says why first);
+# Photos is ADD-ONLY (saving a story picture) – the app never reads the photo library, so there's no full-access message any more.
+set_plist NSLocationWhenInUseUsageDescription "Strokewise uses your location only when you tap Find courses near me, to list golf courses nearby. It isn't saved or sent anywhere." string
+set_plist NSPhotoLibraryAddUsageDescription "Strokewise saves the round pictures you choose to save to Photos. It never reads your photo library." string
+/usr/libexec/PlistBuddy -c "Delete :NSPhotoLibraryUsageDescription" "$PL" 2>/dev/null || true
+# v305 Sign in with Apple (optional in setup): STROKEWISE_APPLE_SIGNIN=1 turns it on – the Info.plist flag here, the entitlement in
+# native/add-watch-target.rb. Needs the "Sign in with Apple" capability on the App ID com.strokewise.app (and a regenerated profile),
+# and Apple set up as a sign-in provider in the Firebase console (with the key, so Firebase can revoke tokens on Delete account).
+if [ "${STROKEWISE_APPLE_SIGNIN:-0}" = "1" ]; then set_plist StrokewiseAppleSignIn true bool; else /usr/libexec/PlistBuddy -c "Delete :StrokewiseAppleSignIn" "$PL" 2>/dev/null || true; fi
 set_plist ITSAppUsesNonExemptEncryption false bool
 # v303 round links: strokewise://round?id=… opens the app on "Add this round?" (native/native.js, @capacitor/app)
 /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PL" 2>/dev/null || true
@@ -74,5 +79,10 @@ if [ "${STROKEWISE_WATCH:-}" = "1" ]; then
     xcodebuild -project ios/App/App.xcodeproj -target StrokewiseWatch -showBuildSettings > /tmp/showbuildsettings-watch.txt 2>&1 || { cat /tmp/showbuildsettings-watch.txt; echo "ERROR: xcodebuild cannot read the watch target (output above)"; exit 1; }
     grep -E "^ +(PRODUCT_BUNDLE_IDENTIFIER|PRODUCT_NAME|SDKROOT|WATCHOS_DEPLOYMENT_TARGET) =" /tmp/showbuildsettings-watch.txt | head -8
   fi
+fi
+# v305 Sign in with Apple: the entitlement (the Info.plist flag is set above). Off by default until the App ID has the capability.
+if [ "${STROKEWISE_APPLE_SIGNIN:-0}" = "1" ]; then
+  [ "${STROKEWISE_WATCH:-}" = "1" ] || echo "WARNING: Sign in with Apple lives in the watch build's plugin – without STROKEWISE_WATCH=1 the button won't show"
+  ruby native/add-watch-target.rb --apple-signin
 fi
 echo "iOS project ready"

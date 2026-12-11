@@ -10,7 +10,7 @@ const BASE = 'http://127.0.0.1:8795/', OUT = '/workspace/golf-app/screenshots/';
   await page.goto(BASE + '?x=' + Date.now()); await page.evaluate(() => localStorage.clear()); await page.reload();
   const shot = async n => { await page.waitForTimeout(400); await page.screenshot({ path: OUT + 'home-' + n + '.png' }); };
   // first open on a new phone: "Who's playing?" – Not now leaves a clean Home (Player lives in the New round sheet)
-  await page.waitForSelector('#welcome'); await page.click('#rolego'); await page.waitForSelector('#trackgo'); await page.click('#trackgo'); await page.waitForSelector('#namesheet'); assert.match(await page.textContent('#namesh'), /Who’s playing\?/); await page.click('[data-act="nameskip"]'); await page.click('#tourskip');
+  await require('./setup-run.js').runSetup(page, { name: 'Sam' }); // v305: the first-run setup
   // home: only title and + (v102: Archive pill gone – it's Settings in the + menu)
   const H = await page.evaluate(() => { const h = document.getElementById('home'), bg = getComputedStyle(h.querySelector('.home-bg'));
     return { btns: [...h.querySelectorAll('button')].map(x => x.id), text: h.innerText.replace(/\s+/g, ' ').trim(), bg: bg.backgroundImage, size: bg.backgroundSize, r: h.getBoundingClientRect().toJSON(),
@@ -30,7 +30,8 @@ const BASE = 'http://127.0.0.1:8795/', OUT = '/workspace/golf-app/screenshots/';
   // Settings (was Archive): player name setup + data tools, Home button
   await page.click('#navbtn'); await page.click('#navmenu [data-act="archive"]'); await page.waitForSelector('#playerbox');
   assert.match(await page.textContent('.topbar'), /‹ Home\s*Settings\s*0 saved rounds/);
-  for (const s of ['[data-act="history"]', '[data-act="backup"]', '#restorefile', '[data-act="about"]', '#pname']) assert.ok(await page.$(s), 'archive has ' + s);
+  for (const s of ['[data-act="history"]', '[data-act="backup"]', '#restorefile', '[data-act="about"]', '#pnameshow', '#blcard']) assert.ok(await page.$(s), 'archive has ' + s); // v305: the name from setup; Your baseline
+  await page.click('#playerbox [data-act="editname"]');
   await shot('archive');
   await page.click('[data-act="backup"]').catch(() => {}); // no rounds -> disabled
   await page.fill('#pname', 'Scott'); await page.click('[data-act="setname"]'); assert.strictEqual(await page.textContent('#pnameshow'), 'Scott');

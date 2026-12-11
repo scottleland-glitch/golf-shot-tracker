@@ -55,7 +55,7 @@
     o.useCond = !!b.useCond; o.sort = b.sort === 'carry' ? 'carry' : 'club'; if (b.updated) o.updated = String(b.updated);
     o.clubs = (Array.isArray(b.clubs) ? b.clubs : []).filter(function (c) { return c && String(c.code || '').trim(); }).map(function (c) {
       var x = { id: String(c.id || newId()), cat: CAT_NAME[c.cat] ? c.cat : 'ot', code: String(c.code).trim().slice(0, 14), make: String(c.make || '').slice(0, 40), model: String(c.model || '').slice(0, 50) };
-      if (c.loft != null && c.loft !== '' && isFinite(+c.loft)) x.loft = +c.loft; if (c.carry != null && c.carry !== '' && +c.carry > 0) x.carry = Math.round(+c.carry); return x; });
+      if (c.loft != null && c.loft !== '' && isFinite(+c.loft)) x.loft = +c.loft; if (c.carry != null && c.carry !== '' && +c.carry > 0) x.carry = Math.round(+c.carry); if (c.total != null && c.total !== '' && +c.total > 0) x.total = Math.round(+c.total); /* v305: optional total distance */ return x; });
     return o;
   }
   var _n = 0; function newId() { return 'b' + Date.now().toString(36) + (_n++) + Math.floor(Math.random() * 1000); }

@@ -116,8 +116,10 @@
     // v218: the solid line is your form week by week (the same weighting the dashed line starts from)
     var fy = y.map(function (_, i) { var seen = false; for (var j = 0; j <= i; j++) if (y[j] != null) seen = true; return seen ? ewmaR(y, wt, i) : null; });
     var out = { fy: fy, weeks: n, dataWeeks: have, rounds: cnt, weighted: E, need: CFG.minRounds, practised: first >= 0, ok: false, normY: normY, normX: normX, sdY: sdY, sy: sy, sx: sx, lessons: opt.lessons || [], dips: [] };
-    if (cnt < CFG.minRounds) { out.reason = 'not enough rounds'; return out; }
-    var form = opt.form != null ? opt.form : ewmaR(y, wt, last), test = opt.test || null, // v258: the caller passes the last-3-rounds average, so the dashed line starts where the solid one ends
+    // v305: the setup baseline counts as a few rounds (opt.prior, fading as real rounds come in), so Trends start on day one
+    out.prior = opt.prior || 0; if (cnt + out.prior < CFG.minRounds) { out.reason = 'not enough rounds'; return out; }
+    var form = opt.form != null ? opt.form : ewmaR(y, wt, last), test = opt.test || null,
+        _n0 = normY == null ? (out.normY = normY = form) : 0, // v305: baseline only (no rounds yet) – "normal" is the baseline // v258: the caller passes the last-3-rounds average, so the dashed line starts where the solid one ends
         now = opt.now == null ? Date.now() : +opt.now;
     var gam = function (f) { return test ? gammaAt((now - test.t) / DAY + 7 * f) : 0; };
     var level = function (f) { var g = gam(f); return (1 - g) * form + g * (test ? test.v : 0); };
@@ -183,6 +185,12 @@
     // that pace instead of dropping; the round ticks along the bottom mark each tournament. Other round days still hold the line flat.
     var from = W[0].start, pd = function (keep) { var P = dailyPractice(opts.roundsOnly ? [] : logs, golfDays, keep, from, now, tourDays);
       P.line.forEach(function (q) { if (tourDays[isoDay(q.t)]) { q.tour = true; q.golf = true; } }); return P; };
+    // v305 (Scott): the setup baseline – a starting dot and a few rounds' worth of weight, fading out after 6 rounds (baseline.js)
+    var BS = opts.baseline && opts.baseline.data, BLM = opts.baseline && opts.baseline.BL;
+    var withBase = function (pts, b) { return BS && BLM && b != null && isFinite(b) ? BLM.blendPoints(pts, b, BS.t, CFG.lineRounds) : pts; };
+    var prior = function (pts) { var n = pts.filter(function (p) { return !p.base; }).length; return BS && BLM && pts.some(function (p) { return p.base || p.bw > 0; }) ? BLM.weight(n) : 0; };
+    var normXOf = function (P, lv, baseH) { if (!BS || baseH == null) return lv.norm; if (lv.norm == null) return baseH; // logs take over over 4 weeks
+      var f = Math.max(0, Math.min(1, (now - P.first) / DAY / 28)); return f * lv.norm + (1 - f) * baseH; };
     var areas = AREAS.map(function (A) {
       var y = W.map(function (w) { var n = 0, s = 0; A.spokes.forEach(function (k) { if (w.n[k]) { n += w.n[k]; s += w.sg[k]; } }); return n && w.wHoles ? s / w.wHoles * 18 : null; });
       var x = W.map(function (w) { return A.spokes.reduce(function (s, k) { return s + (w.prac[k] || 0); }, 0); });
@@ -190,24 +198,27 @@
       var feel = W.map(function (w) { var a = 0, h = 0; A.spokes.forEach(function (k) { if (w.feel[k]) { a += w.feel[k][0]; h += w.feel[k][1]; } }); return h ? a / h : null; });
       var les = W.map(function (w) { return w.lessons.filter(function (L) { return A.spokes.indexOf(L.spoke) >= 0; }); });
       var rv = function (R) { var n = 0, g = 0; A.spokes.forEach(function (k) { if (R.n[k]) { n += R.n[k]; g += R.sg[k]; } }); return n && R.holes ? g / R.holes * 18 : null; };
-      var ry = lastRounds(W, rv), pts = roundPoints(W, rv), P = pd(function (e) { return A.spokes.indexOf(e.spoke) >= 0; }), lv = pdLevels(P, now);
+      var ry = lastRounds(W, rv), pts = withBase(roundPoints(W, rv), BS && BS.area ? BS.area[A.k] : null), P = pd(function (e) { return A.spokes.indexOf(e.spoke) >= 0; }), lv = pdLevels(P, now);
       return Object.assign({ k: A.k, name: A.name, y: y, x: x, ry: ry, pts: pts, pd: P.line, prWeek: W.map(function (w) { return w.rounds > 0 && w.prRounds === w.rounds; }) }, analyse(y, x, { test: tv, now: now, feel: feel, lessons: les, wt: W.map(function (w) { return w.wHoles / 18; }), cnt: y.map(function (v, i) { return v == null ? 0 : W[i].rounds; }), roundsOnly: !!opts.roundsOnly,
-        form: pts.length ? pts[pts.length - 1].avg : null, nowX: lv.now, normX: lv.norm }));
+        form: pts.length ? pts[pts.length - 1].avg : null, nowX: lv.now, normX: normXOf(P, lv, BS && BS.pracH ? BS.pracH[A.k] : null), prior: prior(pts) }));
     });
+    // v305: with no practice logged yet, the chart's "normal week" line is the practice from the baseline
+    if (BS && BS.pracH) areas.forEach(function (A) { if (!(A.normX > 0) && BS.pracH[A.k] > 0) A.normX = BS.pracH[A.k]; });
     // total practice vs score (18-hole rounds; lower score is better, so the maths uses −score)
     var sc = W.map(function (w) { return w.score.length ? wmean(w.score, w.scoreW) : null; });
     var tLes = W.map(function (w) { var seen = {}; return w.lessons.filter(function (L) { if (seen[L.id]) return false; seen[L.id] = 1; return true; }); });
     var tFeel = W.map(function (w) { var a = 0, h = 0; Object.keys(w.feel).forEach(function (k) { a += w.feel[k][0]; h += w.feel[k][1]; }); return h ? a / h : null; });
-    var tPts = roundPoints(W, function (R) { return R.s18 == null ? null : R.s18; }), tP = pd(function () { return true; }), tLv = pdLevels(tP, now);
+    var tPts = withBase(roundPoints(W, function (R) { return R.s18 == null ? null : R.s18; }), BS ? BS.score : null), tP = pd(function () { return true; }), tLv = pdLevels(tP, now);
     var tot = analyse(sc.map(function (v) { return v == null ? null : -v; }), W.map(function (w) { return w.pracAll; }), { now: now, total: true, roundsOnly: !!opts.roundsOnly, feel: tFeel, lessons: tLes,
-      form: tPts.length ? -tPts[tPts.length - 1].avg : null, nowX: tLv.now, normX: tLv.norm,
+      form: tPts.length ? -tPts[tPts.length - 1].avg : null, nowX: tLv.now, normX: normXOf(tP, tLv, BS ? BS.pracAll : null), prior: prior(tPts),
       wt: W.map(function (w) { return w.scoreW.reduce(function (a, b) { return a + b; }, 0); }), cnt: W.map(function (w) { return w.score.length; }) });
     var total = Object.assign({ k: 'total', name: 'Total practice vs score', y: sc, ry: lastRounds(W, function (R) { return R.s18 == null ? null : -R.s18; }), x: W.map(function (w) { return w.pracAll; }), pts: tPts, pd: tP.line, lowerBetter: true, prWeek: W.map(function (w) { return w.score.length > 0 && w.prRounds === w.rounds; }) }, tot);
+    if (BS && !(total.normX > 0) && BS.pracAll > 0) total.normX = BS.pracAll;
     if (total.ok) { total.fc = total.fc.map(function (v) { return -v; }); total.formScore = -total.form; total.levelScore = -total.level0; }
     if (total.normY != null) total.normScore = -total.normY;
     // weakest end of the line first; areas without enough rounds last
     var order = areas.slice().sort(function (a, b) { return (a.ok ? 0 : 1) - (b.ok ? 0 : 1) || (a.ok ? a.fc[a.fc.length - 1] - b.fc[b.fc.length - 1] : 0); });
-    return { weeks: W.map(function (w) { return w.start; }), rounds: W.map(function (w) { return w.list; }), now: now, areas: order, total: total, test: lastTest || null, cfg: CFG };
+    return { weeks: W.map(function (w) { return w.start; }), rounds: W.map(function (w) { return w.list; }), now: now, areas: order, total: total, test: lastTest || null, cfg: CFG, baseline: BS || null };
   }
 
   // the strength of a link in words

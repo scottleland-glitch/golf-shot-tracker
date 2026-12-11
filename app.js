@@ -87,6 +87,14 @@
     makePdf: function (who, id) { view.pdf = { busy: true, kind: 'game' }; render(); window.scrollTo(0, 0);
       makeGameReport(who, { test: true, testId: id }).then(function (o) { view.pdf = o; window.__golf.lastPdf = o; render(); }, function (e) { view.pdf = { kind: 'game', error: 'Could not make the PDF: ' + (e && e.message) }; render(); }); } });
   document.addEventListener('keydown', function (ev) { if (view.screen === 'sgtest') SGTUI.key(ev); });
+  // v305 (Scott): first-run setup + the baseline profile (setup.js screens, baseline.js record). The functions below are hoisted.
+  var SETUP_KEY = 'golfsg.setup.v1';
+  var SETUPUI = SETUP.ui({ view: view, BL: BASELINE, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, syncOn: function () { return syncOn(); }, tracks: function () { return TRACKS; },
+    auth: { apple: function () { return AUTHX.apple(); }, google: function () { return AUTHX.google(); }, signIn: function (pr) { return accountSignIn(pr, null); } },
+    current: function () { return BASELINE.current(localStorage, playerName()); }, name: function () { return playerName(); },
+    bagClubs: function () { return bag().clubs.filter(function (c) { return c.carry > 0; }).map(function (c) { return { code: c.code, carry: c.carry, total: c.total }; }); },
+    plan: function (A) { return setupPlan(A); }, finish: function (A) { return setupFinish(A); }, update: function (A, step) { setupUpdate(A, step); },
+    cancel: function () { view.screen = 'archive'; render(); }, coach: function () { setupCoach(); }, done: function () { setupDone(); } });
   // v245 Sim dispersion screens (dispersion-ui.js). tourFt: how far from the pin (ft) the player's tournament approaches from about yd (±5, fairway or tee) finished
   var DISPUI = DISP.ui({ SG: SG, view: view, sessions: simSessions, saveSessions: saveSimSessions, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
     replay: function (rid, hi) { dspReplay(rid, hi); }, // v277 (Scott): tap a ball on Dispersion › Rounds / Pin location → ▶ Replay this hole
@@ -224,6 +232,8 @@
     if (view.hmenu !== 'new') view.newPEdit = false;
     document.body.classList.toggle('noscroll', !!(view.pinOpen && view.screen === 'hole'));
     if (view.screen !== 'practice' && view.screen !== 'session') view.sessPeek = false; // v282: a peek at Practice lasts until you go elsewhere
+    if (!view.setup && needSetup() && (view.screen === 'home' || !round())) SETUPUI.start({ code: view.firstCode });
+    if (view.setup) { document.body.classList.add('onsetup'); el.innerHTML = SETUPUI.html(); ['cosheets', 'prsheets', 'toursheet'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); }); return; } document.body.classList.remove('onsetup'); // v305
     if (view.screen === 'about') el.innerHTML = aboutHTML();
     else if (view.screen === 'history') el.innerHTML = historyHTML();
     else if (view.screen === 'stats') { var stLs = (document.getElementById('strounds') || {}).scrollTop; el.innerHTML = statsHTML(); var stL = document.getElementById('strounds'); if (stL && stLs != null) stL.scrollTop = stLs; stListScroll(); }
@@ -2156,6 +2166,7 @@
     if (wasFirst && view.firstTrack) { applyFirstTrack(n); view.tour = { i: 0, first: true }; } // v242: what to track, then the tour
     localStorage.setItem(PN, n); localStorage.setItem(NA, '1'); view.editName = false; view.needName = null; view.nameSheet = null; view.newPEdit = false;
     rounds.forEach(function (r) { if (!r.player || r.player === old) r.player = n; });
+    if (old && old !== n) BASELINE.rename(localStorage, old, n); // v305
     save(); backupDirty(800);
     var code = String((document.getElementById('pcode') || {}).value || '').trim(); view.firstCode = null;
     if (code && syncOn()) { csAuto(code); return; } // v217: "Have a coach code?" on the first screen
@@ -2181,6 +2192,117 @@
       [['play', '⛳', 'I play', 'Track my rounds and practice'], ['coach', '📋', 'I coach', 'See my athletes’ rounds in one place']].map(function (x) {
         return '<button class="roleopt' + (r === x[0] ? ' on' : '') + '" id="role' + x[0] + '" data-act="rolepick" data-v="' + x[0] + '" role="radio" aria-checked="' + (r === x[0]) + '"><i aria-hidden="true">' + x[1] + '</i><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>'; }).join('') +
       '</div><button class="sheet-go" data-act="rolego" id="rolego">Continue</button><p class="namehelp modenote">Coach and play too? Pick I play – add coaching later in Settings.</p></div>';
+  }
+  // ---------- v305 (Scott): first-run setup, the baseline profile, and the player's account ----------
+  // New phone (no name, no rounds): the setup screens (setup.js) instead of the old Welcome → How you track → Who's playing sheets.
+  function needSetup() { var r = null; try { r = localStorage.getItem(ROLE); } catch (e) {} return needFirstName() && !localStorage.getItem(SETUP_KEY) && r !== 'coach' && !CO.view; }
+  function setupCoach() { try { localStorage.setItem(ROLE, 'coach'); localStorage.setItem(NA, '1'); localStorage.setItem(SETUP_KEY, 'coach'); } catch (e) {}
+    view.coFirst = true; view.screen = 'archive'; view.co = { tab: 'up' }; render(); setTimeout(function () { var i = document.getElementById('coname'); if (i) i.focus(); }, 60); }
+  // the plan screen: what the practice plan looks like from these answers (nothing saved yet)
+  function setupPlan(A) {
+    var rec = BASELINE.make(A), bl = myBench(A.name || playerName()), wk = rec.practice.hours > 0 ? Math.max(30, Math.round(rec.practice.hours * 60)) : 120;
+    var P = PLAN.build({ rounds: [], logs: [], SG: SG, MYGAME: MYGAME, bl: bl, test: null, trends: null, now: Date.now(), tour: null, typical: { weekMin: wk }, baseline: { sg: BASELINE.sgBySpoke(rec, bl), share: BASELINE.planShare(0) } });
+    var groups = PLAN.GROUPS.map(function (g) { var m = g[2].reduce(function (t, k) { return t + (P.weekMin[k] || 0); }, 0); return { name: g[1], min: m, txt: MYGAME.hm(Math.max(5, Math.round(m / 5) * 5)) }; });
+    var have = rec.practice.areas, PR = BASELINE.PRACTICE, missing = PR.filter(function (p) { return have.length && have.indexOf(p.k) < 0; }).map(function (p) { return p.name.toLowerCase(); });
+    var why = [BASELINE.hcpOf(rec) != null ? 'a ' + BASELINE.hcpText(BASELINE.hcpOf(rec)) + ' handicap' : 'no handicap yet', rec.practice.hours > 0 ? MYGAME.hm(wk) + ' a week' : 'a starter 2 hours a week'].join(' and ');
+    return { week: MYGAME.hm(wk), why: why, groups: groups, items: (P.items || []).slice(0, 3).map(function (x) { var f = String(x.focus || '').split(' – '); return { name: x.name, focus: f.length > 1 ? f.slice(1).join(' – ') : f[0] !== x.name ? f[0] : '', txt: MYGAME.hm(x.min) }; }),
+      added: missing.length ? 'New for you: ' + missing.join(', ') + ' – a little of everything keeps the whole game moving.' : '' };
+  }
+  // save everything from the setup; → the "Building your profile" steps
+  function setupFinish(A) {
+    var n = String(A.name || '').trim().replace(/\s+/g, ' ').slice(0, 40) || 'Me', rec = BASELINE.make(A);
+    localStorage.setItem(PN, n); localStorage.setItem(NA, '1'); try { localStorage.setItem(ROLE, 'play'); localStorage.setItem(TRACK_ASKED, '1'); localStorage.setItem(SETUP_KEY, rec.date); } catch (e) {}
+    setTrack(n, A.track === 'score' ? 'score' : 'shots'); setMode(n, A.track === 'full' ? 'full' : 'stats');
+    rounds.forEach(function (r) { if (!r.player) r.player = n; }); save();
+    BASELINE.put(localStorage, n, rec);
+    if (rec.practice.hours > 0) setTypical(n, { weekMin: Math.round(rec.practice.hours * 60), roundsMonth: null, set: localDayISO(), from: 'setup' });
+    if (A.bag.length) bagSetCarries(A.bag, true);
+    var M = syncOn() && SYNCX.me && SYNCX.me(); if (M && !samePlayer(M.player, n)) SYNCX.setPlayer(M.player, n);
+    view.setupCode = A.code ? String(A.code).trim() : null; backupDirty(800);
+    return BASELINE.buildSteps(rec, { plan: A.track === 'full' });
+  }
+  // carries from the setup into My Bag: a club already there keeps its make, model and loft (only the distances change); new clubs are added
+  function bagSetCarries(list, quiet) { var B = bag(), add = [];
+    list.forEach(function (c) { var hit = B.clubs.filter(function (x) { return x.code.toLowerCase() === String(c.code).toLowerCase(); })[0];
+      if (hit) { hit.carry = c.carry; if (c.total) hit.total = c.total; else delete hit.total; } else { var o = { code: c.code, cat: c.cat || 'ir', carry: c.carry }; if (c.total) o.total = c.total; add.push(o); } });
+    if (add.length) B = BAG.addClubs(B, add).bag; saveBag(B, quiet); }
+  function setupDone() { view.setup = null; view.screen = 'home'; view.hmenu = null; render(); window.scrollTo(0, 0);
+    var code = view.setupCode; view.setupCode = null; if (code && syncOn()) { csAuto(code); return; }
+    setTimeout(function () { if (view.screen === 'home' && !view.setup) { view.tour = { i: 0, first: true }; render(); } }, 900); } // then the short tour, over Home
+  // Settings › Your baseline › Update: one screen; a new dated record (the first one is kept)
+  function setupUpdate(A, step) {
+    var who = playerName(), patch = step === 'you' ? { hcp: A.hcp, noHcp: A.noHcp, score: A.score } : step === 'practice' ? { sessions: A.sessions, hours: A.hours, areas: A.areas } : { bag: A.bag };
+    if (step === 'bag') bagSetCarries(A.bag);
+    if (step === 'practice' && A.hours > 0) setTypical(who, { weekMin: Math.round(A.hours * 60), roundsMonth: (typicalOf(who) || {}).roundsMonth || null, set: localDayISO(), from: 'setup' });
+    BASELINE.update(localStorage, who, patch); backupDirty(800); view.screen = 'archive'; toast('Baseline updated – your first one is kept for comparison'); render();
+  }
+  function baselineCardHTML() {
+    var who = playerName(), B = who && BASELINE.of(localStorage, who); if (!who) return '';
+    if (!B || !B.cur) return '<div class="card frost cshare blcard" id="blcard"><p class="csp"><b>Your baseline</b></p><p class="csmuted">Handicap, practice and My Bag – a starting point for Trends and your practice plan.</p><button class="cspri" data-act="bledit" data-v="you" id="blset">Set up your baseline</button></div>';
+    var d = function (r) { return new Date(r.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }, C = BASELINE.compare(B.first, B.cur);
+    return '<div class="card frost cshare blcard" id="blcard"><div class="blh"><b>Your baseline</b><span>' + esc(d(B.cur)) + '</span></div><dl class="bldl">' + BASELINE.describe(B.cur).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      '<p class="csmuted blupd">Update</p><div class="csrow blbtns"><button class="cssec" data-act="bledit" data-v="you" id="bledhcp">Handicap</button><button class="cssec" data-act="bledit" data-v="practice" id="bledpr">Practice</button><button class="cssec" data-act="bledit" data-v="bag" id="bledbag">My Bag</button></div>' +
+      (B.first.id !== B.cur.id ? '<details class="blcmp" id="blcmp"><summary>Since your first baseline (' + esc(d(B.first)) + ')</summary>' + (C.length ? '<ul>' + C.map(function (c) { return '<li class="' + (c.better ? 'up' : 'down') + '"><span>' + esc(c.label) + '</span><b>' + esc(c.from) + ' → ' + esc(c.to) + '</b></li>'; }).join('') + '</ul>' : '<p class="csmuted">No changes yet.</p>') + '</details>' : '') + '</div>';
+  }
+  // ---- account: Sign in with Apple (iPhone app), sign out, Delete account ----
+  // Google is never offered without Apple (App Store rule 4.8); for now only Apple is wired up (native/strokewise-watch-plugin: appleSignIn).
+  var AUTHX = {
+    apple: function () { return !!(window.STROKEWISE_AUTH && window.STROKEWISE_AUTH.apple) && syncOn(); },
+    google: function () { return false; },
+    rawNonce: function () { var c = window.crypto, b = new Uint8Array(24), o = ''; c.getRandomValues(b); for (var i = 0; i < b.length; i++) o += ('0' + b[i].toString(16)).slice(-2); return o; },
+    sha256: function (s) { return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (h) { return [].map.call(new Uint8Array(h), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); },
+    credential: function () { var raw = AUTHX.rawNonce(); return AUTHX.sha256(raw).then(function (h) { return window.STROKEWISE_AUTH.apple({ nonce: h }); }).then(function (c) {
+      if (!c || !c.idToken) { var e = new Error('cancelled'); e.code = 'cancel'; throw e; } c.rawNonce = raw; return c; }, function (e) { var m = String(e && (e.message || e.code) || ''); if (/cancel|1001/i.test(m)) { var x = new Error('cancelled'); x.code = 'cancel'; throw x; } throw e; }); }
+  };
+  function accountSignIn(pr) {
+    if (pr !== 'apple' || !AUTHX.apple()) return Promise.reject(new Error('Sign in isn\'t available here.'));
+    return AUTHX.credential().then(function (c) { var nm = [c.givenName, c.familyName].filter(Boolean).join(' '), who = playerName() || (view.setup && String(view.setup.ans.name || '').trim()) || nm || 'Me';
+      return SYNCX.signInApple(who, { idToken: c.idToken, rawNonce: c.rawNonce, email: c.email || '', name: nm }).then(function (r) {
+        // an account with rounds already (a new iPhone): put them back
+        if (!r.isNew) SYNCX.pull().then(function (D) { if (D) accountRestore(D); }, function () {});
+        syncDirty(800); return { name: nm, email: r.email }; }); },
+      function (e) { if (e && e.code === 'cancel') throw e; throw new Error('Couldn\'t sign in with Apple. Try again, or carry on without an account.'); });
+  }
+  function accountRestore(D) {
+    var parts = [], M = SG.mergeRounds(rounds, D.rounds || [], false);
+    if (M.added) { localStorage.setItem(KEY, JSON.stringify(M.rounds)); rounds = load(); parts.push(M.added + ' round' + (M.added === 1 ? '' : 's')); }
+    restorePractice({ practice: D.practice, sgtests: D.tests, sim: D.sim }, parts);
+    var P = D.profile || {}, who = playerName(); if (who && P.baseline && P.baseline.cur && !BASELINE.current(localStorage, who)) { BASELINE.put(localStorage, who, P.baseline.first); if (P.baseline.cur.id !== P.baseline.first.id) BASELINE.put(localStorage, who, P.baseline.cur); parts.push('your baseline'); }
+    if (parts.length) { toast('Back from your account: ' + parts.join(', ')); render(); }
+  }
+  function accountCardHTML() {
+    if (!syncOn() || CO.view || !playerName()) return ''; var M = SYNCX.me(), A = view.acct || {};
+    if (!M && !AUTHX.apple()) return '';
+    var h = '<h2>Account</h2><div class="card frost cshare acctcard" id="acctcard">';
+    if (!M) return h + '<p class="csp">Optional. Sign in to keep your rounds, tests and practice safe and pick them up on a new iPhone.</p>' + (A.err ? '<p class="notice bad">' + esc(A.err) + '</p>' : '') +
+      '<button class="suapple acctapple" data-act="acctin" id="acctin"' + (A.busy ? ' disabled' : '') + '>Continue with Apple</button></div>';
+    h += '<p class="csp" id="acctwho">Signed in with Apple</p><p class="csmuted">' + (M.email ? esc(M.email) + ' · ' : '') + 'your rounds, tests and practice are backed up to your account.</p>';
+    if (A.del) return h + '<div class="acctdel" id="acctdelask" role="alertdialog" aria-labelledby="acctdelh"><p class="csp" id="acctdelh"><b>Delete your account?</b></p><p class="csmuted">This deletes your account and everything saved to it, signs Strokewise out of your Apple ID, and erases this player\'s rounds, tests, practice and baseline from this iPhone. It can\'t be undone.</p>' +
+      (A.err ? '<p class="notice bad" id="acctdelerr">' + esc(A.err) + '</p>' : '') + '<div class="csrow"><button class="cswarn" data-act="acctdelyes" id="acctdelyes"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? 'Deleting…' : 'Delete account') + '</button><button class="cssec" data-act="acctdelno">Cancel</button></div></div></div>';
+    return h + '<div class="csrow"><button class="txt cslink" data-act="acctout" id="acctout">Sign out</button><button class="txt cslink acctdellink" data-act="acctdel" id="acctdel">Delete account</button></div></div>';
+  }
+  // erase this player's data on this phone (after the account is gone)
+  function eraseLocalPlayer(who) {
+    rounds = rounds.filter(function (r) { return !samePlayer(r.player || who, who); }); localStorage.setItem(KEY, JSON.stringify(rounds)); localStorage.removeItem(CUR);
+    try { localStorage.setItem(PRK, JSON.stringify(practice().filter(function (e) { return !samePlayer(e.player || who, who); }))); localStorage.setItem(SGK, JSON.stringify(sgTests().filter(function (t) { return !samePlayer(t.player || who, who); }))); } catch (e) {}
+    BASELINE.remove(localStorage, who); [TYP_KEY, MODE_KEY, TRACK_KEY].forEach(function (k) { try { var o = JSON.parse(localStorage.getItem(k) || '{}'); delete o[String(who).toLowerCase()]; localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} });
+    [PN, NA, SETUP_KEY, ROLE, TRACK_ASKED].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+  }
+  function acctAct(act, v) {
+    if (!/^acct/.test(act)) return false; var A = view.acct = view.acct || {};
+    if (act === 'acctin') { A.busy = true; A.err = null; render(); accountSignIn('apple').then(function () { view.acct = { }; toast('Signed in – your rounds are backed up'); render(); }, function (e) { view.acct = { err: e && e.code === 'cancel' ? null : e.message }; render(); }); return true; }
+    if (act === 'acctout') { if (!confirm('Sign out? This iPhone stops backing up to your account. Nothing is deleted.')) return true; SYNCX.signOut(); view.acct = {}; toast('Signed out'); render(); return true; }
+    if (act === 'acctdel') { view.acct = { del: true }; render(); return true; }
+    if (act === 'acctdelno') { view.acct = {}; render(); return true; }
+    if (act === 'acctdelyes') { var M = SYNCX.me(), who = playerName(); A.busy = true; A.err = null; render();
+      // Apple: a fresh authorization code to revoke the token (Apple requires the revoke when an account is deleted)
+      var code = M && M.provider === 'apple' && AUTHX.apple() ? AUTHX.credential().then(function (c) { return c.code || c.authorizationCode; }) : Promise.resolve(null);
+      code.then(function (c) { if (M && M.provider === 'apple' && !c) throw new Error('Apple didn\'t confirm – try again.'); return SYNCX.deleteAccount(c); })
+        .then(function () { eraseLocalPlayer(who); view.acct = null; view.setup = null; view.screen = 'home'; toast('Account deleted'); render(); window.scrollTo(0, 0); },
+          function (e) { view.acct = { del: true, err: e && e.code === 'cancel' ? 'Cancelled – nothing was deleted.' : e && e.code === 'offline' ? 'No connection – nothing was deleted. Try again when you\'re online.' : (e && e.message) || 'Couldn\'t delete the account – nothing was deleted.' }; render(); });
+      return true; }
+    if (act === 'acctclose') { view.acct = null; render(); return true; }
+    return false;
   }
   // open the share sheet for a team code and look the coach up straight away
   function csAuto(code) { view.screen = 'archive'; view.cs = { step: 'code', code: code, busy: true }; render(); window.scrollTo(0, 0);
@@ -2724,7 +2846,9 @@
   function setTypical(who, t) { if (typeof roGuard === 'function' && roGuard()) return; var T = typAll(); T[String(who || '').toLowerCase()] = t; try { localStorage.setItem(TYP_KEY, JSON.stringify(T)); } catch (e) {} }
   function planData(who) {
     var td = null, tst = null; try { td = trendsData(who); } catch (e) {} try { tst = SGTUI.planTest(who); } catch (e) {}
-    return PLAN.build({ rounds: finishedRoundsOf(who), logs: practiceOf(who), SG: SG, MYGAME: MYGAME, bl: myBench(who), test: tst, trends: td, now: Date.now(), tour: tourOf(who), typical: typicalOf(who) });
+    var fr = finishedRoundsOf(who), bs = !CO.view ? BASELINE.current(localStorage, who) : null, bl = myBench(who); // v305: the setup baseline, fading out by round 6
+    return PLAN.build({ rounds: fr, logs: practiceOf(who), SG: SG, MYGAME: MYGAME, bl: bl, test: tst, trends: td, now: Date.now(), tour: tourOf(who), typical: typicalOf(who),
+      baseline: bs ? { sg: BASELINE.sgBySpoke(bs, bl), share: BASELINE.planShare(fr.filter(function (r) { return !r.scoreOnly; }).length) } : null });
   }
   function typicalCardHTML(who, P) {
     var T = typicalOf(who), E = view.typEdit; if (T && !E) return '';
@@ -3215,16 +3339,20 @@
     var mult = { putting: ['putt', per(['lag', 'short'])], chipping: ['chip', per(['chip'])], bunker: ['bunker', per(['bunker'])], wedge: ['wedges', per(['wedges'])] };
     var tests = (SGTUI.trendTests ? SGTUI.trendTests(who) : []).map(function (t) { var a = {}; Object.keys(t.perShot).forEach(function (c) { var m = mult[c]; if (m && t.perShot[c] != null && m[1]) a[m[0]] = t.perShot[c] * m[1]; }); return { date: t.date, area: a }; });
     var pr = practiceOn(who); // v209: practice off → Trends from rounds alone
-    return TRENDS.build(all, pr ? practiceOf(who) : [], SG, MYGAME, { bl: bl, weeks: 26, tests: tests, roundsOnly: !pr });
+    var bs = !CO.view ? BASELINE.current(localStorage, who) : null; // v305: the setup baseline is the starting point
+    return TRENDS.build(all, pr ? practiceOf(who) : [], SG, MYGAME, { bl: bl, weeks: 26, tests: tests, roundsOnly: !pr, baseline: bs ? { data: BASELINE.forTrends(bs, bl), BL: BASELINE } : null });
   }
   // v197: tap a dot; v258 (Scott): a dot is one round – its date, course, tournament or not, and its number
   function trWeekHTML(TD, A, total) {
     var T = view.trTap; if (!T || T.k !== A.k) return ''; var p = (A.pts || []).filter(function (q) { return q.id === T.id; })[0]; if (!p) return '';
     var sgf = function (v) { return Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1); };
     var val = total ? String(Math.round(p.v * 10) / 10) + (p.holes < 18 ? ' (' + p.holes + ' holes, as 18)' : '') : sgf(p.v) + (p.holes < 18 ? ' (' + p.holes + ' holes, per 18)' : '');
+    if (p.base) { var bd = new Date(p.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); // v305
+      return '<div class="trwk" id="trwk"><div class="trwkh"><b>' + esc('Your baseline · ' + bd) + '</b><button class="txt" data-act="trwk" data-v="" aria-label="Close">✕</button></div><ul>' +
+        '<li><span>' + (total ? 'Expected score from your handicap' : 'Estimated from your handicap') + '</span><b>' + esc(total ? String(Math.round(p.v * 10) / 10) : sgf(p.v)) + '</b></li><li><span>Counts as</span><b>3 rounds, less with each round you play – gone after 6</b></li></ul></div>'; }
     var head = new Date(p.t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + (p.course || 'Round');
     return '<div class="trwk" id="trwk"><div class="trwkh"><b>' + esc(head) + '</b><button class="txt" data-act="trwk" data-v="" aria-label="Close">✕</button></div><ul>' +
-      '<li><span>' + (p.tour ? 'Tournament' : 'Round') + '</span><b>' + esc(val) + '</b></li><li><span>Average of the last 3 rounds then</span><b>' + esc(total ? String(Math.round(p.avg * 10) / 10) : sgf(p.avg)) + '</b></li></ul></div>';
+      '<li><span>' + (p.tour ? 'Tournament' : 'Round') + '</span><b>' + esc(val) + '</b></li><li><span>Average of the last 3 rounds then' + (p.bw > 0 ? ', with your baseline' : '') + '</span><b>' + esc(total ? String(Math.round(p.avg * 10) / 10) : sgf(p.avg)) + '</b></li></ul></div>';
   }
   var TR_ZOOM = [['8', '8 weeks', 8], ['13', '3 months', 13], ['26', '6 months', 26]];
   function trendsHTML() {
@@ -3233,6 +3361,7 @@
     // v218 (Scott): one dashed line, 3 weeks out – no band, no confidence
     // v260 (Scott): the text about the charts sits behind (i); a tap on a chart opens it full screen (sideways on a phone)
     var trInfoTxt = '<p class="trlede" id="trlede">Each dot is a round – <span class="trkey tour"></span>tournament, <span class="trkey"></span>other. Solid: the average of your last 3 rounds. Dashed: where you\'re heading over the next ' + TRENDS.CFG.ahead + ' weeks.' + (np ? '' : ' Practice underneath holds steady on playing days <span class="trkey golf"></span> – playing is practice.') + '</p>' +
+      (TD.baseline ? '<p class="trpatience" id="trbase"><span class="trkey base"></span>Your baseline from setup starts every line. It counts as 3 rounds at first and fades out as you play – gone after 6 rounds.</p>' : '') +
       '<p class="trpatience" id="trpatience">The dashed line starts after ' + TRENDS.CFG.minRounds + ' rounds. Tap a dot to see the round. Tap a chart to see it full screen – on a phone it turns sideways.</p>' +
       '<p class="help muted trnote">The dashed line starts from the average of your last 3 rounds and leans toward your last short game test' + (np ? '' : ', then bends with your practice over the last 2 weeks against your normal week – playing days count as practice, and it counts more in an area where you\'re losing strokes') + '. Any one round can land well either side.</p>';
     h += '<div class="trtoprow"><div class="stseg mgseg trzoom" id="trzoom" role="group" aria-label="Zoom">' + TR_ZOOM.map(function (x) { var on = x === z; return '<button class="' + (on ? 'sel' : '') + '" data-act="trzoom" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -3276,7 +3405,8 @@
   // v218: the "Why" under each line, in plain words
   function trWhy(A, total) {
     var P = [], sgf = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1); }, end = A.fc[A.fc.length - 1], from = total ? A.formScore : A.form, d = total ? from - end : end - from;
-    P.push(total ? 'last 3 rounds ≈ ' + Math.round(from * 10) / 10 : 'last 3 rounds ' + sgf(from));
+    var lp = A.pts && A.pts.length ? A.pts[A.pts.length - 1] : null; // v305: only the baseline so far / rounds blended with it
+    P.push((lp && lp.base ? 'your baseline' : lp && lp.bw > 0 ? 'last rounds + baseline' : 'last 3 rounds') + (total ? ' ≈ ' + Math.round(from * 10) / 10 : ' ' + sgf(from)));
     if (A.test) { var age = Math.round((Date.now() - A.test.t) / 864e5 / 7); P.push('test ' + sgf(A.test.v) + (age >= 1 ? ', ' + age + ' wk old' : ', this week') + ' (counts ' + Math.round(A.gammaNow * 100) + '%)'); }
     if (A.usePr) { var m = Math.round(A.dX * 60 / 5) * 5; P.push(Math.abs(m) < 10 ? 'practice about normal' : 'practice ' + (m > 0 ? 'up ' : 'down ') + Math.abs(m) + ' min/week');
       if (Math.abs(m) >= 10 && A.room > 1.15) P.push('a weak spot, so it counts more'); }
@@ -3347,7 +3477,8 @@
     }
     // every round: gold = tournament, open = other rounds; tap for the round
     var sel = view.trTap && view.trTap.k === A.k ? view.trTap.id : null;
-    pts.forEach(function (p) { o += '<circle cx="' + f1(x(p.t)) + '" cy="' + f1(ys(p.v)) + '" r="' + (p.tour ? 4.6 : 4.2) + '" class="trdot2' + (p.tour ? ' tour' : '') + (sel === p.id ? ' on' : '') + '"/>'; });
+    pts.forEach(function (p) { if (p.base) { var bx = x(p.t), by = ys(p.v); o += '<path d="M' + f1(bx) + ' ' + f1(by - 5.5) + 'L' + f1(bx + 5.5) + ' ' + f1(by) + 'L' + f1(bx) + ' ' + f1(by + 5.5) + 'L' + f1(bx - 5.5) + ' ' + f1(by) + 'Z" class="trbase0' + (sel === p.id ? ' on' : '') + '"/>'; return; } // v305: the baseline – a diamond
+      o += '<circle cx="' + f1(x(p.t)) + '" cy="' + f1(ys(p.v)) + '" r="' + (p.tour ? 4.6 : 4.2) + '" class="trdot2' + (p.tour ? ' tour' : '') + (sel === p.id ? ' on' : '') + '"/>'; });
     pts.forEach(function (p) { o += '<circle cx="' + f1(x(p.t)) + '" cy="' + f1(ys(p.v)) + '" r="11" class="trhit" data-act="trwk" data-v="' + A.k + '|' + esc(p.id) + '" role="button" aria-label="' + esc(new Date(p.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + (p.course || 'round')) + '"/>'; });
     o += '<line x1="' + f1(xt) + '" x2="' + f1(xt) + '" y1="' + (T - 4) + '" y2="' + BOT + '" class="trtoday"/><text x="' + f1(xt + 3) + '" y="' + (T + 7) + '" class="trax">today</text>';
     o += '<text x="' + (LX + 2) + '" y="' + (T + 10) + '" class="trpl">' + (total ? 'Score · lower is better' : 'Strokes gained / round') + '</text>';
@@ -3479,7 +3610,7 @@
   // sync.js does the talking to Firebase; this part is the screens. An athlete connects once with the team code; after that every
   // change goes up by itself (offline → it waits). A coach signs in, sees the Athletes list, taps a name, and is on that athlete's
   // My Game / Rounds / Practice / Trends / Stats – read-only, with "‹ Athletes · Name ▾" to jump to the next athlete on the same screen.
-  var SYNCX = window.SYNC ? SYNC.create({ cfg: { apiKey: CFG.firebaseKey || '', db: CFG.liveDb || '', authBase: CFG.authBase, tokenBase: CFG.tokenBase } }) : null;
+  var SYNCX = window.SYNC ? SYNC.create({ cfg: { apiKey: CFG.firebaseKey || '', db: CFG.liveDb || '', authBase: CFG.authBase, authBase2: CFG.authBase2, tokenBase: CFG.tokenBase } }) : null;
   var CO = { cache: {}, loaded: false, view: null, ctx: null, busy: false, err: null, last: 0, roToast: 0 };
   function syncOn() { return !!(SYNCX && SYNCX.ready()); }
   function coachOn() { return syncOn() && !!SYNCX.coach(); }
@@ -3487,7 +3618,7 @@
   // ---- athlete: what goes up, and when ----
   function syncSnap(who) {
     var fill = function (x) { if (x && !x.player) { x = JSON.parse(JSON.stringify(x)); x.player = who; } return x; };
-    return { profile: { bench: myBench(who), typical: typicalOf(who), tour: tourOf(who), mode: modeOf(who) },
+    var bB = BASELINE.of(localStorage, who); return { profile: { bench: myBench(who), typical: typicalOf(who), tour: tourOf(who), mode: modeOf(who), baseline: bB ? { first: bB.first, cur: bB.cur } : null }, // v305: baseline
       rounds: finishedRoundsOf(who).map(fill), tests: sgTestsOf(who).map(fill), practice: practiceOf(who).map(fill),
       sim: simSessions().filter(function (x) { return samePlayer(x.player || playerName(), who); }).map(fill) }; // v246: sim dispersion sessions go to the coach too
   }
@@ -3598,7 +3729,7 @@
     if (!syncOn()) return '';
     var who = playerName(), L = who ? SYNCX.link(who) : null, c = SYNCX.coach(), h = '<h2>Coach</h2><div class="card frost cshare" id="cshare">';
     if (!who) h += '<p class="csp">Add your name above first – your coach sees rounds under that name.</p>';
-    else if (L) h += '<p class="csp" id="cshared">Sharing with <b>' + esc(L.coachName || 'your coach') + '</b>' + (L.teamName ? ' · ' + esc(L.teamName) : '') + '</p><p class="csmuted" id="csstat">' + esc(shareStatus(L)) + '</p>' +
+    else if (L && L.team) h += '<p class="csp" id="cshared">Sharing with <b>' + esc(L.coachName || 'your coach') + '</b>' + (L.teamName ? ' · ' + esc(L.teamName) : '') + '</p><p class="csmuted" id="csstat">' + esc(shareStatus(L)) + '</p>' +
       (view.csStop ? '<p class="csp">Stop sharing? Your coach\'s copy is deleted. Your rounds stay on this phone.</p><div class="csrow"><button class="cswarn" data-act="csstopyes" id="csstopyes">Stop sharing</button><button class="cssec" data-act="csstopno">Keep sharing</button></div>'
         : '<button class="txt cslink" data-act="csstop" id="csstop">Stop sharing</button>');
     else h += '<p class="csp">Share your rounds with your coach automatically.</p><button class="cspri" data-act="csopen" id="csopen">Connect to a coach</button>';
@@ -3652,7 +3783,7 @@
       case 'csstopno': view.csStop = false; render(); return true;
       case 'csstopyes': view.csStop = false; SYNCX.leave(who).then(function () { toast('Stopped sharing'); render(); }, function (e) { toast(authMsg(e)); render(); }); return true;
       case 'coopen': view.co = { tab: 'up' }; render(); return true;
-      case 'coclose': view.co = null; if (view.coFirst) { view.coFirst = false; try { localStorage.removeItem(ROLE); localStorage.removeItem(NA); } catch (e) {} view.screen = 'home'; } render(); return true;
+      case 'coclose': view.co = null; if (view.coFirst) { view.coFirst = false; try { localStorage.removeItem(ROLE); localStorage.removeItem(NA); if (localStorage.getItem(SETUP_KEY) === 'coach') localStorage.removeItem(SETUP_KEY); } catch (e) {} view.screen = 'home'; } render(); return true; // v305: back to the setup's Welcome
       case 'cotab': view.co = { tab: v, email: val('coemail'), name: val('coname'), team: val('coteam') }; render(); return true;
       case 'cosignup': case 'cosignin': {
         var C0 = view.co, email = val('coemail'), pw = val('copass'), nm = val('coname'), tm = val('coteam');
@@ -3708,7 +3839,9 @@
     h += '<button class="big frostbtn crsbtn" data-act="courses">⛳ Courses<small>' + (nC ? nC + ' saved' : 'add par &amp; yardages') + '</small></button>';
     if (cur) h += '<button class="danger discard frostdanger" data-act="discard" data-id="' + esc(cur.id) + '">🗑 Discard round in progress' + (cur.course ? ' – ' + esc(cur.course) : '') + '</button>';
     h += '<h2>Your data</h2>' + playerHTML() + trackRowHTML(playerName()) + (!scoreOnly() ? modeRowHTML(playerName(), 'setmoderow') : ''); // v209; v242: what you track first
+    h += baselineCardHTML(); // v305
     h += coachCardHTML(); // v212
+    h += accountCardHTML(); // v305: Sign in with Apple, Delete account
     if (view.notice) h += '<p class="notice ' + (view.notice.bad ? 'bad' : 'good') + '" id="notice" role="status">' + esc(view.notice.text) + '</p>';
     h += backupReminderHTML('settings');
     h += '<button class="big frostbtn" data-act="backup"' + (rounds.length || nC || bag().clubs.length || WEDGES.count(wedges()) ? '' : ' disabled') + '>💾 Back up rounds</button>' +
@@ -7231,6 +7364,8 @@
     var b = ev.target.closest('[data-act]'); if (!b || b.disabled) return;
     var act = b.getAttribute('data-act'), v = b.getAttribute('data-v'), k = +b.getAttribute('data-k');
     var r = round(), h = r && r.holes[view.hole];
+    if (SETUPUI.act(act, v, b)) return; // v305 first-run setup
+    if (acctAct(act, v, b)) return; // v305 account: sign in, sign out, delete
     if (coAct(act, v, b)) return; // v212 coach sharing
     if (prDayAct(act, v)) return; // v216 practice by day
     if (act === 'waclose' || act === 'wago') { var wwho = mgWho(); waMark(wwho, planData(wwho)); view.waForce = false; if (act === 'wago') { view.sess = sessOf(wwho) ? null : { min: 0, list: null, feel: {} }; view.prLog = null; view.screen = 'session'; window.scrollTo(0, 0); } /* v282: the session page */ render(); if (act === 'wago') { var ss2 = document.getElementById('sesssheet'); if (ss2 && ss2.scrollIntoView) ss2.scrollIntoView({ block: 'start' }); } return; } // v221
@@ -7280,6 +7415,7 @@
         if (live) live.finish(rS.id); if (localStorage.getItem(CUR) === rS.id) localStorage.removeItem(CUR); view.inRound = false; save(); backupDirty(1500); toast('Round saved to Rounds');
         view.screen = 'summary'; view.part = 'stats'; render(); window.scrollTo(0, 0); return; }
       case 'trackgo': view.firstTrack = view.trackSel || 'full'; view.firstMode = view.firstTrack === 'full' ? 'full' : 'stats'; render(); setTimeout(function () { var i = document.getElementById('pname'); if (i) i.focus(); }, 60); return; // v242
+      case 'bledit': SETUPUI.edit(v || 'you'); render(); window.scrollTo(0, 0); return; // v305: Settings › Your baseline
       case 'rolepick': view.role = v; render(); return;
       case 'rolego': { var rl = view.role || 'play'; try { localStorage.setItem(ROLE, rl); } catch (e) {}
         if (rl === 'coach') { localStorage.setItem(NA, '1'); view.nameSheet = null; view.coFirst = true; view.screen = 'archive'; view.co = { tab: 'up' }; }

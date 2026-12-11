@@ -186,8 +186,10 @@
 // v302: Editing a finished hole stays on the black step screen – from the Scorecard too; a changed finish asks the direction; Save shot stays on the hole.
 // v303: Send a link – Send round makes a 30-day link; tapping it opens "Add this round?" (website, or the iPhone app via strokewise://). Add a round also takes a pasted link.
 // v304: Rounds – a share icon on each round (link → share sheet: Messages, Mail); the share sheet opens on the tap, the link is saved alongside.
-const CACHE = 'golf-sg-v304';
-const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
+// v305: first-run setup (setup.js) – welcome, optional Sign in with Apple, handicap, how you track, practice today, My Bag, your plan, the Building your profile ring;
+//   a dated baseline (baseline.js) that Trends and the plan start from; Settings › Your baseline and Account (Delete account revokes the Apple token).
+const CACHE = 'golf-sg-v305';
+const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/entry.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
 self.addEventListener('install', e => {

@@ -28,6 +28,7 @@
     O = O || {};
     var F = O.fetch || (root.fetch && root.fetch.bind(root)), ST = O.storage || root.localStorage, now = O.now || function () { return Date.now(); };
     var C = O.cfg || {}, KEYP = C.apiKey || '', DB = String(C.db || '').replace(/\/+$/, '');
+    var AUTH2 = String(C.authBase2 || 'https://identitytoolkit.googleapis.com/v2').replace(/\/+$/, ''); // v305: accounts:revokeToken
     var AUTH = String(C.authBase || 'https://identitytoolkit.googleapis.com/v1').replace(/\/+$/, ''), TOK = String(C.tokenBase || 'https://securetoken.googleapis.com/v1').replace(/\/+$/, '');
     function load() { try { var s = JSON.parse(ST.getItem(KEY) || 'null'); if (s && typeof s === 'object') { s.links = s.links || {}; return s; } } catch (e) {} return { links: {}, coach: null }; }
     var S = load();
@@ -97,7 +98,45 @@
         function (e) { if (e.code === 'denied') { L.removed = true; persist(); } throw e; });
     };
     // Still on the team? A coach can remove an athlete; the athlete's phone notices, stops sending and tidies its online copy away.
+    // ---------- v305 (Scott): a player's own account – Sign in with Apple (optional) ----------
+    // The phone's player can sign in with Apple: Firebase signInWithIdp (no SDK). If the player already shares with a coach, Apple is LINKED
+    // to that same device account, so nothing changes for the coach. Otherwise the account gets a "self" link: the same sending as coach
+    // sharing, into /data/<uid> (only that uid can read or write it – database.rules.json), so the rounds are safe off the phone.
+    // Delete account: revoke the Apple token (Firebase v2 accounts:revokeToken with a fresh authorization code – Apple requires it),
+    // delete /data/<uid> and the team membership, then the account itself.
+    api.me = function () { return S.me || null; };
+    api.setPlayer = function (from, to) { var a = lc(from), b = lc(to); if (S.me && lc(S.me.player) === a) S.me.player = to; if (a !== b && S.links[a] && !S.links[b]) { S.links[b] = S.links[a]; S.links[b].player = to; delete S.links[a]; } persist(); };
+    api.signInApple = function (player, cred) {
+      var k = lc(player), L = S.links[k], body = function (idt) { var b = { postBody: 'id_token=' + encodeURIComponent(cred.idToken) + '&providerId=apple.com' + (cred.rawNonce ? '&nonce=' + encodeURIComponent(cred.rawNonce) : ''),
+        requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true }; if (idt) b.idToken = idt; return b; };
+      var go = L && L.acc ? token(L.acc).then(function (t) { return post('accounts:signInWithIdp', body(t)); }).catch(function (e) { if (/FEDERATED_USER_ID_ALREADY_LINKED|CREDENTIAL_TOO_OLD/.test(e.message)) return post('accounts:signInWithIdp', body(null)); throw e; })
+        : post('accounts:signInWithIdp', body(null));
+      return go.then(function (j) {
+        var acc = L && L.acc && L.acc.uid === (j.localId || j.user_id) ? fromAuth(j, L.acc) : fromAuth(j); if (cred.email && !acc.email) acc.email = cred.email;
+        S.me = { acc: acc, provider: 'apple', email: acc.email || cred.email || '', name: cred.name || '', player: player, at: now() };
+        if (!L) S.links[k] = { acc: acc, player: player, team: null, self: true, joined: now(), hashes: {}, sent: 0, pending: true };
+        persist(); return { uid: acc.uid, email: S.me.email, isNew: !!j.isNewUser, name: cred.name || j.firstName || '' };
+      });
+    };
+    // what's saved under this account (a new phone: put it back) → { rounds, tests, practice, sim, profile }
+    api.pull = function () { var M = S.me; if (!M) return Promise.resolve(null);
+      return db(M.acc, 'data/' + M.acc.uid).then(function (d) { var o = { rounds: [], tests: [], practice: [], sim: [], profile: null }; if (!d) return o;
+        ['rounds', 'tests', 'practice', 'sim'].forEach(function (kind) { Object.keys(d[kind] || {}).forEach(function (key) { try { o[kind].push(JSON.parse(d[kind][key].j)); } catch (e) {} }); });
+        try { o.profile = d.profile ? JSON.parse(d.profile.j) : null; } catch (e) {} return o; }); };
+    // sign out: this phone stops sending to the account (nothing online is deleted; a coach link stays as it was)
+    api.signOut = function () { var M = S.me; if (!M) return; var k = lc(M.player), L = S.links[k]; if (L && L.self) delete S.links[k]; delete S.me; persist(); };
+    api.deleteAccount = function (appleCode) {
+      var M = S.me; if (!M) return Promise.reject(err('noaccount', 'Not signed in'));
+      var acc = M.acc, k = lc(M.player), L = S.links[k], done = function () { delete S.me; if (L) delete S.links[k]; persist(); };
+      return token(acc).then(function (t) { return appleCode ? call(AUTH2 + '/accounts:revokeToken?key=' + encodeURIComponent(KEYP), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: t, providerId: 'apple.com', tokenType: 'CODE', token: appleCode }) }) : null; })
+        .then(function () { return db(acc, 'data/' + acc.uid, 'DELETE'); })
+        .then(function () { return L && L.team ? db(acc, 'teams/' + fkey(L.team) + '/members/' + acc.uid, 'DELETE').catch(function () {}) : null; })
+        .then(function () { return token(acc).then(function (t) { return post('accounts:delete', { idToken: t }); }); })
+        .then(done);
+    };
     api.check = function (player) {
+      var L0 = api.link(player); if (L0 && L0.self && !L0.team) return Promise.resolve(true); // v305: your own account – no team to check
       var L = api.link(player); if (!L || L.removed) return Promise.resolve(L ? !L.removed : false);
       return db(L.acc, 'teams/' + fkey(L.team) + '/members/' + L.acc.uid).then(function (m) {
         if (m) return true; L.removed = true; persist(); return db(L.acc, 'data/' + L.acc.uid, 'DELETE').catch(function () {}).then(function () { return false; }); });
@@ -106,6 +145,9 @@
     api.leave = function (player) {
       var k = lc(player), L = S.links[k]; if (!L) return Promise.resolve();
       var acc = L.acc, done = function () { delete S.links[k]; persist(); };
+      // v305: signed in with Apple on this account – leave the team only; the account and its backup stay (Settings › Delete account removes them)
+      if (S.me && S.me.acc && S.me.acc.uid === acc.uid) return db(acc, 'data/' + acc.uid, 'PATCH', { team: null }).then(function () { return L.team ? db(acc, 'teams/' + fkey(L.team) + '/members/' + acc.uid, 'DELETE').catch(function () {}) : null; })
+        .then(function () { S.links[k] = { acc: acc, player: L.player, team: null, self: true, joined: now(), hashes: {}, sent: 0, pending: true }; persist(); });
       return db(acc, 'data/' + acc.uid, 'DELETE').then(function () { return db(acc, 'teams/' + fkey(L.team) + '/members/' + acc.uid, 'DELETE').catch(function () {}); })
         .then(function () { return token(acc).then(function (t) { return post('accounts:delete', { idToken: t }).catch(function () {}); }); })
         .then(done, function (e) { if (e.code === 'denied') { done(); return; } throw e; });
