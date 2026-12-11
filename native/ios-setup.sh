@@ -14,13 +14,17 @@ fi
 npx cap sync ios
 npx @capacitor/assets generate --ios --assetPath native/assets --iconBackgroundColor '#0b5d1e' --splashBackgroundColor '#0b5d1e'
 PL=ios/App/App/Info.plist
-set_plist() { /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PL" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :$1 $3 $2" "$PL"; }
+# v306: plutil takes the value as its own argument, so an apostrophe or other punctuation in a message can't break it (PlistBuddy parses
+# quotes inside its -c command – the v305 location message "It isn't saved…" left Find courses near me without its permission message).
+set_plist() { if [ "$3" = "bool" ]; then plutil -replace "$1" -bool "$2" "$PL"; else plutil -replace "$1" -string "$2" "$PL"; fi; }
 set_plist CFBundleDisplayName "Strokewise" string
 # v305: permissions in context – location is asked only when "Find courses near me" is tapped (the screen says why first);
 # Photos is ADD-ONLY (saving a story picture) – the app never reads the photo library, so there's no full-access message any more.
-set_plist NSLocationWhenInUseUsageDescription "Strokewise uses your location only when you tap Find courses near me, to list golf courses nearby. It isn't saved or sent anywhere." string
+set_plist NSLocationWhenInUseUsageDescription "Strokewise uses your location only when you tap Find courses near me, to list golf courses nearby. Your location is not saved or sent anywhere." string
 set_plist NSPhotoLibraryAddUsageDescription "Strokewise saves the round pictures you choose to save to Photos. It never reads your photo library." string
 /usr/libexec/PlistBuddy -c "Delete :NSPhotoLibraryUsageDescription" "$PL" 2>/dev/null || true
+# v306: stop the build if a permission message is missing – without it iOS silently refuses (Find courses near me said "Couldn't get your location")
+for k in NSLocationWhenInUseUsageDescription NSPhotoLibraryAddUsageDescription; do plutil -extract "$k" raw "$PL" >/dev/null || { echo "ERROR: $k is missing from Info.plist"; exit 1; }; echo "$k: $(plutil -extract "$k" raw "$PL")"; done
 # v305 Sign in with Apple (optional in setup): STROKEWISE_APPLE_SIGNIN=1 turns it on – the Info.plist flag here, the entitlement in
 # native/add-watch-target.rb. Needs the "Sign in with Apple" capability on the App ID com.strokewise.app (and a regenerated profile),
 # and Apple set up as a sign-in provider in the Firebase console (with the key, so Firebase can revoke tokens on Delete account).

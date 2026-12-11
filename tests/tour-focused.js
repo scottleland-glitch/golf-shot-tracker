@@ -14,15 +14,15 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     const p = await start(tr); assert(await p.$('#tour'), tr + ': tour opens after setup');
     const imgs = await p.$$eval('#tour img', l => l.map(i => i.getAttribute('src'))); assert(imgs.length === 1 && /^tour\/\w+\.webp$/.test(imgs[0]), 'picture ' + imgs);
     const T = await pages(p); counts[tr] = T.length;
-    assert(T.includes('On your watch') && T.includes('Your rounds'), tr + ' basics ' + T);
+    assert(T.includes('On your watch') && T.includes('Your rounds'), tr + ' basics ' + T); assert.strictEqual(T.includes('Each shot, one question at a time') && T.includes('On the green'), tr !== 'score', tr + ' entry pages');
     assert.strictEqual(T.includes('How you improve'), tr === 'full', tr + ' improve page');
     assert.strictEqual(T.includes('Strokes gained & My Game'), tr !== 'score', tr + ' SG page');
     await p.close();
   }
-  assert.deepStrictEqual(counts, { score: 4, sg: 5, full: 7 });
+  assert.deepStrictEqual(counts, { score: 4, sg: 7, full: 9 }); // v306: Starting a round, Each shot, On the green
   const p = await start('sg'); await p.click('#tourskip'); await p.waitForTimeout(100); assert(!(await p.$('#tour')), 'skip closes');
   await p.reload(); await p.waitForTimeout(400); assert(!(await p.$('#tour')), 'not shown again');
   await p.evaluate(() => { window.__golf.view().screen = 'help'; window.__golf.render(); }); await p.click('#tourgo'); await p.waitForTimeout(100);
-  assert(await p.$('#tour'), 'Help reopens the tour'); await p.click('#tournext'); await p.click('#tourprev'); assert.strictEqual(await p.textContent('#tourh'), 'Entering a round');
+  assert(await p.$('#tour'), 'Help reopens the tour'); await p.click('#tournext'); await p.click('#tourprev'); assert.strictEqual(await p.textContent('#tourh'), 'Starting a round');
   await b.close(); console.log('tour ok', JSON.stringify(counts));
 })().catch(e => { console.error(e); process.exit(1); });
