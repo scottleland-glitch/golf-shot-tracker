@@ -27,7 +27,7 @@
 <h1>Privacy Policy</h1>
 <p class="meta">Effective date: [EFFECTIVE DATE] · Applies to the Strokewise app for iPhone (and its Apple Watch companion), the Strokewise web app and the Strokewise coach website.</p>
 
-<div class="card"><b>The short version:</b> your golf data stays on your phone unless you use a feature that sends it. Strokewise has no ads, no analytics and no tracking. You can sign in with Apple, Google or an email address, subscribe through Apple, look up a course, share a round live, send a round as a link, share a file yourself, or (if you choose) share your game with a coach. On Apple Watch, a Golf workout can be saved to Apple Health on your device, and that Health data is not sent to us. You can delete your account in the app at any time.</div>
+<div class="card"><b>The short version:</b> your golf data stays on your phone unless you use a feature that sends it. Strokewise has no ads, no analytics and no tracking. You can sign in with Apple or an email address, subscribe through Apple, look up a course, share a round live, send a round as a link, share a file yourself, or (if you choose) share your game with a coach. On Apple Watch, a Golf workout can be saved to Apple Health on your device, and that Health data is not sent to us. You can delete your account in the app at any time.</div>
 
 <h2>Who we are</h2>
 <p>Strokewise is a golf statistics app operated by Scott Leland, doing business as Strokewise, Reno, Nevada, USA ("we", "us"). This policy explains what the app does with your information and the choices you have.</p>
@@ -40,10 +40,9 @@
 <p>You can create a Strokewise account in one of three ways:</p>
 <ul>
 <li><b>Sign in with Apple.</b> Apple shares your name and an email address with us. If you choose <i>Hide My Email</i>, Apple gives us a private relay address that forwards to your real one, and we never see your real address.</li>
-<li><b>Sign in with Google.</b> Google shares your name and email address with us.</li>
 <li><b>Email and password.</b> You give us your email address and choose a password.</li>
 </ul>
-<p>Accounts are run by Google Firebase Authentication. We store your account ID, email address, name, how you signed in, your subscription status (section 3) and, if you coach, your team. We never see a password you use with Apple or Google, and Firebase stores email passwords in a protected form we can't read. Firebase can send you a password reset email.</p>
+<p>Accounts are run by Google Firebase Authentication. We store your account ID, email address, name, how you signed in, your subscription status (section 3) and, if you coach, your team. We never see a password you use with Apple, and Firebase stores email passwords in a protected form we can't read. Firebase can send you a password reset email.</p>
 <p>If you join a coach's team without an account, the app creates a quiet, anonymous device account with Firebase so your phone can send your game to that coach. You don't pick a password for it. If you stop sharing, the app deletes that device account along with the coach's online copy.</p>
 
 <h2>3. Subscription and free rounds</h2>
@@ -57,7 +56,7 @@
 <table>
 <thead><tr><th>Feature</th><th>What is sent</th><th>Where it goes</th></tr></thead>
 <tbody>
-<tr><td>Signing in</td><td>Your name, email address and account ID from Apple, Google or the email sign-in form.</td><td>Google Firebase Authentication, and our Firebase database for your account record.</td></tr>
+<tr><td>Signing in</td><td>Your name, email address and account ID from Apple or the email sign-in form.</td><td>Google Firebase Authentication, and our Firebase database for your account record.</td></tr>
 <tr><td>Subscriptions</td><td>Your subscription status from Apple (active or not, renewal or end date) and how many free rounds you've used. Never card or bank details.</td><td>Apple, and our Firebase database with your account.</td></tr>
 <tr><td>Course list and scorecards</td><td>A request for the course list, and for the scorecard of the course you pick. It uses the course's location, not yours. No personal information.</td><td>The Strokewise website (GitHub Pages) and Strokewise's course-data relay (a Cloudflare Worker that fetches scorecards from GolfCore). Like any website, these services may briefly process your IP address to answer the request. We don't keep it.</td></tr>
 <tr><td>Send a round as a link (optional)</td><td>The round you send: the player name on it, the course, tee, date and its shots and scores.</td><td>A Google Firebase database, stored under a random private link for 30 days. After that the link stops working. Anyone you give the link to can add the round to their app until then.</td></tr>
@@ -78,7 +77,7 @@
 <h2>8. Service providers</h2>
 <ul>
 <li><b>Apple</b> distributes the iPhone and Apple Watch apps, provides Sign in with Apple, processes subscription payments, and provides Apple Health on your device. If you have turned on sharing with app developers in iPhone Settings, Apple may send us anonymous crash reports.</li>
-<li><b>Google</b> provides Sign in with Google and Firebase, which runs sign-in and stores account records, subscription status, live rounds you choose to share, rounds you send as a link, and coach-sharing data.</li>
+<li><b>Google</b> provides Firebase, which runs sign-in and stores account records, subscription status, live rounds you choose to share, rounds you send as a link, and coach-sharing data.</li>
 <li><b>GitHub Pages</b> hosts the Strokewise website, web app and coach website.</li>
 <li><b>Cloudflare</b> runs the course-data relay.</li>
 <li><b>GolfCore</b> provides course scorecards (through the relay, which never passes on anything about you).</li>
