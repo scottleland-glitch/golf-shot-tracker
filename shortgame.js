@@ -35,7 +35,7 @@
     { id: 'lag', cat: 'putting', kind: 'lag', name: 'Lag putts', lie: 'green', unit: 'ft',
       // v168 (Scott): three balls from a spot, all hit before walking up – then score the three and move back (less walking)
       shots: LAG_D.reduce(function (o, d) { return o.concat([1, 2, 3].map(function (b) { return { dist: d, ball: b, label: d + ' ft · ball ' + b }; })); }, []),
-      setup: ['Pick one hole. Mark spots 30, 40 and 50 ft away (10, 13 and 17 paces).', 'From 30 ft, putt all three balls, full routine on each. Then walk up and score the three: feet away, and short or long.', 'Then do the same from 40 ft and from 50 ft.'] },
+      setup: ['Pick one hole. Mark spots 30, 40 and 50 ft away (10, 13 and 17 paces).', 'Push a tee in at 3 ft and at 6 ft from the hole (a putter is about 3 ft). From 30 ft, putt all three balls, full routine on each. Then walk up and tap each one: in the hole, inside 3 ft, 3–6 ft or outside 6 ft – and short or long if it’s outside 3.', 'Then do the same from 40 ft and from 50 ft.'] },
     { id: 'ladder', cat: 'putting', kind: 'ladder', name: 'Speed ladder',
       // v168 (Scott): one flat ladder, one uphill, one downhill (a 2–3% slope) – speed leaks often hide on slopes
       shots: LADDER_SLOPES.map(function (x) { return { slope: x.k, label: x.name }; }),
@@ -44,13 +44,13 @@
       shots: [].concat.apply([], COMPASS_D.map(function (d) { return LINES.map(function (l) { return { dist: d, line: l.k, label: d + ' ft · ' + l.name.toLowerCase() }; }); })),
       setup: ['Find a hole on a 1 to 2 degree slope and work out which way is straight downhill.', 'Four lines of tees at 3, 5, 7 and 9 ft: one straight below the hole, one straight above, one out each side.', 'One putt from each tee, working around the hole at each distance. Tap what happened.'] },
     { id: 'chipShort', cat: 'chipping', kind: 'leave', name: 'Short chips', lie: 'fairway', dist: 10, n: 5,
-      setup: ['From short grass about 10 yd from the hole (10 paces).', 'Five balls, one at a time. Enter the feet away after each.'] },
+      setup: ['From short grass about 10 yd from the hole (10 paces).', 'Mark circles 3 ft and 6 ft from the hole with a few tees.', 'Five balls, one at a time. Tap where each one finished: inside 3, 3–6 or outside 6 ft.'] },
     { id: 'chipLong', cat: 'chipping', kind: 'leave', name: 'Long chips', lie: 'fairway', dist: 25, n: 5,
-      setup: ['From short grass about 25 yd from the hole.', 'Five balls. Enter the feet away after each.'] },
+      setup: ['From short grass about 25 yd from the hole.', 'Mark circles 6 ft and 10 ft from the hole with a few tees (two putter lengths, and a bit over three).', 'Five balls. Tap where each one finished: inside 6, 6–10 or outside 10 ft.'] },
     { id: 'flop', cat: 'chipping', kind: 'leave', name: 'Flop over a bunker', lie: 'fairway', dist: 15, n: 5,
-      setup: ['About 15 yd from the hole with a bunker (or your bag) between you and a close pin.', 'Five balls. Enter the feet away after each.', 'If a ball doesn’t carry onto the green, tap Didn’t reach the green – it costs about a stroke, so it counts for a lot.'] },
+      setup: ['About 15 yd from the hole with a bunker (or your bag) between you and a close pin.', 'Mark circles 3 ft and 6 ft from the hole with a few tees.', 'Five balls. Tap where each one finished: inside 3, 3–6 or outside 6 ft.', 'If a ball doesn’t carry onto the green, tap Didn’t reach the green – it costs about a stroke, so it counts for a lot.'] },
     { id: 'rough', cat: 'chipping', kind: 'leave', name: 'Chips from rough', lie: 'rough', dist: 15, n: 5,
-      setup: ['From the rough about 15 yd from the hole. Drop each ball, do not place it.', 'Five balls. Enter the feet away after each.'] },
+      setup: ['From the rough about 15 yd from the hole. Drop each ball, do not place it.', 'Mark circles 6 ft and 10 ft from the hole with a few tees.', 'Five balls. Tap where each one finished: inside 6, 6–10 or outside 10 ft.'] },
     { id: 'bkShort', cat: 'bunker', kind: 'bunker', name: 'Short bunker shots', lie: 'sand', dist: 10, n: 5,
       setup: ['Greenside bunker, about 10 yd to the hole.', 'Five balls. Enter the feet away, or tap Still in sand or Over the green.'] },
     { id: 'bkLong', cat: 'bunker', kind: 'bunker', name: 'Long bunker shots', lie: 'sand', dist: 25, n: 5,
@@ -63,6 +63,20 @@
   ];
   STATIONS.forEach(function (s) { if (!s.shots) s.shots = rep(s.n, function (i) { return { dist: s.dist, label: 'Ball ' + (i + 1) }; }); });
   var STATION = {}; STATIONS.forEach(function (s) { STATION[s.id] = s; });
+  // v311 (Scott): lag putts and chips are scored by zone – one tap a ball, no measuring. Rings in feet: [inner, outer].
+  // Lag, short chips and flop: inside 3 · 3–6 · outside 6. Long chips and rough (farther or a worse lie): inside 6 · 6–10 · outside 10.
+  // The inner ring sits at about the benchmark's break-even leave (neutralLeave), so inside it you gained on the benchmark.
+  var ZONES = { lag: [3, 6], chipShort: [3, 6], flop: [3, 6], chipLong: [6, 10], rough: [6, 10] };
+  var ZONE_KEYS = ['holed', 'in', 'mid', 'out'];
+  // strokes gained from a zone: the typical leave in it – holed 0, inside the inner ring ≈ 0.6 of it (about 2 ft inside 3), between the
+  // rings their middle, past the outer ring 1.5 × it (about 9 ft past 6). Close enough for a monthly test; old tests (exact feet) are
+  // put in their zone first, so every test is scored the same way.
+  function zoneFt(z, ring) { return z === 'holed' ? 0 : z === 'in' ? ring[0] * 0.6 : z === 'mid' ? (ring[0] + ring[1]) / 2 : ring[1] * 1.5; }
+  function zoneOf(st, e) { var r = ZONES[st.id]; if (!r || !e || e.res) return null; if (ZONE_KEYS.indexOf(e.zone) >= 0) return e.zone;
+    if (e.ft == null) return null; return e.ft === 0 ? 'holed' : e.ft <= r[0] ? 'in' : e.ft <= r[1] ? 'mid' : 'out'; }
+  function zoneLabel(st, z) { var r = ZONES[st.id]; return z === 'holed' ? 'In the hole' : z === 'in' ? 'Inside ' + r[0] + ' ft' : z === 'mid' ? r[0] + '–' + r[1] + ' ft' : 'Outside ' + r[1] + ' ft'; }
+  // the feet a shot is scored from: its zone's typical leave (zone stations) or the feet entered
+  function scoreFt(st, e) { var z = zoneOf(st, e); return z ? zoneFt(z, ZONES[st.id]) : e.ft; }
   // shots per entry: the up and down entry is 10 balls
   function weight(st) { return st.balls || 1; }
   var TOTAL = STATIONS.reduce(function (t, s) { return t + s.shots.length * weight(s); }, 0);
@@ -72,14 +86,14 @@
 
   // The skills the test reports. better: 'low' = fewer feet is better, 'high' = more is better.
   var SKILLS = [
-    { k: 'lag', cat: 'putting', name: 'Lag proximity', unit: 'ft', better: 'low', thr: 0.75, drill: 'Putt to a 3-foot circle from 30, 40 and 50 ft. Aim to get 8 of 10 inside it.' },
+    { k: 'lag', cat: 'putting', name: 'Lag putting', unit: 'made', of: 9, inside: 3, better: 'high', thr: 2, drill: 'Putt to a 3-foot circle from 30, 40 and 50 ft. Aim to get 8 of 10 inside it.' },
     { k: 'speed', cat: 'putting', name: 'Speed ladder', unit: 'balls', better: 'high', thr: 1.5, drill: 'Run the speed ladder three times at the end of every putting session.' },
     { k: 'short', cat: 'putting', name: 'Short putts', unit: 'made', of: 8, better: 'high', thr: 2, drill: 'Gate drill: two tees just wider than the ball, 2 ft in front of it. Roll 20 straight putts from 5 ft through the gate.' },
     { k: 'brk', cat: 'putting', name: 'Breaking putts', unit: 'made', of: 8, better: 'high', thr: 2, drill: 'Circle drill on a slope: 8 balls around the hole at 5 ft. Pick a start point for each and finish the circle.' },
-    { k: 'chipShort', cat: 'chipping', name: 'Short chips', unit: 'ft', better: 'low', thr: 1, drill: 'Land ten 10-yard chips on a towel a third of the way to the hole.' },
-    { k: 'chipLong', cat: 'chipping', name: 'Long chips', unit: 'ft', better: 'low', thr: 1.5, drill: 'From 25 yd, chip three balls each with three different clubs and note which one finishes closest.' },
-    { k: 'flop', cat: 'chipping', name: 'Flop over a bunker', unit: 'ft', better: 'low', thr: 1.5, drill: 'Ten high shots over your bag to a towel. Open the face first, then take your grip.' },
-    { k: 'rough', cat: 'chipping', name: 'Chips from rough', unit: 'ft', better: 'low', thr: 1.5, drill: 'Drop ten balls in the rough and play each as it lies. Watch how far each one runs out.' },
+    { k: 'chipShort', cat: 'chipping', name: 'Short chips', unit: 'made', of: 5, inside: 3, better: 'high', thr: 1, drill: 'Land ten 10-yard chips on a towel a third of the way to the hole.' },
+    { k: 'chipLong', cat: 'chipping', name: 'Long chips', unit: 'made', of: 5, inside: 6, better: 'high', thr: 1, drill: 'From 25 yd, chip three balls each with three different clubs and note which one finishes closest.' },
+    { k: 'flop', cat: 'chipping', name: 'Flop over a bunker', unit: 'made', of: 5, inside: 3, better: 'high', thr: 1, drill: 'Ten high shots over your bag to a towel. Open the face first, then take your grip.' },
+    { k: 'rough', cat: 'chipping', name: 'Chips from rough', unit: 'made', of: 5, inside: 6, better: 'high', thr: 1, drill: 'Drop ten balls in the rough and play each as it lies. Watch how far each one runs out.' },
     { k: 'bkShort', cat: 'bunker', name: 'Short bunker', unit: 'ft', better: 'low', thr: 1.5, drill: 'Draw a line in the sand 2 in behind the ball. Ten shots: enter the sand on the line, land the ball on a towel.' },
     { k: 'bkLong', cat: 'bunker', name: 'Long bunker', unit: 'ft', better: 'low', thr: 2, drill: 'Ten 25-yard bunker shots with a squarer face and a full finish. Count how many reach the hole.' },
     { k: 'bkOn', cat: 'bunker', name: 'Bunker shots on the green', unit: 'made', of: 10, better: 'high', thr: 2, drill: 'Ten bunker shots to the middle of the green. Splash the sand, do not pick the ball: every one must finish on the putting surface.' },
@@ -90,7 +104,7 @@
 
   // ---------- stored tests ----------
   // { id, date, player, baseline, cond: { green, wind }, done, shots: { stationId: [entry | null] } }
-  // entry: lag { ft, dir: 'short'|'long'|'' } · ladder { n } · compass { made, miss } · leave { ft } · bunker { ft } | { res: 'sand'|'over' } · wedge { ft, dir }
+  // entry: lag { zone, dir: 'short'|'long'|'' } (v311; older: { ft, dir }) · chips { zone } (older { ft }) · ladder { n } · compass { made, miss } · leave { ft } · bunker { ft } | { res: 'sand'|'over' } · wedge { ft, dir }
   function validEntry(st, e) {
     if (!e || typeof e !== 'object') return null;
     var ft = Number(e.ft), okFt = e.ft != null && e.ft !== '' && isFinite(ft) && ft >= 0 && ft <= MAX_FT;
@@ -98,6 +112,7 @@
     if (st.kind === 'compass') return typeof e.made === 'boolean' ? (e.made ? { made: true } : { made: false, miss: /^(short|long|left|right|high|low)$/.test(e.miss) ? e.miss : '' }) : null;
     if (st.kind === 'bunker' && (e.res === 'sand' || e.res === 'over')) return { res: e.res };
     if (st.id === 'flop' && e.res === 'short') return { res: 'short' }; // v168: didn't reach the green – in the bunker it was going over
+    if (ZONES[st.id] && ZONE_KEYS.indexOf(e.zone) >= 0) { var zo = { zone: e.zone }; if (st.kind === 'lag') zo.dir = e.zone !== 'holed' && e.zone !== 'in' && (e.dir === 'short' || e.dir === 'long') ? e.dir : ''; return zo; } // v311
     if (!okFt) return null;
     if (st.kind === 'lag') return { ft: ft, dir: e.dir === 'short' || e.dir === 'long' ? e.dir : '' };
     if (st.kind === 'wedge') return { ft: ft, dir: /^(long|short)?(left|right)?$/.test(e.dir || '') ? e.dir || '' : '' };
@@ -153,7 +168,7 @@
     if (e.res === 'sand') return -1;
     if (e.res === 'over') return start - 1 - SG.expected('rough', OVER_YD, bl);
     if (e.res === 'short') return start - 1 - SG.expected('sand', FLOP_SHORT_YD, bl); // still has the bunker shot: usually about a stroke lost
-    return start - 1 - (e.ft > 0 ? SG.expected('green', e.ft, bl) : 0);
+    var f = scoreFt(st, e); return start - 1 - (f > 0 ? SG.expected('green', f, bl) : 0); // v311: zone stations score from the zone's typical leave
   }
   function udBench(SG, bl) { return clamp(mean(UD_SPOTS.map(function (p) { return 3 - SG.expected(p[0], p[1], bl); })), 0.05, 0.95); }
   function idx(sgPerShot) { return sgPerShot == null ? null : clamp(100 + sgPerShot * 100, 10, 130); } // 100 = the benchmark
@@ -163,10 +178,15 @@
     STATIONS.forEach(function (st) { test.shots[st.id].forEach(function (e, i) { if (e) rows.push({ st: st, spec: st.shots[i], e: e, sg: shotSG(SG, bl, st, st.shots[i], e) }); }); });
     var of = function (id) { return rows.filter(function (r) { return r.st.id === id; }); };
     var sgOf = function (L) { var a = L.filter(function (r) { return r.sg != null; }).map(function (r) { return r.sg; }); return a.length ? mean(a) : null; };
-    var ftOf = function (L) { var a = L.filter(function (r) { return r.e.ft != null; }).map(function (r) { return r.e.ft; }); return a.length ? mean(a) : null; };
+    var ftOf = function (L) { var a = L.filter(function (r) { return !r.e.res && scoreFt(r.st, r.e) != null; }).map(function (r) { return scoreFt(r.st, r.e); }); return a.length ? mean(a) : null; };
+    // v311: zone counts, and the benchmark's expected count inside the inner ring – its leaves modelled as a Rayleigh spread whose mean is its
+    // break-even leave (neutralLeave): P(inside r) = 1 − exp(−π r² / 4 L²)
+    var zc = function (L) { var o = { holed: 0, in: 0, mid: 0, out: 0, miss: 0 }; L.forEach(function (r) { var z = zoneOf(r.st, r.e); if (z) o[z]++; else o.miss++; }); o.inside = o.holed + o.in; o.n = L.length; return o; };
+    var pIn = function (r, L) { return 1 - Math.exp(-Math.PI * r * r / (4 * L * L)); };
     var S = {};
     var put = function (k, L, value, extra) { var sg = sgOf(L), o = { k: k, n: L.length, value: L.length ? value : null, sg: sg, index: idx(sg) }; if (extra) for (var q in extra) o[q] = extra[q]; S[k] = o; };
-    var lag = of('lag'); put('lag', lag, ftOf(lag));
+    var lag = of('lag'), lz = zc(lag); put('lag', lag, lz.inside, { of: lag.length, inside: 3, zones: lz, ring: ZONES.lag, estFt: ftOf(lag),
+      bench: lag.reduce(function (t, r) { return t + pIn(3, neutralLeave(SG, 'green', r.spec.dist, bl)); }, 0) });
     var lad = of('ladder'), tries = lad.map(function (r) { return r.e.n; });
     S.speed = { k: 'speed', n: lad.length, value: tries.length ? mean(tries) : null, sg: null, index: null, tries: tries, best: tries.length ? Math.max.apply(null, tries) : null,
       bySlope: test.sl ? LADDER_SLOPES.map(function (x) { var r = lad.filter(function (q) { return q.spec.slope === x.k; })[0]; return { k: x.k, name: x.name, n: r ? r.e.n : null }; }) : null };
@@ -174,7 +194,9 @@
     var made = function (L) { return L.filter(function (r) { return r.e.made; }).length; };
     var bench = function (L) { return L.reduce(function (t, r) { return t + clamp(2 - SG.expected('green', r.spec.dist, bl), 0, 1); }, 0); };
     put('short', str, made(str), { of: str.length, bench: bench(str) }); put('brk', brk, made(brk), { of: brk.length, bench: bench(brk) });
-    ['chipShort', 'chipLong', 'flop', 'rough', 'bkShort', 'bkLong'].forEach(function (id) { var L = of(id), st = STATION[id]; put(id, L, ftOf(L), { bench: neutralLeave(SG, st.lie, st.dist, bl) }); });
+    ['chipShort', 'chipLong', 'flop', 'rough'].forEach(function (id) { var L = of(id), st = STATION[id], z = zc(L), ring = ZONES[id], nl = neutralLeave(SG, st.lie, st.dist, bl);
+      put(id, L, z.inside, { of: L.length, inside: ring[0], zones: z, ring: ring, estFt: ftOf(L), breakEven: nl, bench: L.length * pIn(ring[0], nl) }); }); // v311: zone counts
+    ['bkShort', 'bkLong'].forEach(function (id) { var L = of(id), st = STATION[id]; put(id, L, ftOf(L), { bench: neutralLeave(SG, st.lie, st.dist, bl) }); });
     var flopShort = of('flop').filter(function (r) { return r.e.res === 'short'; }).length; S.flop.short = flopShort;
     var bk = of('bkShort').concat(of('bkLong')), sand = bk.filter(function (r) { return r.e.res === 'sand'; }).length, over = bk.filter(function (r) { return r.e.res === 'over'; }).length;
     S.bkOn = { k: 'bkOn', n: bk.length, value: bk.length ? bk.length - sand - over : null, of: bk.length, sg: null, index: bk.length ? clamp(100 - 100 * (sand + over) / bk.length * 2, 10, 100) : null, sand: sand, over: over };
@@ -189,8 +211,8 @@
     // details for the pictures and the coach notes
     var cnt = function (L, f) { return L.filter(f).length; };
     var X = {
-      lag: { short: cnt(lag, function (r) { return r.e.dir === 'short'; }), long: cnt(lag, function (r) { return r.e.dir === 'long'; }), inside3: cnt(lag, function (r) { return r.e.ft <= 3; }), n: lag.length,
-        byDist: LAG_D.map(function (d) { var L = lag.filter(function (r) { return r.spec.dist === d; }), g = sgOf(L); return { dist: d, n: L.length, ft: ftOf(L), sg: g, index: idx(g), bench: neutralLeave(SG, 'green', d, bl) }; }) },
+      lag: { short: cnt(lag, function (r) { return r.e.dir === 'short'; }), long: cnt(lag, function (r) { return r.e.dir === 'long'; }), inside3: lz.inside, zones: lz, n: lag.length,
+        byDist: LAG_D.map(function (d) { var L = lag.filter(function (r) { return r.spec.dist === d; }), g = sgOf(L), nl = neutralLeave(SG, 'green', d, bl); return { dist: d, n: L.length, ft: ftOf(L), inside: zc(L).inside, sg: g, index: idx(g), bench: neutralLeave(SG, 'green', d, bl), benchIn: L.length * pIn(3, nl) }; }) },
       lines: LINES.map(function (l) { var L = comp.filter(function (r) { return r.spec.line === l.k; }), g = sgOf(L); return { k: l.k, name: l.name, n: L.length, made: made(L), sg: g, index: idx(g), bench: bench(L) }; }),
       byDist: COMPASS_D.map(function (d) { var L = comp.filter(function (r) { return r.spec.dist === d; }); return { dist: d, n: L.length, made: made(L) }; }),
       miss: { short: 0, long: 0, left: 0, right: 0, high: 0, low: 0 },
@@ -207,12 +229,14 @@
       return 'No single pattern: ' + ks.map(function (k) { return c[k] + ' ' + k; }).join(', ') + '.'; };
     X.lines.forEach(function (l) { if (l.n < 3 || l.sg == null) return; var L = comp.filter(function (r) { return r.spec.line === l.k; }), miss = L.filter(function (r) { return !r.e.made; });
       warn.push({ cat: 'putting', k: 'line:' + l.k, title: l.name + ' putts: ' + l.made + ' of ' + l.n + ' made', sg: l.sg, v: l.made, of: l.n, bench: Math.round(l.bench * 10) / 10, unit: 'made', why: pattern(miss.map(function (r) { return r.e.miss; })) }); });
-    X.lag.byDist.forEach(function (d) { if (!d.n || d.sg == null) return; var L = lag.filter(function (r) { return r.spec.dist === d.dist && r.e.ft > 0; });
-      warn.push({ cat: 'putting', k: 'lag:' + d.dist, title: 'Lag putts from ' + d.dist + ' ft: ' + ftTxt(d.ft) + ' away on average', sg: d.sg, v: d.ft, bench: Math.round(d.bench * 10) / 10, unit: 'ft', why: pattern(L.map(function (r) { return r.e.dir === 'long' ? 'lagLong' : r.e.dir === 'short' ? 'lagShort' : ''; })) }); });
+    X.lag.byDist.forEach(function (d) { if (!d.n || d.sg == null) return; var L = lag.filter(function (r) { return r.spec.dist === d.dist && zoneOf(r.st, r.e) !== 'holed'; });
+      warn.push({ cat: 'putting', k: 'lag:' + d.dist, title: 'Lag putts from ' + d.dist + ' ft: ' + d.inside + ' of ' + d.n + ' inside 3 ft', sg: d.sg, v: d.inside, of: d.n, inside: 3, bench: Math.round(d.benchIn * 10) / 10, unit: 'made', why: pattern(L.map(function (r) { return r.e.dir === 'long' ? 'lagLong' : r.e.dir === 'short' ? 'lagShort' : ''; })) }); });
     ['chipShort', 'chipLong', 'flop', 'rough', 'bkShort', 'bkLong'].forEach(function (id) { var k = S[id]; if (!k || !k.n || k.sg == null) return; var st = STATION[id], L = of(id);
       var bits = []; var sh = L.filter(function (r) { return r.e.res === 'short'; }).length, sd = L.filter(function (r) { return r.e.res === 'sand'; }).length, ov = L.filter(function (r) { return r.e.res === 'over'; }).length;
       if (sh) bits.push(plural(sh, 'shot') + ' didn’t reach the green'); if (sd) bits.push(sd + ' stayed in the sand'); if (ov) bits.push(sd ? ov + ' flew the green' : plural(ov, 'shot') + ' flew the green');
-      warn.push({ cat: st.cat, k: id, title: st.name + ': ' + (k.value == null ? 'none finished on the green' : ftTxt(k.value) + ' away on average'), sg: k.sg, v: k.value, bench: k.bench == null ? null : Math.round(k.bench), unit: 'ft', why: bits.length ? cap(bits.join(', ')) + '.' : '' }); });
+      var zs = !!ZONES[id]; // v311: chips by zone – "3 of 5 inside 3 ft"
+      warn.push({ cat: st.cat, k: id, title: st.name + ': ' + (zs ? k.value + ' of ' + k.n + ' inside ' + k.inside + ' ft' : k.value == null ? 'none finished on the green' : ftTxt(k.value) + ' away on average'), sg: k.sg, v: k.value,
+        bench: k.bench == null ? null : zs ? Math.round(k.bench * 10) / 10 : Math.round(k.bench), unit: zs ? 'made' : 'ft', of: zs ? k.n : undefined, inside: zs ? k.inside : undefined, why: bits.length ? cap(bits.join(', ')) + '.' : '' }); });
     if (S.updown.value != null) warn.push({ cat: 'chipping', k: 'updown', title: 'Up and down: ' + S.updown.value + ' of ' + UD_BALLS, sg: S.updown.sg, v: S.updown.value, of: UD_BALLS, bench: Math.round(S.updown.bench * 10) / 10, unit: 'made',
       why: 'Each missed green is costing about ' + r1(S.updown.cost) + ' strokes.' });
     X.wedge.byDist.forEach(function (d) { if (!d.n || d.sg == null) return; var L = wd.filter(function (r) { return r.spec.dist === d.dist && r.e.ft > 0; });
@@ -255,7 +279,7 @@
   function indexOf(cur, cmp, k) { return k === 'speed' ? cmp.skills.speed.index : cur.skills[k].index; }
   function fmtVal(sk, s) {
     if (!s || s.value == null) return '–';
-    return sk.unit === 'ft' ? r1(s.value) + ' ft away' : sk.unit === 'balls' ? r1(s.value) + ' balls' : s.value + ' of ' + (s.of || sk.of);
+    return sk.unit === 'ft' ? r1(s.value) + ' ft away' : sk.unit === 'balls' ? r1(s.value) + ' balls' : s.value + ' of ' + (s.of || sk.of) + (sk.inside ? ' inside ' + sk.inside + ' ft' : '');
   }
   function fmtNum(sk, v) { return v == null ? '–' : sk.unit === 'made' ? r1(v).replace(/\.0$/, '') : r1(v); }
 
@@ -359,7 +383,7 @@
     return s + '</svg>';
   }
 
-  var API = { STATIONS: STATIONS, STATION: STATION, SKILLS: SKILLS, SKILL: SKILL, CATS: CATS, LINES: LINES, TOTAL: TOTAL, totalOf: totalOf, inTest: inTest, UD_BALLS: UD_BALLS, udBench: udBench, COMPASS_D: COMPASS_D, WEDGE_D: WEDGE_D,
+  var API = { STATIONS: STATIONS, STATION: STATION, ZONES: ZONES, ZONE_KEYS: ZONE_KEYS, zoneOf: zoneOf, zoneFt: zoneFt, zoneLabel: zoneLabel, scoreFt: scoreFt, SKILLS: SKILLS, SKILL: SKILL, CATS: CATS, LINES: LINES, TOTAL: TOTAL, totalOf: totalOf, inTest: inTest, UD_BALLS: UD_BALLS, udBench: udBench, COMPASS_D: COMPASS_D, WEDGE_D: WEDGE_D,
     validTests: validTests, mergeTests: mergeTests, blank: blank, entered: entered, stationDone: stationDone, nextOpen: nextOpen, validEntry: validEntry,
     neutralLeave: neutralLeave, score: score, compare: compare, interpret: interpret, indexOf: indexOf, fmtVal: fmtVal, fmtNum: fmtNum,
     spiderSVG: spiderSVG, spiderKey: spiderKey, sparkSVG: sparkSVG, compassSVG: compassSVG, esc: esc, r1: r1 };

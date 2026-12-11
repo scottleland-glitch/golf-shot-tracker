@@ -191,7 +191,9 @@
 // v306: the tour explains round entry in three pages (Starting a round, Each shot, On the green) with pictures of the step-by-step entry; iPhone app: location / photos messages set with plutil (Find courses near me works again).
 // v307: My Game's spider starts from the setup baseline (a dashed gold "starting point" that fades by round 6); the practice spider's typical week splits like what they said they practise and opens on 30 days when this week is empty; coaches see an athlete's baseline in Trends, the plan and My Game.
 // v308: Delete account works in the iPhone app – the Apple revoke sends the app's bundle ID (Apple refused the code as client_id mismatch); if Apple still refuses, the account is deleted anyway.
-const CACHE = 'golf-sg-v308';
+// v311: Short game test – lag putts and chips scored by zone (one tap a ball: inside 3 · 3–6 · outside 6 ft; long chips and rough 6 · 10 ft);
+//   strokes gained from each zone's typical leave; old tests put in their zones so history carries on.
+const CACHE = 'golf-sg-v311';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

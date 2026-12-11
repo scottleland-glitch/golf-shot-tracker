@@ -45,7 +45,9 @@ function make(id, date, q) { const t = T.blank(id, date, 'Scott', 'scm');
   // v168: three balls from each spot scored together (30, 40, 50 ft)
   const LV = [6, 4, 6, 7.5, 5, 7, 9, 8, 10];
   for (let g = 0; g < 3; g++) { assert.strictEqual(await page.textContent('#sgtwhat'), [30, 40, 50][g] + ' ft · three balls');
-    for (let b = 0; b < 3; b++) { await page.fill('#sgtft' + b, String(LV[g * 3 + b])); await page.click('[data-act="sgtlagdir"][data-v="' + b + ':' + ((g * 3 + b) % 4 === 3 ? 'long' : 'short') + '"]'); }
+    // v311: one tap a ball – the zone, then short or long when it's outside 3 ft
+    for (let b = 0; b < 3; b++) { const ft = LV[g * 3 + b], z = ft <= 3 ? 'in' : ft <= 6 ? 'mid' : 'out'; await page.click('#sgtlz' + b + z);
+      if (z !== 'in') await page.click('#sgtld' + b + ((g * 3 + b) % 4 === 3 ? 'long' : 'short')); }
     if (g === 1) await shot('04-lag-entry', true); await page.click('#sgtlagsave'); }
   await page.waitForSelector('#sgtdonecard'); await shot('05-lag-done', true); await page.click('#sgtnext');
   // ladder
@@ -63,7 +65,10 @@ function make(id, date, q) { const t = T.blank(id, date, 'Scott', 'scm');
   await page.click('#sgtnext');
   // chips
   for (const [id, vals] of [['chipShort', [3, 5, 4, 6, 2]], ['chipLong', [8, 12, 6, 9, 10]], ['flop', [14, 18, 9, 22, 12]], ['rough', [7, 9, 12, 6, 8]]]) {
-    for (let i = 0; i < 5; i++) { await type(vals[i]); if (id === 'flop' && i === 1) { await shot('09-flop-entry', true); assert.ok(await page.$('[data-act="sgtsave"][data-v="fshort"]'), 'v168: flop has Didn’t reach the green'); } if (i === 0) await page.keyboard.press('Enter'); else await page.click('[data-act="sgtsave"][data-v=""]'); }
+    // v311: chips by zone – rings at 3 / 6 ft (short chips, flop) or 6 / 10 ft (long chips, rough)
+    const R = T.ZONES[id]; for (let i = 0; i < 5; i++) { if (id === 'flop' && i === 1) { await shot('09-flop-entry', true); assert.ok(await page.$('[data-act="sgtsave"][data-v="fshort"]'), 'v168: flop has Didn’t reach the green'); assert.match(await page.textContent('#sgtzmid'), /^3–6 ft$/); }
+      if (id === 'chipLong' && i === 0) assert.match(await page.textContent('#sgtzout'), /^Outside 10 ft$/);
+      const v = vals[i]; await page.click('#sgtz' + (v <= R[0] ? 'in' : v <= R[1] ? 'mid' : 'out')); }
     await page.click('#sgtnext'); }
   // bunkers
   for (let i = 0; i < 5; i++) { await type([8, 12, 6, 10, 9][i]); await page.click('[data-act="sgtsave"][data-v=""]'); } await page.click('#sgtnext');
