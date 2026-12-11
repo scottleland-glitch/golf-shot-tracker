@@ -62,8 +62,8 @@ if [ "${STROKEWISE_WATCH:-}" = "1" ]; then
   # iPhone app + HealthKit (wakes the watch app when a round starts): the two Health strings here, the entitlement in add-watch-target.rb.
   # STROKEWISE_PHONE_HEALTHKIT=0 turns both off. Needs the HealthKit capability on the App ID com.strokewise.app and its profile (WATCH_README.md).
   if [ "${STROKEWISE_PHONE_HEALTHKIT:-1}" != "0" ]; then
-    set_plist NSHealthShareUsageDescription "StrokeWise reads your heart rate and activity during a round so the Golf workout on your Apple Watch is complete." string
-    set_plist NSHealthUpdateUsageDescription "StrokeWise saves your round as a Golf workout in Health and opens the watch app for you when you start a round." string
+    set_plist NSHealthShareUsageDescription "Strokewise reads your heart rate and activity during a round so the Golf workout on your Apple Watch is complete." string
+    set_plist NSHealthUpdateUsageDescription "Strokewise saves your round as a Golf workout in Health and opens the watch app for you when you start a round." string
   fi
   ruby native/add-watch-target.rb
   ruby native/check-pbxproj.rb ios/App/App.xcodeproj
