@@ -46,7 +46,7 @@ function start(port) {
   function issue(uid, email) { const t = id('tok_'), r = id('ref_'); tokens[t] = { uid, exp: now() + 3600e3 }; refresh[r] = uid; return { localId: uid, idToken: t, refreshToken: r, expiresIn: '3600', email }; }
   const srv = http.createServer((req, res) => {
     let body = ''; req.on('data', (c) => { body += c; }); req.on('end', () => {
-      const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,PATCH,DELETE,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Content-Type': 'application/json' };
+      const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PUT,PATCH,DELETE,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Ios-Bundle-Identifier', 'Content-Type': 'application/json' };
       const out = (code, j) => { res.writeHead(code, H); res.end(j === undefined ? 'null' : JSON.stringify(j)); };
       if (req.method === 'OPTIONS') return out(204);
       const u = new URL(req.url, 'http://x'), p = u.pathname; srv.log.push(req.method + ' ' + p);
@@ -71,6 +71,8 @@ function start(port) {
         return bad('unknown op');
       }
       if (p === '/auth2/accounts:revokeToken') { const t = j && tokens[j.idToken]; if (!t) return bad('INVALID_ID_TOKEN'); if (j.providerId !== 'apple.com' || j.tokenType !== 'CODE' || !j.token) return bad('INVALID_REQUEST');
+        // v308: like Apple – a code from the native sheet was issued to the bundle ID; without X-Ios-Bundle-Identifier Firebase exchanges it as the Services ID
+        if (/^native:/.test(j.token) && req.headers['x-ios-bundle-identifier'] !== 'com.strokewise.app') return bad('INVALID_IDP_RESPONSE : Error getting access token from Apple. invalid_grant client_id mismatch');
         revoked.push({ uid: t.uid, code: j.token }); return out(200, {}); }
       if (p === '/token/token') { const uid = refresh[j.refresh_token]; if (!uid || !users[uid]) return bad('INVALID_REFRESH_TOKEN'); const r = issue(uid); return out(200, { id_token: r.idToken, refresh_token: r.refreshToken, user_id: uid, expires_in: '3600' }); }
       if (p.startsWith('/db/') && p.endsWith('.json')) {

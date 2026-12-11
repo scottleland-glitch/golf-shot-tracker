@@ -125,11 +125,17 @@
         try { o.profile = d.profile ? JSON.parse(d.profile.j) : null; } catch (e) {} return o; }); };
     // sign out: this phone stops sending to the account (nothing online is deleted; a coach link stays as it was)
     api.signOut = function () { var M = S.me; if (!M) return; var k = lc(M.player), L = S.links[k]; if (L && L.self) delete S.links[k]; delete S.me; persist(); };
-    api.deleteAccount = function (appleCode) {
-      var M = S.me; if (!M) return Promise.reject(err('noaccount', 'Not signed in'));
-      var acc = M.acc, k = lc(M.player), L = S.links[k], done = function () { delete S.me; if (L) delete S.links[k]; persist(); };
-      return token(acc).then(function (t) { return appleCode ? call(AUTH2 + '/accounts:revokeToken?key=' + encodeURIComponent(KEYP), { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken: t, providerId: 'apple.com', tokenType: 'CODE', token: appleCode }) }) : null; })
+    // v308: the iPhone's native Apple sheet issues the code to the app's bundle ID (com.strokewise.app), not the web Services ID. Firebase picks
+    // which Apple client to exchange the code with from the X-Ios-Bundle-Identifier header (the Firebase iOS SDK always sends it); without it
+    // Firebase used the Services ID and Apple answered invalid_grant "client_id mismatch" (INVALID_IDP_RESPONSE), and the delete stopped.
+    // If Apple still refuses the revoke, the account and its data are deleted anyway (result.revoked = false) – never leave the player stuck.
+    api.deleteAccount = function (appleCode, o) {
+      o = o || {}; var M = S.me; if (!M) return Promise.reject(err('noaccount', 'Not signed in'));
+      var acc = M.acc, k = lc(M.player), L = S.links[k], res = { revoked: !appleCode ? null : false }, done = function () { delete S.me; if (L) delete S.links[k]; persist(); return res; };
+      var hdr = { 'Content-Type': 'application/json' }; if (o.iosBundle) hdr['X-Ios-Bundle-Identifier'] = o.iosBundle;
+      return token(acc).then(function (t) { return appleCode ? call(AUTH2 + '/accounts:revokeToken?key=' + encodeURIComponent(KEYP), { method: 'POST', headers: hdr,
+          body: JSON.stringify({ idToken: t, providerId: 'apple.com', tokenType: 'CODE', token: appleCode }) })
+          .then(function () { res.revoked = true; }, function (e) { if (e && e.code === 'offline') throw e; res.revokeError = e && e.message; }) : null; })
         .then(function () { return db(acc, 'data/' + acc.uid, 'DELETE'); })
         .then(function () { return L && L.team ? db(acc, 'teams/' + fkey(L.team) + '/members/' + acc.uid, 'DELETE').catch(function () {}) : null; })
         .then(function () { return token(acc).then(function (t) { return post('accounts:delete', { idToken: t }); }); })
