@@ -30,6 +30,9 @@ for k in NSLocationWhenInUseUsageDescription NSPhotoLibraryAddUsageDescription; 
 # and Apple set up as a sign-in provider in the Firebase console (with the key, so Firebase can revoke tokens on Delete account).
 if [ "${STROKEWISE_APPLE_SIGNIN:-0}" = "1" ]; then set_plist StrokewiseAppleSignIn true bool; else /usr/libexec/PlistBuddy -c "Delete :StrokewiseAppleSignIn" "$PL" 2>/dev/null || true; fi
 set_plist ITSAppUsesNonExemptEncryption false bool
+# v309 subscription: STROKEWISE_PAYWALL=1 turns on the 5-free-rounds paywall (StoreKit 2 in the watch plugin). Needs the Paid Apps agreement and the
+# subscription com.strokewise.app.monthly in App Store Connect; In-App Purchase needs no entitlement. Off = no paywall, nothing changes.
+if [ "${STROKEWISE_PAYWALL:-0}" = "1" ]; then set_plist StrokewisePaywall true bool; else /usr/libexec/PlistBuddy -c "Delete :StrokewisePaywall" "$PL" 2>/dev/null || true; fi
 # v303 round links: strokewise://round?id=… opens the app on "Add this round?" (native/native.js, @capacitor/app)
 /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PL" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PL"
