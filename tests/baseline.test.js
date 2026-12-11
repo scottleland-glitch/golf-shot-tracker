@@ -65,3 +65,25 @@ test('the practice plan starts from the baseline\'s weak areas', () => {
   assert.ok(P.areas.irons.lost > P.areas.bunker.lost); assert.strictEqual(P.budget, 180, 'the week from the setup answers');
   assert.strictEqual(BL.planShare(6), 0);
 });
+
+// v307 (Scott): My Game's spider and the practice spider start from the baseline too
+test('My Game spider: the baseline is a starting-point shape that fades by round 6', () => {
+  const r = rec8(), sg = BL.sgBySpoke(r, 'scm');
+  const S = M.startShape(sg, BL.weight(0) / BL.CFG.W0);
+  assert.strictEqual(S.spokes.length, M.SPOKES.length); assert.strictEqual(S.op, 1); assert.ok(S.spokes.every((s) => s.value < 0), 'every skill a little behind scratch');
+  assert.ok(M.startShape(sg, BL.weight(3) / BL.CFG.W0).op < 1, 'fading after 3 rounds'); assert.strictEqual(M.startShape(sg, BL.weight(6) / BL.CFG.W0), null, 'gone at round 6');
+  assert.strictEqual(M.startShape(null, 1), null, 'no handicap estimate → no shape');
+  const empty = M.build([], SG, { period: '3m', baseline: 'scm' }), svg = M.radarSVG(empty.cur, null, { start: S });
+  assert.match(svg, /class="rstart"/); assert.match(svg, /start -/, 'each skill labelled with its starting estimate'); assert.doesNotMatch(svg, /no shots yet/);
+  assert.doesNotMatch(M.radarSVG(empty.cur, null, {}), /rstart/, 'nothing without a baseline');
+});
+
+test('practice spider: the typical week splits like what they said they practise', () => {
+  const split = BL.practiceMin(rec8()), now = NOW, typ = { weekMin: 240, set: new Date(now).toISOString().slice(0, 10), split };
+  const W = M.practiceWindows([], { bl: 'scm', typical: typ, now }), m30 = W[1].cur;
+  assert.ok(m30.wk > 225 && m30.wk <= 240, '30 days filled at the typical week (up to today)'); assert.ok(m30.spokes.find((s) => s.k === 'bunker').wk < 0.01 && m30.spokes.find((s) => s.k === 'wedges').wk < 0.01, 'nothing in skills they don\'t practise');
+  assert.ok(m30.spokes.find((s) => s.k === 'chip').wk > 10);
+  const even = M.practiceWindows([], { bl: 'scm', typical: { weekMin: 240, set: typ.set }, now })[1].cur;
+  assert.ok(even.spokes.find((s) => s.k === 'bunker').wk > 0, 'no split saved (older typical weeks) → benchmark split as before');
+  assert.strictEqual(W[0].cur.wk, 0, 'this week stays real logs only');
+});

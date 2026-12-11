@@ -2202,6 +2202,7 @@ html body .roundpage.holepage .srow.shead .c-n { height: auto; min-height: 0; bo
 .mgchart .radar { display: block; width: 100%; height: auto; }
 .mglegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 13px; color: var(--frost-ink-soft); }
 .mglegend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.mglegend .lst { border: 1.5px dashed #c8962e; background: rgba(200,150,46,.15); } /* v307 starting point */
 .mglegend .lc { background: #1f9d55; } .mglegend .lp { background: #8a9a8f; } .mglegend .lb { border: 1.5px dashed #17301f; }
 .mgbl { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--frost-ink-soft); white-space: nowrap; }
 .mgbl select { min-width: 0; flex: 0 1 auto; }
