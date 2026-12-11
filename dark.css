@@ -8,8 +8,8 @@ html.dark {
   --bg: #272623;
   --muted: #d3d2cf;
   --line: #514f49;
-  --red: #b00020;
-  --blue: #0039a6;
+  --red: #f48b7b;
+  --blue: #759ce7;
   --sel: #6e6b63;
   --soft: #2c2b28;
 }
@@ -127,7 +127,7 @@ html.dark .c-p .pen.on {
 }
 html.dark .c-del .del {
   background: #d0213a;
-  border-color: #e66f80;
+  border-color: #f48b7b;
   color: #ffffff;
 }
 html.dark .sinfo {
@@ -360,12 +360,12 @@ html.dark .lietab tr.sel td {
 }
 html.dark .lietab tr.warn td {
   background: #411f22;
-  color: #e77686;
+  color: #f48b7b;
 }
 html.dark .warnmsg {
-  border: 1px solid #e66f7e;
+  border: 1px solid #f48b7b;
   background: #411f22;
-  color: #e77686;
+  color: #f48b7b;
 }
 html.dark .mk-birdie {
   border: 2px solid #a3a199;
@@ -398,8 +398,8 @@ html.dark .notice.good {
 }
 html.dark .notice.bad {
   background: #411f22;
-  border-color: #e66f7e;
-  color: #e77686;
+  border-color: #f48b7b;
+  color: #f48b7b;
 }
 html.dark .notice.remind {
   background: #453f21;
@@ -463,7 +463,7 @@ html.dark .odcard {
   background: #292825;
 }
 html.dark .oddisc {
-  color: #e77575;
+  color: #f48b7b;
 }
 html.dark .playerbox {
   border: 1px solid #504e49;
@@ -556,7 +556,7 @@ html.dark .rp-diff {
 }
 html.dark button.discard {
   color: var(--red);
-  border-color: #e7b9c0;
+  border-color: #f48b7b;
   background: #272623;
 }
 html.dark .mapsum.pmshow {
@@ -606,20 +606,20 @@ html.dark #clubrank tr.cur td {
   background: #474122;
 }
 html.dark .heatnote .ramp {
-  border: 1px solid #e87f7f;
+  border: 1px solid #f48b7b;
   background: linear-gradient(90deg, #422620, #8b0000);
 }
 html.dark .cmpmaps figure {
   border: 2px solid #82e182;
 }
 html.dark .cmpmaps figure.cmpworst {
-  border: 3px dashed #e77489;
+  border: 3px dashed #f48b7b;
 }
 html.dark .cmpmaps figcaption {
   background: #2a2926;
 }
 html.dark #cmplegend .ramp, html.dark .heatnote .ramp {
-  border: 1px solid #e87f7f;
+  border: 1px solid #f48b7b;
   background: linear-gradient(90deg, #422620, #8b0000);
 }
 html.dark .heatnote .ramp.rainbow {
@@ -744,17 +744,17 @@ html.dark .frostpage .frostcard b {
 }
 html.dark .frostpage .frostdanger {
   background: rgba(62, 30, 30, 0.5);
-  border-color: rgba(200, 70, 70, 0.35);
-  color: #d38383;
+  border-color: rgba(244, 139, 123, 0.35);
+  color: #f48b7b;
 }
 html.dark .frostpage .frostnote {
   background: var(--frost-bg);
 }
 html.dark {
   --frost-sel: #2f6b3f;
-  --frost-pink: rgba(255, 228, 230, 0.78);
-  --frost-pink-line: rgba(196, 72, 82, 0.45);
-  --frost-pink-ink: #dc7c85;
+  --frost-pink: rgba(244, 139, 123, 0.78);
+  --frost-pink-line: rgba(244, 139, 123, 0.45);
+  --frost-pink-ink: #f48b7b;
 }
 html.dark .roundpage .holecard.frostcard {
   background: rgba(39, 38, 35, 0.62);
@@ -793,7 +793,7 @@ html.dark .roundpage .srow .dirbtn {
 }
 html.dark body .roundpage .c-p .pen.on {
   background: #b83a45;
-  border-color: #d67e86;
+  border-color: #f48b7b;
   color: #ffffff;
 }
 html.dark body .roundpage .srow .del, html.dark body .roundpage .frostdanger, html.dark body .roundpage button.danger {
@@ -934,8 +934,8 @@ html.dark .frostpage .frostmain small {
 }
 html.dark body .frostpage .frostdanger, html.dark body .frostpage.theme-sky .frostdanger {
   background: rgba(64, 31, 33, 0.78);
-  border: 1px solid rgba(196, 72, 82, 0.45);
-  color: #dc7c85;
+  border: 1px solid rgba(244, 139, 123, 0.45);
+  color: #f48b7b;
 }
 html.dark .archivepage .playerbox, html.dark .archivepage .odcard, html.dark .archivepage .notice, html.dark .archivepage > .help {
   background: rgba(41, 40, 37, 0.62);
@@ -949,7 +949,7 @@ html.dark .archivepage .notice.good {
 }
 html.dark .archivepage .notice.bad {
   background: rgba(64, 31, 33, 0.85);
-  color: #e27985;
+  color: #f48b7b;
 }
 html.dark .archivepage .notice.remind {
   background: rgba(67, 59, 32, 0.85);
@@ -1037,7 +1037,7 @@ html.dark .voicecard .vnote, html.dark .voicecard .vwhy {
   color: #c2c1bc;
 }
 html.dark .voicecard .vwarn {
-  color: #dc7c85;
+  color: #f48b7b;
 }
 html.dark body .roundpage .voicecard .vbtns .frostmain {
   background: linear-gradient(180deg, #263b4f, #2b425a);
@@ -1190,12 +1190,12 @@ html.dark body .roundpage.theme-sky .srow .dirbtn {
 }
 html.dark body .roundpage.theme-sky .c-p .pen.on {
   background: #b8505a;
-  border-color: #b8505a;
+  border-color: #f48b7b;
 }
 html.dark body .roundpage.theme-sky .srow .del {
-  color: #b0606a;
+  color: #c68c93;
   background: rgba(62, 30, 34, 0.55);
-  border: 1px solid rgba(220, 150, 158, 0.35);
+  border: 1px solid rgba(244, 139, 123, 0.35);
   box-shadow: none;
 }
 html.dark body .roundpage.theme-sky .addshot {
@@ -1259,7 +1259,7 @@ html.dark .bzpage .bzlegend {
   color: #c0beb9;
 }
 html.dark .bzpage .bzk.ring {
-  border: 2px solid #e0313f;
+  border: 2px solid #f48b7b;
 }
 html.dark .bzpage .bzk.r {
   background: #e0313f;
@@ -1272,7 +1272,7 @@ html.dark .bzpage .bzk.w {
   border: 1px solid #a3a199;
 }
 html.dark .bzpage .bznote {
-  color: #e1957b;
+  color: #f48b7b;
 }
 html.dark .bzpage .bzmeta {
   color: #afaca6;
@@ -1362,7 +1362,7 @@ html.dark .lvsub {
   color: var(--frost-ink-soft);
 }
 html.dark .lvbig b.under {
-  color: #d5808a;
+  color: #f48b7b;
 }
 html.dark .lvbig b.even {
   color: #9cacc9;
@@ -1420,12 +1420,12 @@ html.dark .lvs i, html.dark .lvkey i {
   color: var(--frost-ink);
 }
 html.dark i.birdie {
-  border: 1.5px solid #c9505c;
-  color: #d5808a;
+  border: 1.5px solid #f48b7b;
+  color: #f48b7b;
   background: rgba(63, 30, 33, 0.7);
 }
 html.dark i.eagle {
-  border: 1.5px solid #c9505c;
+  border: 1.5px solid #f48b7b;
   color: #ffffff;
   background: #d0606b;
   box-shadow: 0 0 0 2px rgba(39, 38, 35, 0.9), 0 0 0 3.5px #c9505c;
@@ -1444,7 +1444,7 @@ html.dark i.dbl {
   color: #ffffff;
 }
 html.dark i.prog {
-  color: #e0565e;
+  color: #f48b7b;
 }
 html.dark .lvkey {
   color: var(--frost-ink-soft);
@@ -1459,7 +1459,7 @@ html.dark .lvres {
   background: rgba(39, 38, 35, 0.7);
 }
 html.dark .lvres.birdie, html.dark .lvres.eagle {
-  color: #d5808a;
+  color: #f48b7b;
   background: rgba(63, 30, 33, 0.8);
 }
 html.dark .lvres.bogey, html.dark .lvres.dbl {
@@ -1467,7 +1467,7 @@ html.dark .lvres.bogey, html.dark .lvres.dbl {
   background: rgba(31, 46, 64, 0.8);
 }
 html.dark .lvres.prog {
-  color: #d5808a;
+  color: #f48b7b;
 }
 html.dark .lvfacts {
   color: var(--frost-ink-soft);
@@ -1500,7 +1500,7 @@ html.dark .lvcele img {
   background: #272623;
 }
 html.dark .lvcele b {
-  color: #df9877;
+  color: #f48b7b;
 }
 html.dark .lvcele span {
   color: var(--frost-ink-soft);
@@ -1707,7 +1707,7 @@ html.dark .bagpage .badj small.up {
   color: #88d39f;
 }
 html.dark .bagpage .badj small.down {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .bagpage .bagedit label {
   color: var(--frost-ink-soft);
@@ -1992,7 +1992,7 @@ html.dark .quickview .qvsg.pos {
   color: #89d3a2;
 }
 html.dark .quickview .qvsg.neg {
-  color: #b8504a;
+  color: #f48b7b;
 }
 html.dark .stat-grid.stxlist {
   background: rgba(39, 38, 35, 0.6);
@@ -2066,7 +2066,7 @@ html.dark .rsheet .rsh-ok {
 }
 html.dark .rsheet .rsh-err {
   background: #3f221e;
-  color: #e18178;
+  color: #f48b7b;
 }
 html.dark .rsheet .rsh-err.rsh-note {
   background: #423a20;
@@ -2154,10 +2154,10 @@ html.dark .gbcard h3 {
 }
 html.dark .gwcard {
   background: #3f251e;
-  border: 1px solid #f3d3ca;
+  border: 1px solid #f48b7b;
 }
 html.dark .gwcard h3 {
-  color: #da907e;
+  color: #f48b7b;
 }
 html.dark .cmpcard .cmplist li {
   border-top: 1px solid rgba(163, 161, 153, 0.06);
@@ -2194,7 +2194,7 @@ html.dark table.gapt th.gw {
   background: #422720;
 }
 html.dark table.gapt th.ghead.gw {
-  color: #da907e;
+  color: #f48b7b;
 }
 html.dark table.gapt td.gb {
   background: #1e3e27;
@@ -2367,9 +2367,9 @@ html.dark .histpage .hcirc.tp-even {
   color: #98b3c8;
 }
 html.dark .histpage .hcirc.tp-over {
-  border-color: #e6a9a4;
+  border-color: #f48b7b;
   background: #3f231e;
-  color: #d38d87;
+  color: #f48b7b;
 }
 html.dark .histpage .hholes {
   background: rgba(23, 48, 31, 0.06);
@@ -2398,7 +2398,7 @@ html.dark .histpage .hdel svg {
   stroke: currentColor;
 }
 html.dark .histpage .hdel:active {
-  color: #d48881;
+  color: #f48b7b;
 }
 html.dark .histpage .hshare {
   border: 0;
@@ -2538,9 +2538,9 @@ html.dark .scard.sc1 .mk-bogey {
   color: #e7bf78;
 }
 html.dark .scard.sc1 .mk-double {
-  border-color: #c4655c;
+  border-color: #f48b7b;
   background: rgba(196, 101, 92, 0.1);
-  color: #d38d87;
+  color: #f48b7b;
   box-shadow: inset 0 0 0 1.5px #272623, inset 0 0 0 2.5px #c4655c;
 }
 html.dark .sclegend .mk-birdie, html.dark .sclegend .mk-eagle {
@@ -2553,7 +2553,7 @@ html.dark .sclegend .mk-eagle {
   box-shadow: inset 0 0 0 1.5px #272623, inset 0 0 0 2.5px #3a8a57;
 }
 html.dark .sclegend .mk-double {
-  border-color: #c4655c;
+  border-color: #f48b7b;
   box-shadow: inset 0 0 0 1.5px #272623, inset 0 0 0 2.5px #c4655c;
 }
 html.dark .lagbox {
@@ -2843,7 +2843,7 @@ html.dark .home .nearwhy, html.dark .home .nearmsg {
   color: #d0cfcb;
 }
 html.dark .home .nearerr {
-  color: #d29d8c;
+  color: #f48b7b;
 }
 html.dark .home .nearok {
   border: 0;
@@ -2971,7 +2971,7 @@ html.dark body .roundpage.holepage .tto {
   color: var(--soft-ink2, #b6b4af);
 }
 html.dark body .roundpage.holepage .tpen {
-  color: #cf878e;
+  color: #f48b7b;
 }
 html.dark body .roundpage.holepage .sgchip.pos {
   background: rgba(76, 175, 110, 0.2);
@@ -2979,7 +2979,7 @@ html.dark body .roundpage.holepage .sgchip.pos {
 }
 html.dark body .roundpage.holepage .sgchip.neg {
   background: rgba(214, 90, 100, 0.18);
-  color: #d98089;
+  color: #f48b7b;
 }
 html.dark body .roundpage.holepage .sgchip.zero, html.dark body .roundpage.holepage .sgchip.lay {
   background: rgba(83, 81, 75, 0.14);
@@ -3023,7 +3023,7 @@ html.dark .mapview .clubqv b .pos {
   color: #89d3a2;
 }
 html.dark .mapview .clubqv b .neg {
-  color: #b8504a;
+  color: #f48b7b;
 }
 html.dark .mapview .clubcard {
   background: rgba(39, 38, 35, 0.8);
@@ -3057,9 +3057,9 @@ html.dark .clubfw .cfwedge {
   stroke: #43423d;
 }
 html.dark .mapview .clubwarn {
-  border-color: rgba(184, 80, 74, 0.35);
+  border-color: rgba(244, 139, 123, 0.35);
   background: rgba(63, 36, 30, 0.7);
-  color: #d38d87;
+  color: #f48b7b;
 }
 html.dark .mapview .clubempty {
   background: rgba(39, 38, 35, 0.7);
@@ -3248,7 +3248,7 @@ html.dark .mapview.proxview .proxleg {
   color: #b7b5b0;
 }
 html.dark .mapview.proxview .legend .ln.dash {
-  border-top: 1.5px dashed #d64552;
+  border-top: 1.5px dashed #f48b7b;
   background: none;
 }
 html.dark .mapview.proxview .dirtab td, html.dark .mapview.proxview .dirtab th {
@@ -3261,7 +3261,7 @@ html.dark .mapview.proxview .lietab tr.sel td {
   background: rgba(59, 130, 196, 0.08);
 }
 html.dark .mapview.proxview .lietab tr.warn td {
-  color: #d38d87;
+  color: #f48b7b;
 }
 html.dark .mapview.proxview #proxmap .pbg {
   fill: #2b411f;
@@ -3330,7 +3330,7 @@ html.dark .mapview.proxview #proxmap .d1lab {
   fill: #b8323f;
 }
 html.dark .mapview .tippop[id^="tip-prox"] .legend .ln.dash {
-  border-top: 1.5px dashed #d64552;
+  border-top: 1.5px dashed #f48b7b;
   background: none;
 }
 html.dark .mapview.proxview .maphead b {
@@ -3390,7 +3390,7 @@ html.dark .mapview.proxview .proxleg {
   color: #c7c5c1;
 }
 html.dark .mapview.proxview .legend .ln.dash {
-  border-top-color: #e0313f;
+  border-top-color: #f48b7b;
 }
 html.dark .mapview.proxview .dirtab, html.dark .mapview.proxview .dirtab td {
   color: #9bb2ca;
@@ -3402,7 +3402,7 @@ html.dark .mapview.proxview .lietab tr.sel td {
   background: rgba(31, 115, 201, 0.12);
 }
 html.dark .mapview.proxview .lietab tr.warn td {
-  color: #e67872;
+  color: #f48b7b;
 }
 html.dark .mapview.proxview > button.big[data-act="mapclose"] {
   color: #72a9e6 !important;
@@ -3411,7 +3411,7 @@ html.dark .mapview .tippop[id^="tip-prox"] {
   color: #cfceca;
 }
 html.dark .mapview .tippop[id^="tip-prox"] .legend .ln.dash {
-  border-top-color: #e0313f;
+  border-top-color: #f48b7b;
 }
 html.dark .mapview.proxview .proxsum .infobtn span, html.dark .mapview.proxview .proxleg .infobtn span {
   border-color: #585650;
@@ -3555,7 +3555,7 @@ html.dark .mapview.lightmap .legend {
   color: #c7c5c1;
 }
 html.dark .mapview.lightmap .legend .ln.dash {
-  border-top: 2px dashed #e0313f;
+  border-top: 2px dashed #f48b7b;
   background: none;
 }
 html.dark .mapview.lightmap .dirtab td, html.dark .mapview.lightmap .dirtab th {
@@ -3750,7 +3750,7 @@ html.dark .mapview.proxview #proxmap text.ring {
   stroke: #2e7d32;
 }
 html.dark .mapview.proxview .benchsel .ln.dash {
-  border-top: 1.5px dashed #e0313f;
+  border-top: 1.5px dashed #f48b7b;
 }
 html.dark .mapview.proxview .benchsel select {
   color: #9bb2ca;
@@ -3969,13 +3969,13 @@ html.dark .cmppage .gbcard h3 {
   color: #88d38c;
 }
 html.dark .cmppage .gwcard h3 {
-  color: #e37281;
+  color: #f48b7b;
 }
 html.dark .cmppage .gbcard {
   border-top: 3px solid #5cb85c;
 }
 html.dark .cmppage .gwcard {
-  border-top: 3px solid #e0313f;
+  border-top: 3px solid #f48b7b;
 }
 html.dark .cmppage .cmpcard .cl-d {
   color: #afaca6;
@@ -3991,7 +3991,7 @@ html.dark .cmppage .cmpqv .qv {
   border: 1px solid rgba(152, 206, 169, 0.1);
 }
 html.dark .cmppage .cmpqv .qv.big {
-  border: 1.5px solid #e0313f;
+  border: 1.5px solid #f48b7b;
   background: rgba(42, 41, 38, 0.85);
 }
 html.dark .cmppage .cmpqv .qvl {
@@ -4007,7 +4007,7 @@ html.dark .cmppage .pos {
   color: #88d38c;
 }
 html.dark .cmppage .neg {
-  color: #e37281;
+  color: #f48b7b;
 }
 html.dark .cmppage table.gapt2 {
   color: #9cb5c8;
@@ -4019,7 +4019,7 @@ html.dark .cmppage table.gapt2 th.gb {
   color: #88d38c;
 }
 html.dark .cmppage table.gapt2 th.gw {
-  color: #e37281;
+  color: #f48b7b;
 }
 html.dark .cmppage table.gapt2 td {
   border-top: 1px solid rgba(152, 206, 169, 0.07);
@@ -4052,7 +4052,7 @@ html.dark .cmppage .cmpmap {
   border: 1px solid rgba(152, 206, 169, 0.12);
 }
 html.dark .cmppage .cmpmap.cmpworst {
-  border-color: rgba(224, 49, 63, 0.45);
+  border-color: rgba(244, 139, 123, 0.45);
 }
 html.dark .cmppage .cmph .cmppr {
   color: #afaca6;
@@ -4184,7 +4184,7 @@ html.dark .mgtile em.up {
   color: #7fdea6;
 }
 html.dark .mgtile em.down {
-  color: #de8677;
+  color: #f48b7b;
 }
 html.dark .prhead span {
   color: var(--frost-ink-soft);
@@ -4236,7 +4236,7 @@ html.dark .mglegend .lls {
   background: #61362f;
 }
 html.dark .prbar.gap span {
-  color: #de8677;
+  color: #f48b7b;
 }
 html.dark .prbar i {
   background: rgba(23, 48, 31, 0.1);
@@ -4348,7 +4348,7 @@ html.dark .shotcard {
   box-shadow: 0 2px 10px rgba(20, 40, 60, 0.08);
 }
 html.dark .shotcard.bad {
-  border-color: #e0313f;
+  border-color: #f48b7b;
 }
 html.dark .shotcard .sc-n {
   border: 0;
@@ -4439,7 +4439,7 @@ html.dark .shotcard .misspill .mptxt small {
   color: #aaa8a1;
 }
 html.dark .shotcard .misspill .mpgo {
-  color: #4a7fd0;
+  color: #759edb;
 }
 html.dark body .roundpage .shotcard .misspill.on {
   background: #1f2b41;
@@ -4449,12 +4449,12 @@ html.dark body .roundpage .shotcard .misspill.on {
 html.dark body .roundpage .shotcard .penpill {
   border: 1.5px solid #c9a3a8;
   background: #272623;
-  color: #ce8b93;
+  color: #f48b7b;
   box-shadow: none;
 }
 html.dark body .roundpage .shotcard .penpill.on {
   background: #b8505a;
-  border-color: #b8505a;
+  border-color: #f48b7b;
   color: #ffffff;
 }
 html.dark body .roundpage .shotcard .peninfo {
@@ -4465,11 +4465,11 @@ html.dark body .roundpage .shotcard .peninfo {
 }
 html.dark .shotcard .pennote {
   background: #3e1e21;
-  border: 1px solid #ecc9cd;
+  border: 1px solid #f48b7b;
   color: #c69ba0;
 }
 html.dark .shotcard .misspill .mplbl {
-  color: #4a7fd0;
+  color: #759edb;
 }
 html.dark body .roundpage .shotcard .misspill:not(.on) {
   border: 1.5px solid #4a7fd0;
@@ -4527,7 +4527,7 @@ html.dark .plcmpt tr.plworst {
   background: rgba(214, 96, 80, 0.1);
 }
 html.dark .plcmpt td.neg {
-  color: #dd8579;
+  color: #f48b7b;
 }
 html.dark .plcmpt td.pos {
   color: #7fdea6;
@@ -4765,7 +4765,7 @@ html.dark .sgteyebrow {
   color: var(--frost-ink-soft);
 }
 html.dark .sgtnote.bad {
-  color: #de8677 !important;
+  color: #f48b7b !important;
 }
 html.dark .sgtfootnote {
   color: var(--frost-ink-soft);
@@ -4881,7 +4881,7 @@ html.dark .sgtrow.none {
   color: var(--frost-ink-soft);
 }
 html.dark .sgtrow.bad .sgtrn em {
-  color: #de8677;
+  color: #f48b7b;
 }
 html.dark .sgtrow.good .sgtrn em {
   color: #7fdea6;
@@ -5007,7 +5007,7 @@ html.dark .sgtichart svg line {
 }
 html.dark .sgtitag.bad {
   background: rgba(85, 46, 41, 0.18);
-  color: #ff8a7a;
+  color: #f48b7b;
 }
 html.dark .sgtitag.good {
   background: rgba(44, 91, 60, 0.18);
@@ -5061,25 +5061,25 @@ html.dark .sgtpsp + .sgtpsp {
 }
 html.dark .sgtwarn {
   background: #40251f;
-  border: 1.5px solid #de8677;
+  border: 1.5px solid #f48b7b;
 }
 html.dark .sgtwarn .sgteyebrow {
-  color: #de8677 !important;
+  color: #f48b7b !important;
 }
 html.dark .sgtwarn > div + div {
-  border-top: 1px solid rgba(222, 134, 119, 0.25);
+  border-top: 1px solid rgba(244, 139, 123, 0.25);
 }
 html.dark .sgtwarn b {
-  color: #e78574;
+  color: #f48b7b;
 }
 html.dark .sgtwarn small {
-  color: #cd9a90;
+  color: #f48b7b;
 }
 html.dark .sgtwarn span {
   color: #c8a29c;
 }
 html.dark .sgtpage .sgtdelres {
-  color: #d28882 !important;
+  color: #f48b7b !important;
 }
 html.dark .sgtstep .sgtof {
   color: var(--muted, #bab8b3);
@@ -5090,13 +5090,13 @@ html.dark .sgtud {
 }
 html.dark .sgtud.bad {
   background: #40251f;
-  border-color: #de8677;
+  border-color: #f48b7b;
 }
 html.dark .sgtudh > b {
   color: #84dba3;
 }
 html.dark .sgtud.bad .sgtudh > b {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .sgtudh span {
   color: #dbdbd8;
@@ -5136,7 +5136,7 @@ html.dark .sgtbl b em {
   color: #bab8b3;
 }
 html.dark .sgtbl b em.bad {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .sgtbl b em.good {
   color: #7fdea6;
@@ -5145,7 +5145,7 @@ html.dark .sgtbl > span {
   color: #84dba3;
 }
 html.dark .sgtbl > span.bad {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .sgtbl small {
   color: #b2b0aa;
@@ -5184,7 +5184,7 @@ html.dark .sgtwb.bad u {
   background: #d0604f;
 }
 html.dark .sgtwb.bad b {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .sgtwb b {
   color: #84dba3;
@@ -5208,7 +5208,7 @@ html.dark .mgcvth span {
   color: #c7c6c1;
 }
 html.dark .mgcvth span.bad {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .cvtr {
   border-top: 1px solid rgba(140, 217, 178, 0.08);
@@ -5226,13 +5226,13 @@ html.dark .cvtd i.pos {
   background: #1f9d55;
 }
 html.dark .cvtv.bad {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .cvtn {
   color: #d4d3cf;
 }
 html.dark .cvtn em {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .cvtn em.warn {
   color: #e6b774;
@@ -5253,7 +5253,7 @@ html.dark body .mgcvt .cvtv {
   color: #84dba3;
 }
 html.dark body .mgcvt .cvtv.bad {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .blwarn {
   background: #423720;
@@ -5268,11 +5268,11 @@ html.dark .bang {
   color: #ffffff !important;
 }
 html.dark .mgblcard.unset {
-  border: 2px solid #e17872 !important;
+  border: 2px solid #f48b7b !important;
   background: rgba(63, 36, 30, 0.9) !important;
 }
 html.dark .mgblcard .mgblt {
-  color: #e77f78;
+  color: #f48b7b;
 }
 html.dark .bangon::after {
   background: #d0342c;
@@ -5303,7 +5303,7 @@ html.dark .sgtbl > span.va, html.dark .sgtwb b.va {
   color: #e7c175 !important;
 }
 html.dark .sgtbl > span.vr, html.dark .sgtwb b.vr {
-  color: #d28882 !important;
+  color: #f48b7b !important;
 }
 html.dark body .rsact {
   background: rgba(39, 38, 35, 0.62);
@@ -5365,7 +5365,7 @@ html.dark body .sc2 .sc-layup {
 }
 html.dark body .sc2 .tpen {
   background: #422520;
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .sc2 .dd.ddshow {
   border: 1px solid #4f4d47;
@@ -5383,7 +5383,7 @@ html.dark body .sc2 .fromchev {
   border-bottom: 2px solid #5a5851;
 }
 html.dark body .sc2 .sc-playing {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .sc2 .sc-lieq {
   color: #aba9a2;
@@ -5552,7 +5552,7 @@ html.dark body .holemenu .sheet-item + .sheet-item {
   border-top: 1px solid rgba(152, 206, 169, 0.1);
 }
 html.dark body .holemenu .sheet-item.danger {
-  color: #e67872;
+  color: #f48b7b;
 }
 html.dark body .holemenu .sheet-item.danger {
   background: transparent !important;
@@ -5658,7 +5658,7 @@ html.dark body .trhead em.up {
   color: #84dba3;
 }
 html.dark body .trhead em.down {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .trgt {
   color: #84dba3;
@@ -5667,7 +5667,7 @@ html.dark body .trat {
   color: #e7c175;
 }
 html.dark body .trrt {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .trsvg .trline {
   fill: none;
@@ -5701,7 +5701,7 @@ html.dark body .trcard2 .trh span {
   color: #93b1ce;
 }
 html.dark body .trcard2 .trh span.bad {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .trcard2 .trfoot {
   color: #c0beb9;
@@ -5710,7 +5710,7 @@ html.dark body .trcard2 .trfoot .up {
   color: #84dba3;
 }
 html.dark body .trcard2 .trfoot .down {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .trcard2.trnone span {
   color: #afaca6;
@@ -5870,7 +5870,7 @@ html.dark .trchart .trtag.exp {
   fill: #7adfe8;
 }
 html.dark body .trconf.low {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .trconf.mid {
   color: #e7bb74;
@@ -5879,7 +5879,7 @@ html.dark body .trconf.high {
   color: #8ad2a6;
 }
 html.dark body .trlede b.cl {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .trlede b.cm {
   color: #e7bb74;
@@ -6290,14 +6290,14 @@ html.dark body .cmup {
   color: #7fdea6;
 }
 html.dark body .cmdn {
-  color: #e07f75;
+  color: #f48b7b;
 }
 html.dark body .cmflat {
   color: #b1afa9;
 }
 html.dark body .cmred {
   background: #40221f;
-  color: #e37e75;
+  color: #f48b7b;
 }
 html.dark body .cmgreen {
   background: #20422e;
@@ -6364,7 +6364,7 @@ html.dark body .cssheet .csteam p {
   color: #c6c5c0;
 }
 html.dark body .cserr {
-  color: #e37e75;
+  color: #f48b7b;
 }
 html.dark body .csok {
   color: #82dcb3;
@@ -6417,7 +6417,7 @@ html.dark body .cssheet .cotabs .prchip.on {
   color: #ffffff;
 }
 html.dark body .cmdrop .cmrmbtn {
-  color: #e37e75;
+  color: #f48b7b;
   border-top: 1px solid rgba(152, 206, 169, 0.1);
 }
 html.dark body .cmdrop .cmrm {
@@ -6642,7 +6642,7 @@ html.dark body .gapar.up {
   color: #7fdea1;
 }
 html.dark body .gapar.down {
-  color: #e07f75;
+  color: #f48b7b;
 }
 html.dark body .gapar.flat, html.dark body .gapar.none {
   color: #aba9a3;
@@ -6654,7 +6654,7 @@ html.dark body .gapb em {
   color: var(--frost-ink-soft);
 }
 html.dark body .gapb em.lost {
-  color: #df8478;
+  color: #f48b7b;
 }
 html.dark body .gapfoot {
   color: var(--frost-ink-soft);
@@ -6678,7 +6678,7 @@ html.dark body .plrec.better {
   color: #76e7aa;
 }
 html.dark body .plrec.worse {
-  color: #e17873;
+  color: #f48b7b;
 }
 html.dark body .plsrc {
   color: #a6a49d;
@@ -6846,7 +6846,7 @@ html.dark .wmface {
   color: #ffffff;
 }
 html.dark .wmtop {
-  color: #39d07a;
+  color: #74dea2;
 }
 html.dark .wmgrid i {
   background: #69675f;
@@ -6915,7 +6915,7 @@ html.dark .dsppage em.good {
   color: #88d38c;
 }
 html.dark .dsppage em.bad {
-  color: #e0313f;
+  color: #f48b7b;
 }
 html.dark .dsppage em.even {
   color: #c0beb9;
@@ -6940,7 +6940,7 @@ html.dark .dsppage .dspk.w {
 }
 html.dark .dsppage .dspk.r {
   background: #e0313f;
-  border: 1px solid #e77781;
+  border: 1px solid #f48b7b;
 }
 html.dark .dsppage .dspk.e {
   border: 2px solid #e6cf6f;
@@ -7064,10 +7064,10 @@ html.dark body .scinc {
 }
 html.dark body .scinc.off {
   background: rgba(214, 80, 70, 0.16);
-  color: #de8078;
+  color: #f48b7b;
 }
 html.dark body .rsoff {
-  color: #d58f85;
+  color: #f48b7b;
 }
 html.dark .mapview.clubview .clubtab tr.clubfoot td {
   background: #22313a;
@@ -7156,7 +7156,7 @@ html.dark .dspfs .dspfsinfo em {
   color: #8fe39a;
 }
 html.dark .dspfs .dspfsinfo em.bad {
-  color: #ff9aa2;
+  color: #f48b7b;
 }
 html.dark .dspfs .dspfsinfo .muted {
   color: rgba(255, 255, 255, 0.72);
@@ -7272,7 +7272,7 @@ html.dark .dsprd.sel i {
 }
 html.dark body .clubtab tr.p3 td {
   background: #3e1e1e;
-  border-bottom-color: #f3d3d3;
+  border-bottom-color: #f48b7b;
 }
 html.dark body .clubtab tr.p3 td:first-child {
   box-shadow: inset 2px 0 0 #d0213a;
@@ -7281,13 +7281,13 @@ html.dark body .clubtab tr.p3 td:last-child {
   box-shadow: inset -2px 0 0 #d0213a;
 }
 html.dark body .clubtab tr.p3top td {
-  border-top: 2px solid #e66f80;
+  border-top: 2px solid #f48b7b;
 }
 html.dark body .clubtab tr.p3bot td {
-  border-bottom: 2px solid #e66f80;
+  border-bottom: 2px solid #f48b7b;
 }
 html.dark body .clubtab .p3tag {
-  color: #e6737c;
+  color: #f48b7b;
 }
 html.dark body .wkfill.wktf {
   background: repeating-linear-gradient(45deg, #6fae86 0 2.8px, #254731 2.8px 5.6px);
@@ -7478,7 +7478,7 @@ html.dark body .sesslib .drrow em {
   color: #82dcb3;
 }
 html.dark body .sessdel {
-  color: #e1857b;
+  color: #f48b7b;
 }
 html.dark body .sesscard {
   border: 2px solid rgba(130, 220, 179, 0.35);
@@ -7517,7 +7517,7 @@ html.dark body .sesssteps .planitem.sessok b {
   color: #bcbab5;
 }
 html.dark body #sessend.warn {
-  color: #e68172;
+  color: #f48b7b;
 }
 html.dark body .sessresume {
   border: 0;
@@ -7540,7 +7540,7 @@ html.dark body .t5head small {
   color: var(--frost-ink-soft, #c6c5c0);
 }
 html.dark body .t5head b {
-  color: #dd837a;
+  color: #f48b7b;
 }
 html.dark body .t5head b.zero {
   color: #88d39f;
@@ -7550,13 +7550,13 @@ html.dark body .t5row {
   color: var(--frost-ink, #98cea9);
 }
 html.dark body .t5row.hit .t5n {
-  color: #dd837a;
+  color: #f48b7b;
 }
 html.dark body .roundpage .t5card button.t5hole, html.dark body .t5card .t5hole {
   box-shadow: none;
   background: rgba(178, 58, 46, 0.1);
-  border: 1px solid rgba(221, 131, 122, 0.35);
-  color: #e0857c;
+  border: 1px solid rgba(244, 139, 123, 0.35);
+  color: #f48b7b;
 }
 html.dark body .t5note {
   color: var(--frost-ink-soft, #c6c5c0);
@@ -7750,7 +7750,7 @@ html.dark body .stepcard .stn {
   color: #ffffff !important;
 }
 html.dark body .stepcard .stn small {
-  color: #f2ad26 !important;
+  color: #e5bc6c !important;
 }
 html.dark body .stepcard .stdots i {
   background: #68655e !important;
@@ -7867,7 +7867,7 @@ html.dark body .stepcard .stsub b.pos, html.dark body .stepcard .stsub b.good {
   color: #7fd594 !important;
 }
 html.dark body .stepcard .stsub b.neg, html.dark body .stepcard .stsub b.bad {
-  color: #ff6b5e !important;
+  color: #f48b7b !important;
 }
 html.dark body .stepcard .stb b, html.dark body .stepcard .stq, html.dark body .stepcard .stnum b {
   color: #ffffff !important;
@@ -7904,25 +7904,25 @@ html.dark body .stepcard .stnext.stred {
   color: #ffffff !important;
 }
 html.dark body .stepcard .stfoot .stundolink {
-  color: #ff8a80 !important;
+  color: #f48b7b !important;
 }
 html.dark body .stepcard .stdone .stundolink {
-  color: #ff8a80 !important;
+  color: #f48b7b !important;
 }
 html.dark body .stepcard .stn small.stedit {
-  color: #f2ad26 !important;
+  color: #e5bc6c !important;
 }
 html.dark body .stepcard .stdone .stscore {
   color: #ffffff !important;
 }
 html.dark body .roundpage.holepage .tline .tpen {
-  color: #e5484d !important;
+  color: #f48b7b !important;
 }
 html.dark body .roundpage.holepage .t-n .tplay {
-  color: #e5484d;
+  color: #f48b7b;
 }
 html.dark body .stepcard .stn small.tplay {
-  color: #ff5a52 !important;
+  color: #f48b7b !important;
 }
 html.dark body .sthole {
   background: #6e6b63 !important;
@@ -8118,7 +8118,7 @@ html.dark .supage .sulink {
   color: #7cdd93;
 }
 html.dark .supage .suerr {
-  color: #ff6961;
+  color: #f48b7b;
 }
 html.dark .supage .suok {
   color: #78dc91;
@@ -8141,7 +8141,7 @@ html.dark .sugoogle {
   color: #deddda;
 }
 html.dark .sugoogle b {
-  color: #4285f4;
+  color: #6998e5;
 }
 html.dark .supage .subag-h {
   color: #a3a099;
@@ -8242,14 +8242,14 @@ html.dark .blcard .blcmp li.up b {
   color: #82dcb3;
 }
 html.dark .blcard .blcmp li.down b {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark body .acctcard .acctapple {
   background: #6e6b63;
   color: #ffffff;
 }
 html.dark body .acctcard .acctdellink {
-  color: #d28882;
+  color: #f48b7b;
 }
 html.dark .trbase0 {
   fill: #272623;
@@ -8311,7 +8311,7 @@ html.dark .pttxt {
   color: #7bdc95;
 }
 html.dark .pttxt.warn {
-  color: #ff6961;
+  color: #f48b7b;
 }
 html.dark .ptsesl {
   color: #a8a69f;
@@ -8518,6 +8518,83 @@ html.dark .seg3 button.on {
   background: var(--green);
   color: #ffffff;
 }
+html.dark .setpage {
+  background: #2c2b28;
+  color: #e0dfdd;
+}
+html.dark:has(.setpage), html.dark body:has(.setpage) {
+  background: #2c2b28;
+}
+html.dark body .setpage .setback {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: #7edf9c;
+}
+html.dark .setpage .shead {
+  color: #b1afa9;
+}
+html.dark .setpage .sgrp {
+  background: #272623;
+}
+html.dark .setpage .srow {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+html.dark .setpage .srow + .srow, html.dark .setpage .srow + input + .srow, html.dark .setpage input + .srow {
+  border-top: .5px solid #4d4b46;
+}
+html.dark .setpage .srow:active:not(.sctl) {
+  background: rgba(110, 107, 99, 0.05);
+}
+html.dark .setpage .srl small {
+  color: #b1afa9;
+}
+html.dark .setpage .srv {
+  color: #b1afa9;
+}
+html.dark .setpage .src {
+  color: #c0beb9;
+}
+html.dark .setpage .srow.red .srl {
+  color: #f48b7b;
+}
+html.dark .setpage .sseg {
+  background: #302f2c;
+}
+html.dark .setpage .sseg button {
+  border: 0;
+  color: #b9b7b1;
+  background: transparent;
+}
+html.dark .setpage .sseg button.on {
+  background: #504e49;
+  color: #e0dfdd;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+html.dark .setpage .setcard {
+  background: #272623;
+}
+html.dark .setpage .setcard .card, html.dark .setpage .setcard .playerbox {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.dark .setpage .setfoot {
+  color: #a9a69f;
+}
+html.dark .setpage .setfoot a {
+  color: inherit;
+}
+html.dark body .setpage .settop.topbar {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+html.dark .setpage .srv b {
+  color: inherit;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
@@ -8530,3 +8607,11 @@ html.dark .frost, html.dark .frostcard, html.dark .frostbtn, html.dark .frostchi
 html.dark .home-bg { filter: brightness(.72); }
 /* switches: the knob stays white, like iOS */
 html.dark body .sw i { background: #f3f1ea; }
+/* v315: Settings – the page charcoal, the groups one step lighter */
+html.dark .setpage, html.dark:has(.setpage), html.dark body:has(.setpage) { background: #262624; color: #f3f1ea; }
+html.dark .setpage .sgrp, html.dark .setpage .setcard { background: #302f2c; }
+html.dark .setpage .srow + .srow, html.dark .setpage .srow + input + .srow, html.dark .setpage input + .srow { border-top-color: #3d3c38; }
+html.dark .setpage .sseg { background: #3a3936; } html.dark .setpage .sseg button { color: #a8a59b; } html.dark .setpage .sseg button.on { background: #55534e; color: #f3f1ea; }
+html.dark .setpage .setback { color: #3fbf63; } html.dark .setpage .srv, html.dark .setpage .shead, html.dark .setpage .srl small { color: #a8a59b; } html.dark .setpage .src { color: #6d6a63; }
+html.dark .setpage .srow:active:not(.sctl) { background: rgba(255, 255, 255, .05); }
+html.dark body .setpage .settop.topbar { background: none; }

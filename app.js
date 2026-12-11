@@ -234,6 +234,7 @@
     if (view.screen !== 'summary' && view.screen !== 'hole' && !(view.screen === 'disp' && view.dspRp)) view.replay = null;
     if (view.screen !== 'hole') { view.pinOpen = false; view.liveCard = false; }
     if (view.screen !== 'card') view.card = null;
+    if (view.screen !== 'archive') view.setSub = null; // v315
     if (view.screen !== 'summary') { view.send = null; if (view.story) storyClose(); } if (view.screen !== 'history') view.addr = null; // v97 sheets
     if (view.screen !== 'mygame') view.mgMenu = null;
     if (view.screen !== 'home') { if (view.hmenu !== 'new') { view.newC = null; view.newAdd = false; } view.crsOpen = false; view.nameSheet = null; }
@@ -3898,7 +3899,7 @@
         SYNCX.lookup(who, code).then(function (T) { view.cs = { step: 'confirm', T: T }; render(); }, function (e) { view.cs = { step: 'code', code: code, err: authMsg(e) }; render(); }); return true; }
       case 'csage': view.cs.age = v; render(); return true;
       case 'csjoin': { var S = view.cs; if (!S || !S.T || !(S.age === 'adult' || S.age === 'parent')) return true; S.busy = true; S.err = null; render();
-        SYNCX.join(who, S.T, { parentOk: S.age === 'parent' }).then(function () { view.cs = null; toast('Sharing with ' + (S.T.coachName || 'your coach')); render(); syncNow(); }, function (e) { S.busy = false; S.err = authMsg(e); render(); }); return true; }
+        SYNCX.join(who, S.T, { parentOk: S.age === 'parent' }).then(function () { view.cs = null; if (view.screen === 'archive') view.setSub = 'coach'; /* v315: show the Coach page */ toast('Sharing with ' + (S.T.coachName || 'your coach')); render(); syncNow(); }, function (e) { S.busy = false; S.err = authMsg(e); render(); }); return true; }
       case 'csstop': view.csStop = true; render(); return true;
       case 'csstopno': view.csStop = false; render(); return true;
       case 'csstopyes': view.csStop = false; SYNCX.leave(who).then(function () { toast('Stopped sharing'); render(); }, function (e) { toast(authMsg(e)); render(); }); return true;
@@ -3951,30 +3952,51 @@
     setInterval(function () { if (document.visibilityState !== 'visible' || !syncOn() || CO.view) return; var L = SYNCX.state().links; if (Object.keys(L).some(function (k) { return L[k].pending; })) syncNow(); }, 30000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible') { syncLeave(); return; } syncDirty(1000); if (coachOn() && (view.screen === 'athletes' || CO.view)) coPull(true); });
   }
+  // v315 (Scott): Settings – tight, precise: one 44-pt row per setting (like the iPhone's Settings), small section labels, values on the
+  // right; Baseline, Coach, Subscription and the Apple account open on their own page. Courses left Settings (they save as you play).
+  function setRow(label, value, act, o) { o = o || {};
+    var inner = '<span class="srl">' + label + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</span>' + (value != null && value !== '' ? '<span class="srv">' + value + '</span>' : '') + (o.noChev ? '' : '<span class="src" aria-hidden="true">›</span>');
+    if (o.label) return '<label class="srow' + (o.cls ? ' ' + o.cls : '') + '" for="' + o.label + '"' + (o.id ? ' id="' + o.id + '"' : '') + '>' + inner + '</label>';
+    return '<button class="srow' + (o.cls ? ' ' + o.cls : '') + '" data-act="' + act + '"' + (o.v != null ? ' data-v="' + o.v + '"' : '') + (o.id ? ' id="' + o.id + '"' : '') + (o.dis ? ' disabled' : '') + '>' + inner + '</button>'; }
+  function setCtl(label, ctl, o) { o = o || {}; return '<div class="srow sctl' + (o.dis ? ' dis' : '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + '><span class="srl">' + label + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</span>' + ctl + '</div>'; }
+  function setSeg(act, cur, opts, aria, idp) { return '<span class="sseg" role="radiogroup" aria-label="' + aria + '">' + opts.map(function (x) { return '<button class="' + (cur === x[0] ? 'on' : '') + '" role="radio" aria-checked="' + (cur === x[0]) + '" data-act="' + act + '" data-v="' + x[0] + '" id="' + idp + x[0] + '">' + x[1] + '</button>'; }).join('') + '</span>'; }
+  function setSw(id, act, on, label, dis) { return '<button class="sw' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + label + '" data-act="' + act + '" data-v="' + (on ? '0' : '1') + '" id="' + id + '"' + (dis ? ' disabled' : '') + '><i></i></button>'; }
+  function setGrp(head, rows, id) { rows = rows.filter(Boolean); return rows.length ? (head ? '<p class="shead">' + head + '</p>' : '') + '<div class="sgrp"' + (id ? ' id="' + id + '"' : '') + '>' + rows.join('') + '</div>' : ''; }
   function archiveHTML() {
-    var cur = rounds.filter(function (r) { return r.id === localStorage.getItem(CUR); })[0], nSaved = savedRounds().length;
-    var h = '<div class="frostpage theme-sky archivepage"><div class="topbar frost"><button class="txt frostbtn" data-act="home">‹ Home</button><div class="title"><b>Settings</b><span>' + nSaved + ' saved round' + (nSaved === 1 ? '' : 's') + '</span></div><span></span></div>';
-    h += '<button class="big histbtn frostmain" data-act="history">📋 Rounds<br><small>' + nSaved + ' saved round' + (nSaved === 1 ? '' : 's') + ' – review stats &amp; maps</small></button>';
-    var nC = courses().length;
-    h += '<button class="big frostbtn crsbtn" data-act="courses">⛳ Courses<small>' + (nC ? nC + ' saved' : 'add par &amp; yardages') + '</small></button>';
-    if (cur) h += '<button class="danger discard frostdanger" data-act="discard" data-id="' + esc(cur.id) + '">🗑 Discard round in progress' + (cur.course ? ' – ' + esc(cur.course) : '') + '</button>';
-    h += '<h2>Your data</h2>' + playerHTML() + trackRowHTML(playerName()) + (!scoreOnly() ? modeRowHTML(playerName(), 'setmoderow') : ''); // v209; v242: what you track first
-    h += themeCardHTML(); // v314: Light / Dark / Match my iPhone
-    h += baselineCardHTML(); // v305
-    h += coachCardHTML(); // v212
-    h += payCardHTML(); // v309: the subscription
-    h += accountCardHTML(); // v305: Sign in with Apple, Delete account
+    var cur = rounds.filter(function (r) { return r.id === localStorage.getItem(CUR); })[0], nSaved = savedRounds().length, who = playerName();
+    var sub = view.setSub, top = function (t, back) { return '<div class="settop topbar"><button class="setback" data-act="' + back + '" id="setbackbtn">‹ ' + (back === 'home' ? 'Home' : 'Settings') + '</button></div><h1 class="settitle">' + t + '</h1>'; };
+    if (sub) { // a detail page: the card as it was, in the new frame
+      var body = sub === 'name' ? playerHTML() : sub === 'baseline' ? baselineCardHTML() : sub === 'coach' ? coachCardHTML().replace(/^<h2>[^<]*<\/h2>/, '') : sub === 'pay' ? payCardHTML().replace(/^<h2>[^<]*<\/h2>/, '') : sub === 'acct' ? accountCardHTML().replace(/^<h2>[^<]*<\/h2>/, '') : '';
+      var T = { name: 'Name', baseline: 'Baseline', coach: 'Coach', pay: 'Subscription', acct: 'Apple account' }[sub] || '';
+      return '<div class="setpage setsub" id="setsub-' + sub + '">' + top(T, 'setsub') + (view.notice ? '<p class="notice ' + (view.notice.bad ? 'bad' : 'good') + '" role="status">' + esc(view.notice.text) + '</p>' : '') + '<div class="setcard">' + body + '</div></div>';
+    }
+    var h = '<div class="setpage archivepage" id="setpage">' + top('Settings', 'home');
     if (view.notice) h += '<p class="notice ' + (view.notice.bad ? 'bad' : 'good') + '" id="notice" role="status">' + esc(view.notice.text) + '</p>';
     h += backupReminderHTML('settings');
-    h += '<button class="big frostbtn" data-act="backup"' + (rounds.length || nC || bag().clubs.length || WEDGES.count(wedges()) ? '' : ' disabled') + '>💾 Back up rounds</button>' +
-      '<label class="big filebtn frostbtn" for="restorefile">📂 Restore from backup</label><input type="file" id="restorefile" accept=".json,application/json" hidden>' +
-      '<div class="tiprow" id="bkinfo">' + tipBtn('bkinfo', 'i', 'About backup and restore') + tipLbl('bkinfo', 'About backup &amp; restore') + tipText('bkinfo', 'Back up saves all rounds, saved courses, My Bag and your Wedges chart as one file (golf-rounds-backup-date.json) – choose Save to Files in the share sheet. Restore adds the rounds from a backup file; rounds already on this phone are not duplicated.') + '</div>';
-    if (rounds.length) h += '<button class="big frostbtn" data-act="csvall">Export all rounds (CSV)</button>';
-    h += '<button class="big frostbtn" data-act="about">ⓘ About the numbers</button>';
-    h += '<p class="credits" id="credits">Course data: <a href="https://www.golfcore.org/" target="_blank" rel="noopener">GolfCore</a> · <a href="https://opengolfapi.org/" target="_blank" rel="noopener" title="Contains data from OpenGolfAPI (opengolfapi.org), ODbL 1.0">OpenGolfAPI</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>'; // v113 – one short line (Settings keeps long text behind (i) buttons)
-    h += '<p class="credits setlinks" id="setlinks"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> · <a href="support.html" target="_blank" rel="noopener">Support</a></p>'; // v179: required by Apple; v224: Terms of Use
-    if (window.STROKEWISE_WATCH && window.STROKEWISE_WATCH.panel) h += window.STROKEWISE_WATCH.panel(); // Apple Watch status + debug log (only in the iPhone app's watch build)
-    h += '<p class="appver setver" id="setver" aria-label="App version">' + esc(APP_VER) + '</p>';
+    h += setGrp('', [setRow('Rounds', nSaved + ' saved', 'history', { id: 'setrounds', cls: 'histbtn' }),
+      cur ? setRow('Discard round in progress', cur.course ? esc(cur.course) : '', 'discard', { cls: 'red', id: 'setdiscard', noChev: true, v: esc(cur.id) }).replace('data-act="discard" data-v=', 'data-act="discard" data-id=') : '']);
+    var t = trackOf(who), m = modeOf(who), log = m !== 'stats', rec = m === 'full';
+    h += setGrp('Player', [setRow('Name', who ? '<b id="pnameshow">' + esc(who) + '</b>' : 'Add your name', 'editname', { id: 'playerbox' }),
+      setCtl('Track', setSeg('settrack', t, [['score', 'Score only'], ['shots', 'Every shot']], 'What you track', 'settrack'), { id: 'trackrow' })]);
+    if (!scoreOnly()) {
+      var B = who && BASELINE.of(localStorage, who), bv = B && B.cur ? (function () { var d0 = BASELINE.describe(B.cur)[0]; return esc(d0 ? d0[1] : '') + ' · ' + new Date(B.cur.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); })() : 'Set up';
+      h += setGrp('Practice', [setCtl('Log practice', setSw('setmoderowlog', 'setlog', log, 'Log practice'), { sub: 'Practice log, charts and Trends' }),
+        setCtl('Recommendations', setSw('setmoderowrecs', 'setrecs', rec, 'Practice recommendations', !log), { sub: log ? 'Weekly targets built from your game' : 'Needs Log practice', dis: !log }),
+        who ? setRow('Baseline', bv, 'setsub', { v: 'baseline', id: 'setbaseline' }) : ''], 'setmoderow');
+    }
+    h += setGrp('Appearance', [setCtl('Theme', setSeg('theme', THEME.mode(), [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], 'Appearance', 'theme-'), { id: 'themecard' })]);
+    var M = syncOn() && typeof SYNCX !== 'undefined' ? SYNCX.me() : null, L = syncOn() && who ? SYNCX.link(who) : null;
+    h += setGrp('Account', [payOn() ? setRow('Subscription', payActive() ? 'Active' : Math.min(PAY.FREE, payUsed()) + ' of ' + PAY.FREE + ' free', 'setsub', { v: 'pay', id: 'setpay' }) : '',
+      syncOn() ? setRow('Coach', L && L.team ? 'Sharing' : 'Not sharing', 'setsub', { v: 'coach', id: 'setcoach' }) : '',
+      accountCardHTML() ? setRow('Apple account', M ? 'Signed in' : 'Not signed in', 'setsub', { v: 'acct', id: 'setacct' }) : '']);
+    var nC = courses().length, any = rounds.length || nC || bag().clubs.length || WEDGES.count(wedges());
+    h += setGrp('Data', [setRow('Back up rounds', '', 'backup', { id: 'setbackup', dis: !any, sub: 'Rounds, courses, My Bag and Wedges in one file' }),
+      setRow('Restore from backup', '', '', { label: 'restorefile', id: 'setrestore' }) + '<input type="file" id="restorefile" accept=".json,application/json" hidden>',
+      rounds.length ? setRow('Export all rounds (CSV)', '', 'csvall', { id: 'setcsv' }) : '', setRow('About the numbers', '', 'about', { id: 'setabout' })]);
+    if (window.STROKEWISE_WATCH && window.STROKEWISE_WATCH.panel) h += '<p class="shead">Apple Watch</p><div class="setcard">' + window.STROKEWISE_WATCH.panel() + '</div>'; // watch status + debug log (watch build only)
+    h += '<p class="setfoot" id="setlinks"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a> · <a href="support.html" target="_blank" rel="noopener">Support</a></p>' +
+      '<p class="setfoot" id="credits">Course data: <a href="https://www.golfcore.org/" target="_blank" rel="noopener">GolfCore</a> · <a href="https://opengolfapi.org/" target="_blank" rel="noopener" title="Contains data from OpenGolfAPI (opengolfapi.org), ODbL 1.0">OpenGolfAPI</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>) · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>' +
+      '<p class="setfoot appver setver" id="setver" aria-label="App version">' + esc(APP_VER) + '</p>';
     return h + '</div>';
   }
   // v128: Help (+ menu › Help) – a few Get started lines, the how-to video and the how-to guide PDF (help/, not in the offline cache)
@@ -7669,9 +7691,10 @@
       case 'tourstep': if (view.tour) { view.tour.i = Math.max(0, (view.tour.i || 0) + Number(v)); render(); } return;
       case 'tourskip': view.tour = null; render(); return;
       case 'tourgo': view.tour = { i: 0 }; render(); return;
-      case 'setname': setName((document.getElementById('pname') || {}).value); return;
-      case 'editname': view.editName = true; render(); var pi = document.getElementById('pname'); if (pi) pi.focus(); return;
-      case 'cancelname': view.editName = false; view.needName = null; render(); return;
+      case 'setname': setName((document.getElementById('pname') || {}).value); if (view.setSub === 'name' && !view.editName) { view.setSub = null; render(); } return;
+      case 'setsub': view.setSub = v || null; view.editName = v === 'name'; view.notice = null; render(); window.scrollTo(0, 0); if (v === 'name') { var pi0 = document.getElementById('pname'); if (pi0) pi0.focus(); } return; // v315: a Settings detail page
+      case 'editname': if (view.screen === 'archive') view.setSub = 'name'; view.editName = true; render(); var pi = document.getElementById('pname'); if (pi) pi.focus(); return;
+      case 'cancelname': view.editName = false; view.needName = null; if (view.setSub === 'name') view.setSub = null; render(); return;
       case 'histplayer': view.histPlayer = v || null; render(); return;
       case 'stats': view.hmenu = null; view.screen = 'stats'; view.stSel = null; view.stPlayer = undefined; view.stOpen = {}; view.stPmB = 'all'; view.pdf = null; render(); window.scrollTo(0, 0); return; // v110
       case 'stplayer': view.stPlayer = v || null; view.histPlayer = view.stPlayer; view.stSel = null; render(); return;

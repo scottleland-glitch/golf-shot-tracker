@@ -32,7 +32,7 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js'), FF = r
     await p.evaluate(({ name, data }) => { localStorage.setItem('golfsg.player.v1', name); localStorage.setItem('golfsg.nameasked.v1', '1'); if (data) { localStorage.setItem('golfsg.rounds.v1', JSON.stringify(data.R)); localStorage.setItem('golfsg.practice.v1', JSON.stringify(data.P)); localStorage.setItem('golfsg.mybench.v1', JSON.stringify({ [name]: 'd1w' })); } }, { name, data });
     await p.reload(); await p.waitForSelector('#home'); return p;
   }
-  const settings = async (p) => { if (await p.$('#cmhome')) { await p.click('#cmhome'); await p.waitForSelector('#home'); } await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#coachcard'); };
+  const settings = async (p) => { if (await p.$('#cmhome')) { await p.click('#cmhome'); await p.waitForSelector('#home'); } await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.click('#setcoach'); await p.waitForSelector('#coachcard'); }; // v315: Settings › Coach
   // 1. the coach sets up a team
   const coach = await phone('Mike'); await settings(coach);
   await coach.click('#coopen'); await coach.waitForSelector('#cosheet'); await coach.fill('#coname', 'Coach Mike'); await coach.fill('#coteam', 'Reno Golf Academy');

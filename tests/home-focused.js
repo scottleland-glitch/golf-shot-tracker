@@ -29,9 +29,9 @@ const BASE = 'http://127.0.0.1:8795/', OUT = '/workspace/golf-app/screenshots/';
   await page.click('[data-act="home"] >> nth=0'); await page.waitForSelector('#home'); assert.strictEqual(await page.$('#plusmenu'), null, 'menu closed after navigating');
   // Settings (was Archive): player name setup + data tools, Home button
   await page.click('#navbtn'); await page.click('#navmenu [data-act="archive"]'); await page.waitForSelector('#playerbox');
-  assert.match(await page.textContent('.topbar'), /‹ Home\s*Settings\s*0 saved rounds/);
-  for (const s of ['[data-act="history"]', '[data-act="backup"]', '#restorefile', '[data-act="about"]', '#pnameshow', '#blcard']) assert.ok(await page.$(s), 'archive has ' + s); // v305: the name from setup; Your baseline
-  await page.click('#playerbox [data-act="editname"]');
+  assert.match(await page.textContent('#setpage'), /‹ Home\s*Settings[\s\S]*Rounds\s*0 saved/); // v315
+  for (const s of ['[data-act="history"]', '[data-act="backup"]', '#restorefile', '[data-act="about"]', '#pnameshow', '#setbaseline'] /* v315: Baseline is a row */) assert.ok(await page.$(s), 'archive has ' + s); // v305: the name from setup; Your baseline
+  await page.click('#playerbox[data-act="editname"]'); /* v315: the Name row */
   await shot('archive');
   await page.click('[data-act="backup"]').catch(() => {}); // no rounds -> disabled
   await page.fill('#pname', 'Scott'); await page.click('[data-act="setname"]'); assert.strictEqual(await page.textContent('#pnameshow'), 'Scott');

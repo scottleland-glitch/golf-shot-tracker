@@ -37,6 +37,9 @@
         : (l >= 0.5 ? 0.145 + (1 - l) * 0.35 : 0.36 + (0.5 - l) * 0.1);
       return hsl2rgb(WARM_H, WARM_S, clamp(nl, 0, 1));
     }
+    var red = (h <= 20 || h >= 330) && s >= 0.35;
+    if (red && (role === 'text' || role === 'border')) return hsl2rgb(8, 0.85, 0.72); // v315 (Scott): reds → a soft coral that reads on charcoal
+    if (role === 'text' && l < 0.62) return hsl2rgb(h, Math.min(s, 0.7), clamp(0.67 + (0.45 - l) * 0.1, 0.64, 0.74));
     if (role === 'text' || role === 'border') { if (l < 0.5) return hsl2rgb(h, Math.min(s, 0.7), clamp(0.67 + (0.45 - l) * 0.1, 0.64, 0.74)); return c; }
     if (l > 0.6) return hsl2rgb(h, Math.min(s, 0.35), 0.17 + (1 - l) * 0.3); // a pale / light tint behind something → a dark tint
     return c; // a strong colour (brand green, red buttons) stays
@@ -67,7 +70,7 @@
     'border-top-color': 'border', 'border-right-color': 'border', 'border-bottom-color': 'border', 'border-left-color': 'border', outline: 'border', 'outline-color': 'border',
     fill: 'fill', stroke: 'fill', 'stop-color': 'fill', 'flood-color': 'fill', 'box-shadow': 'shadow', 'text-shadow': 'shadow', '-webkit-box-shadow': 'shadow' };
   function roleOf(prop, name) { var p = String(prop).toLowerCase().trim();
-    if (p.indexOf('--') === 0) { var n = name || p; if (/green|brand|accent/.test(n)) return 'keep'; return /ink|text|muted|fg|font/.test(n) ? 'text' : /line|border|rule/.test(n) ? 'border' : /bg|soft|card|paper|sel|frost|glass/.test(n) ? 'bg' : 'fill'; }
+    if (p.indexOf('--') === 0) { var n = name || p; if (/green|brand|accent/.test(n)) return 'keep'; if (/red|blue|neg|warn|err|danger/.test(n) && !/bg|soft|line/.test(n)) return 'text'; return /ink|text|muted|fg|font/.test(n) ? 'text' : /line|border|rule/.test(n) ? 'border' : /bg|soft|card|paper|sel|frost|glass/.test(n) ? 'bg' : 'fill'; }
     return ROLE[p] || null; }
 
   // ---------- the page ----------
