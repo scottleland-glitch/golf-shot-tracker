@@ -22,7 +22,7 @@
   // v305 Sign in with Apple: the watch build's local plugin (StrokewiseWatch) has appleSignIn; offered only when the build turned it on
   // (STROKEWISE_APPLE_SIGNIN=1 → Info.plist flag + entitlement). app.js reads window.STROKEWISE_AUTH.
   var W = plug('StrokewiseWatch');
-  if (W && W.appleAvailable) { try { W.appleAvailable().then(function (r) { if (r && r.available) window.STROKEWISE_AUTH = { apple: function (o) { return W.appleSignIn({ nonce: o && o.nonce }); } }; }, function () {}); } catch (e) {} }
+  if (W && W.appleAvailable) { try { W.appleAvailable().then(function (r) { if (r && r.available) window.STROKEWISE_AUTH = { bundleId: 'com.strokewise.app', apple: function (o) { return W.appleSignIn({ nonce: o && o.nonce }); } }; }, function () {}); } catch (e) {} }
   if (!Share) return;
   var abort = function () { var e; try { e = new DOMException('Share canceled', 'AbortError'); } catch (x) { e = new Error('Share canceled'); e.name = 'AbortError'; } return e; };
   var b64 = function (file) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(file); }); };

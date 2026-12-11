@@ -2298,9 +2298,11 @@
     if (act === 'acctdelyes') { var M = SYNCX.me(), who = playerName(); A.busy = true; A.err = null; render();
       // Apple: a fresh authorization code to revoke the token (Apple requires the revoke when an account is deleted)
       var code = M && M.provider === 'apple' && AUTHX.apple() ? AUTHX.credential().then(function (c) { return c.code || c.authorizationCode; }) : Promise.resolve(null);
-      code.then(function (c) { if (M && M.provider === 'apple' && !c) throw new Error('Apple didn\'t confirm – try again.'); return SYNCX.deleteAccount(c); })
-        .then(function () { eraseLocalPlayer(who); view.acct = null; view.setup = null; view.screen = 'home'; toast('Account deleted'); render(); window.scrollTo(0, 0); },
-          function (e) { view.acct = { del: true, err: e && e.code === 'cancel' ? 'Cancelled – nothing was deleted.' : e && e.code === 'offline' ? 'No connection – nothing was deleted. Try again when you\'re online.' : (e && e.message) || 'Couldn\'t delete the account – nothing was deleted.' }; render(); });
+      code.then(function (c) { if (M && M.provider === 'apple' && !c) throw new Error('Apple didn\'t confirm – try again.'); return SYNCX.deleteAccount(c, { iosBundle: window.STROKEWISE_AUTH && window.STROKEWISE_AUTH.bundleId }); })
+        .then(function (r) { eraseLocalPlayer(who); view.acct = null; view.setup = null; view.screen = 'home';
+          // v308: Apple refused the revoke – the account is gone; tell the player how to remove Strokewise from their Apple ID themselves
+          if (r && r.revoked === false) alert('Account deleted. To also remove Strokewise from your Apple ID, open Settings › your name › Sign in with Apple › Strokewise › Stop Using.'); else toast('Account deleted'); render(); window.scrollTo(0, 0); },
+          function (e) { view.acct = { del: true, err: e && e.code === 'cancel' ? 'Cancelled – nothing was deleted.' : e && e.code === 'offline' ? 'No connection – nothing was deleted. Try again when you\'re online.' : (e && e.message && e.message.length < 140 ? e.message : 'Couldn\'t delete the account – try again.') }; render(); });
       return true; }
     if (act === 'acctclose') { view.acct = null; render(); return true; }
     return false;

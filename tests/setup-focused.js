@@ -14,7 +14,7 @@ const FF = require('./fakefirebase.js'), ROOT = path.join(__dirname, '..');
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
     await ctx.route('**/config.js*', r => r.fulfill({ contentType: 'application/javascript', body: conf }));
     // the native plugin's Sign in with Apple, stubbed: the fake Firebase reads "apple|<sub>|<email>" as Apple's id token
-    await ctx.addInitScript(() => { window.__appleCalls = []; window.STROKEWISE_AUTH = { apple: (o) => { window.__appleCalls.push(o.nonce); return Promise.resolve({ idToken: 'apple|001234.abc|q7x2@privaterelay.appleid.com', code: 'c_' + window.__appleCalls.length, email: 'q7x2@privaterelay.appleid.com', givenName: 'Quincy', familyName: 'Leland' }); } }; });
+    await ctx.addInitScript(() => { window.__appleCalls = []; window.STROKEWISE_AUTH = { bundleId: 'com.strokewise.app', apple: (o) => { window.__appleCalls.push(o.nonce); return Promise.resolve({ idToken: 'apple|001234.abc|q7x2@privaterelay.appleid.com', code: 'native:c_' + window.__appleCalls.length, email: 'q7x2@privaterelay.appleid.com', givenName: 'Quincy', familyName: 'Leland' }); } }; });
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); p.on('dialog', d => d.accept());
     const shot = async (n) => { await p.waitForTimeout(250); await p.screenshot({ path: OUT + '/' + n + '.png' }); };
     await p.goto('http://127.0.0.1:' + PORT + '/'); await p.evaluate(() => localStorage.clear()); await p.reload();
