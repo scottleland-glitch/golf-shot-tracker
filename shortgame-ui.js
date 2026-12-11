@@ -130,8 +130,8 @@
       else if (st.id === 'ladder') bits.push('Average ' + r1(sc.skills.speed.value) + ' balls, best ' + sc.skills.speed.best);
       else if (st.id === 'updown') { var u = sc.skills.updown; bits.push('Up and down ' + u.value + ' of ' + u.of + ' (' + Math.round(u.rate * 100) + '%)'); bits.push('each missed green costs about ' + r1(u.cost) + ' strokes'); }
       else if (T.ZONES[st.id]) { var zs = sc.skills[st.id === 'lag' ? 'lag' : k], Z = zs.zones || {}, R = T.ZONES[st.id]; // v311: zone counts
-        bits.push(zs.value + ' of ' + zs.n + ' inside ' + R[0] + ' ft' + (Z.holed ? ' (' + Z.holed + ' holed)' : '')); bits.push(Z.mid + ' at ' + R[0] + '–' + R[1] + ' ft, ' + Z.out + ' outside ' + R[1]);
-        if (zs.bench != null && sc.baseline) bits.push(SG.baseline(sc.baseline).name + ' players get about ' + r1(zs.bench).replace(/\.0$/, '') + ' inside ' + R[0]);
+        bits.push(st.id === 'lag' && zs.byDist ? zs.byDist.map(function (d) { return d.dist + ' ft ' + d.inside + '/' + d.n; }).join(' · ') + ' inside 3 ft' : zs.value + ' of ' + zs.n + ' inside ' + R[0] + ' ft' + (Z.holed ? ' (' + Z.holed + ' holed)' : '')); if (st.id !== 'lag') bits.push(Z.mid + ' at ' + R[0] + '–' + R[1] + ' ft, ' + Z.out + ' outside ' + R[1]); // lag: the spot rows below say it
+        if (zs.bench != null && sc.baseline) bits.push(SG.baseline(sc.baseline).name + ' players get about ' + r1(st.id === 'lag' ? zs.bench / Math.max(1, T.LAG_D.length) : zs.bench).replace(/\.0$/, '') + (st.id === 'lag' ? ' of ' + T.LAG_N + ' from each spot' : ' inside ' + R[0]));
         if (st.id === 'flop' && sc.skills.flop.short) bits.push(sc.skills.flop.short + ' didn’t reach the green'); }
       else { var s = sc.skills[k]; bits.push(s.value == null ? 'No ball finished on the green' : 'Average ' + r1(s.value) + ' ft away'); if (s.bench != null) bits.push(sc.baseline ? SG.baseline(sc.baseline).name + ' level is about ' + Math.round(s.bench) + ' ft' : '');
         if (st.id === 'flop' && sc.skills.flop.short) bits.push(sc.skills.flop.short + ' didn’t reach the green');
@@ -155,17 +155,13 @@
         h += '<div class="sgtcard frost sgtdone" id="sgtdonecard"><p class="sgteyebrow">Station done</p><h2>' + esc(stationSummary(test, st, s.who)) + '</h2>' +
           (T.nextOpen(test) ? '<button class="primary big" data-act="sgtnext" id="sgtnext">Next station ›</button>' : '<button class="primary big" data-act="sgtfinish" id="sgtfinish">Finish and see the result</button>') + '</div>';
       } else {
-        if (st.kind === 'lag') h += lagGroupHTML(st, a, i);
+        if (st.kind === 'lag' || (st.kind === 'leave' && T.ZONES[st.id])) h += tallyHTML(st, a, i); // v311: a count per zone, not ball by ball
         else {
         h += '<div class="sgtcard frost sgtentry" id="sgtentry"><p class="sgteyebrow">' + esc(st.kind === 'updown' ? 'All 10 balls' : (st.kind === 'ladder' ? '' : st.kind === 'lag' || st.kind === 'compass' ? 'Putt ' : 'Shot ') + (st.kind === 'ladder' ? spec.label : (i + 1) + ' of ' + st.shots.length)) + '</p>' +
           '<h2 class="sgtwhat" id="sgtwhat">' + esc(st.kind === 'updown' ? 'How many did you get up and down?' : st.kind === 'ladder' ? spec.label + ' ladder · how many balls?' : st.kind === 'leave' || st.kind === 'bunker' ? st.name + ' · ' + st.dist + ' yd' : spec.label) + '</h2>';
         var cur = a[i], ftBox = '<label class="sgtft"><input id="sgtft" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (cur && cur.ft != null ? esc(String(cur.ft)) : '') + '" aria-label="Feet away"><span>ft away</span></label>';
         var btn = function (v, label, cls) { return '<button class="' + (cls || 'frostbtn') + '" data-act="sgtsave" data-v="' + v + '">' + esc(label) + '</button>'; };
         if (st.kind === 'lag') h += ftBox + '<p class="sgthint">Type the feet away, then tap where it finished.</p><div class="sgtbtns g3">' + btn('short', 'Short') + btn('level', 'Level') + btn('long', 'Long') + '</div><div class="sgtbtns">' + btn('holed', 'Holed it') + '</div>';
-        // v311 (Scott): chips by zone – one tap, no measuring
-        else if (st.kind === 'leave' && T.ZONES[st.id]) { var zr = T.ZONES[st.id], zcur = cur ? T.zoneOf(st, cur) : null;
-          h += '<p class="sgthint">Where did it finish?</p><div class="sgtbtns g2 sgtzones">' + T.ZONE_KEYS.map(function (z) { return '<button class="frostbtn' + (zcur === z ? ' sel' : '') + '" data-act="sgtzone" data-v="' + z + '" id="sgtz' + z + '">' + esc(T.zoneLabel(st, z)) + '</button>'; }).join('') + '</div>' +
-            (st.id === 'flop' ? '<div class="sgtbtns">' + btn('fshort', 'Didn’t reach the green') + '</div>' : '') + '<p class="sgthint sgtring">Mark circles at ' + zr[0] + ' and ' + zr[1] + ' ft with tees – a putter is about 3 ft.</p>'; }
         else if (st.kind === 'leave') h += ftBox + '<div class="sgtbtns">' + btn('', 'Save', 'primary') + btn('holed', 'Holed it') + '</div>' + (st.id === 'flop' ? '<div class="sgtbtns">' + btn('fshort', 'Didn’t reach the green') + '</div>' : '');
         else if (st.kind === 'bunker') h += ftBox + '<div class="sgtbtns">' + btn('', 'Save', 'primary') + btn('holed', 'Holed it') + '</div><div class="sgtbtns">' + btn('sand', 'Still in sand') + btn('over', 'Over the green') + '</div>';
         else if (st.kind === 'wedge') h += ftBox + '<p class="sgthint">Type the feet away, then tap where it finished from the hole.</p><div class="sgtbtns g3 sgtdir">' + DIRS.map(function (d) { return btn('dir:' + d[0], d[1]); }).join('') + '</div><div class="sgtbtns">' + btn('holed', 'Holed it') + '</div>';
@@ -181,7 +177,13 @@
         h += '</div>';
         }
       }
-      h += '<div class="sgtchipsrow" id="sgtshots">' + st.shots.map(function (x, k) { var e = a[k];
+      // v311: tally stations show one row per spot (lag) or the station's counts – tap to change them
+      if (st.kind === 'lag' || (st.kind === 'leave' && T.ZONES[st.id])) { var groups = st.kind === 'lag' ? [0, 1, 2] : [0];
+        h += '<div class="sgtchipsrow sgttalrows" id="sgtshots">' + groups.map(function (gq) { var G0 = st.kind === 'lag' ? { from: gq * T.LAG_N, n: T.LAG_N } : { from: 0, n: st.shots.length }, c = {}, any = false;
+          for (var q = 0; q < G0.n; q++) { var kk = tallyKeyOf(st, a[G0.from + q]); if (kk) { any = true; c[kk] = (c[kk] || 0) + 1; } }
+          var txt = any ? tallyKeys(st).filter(function (x) { return c[x[0]]; }).map(function (x) { return c[x[0]] + ' ' + x[1].replace(' ft', '').toLowerCase(); }).join(' · ') : '–';
+          return '<button class="sgtshot' + (G0.from <= i && i < G0.from + G0.n && !(done && !s.edit) ? ' cur' : '') + (any ? ' in' : '') + '" data-act="sgtshot" data-v="' + G0.from + '"><span>' + esc(st.kind === 'lag' ? st.shots[G0.from].dist + ' ft' : 'All ' + G0.n) + '</span><b>' + esc(txt) + '</b></button>'; }).join('') + '</div>'; }
+      else h += '<div class="sgtchipsrow" id="sgtshots">' + st.shots.map(function (x, k) { var e = a[k];
         return '<button class="sgtshot' + (k === i && !(done && !s.edit) ? ' cur' : '') + (e ? ' in' : '') + '" data-act="sgtshot" data-v="' + k + '"><span>' + esc(st.kind === 'ladder' || st.kind === 'updown' ? x.label : st.kind === 'leave' || st.kind === 'bunker' ? '#' + (k + 1) : x.label.replace(' · ', ' ').replace('breaks ', '').replace('hill', '')) + '</span><b>' + esc(e ? entryText(st, e) : '–') + '</b></button>'; }).join('') + '</div>';
       h += '<div class="sgtfoot">' + (!done && !last ? '<button class="txt sgtlink" data-act="sgtskip">Skip this station</button>' : '') + (T.entered(test) ? '<button class="txt sgtlink" data-act="sgtfinish">Finish the test now</button>' : '') + '</div>';
       return h + '</div>';
@@ -389,19 +391,32 @@
         return '<button class="sgtmrow" data-act="sgtview" data-v="' + esc(t.id) + '"><b>' + esc(dShort(t.date)) + '</b><span>' + esc(A.I.headline) + '</span><i aria-hidden="true">›</i></button>'; }).join('') + '</div></div>';
     }
 
-    // v168 (Scott): lag putts – all three balls from a spot are hit first, then walked up to and scored together
-    function lagGroupHTML(st, a, i) {
-      // v311 (Scott): each ball is one tap – In the hole, Inside 3, 3–6 or Outside 6 ft; outside 3 also asks short or long (speed is the lesson)
-      var s = S(), g = Math.floor(i / 3), d = st.shots[g * 3].dist;
-      var L = s.lg && s.lg.g === g ? s.lg : (s.lg = { g: g, z: [0, 1, 2].map(function (b) { return T.zoneOf(st, a[g * 3 + b]) || ''; }), dir: [0, 1, 2].map(function (b) { var e = a[g * 3 + b]; return e && e.dir ? e.dir : ''; }) });
-      var o = '<div class="sgtcard frost sgtentry sgtlag" id="sgtentry"><p class="sgteyebrow">Spot ' + (g + 1) + ' of 3</p><h2 class="sgtwhat" id="sgtwhat">' + d + ' ft · three balls</h2>' +
-        '<p class="sgthint">Putt all three, then walk up and tap where each one finished.</p>';
-      [0, 1, 2].forEach(function (b) { var z = L.z[b], dir = L.dir[b];
-        o += '<div class="sgtlagrow" data-b="' + b + '"><b>Ball ' + (b + 1) + '</b><div class="sgtlagdir" role="group" aria-label="Ball ' + (b + 1) + ' finished">' +
-          T.ZONE_KEYS.map(function (k) { var on = z === k; return '<button class="frostchip' + (on ? ' sel' : '') + '" data-act="sgtlagz" data-v="' + b + ':' + k + '" id="sgtlz' + b + k + '" aria-pressed="' + on + '">' + (k === 'holed' ? 'In' : k === 'in' ? 'Inside 3' : k === 'mid' ? '3–6' : 'Outside 6') + '</button>'; }).join('') + '</div>' +
-          (z === 'mid' || z === 'out' ? '<div class="sgtlagdir sgtlagsl" role="group" aria-label="Ball ' + (b + 1) + ' short or long">' + [['short', 'Short'], ['long', 'Long']].map(function (x) { var on = dir === x[0];
-            return '<button class="frostchip' + (on ? ' sel' : '') + '" data-act="sgtlagdir" data-v="' + b + ':' + x[0] + '" id="sgtld' + b + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') + '</div>'; });
-      return o + '<div class="sgtbtns"><button class="primary" data-act="sgtlagsave" id="sgtlagsave">Save these three</button></div></div>';
+    // v168 (Scott): lag putts – all the balls from a spot are hit first, then walked up to and scored together (v311: five a spot)
+    // v311 (Scott): "as easy as possible or they won't do it" – after the balls, tap each zone once per ball: a count, no order, no typing.
+    // Lag putts: one spot (3 balls) at a time – Inside 3 ft (holed counts), and outside 3 split short / long at 3–6 and past 6.
+    // Chips: the whole station (5 balls) – inside the inner circle, between the circles, outside (flop: didn't reach the green).
+    // When every ball is counted it saves and moves on by itself; − takes one back.
+    var TALLY_LAG = [['in', 'Inside 3 ft', 'holed counts'], ['midshort', '3–6 ft short', ''], ['midlong', '3–6 ft long', ''], ['outshort', 'Past 6 ft short', ''], ['outlong', 'Past 6 ft long', '']];
+    function tallyKeys(st) { if (st.kind === 'lag') return TALLY_LAG; var r = T.ZONES[st.id];
+      return [['in', 'Inside ' + r[0] + ' ft', 'holed counts'], ['mid', r[0] + '–' + r[1] + ' ft', ''], ['out', 'Outside ' + r[1] + ' ft', '']].concat(st.id === 'flop' ? [['short', 'Didn’t reach the green', '']] : []); }
+    function tallyEntry(k) { return k === 'in' ? { zone: 'in' } : k === 'mid' ? { zone: 'mid' } : k === 'out' ? { zone: 'out' } : k === 'short' ? { res: 'short' }
+      : { zone: /^mid/.test(k) ? 'mid' : 'out', dir: /short$/.test(k) ? 'short' : 'long' }; }
+    function tallyKeyOf(st, e) { if (!e) return null; if (e.res === 'short') return 'short'; var z = T.zoneOf(st, e); if (!z) return null; if (z === 'holed' || z === 'in') return 'in';
+      return st.kind === 'lag' ? z + (e.dir === 'long' ? 'long' : 'short') : z; }
+    function tallyGroup(st, i) { if (st.kind === 'lag') { var g = Math.floor(i / T.LAG_N); return { g: g, from: g * T.LAG_N, n: T.LAG_N }; } return { g: 0, from: 0, n: st.shots.length }; }
+    function tallyState(st, a, i) { var s = S(), G = tallyGroup(st, i), key = st.id + ':' + G.g;
+      if (!s.tl || s.tl.key !== key) { var c = {}; tallyKeys(st).forEach(function (x) { c[x[0]] = 0; }); for (var b = 0; b < G.n; b++) { var k = tallyKeyOf(st, a[G.from + b]); if (k) c[k]++; } s.tl = { key: key, c: c, G: G }; }
+      return s.tl; }
+    function tallyHTML(st, a, i) {
+      var t = tallyState(st, a, i), G = t.G, keys = tallyKeys(st), tot = keys.reduce(function (n, x) { return n + t.c[x[0]]; }, 0), lag = st.kind === 'lag', d = lag ? st.shots[G.from].dist : 0;
+      var cell = function (x, wide) { var n = t.c[x[0]];
+        return '<div class="sgttal' + (wide ? ' wide' : '') + (n ? ' on' : '') + '"><button class="sgttaladd" data-act="sgttally" data-v="' + x[0] + '" id="sgtt' + x[0] + '"' + (tot >= G.n ? ' disabled' : '') + '><b>' + esc(x[1]) + '</b>' + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</button>' +
+          '<span class="sgttaln" id="sgttn' + x[0] + '">' + n + '</span>' + (n ? '<button class="sgttalm" data-act="sgttallym" data-v="' + x[0] + '" aria-label="One fewer ' + esc(x[1]) + '">−</button>' : '') + '</div>'; };
+      var o = '<div class="sgtcard frost sgtentry sgttally" id="sgtentry"><p class="sgteyebrow">' + (lag ? 'Spot ' + (G.g + 1) + ' of 3' : 'All ' + G.n + ' balls') + '</p><h2 class="sgtwhat" id="sgtwhat">' +
+        esc(lag ? d + ' ft · five balls' : st.name + ' · ' + st.dist + ' yd') + '</h2><p class="sgthint" id="sgttaltot">' + (tot ? tot + ' of ' + G.n + ' counted' : 'After all ' + G.n + ', tap a zone once for each ball.') + '</p>';
+      if (lag) o += cell(keys[0], true) + '<p class="sgttalh">Outside 3 ft</p><div class="sgttalg">' + keys.slice(1).map(function (x) { return cell(x); }).join('') + '</div>';
+      else o += '<div class="sgttalg one">' + keys.map(function (x) { return cell(x, true); }).join('') + '</div>';
+      return o + '</div>';
     }
     // ---------- actions ----------
     function goto(test, st, i) { var s = S(); s.mode = 'run'; s.id = test.id; s.st = st; s.i = i; s.setup = null; s.edit = false; s.lad = null; }
@@ -453,17 +468,15 @@
       if (a === 'sgtmade') { store({ made: true }); return; }
       if (a === 'sgtmiss') { store({ made: false, miss: v }); return; }
       if (a === 'sgtlad') { var cur = test.shots[st.id][s.i]; s.lad = Math.max(0, Math.min(st.kind === 'updown' ? T.UD_BALLS : 40, (s.lad != null ? s.lad : cur ? cur.n : 0) + (+v))); var el = document.getElementById('sgtladn'); if (el) el.textContent = s.lad; return; }
-      if (a === 'sgtlagz' || a === 'sgtlagdir') { var q = v.split(':'), bi = +q[0]; if (!s.lg) s.lg = { g: Math.floor(s.i / 3), z: ['', '', ''], dir: ['', '', ''] }; // v311
-        if (a === 'sgtlagz') { s.lg.z[bi] = q[1]; if (q[1] === 'holed' || q[1] === 'in') s.lg.dir[bi] = ''; } else s.lg.dir[bi] = q[1]; env.render(); return; }
-      if (a === 'sgtlagsave') { var g = Math.floor(s.i / 3), vals = [];
-        for (var bb = 0; bb < 3; bb++) { var zz = s.lg && s.lg.g === g ? s.lg.z[bb] : '', dd = s.lg && s.lg.g === g ? s.lg.dir[bb] : '';
-          if (!zz) { env.toast('Ball ' + (bb + 1) + ': tap where it finished'); return; }
-          if ((zz === 'mid' || zz === 'out') && !dd) { env.toast('Ball ' + (bb + 1) + ': short or long?'); return; }
-          vals.push({ zone: zz, dir: dd }); }
-        vals.forEach(function (val, k2) { test.shots[st.id][g * 3 + k2] = T.validEntry(st, val); }); put(test);
-        var arr = test.shots[st.id], nx3 = -1; for (var k3 = 0; k3 < arr.length; k3++) if (!arr[k3]) { nx3 = k3; break; }
-        s.lg = null; s.setup = false; if (nx3 >= 0) s.i = nx3; else s.edit = false; env.render(); return; }
-      if (a === 'sgtzone') { store({ zone: v }); return; } // v311: chips
+      if (a === 'sgttally' || a === 'sgttallym') { var tst = T.STATIONS[s.st], ar = test.shots[tst.id], tt = tallyState(tst, ar, s.i), G2 = tt.G; // v311
+        var sum = function () { return Object.keys(tt.c).reduce(function (n, k) { return n + tt.c[k]; }, 0); };
+        if (a === 'sgttallym') { if (tt.c[v] > 0) tt.c[v]--; env.render(); return; }
+        if (sum() >= G2.n) return; tt.c[v]++;
+        if (sum() < G2.n) { env.render(); return; }
+        var list = []; tallyKeys(tst).forEach(function (x) { for (var q = 0; q < tt.c[x[0]]; q++) list.push(tallyEntry(x[0])); });
+        list.forEach(function (val, q) { ar[G2.from + q] = T.validEntry(tst, val); }); put(test); s.tl = null;
+        var nx4 = -1; for (var q2 = 0; q2 < ar.length; q2++) if (!ar[q2]) { nx4 = q2; break; }
+        s.setup = false; if (nx4 >= 0) s.i = nx4; else { s.edit = false; s.i = G2.from; } env.render(); return; }
       if (a === 'sgtladsave') { var c2 = test.shots[st.id][s.i]; store({ n: s.lad != null ? s.lad : c2 ? c2.n : 0 }); return; }
       if (a === 'sgtsave') {
         if (v === 'holed') { store(st.kind === 'lag' || st.kind === 'wedge' ? { ft: 0, dir: '' } : { ft: 0 }); return; }

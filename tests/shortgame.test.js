@@ -17,9 +17,9 @@ function make(id, date, q) {
 }
 const sc = (t) => T.score(t, SG, 'pga');
 
-test('the test is 11 stations: 9 lag putts, 3 ladder attempts, 16 short putts, 20 chips, 10 bunker shots, 10 up and downs, 15 wedges', () => {
-  assert.deepStrictEqual(T.STATIONS.map((s) => s.shots.length), [9, 3, 16, 5, 5, 5, 5, 5, 5, 1, 15]);
-  assert.equal(T.TOTAL, 83, 'the up and down entry is 10 balls');
+test('the test is 11 stations: 15 lag putts (v311: 5 a spot), 3 ladder attempts, 16 short putts, 20 chips, 10 bunker shots, 10 up and downs, 15 wedges', () => {
+  assert.deepStrictEqual(T.STATIONS.map((s) => s.shots.length), [15, 3, 16, 5, 5, 5, 5, 5, 5, 1, 15]);
+  assert.equal(T.TOTAL, 89, 'the up and down entry is 10 balls');
   const c = T.STATION.compass.shots; assert.equal(c.filter((s) => s.line === 'up').length, 4); assert.deepStrictEqual([...new Set(c.map((s) => s.dist))], [3, 5, 7, 9]);
 });
 test('entries are checked: bad ones are dropped, a new test resumes at the first open shot', () => {
@@ -32,7 +32,7 @@ test('entries are checked: bad ones are dropped, a new test resumes at the first
 });
 test('score: plain units per skill, strokes gained underneath, benchmark = 100', () => {
   const S = sc(make('a', '2026-11-09T10:00:00Z', { miss: ['up9', 'down7', 'bl9', 'br7', 'br9'], over: 2, sand: 1 }));
-  assert.equal(S.skills.lag.value, 9, 'v311: lag = how many inside 3 ft'); assert.deepStrictEqual([S.skills.lag.zones.in, S.skills.lag.of], [9, 9]); assert.equal(S.skills.speed.value, 8); assert.equal(S.skills.speed.best, 9);
+  assert.equal(S.skills.lag.value, 15, 'v311: lag = how many inside 3 ft'); assert.deepStrictEqual([S.skills.lag.zones.in, S.skills.lag.of], [15, 15]); assert.deepStrictEqual(S.skills.lag.byDist.map((d) => [d.dist, d.inside, d.n]), [[30, 5, 5], [40, 5, 5], [50, 5, 5]]); assert.equal(S.skills.speed.value, 8); assert.equal(S.skills.speed.best, 9);
   assert.equal(S.skills.short.value, 6); assert.equal(S.skills.short.of, 8); assert.equal(S.skills.brk.value, 5);
   assert.equal(S.skills.chipShort.value, 0, '5 ft = the 3–6 zone'); assert.equal(S.skills.chipShort.zones.mid, 5); assert.equal(S.skills.flop.value, 0); assert.equal(S.skills.flop.zones.out, 5);
   assert.equal(S.skills.bkOn.value, 7); assert.equal(S.skills.bkOn.over, 2); assert.equal(S.skills.bkOn.sand, 1);
@@ -48,8 +48,8 @@ test('score: plain units per skill, strokes gained underneath, benchmark = 100',
 test('compare: first test has nothing to compare; later ones say better / worse / same against your usual', () => {
   const a = sc(make('a', '2026-08-01T10:00:00Z')), b = sc(make('b', '2026-09-01T10:00:00Z')), c = sc(make('c', '2026-10-01T10:00:00Z', { lag: 5.5, chip: 5.4 })); // v311: 5.5 ft = 3–6, so 0 of 9 inside 3
   assert.equal(T.compare(a, []).skills.lag.status, null);
-  const C = T.compare(c, [b, a]); assert.equal(C.skills.lag.status, 'worse'); assert.equal(C.skills.lag.usual, 9); assert.equal(C.skills.chipShort.status, 'same'); assert.equal(C.skills.wedge.status, 'same');
-  assert.deepStrictEqual(C.skills.lag.series, [9, 9, 0]); assert.equal(C.skills.lag.trend, 'steady', 'one drop is not slipping');
+  const C = T.compare(c, [b, a]); assert.equal(C.skills.lag.status, 'worse'); assert.equal(C.skills.lag.usual, 15); assert.equal(C.skills.chipShort.status, 'same'); assert.equal(C.skills.wedge.status, 'same');
+  assert.deepStrictEqual(C.skills.lag.series, [15, 15, 0]); assert.equal(C.skills.lag.trend, 'steady', 'one drop is not slipping');
   assert.equal(C.skills.speed.index, 100); assert.ok(C.avgIndex.lag != null, 'the average shape shows from the third test');
   assert.equal(T.compare(b, [a]).avgIndex.lag, null);
 });
@@ -64,7 +64,7 @@ test('interpret: first test sets the starting point; patterns become coach notes
   const I = T.interpret(s, T.compare(s, []));
   assert.equal(I.headline, 'Your starting point is set.'); assert.ok(I.plan.length >= 1 && I.plan.length <= 3);
   const txt = I.coach.map((c) => c.text).join(' | ');
-  assert.match(txt, /9 of 9 lag putts finished short/); assert.match(txt, /4 of 4 uphill putts went in, 0 of 4 downhill/); assert.match(txt, /3 of 10 bunker shots flew the green/);
+  assert.match(txt, /15 of 15 lag putts finished short/); assert.match(txt, /4 of 4 uphill putts went in, 0 of 4 downhill/); assert.match(txt, /3 of 10 bunker shots flew the green/);
   const steady = sc(make('b', '2026-12-09T10:00:00Z')), I2 = T.interpret(steady, T.compare(steady, [sc(make('c', '2026-11-01T10:00:00Z')), sc(make('d', '2026-10-01T10:00:00Z'))]));
   assert.equal(I2.headline, 'Everything is holding steady.');
 });
@@ -77,11 +77,15 @@ test('pictures: spider has benchmark, this test and (when known) your average; s
 });
 
 test('v168 lag putts are grouped by spot (30, 30, 30, 40 …) and older tests are moved into place once', () => {
-  assert.deepStrictEqual(T.STATION.lag.shots.map((x) => x.dist), [30, 30, 30, 40, 40, 40, 50, 50, 50]);
+  assert.deepStrictEqual(T.STATION.lag.shots.map((x) => x.dist), [30, 30, 30, 30, 30, 40, 40, 40, 40, 40, 50, 50, 50, 50, 50]);
   const old = { id: 'o', date: '2026-10-01T00:00:00Z', shots: { lag: [30, 40, 50, 40.1, 50.1, 30.1, 50.2, 30.2, 40.2].map((ft) => ({ ft, dir: 'short' })) } };
   const v = T.validTests([old])[0];
-  assert.strictEqual(v.v, 3); assert.deepStrictEqual(v.shots.lag.map((e) => e.ft), [30, 30.1, 30.2, 40, 40.1, 40.2, 50, 50.1, 50.2]);
-  assert.deepStrictEqual(T.validTests([v])[0].shots.lag.map((e) => e.ft), [30, 30.1, 30.2, 40, 40.1, 40.2, 50, 50.1, 50.2], 'not moved twice');
+  // v311: 5 a spot – an old spot's 3 balls fill its first 3 slots, the other two aren't part of that test (l3)
+  const ft = (L) => L.map((e) => e && e.ft); assert.strictEqual(v.v, 4); assert.strictEqual(v.l3, true);
+  assert.deepStrictEqual(ft(v.shots.lag), [30, 30.1, 30.2, null, null, 40, 40.1, 40.2, null, null, 50, 50.1, 50.2, null, null]);
+  assert.deepStrictEqual(ft(T.validTests([v])[0].shots.lag), ft(v.shots.lag), 'not moved twice'); assert.strictEqual(T.validTests([v])[0].l3, true);
+  assert.strictEqual(T.stationDone(v, T.STATION.lag), true, 'an old full spot is done'); assert.strictEqual(T.totalOf(v), T.TOTAL - 6 - 10, '6 lag slots and no up and down (older test)');
+  const S = T.score(v, SG, 'pga'); assert.deepStrictEqual(S.skills.lag.byDist.map((d) => d.n), [3, 3, 3]); assert.match(T.fmtVal(T.SKILL.lag, S.skills.lag), /^30 ft 0\/3 · 40 ft 0\/3 · 50 ft 0\/3 inside 3 ft$/);
 });
 test('v168 speed ladders: flat, uphill, downhill – a slope well short of flat is named as the leak', () => {
   assert.deepStrictEqual(T.STATION.ladder.shots.map((x) => x.label), ['Flat', 'Uphill', 'Downhill']);
@@ -143,7 +147,7 @@ test('v170: tests saved by v168 (v: 2, no sl) keep their uphill / downhill ladde
   assert.deepStrictEqual(v({ v: 2, sl: false, date: '2026-11-10T06:30:00Z' }).map(x => x.n), [7, 5, 6], 're-saved by v169 after v168 went out');
   assert.equal(v({ date: '2026-10-10T06:30:00Z' }), null, 'pre-v168: all flat');
   assert.equal(v({ v: 2, sl: false, date: '2026-10-10T06:30:00Z' }), null, 'pre-v168 re-saved by v169');
-  assert.equal(T.validTests([{ id: 'y', date: '2026-11-10T06:30:00Z', v: 2, shots: {} }])[0].v, 3);
+  assert.equal(T.validTests([{ id: 'y', date: '2026-11-10T06:30:00Z', v: 2, shots: {} }])[0].v, 4); // v311: v4
   assert.equal(v({ v: 3, sl: false, date: '2026-11-11T06:30:00Z' }), null, 'v: 3 says for sure');
 });
 
@@ -151,14 +155,14 @@ test('v174: up and down – one count of 10, its rate against the benchmark, wha
   const SG = require('../sg.js');
   assert.ok(Math.abs(T.udBench(SG, 'pga') - 0.59) < 0.03, 'PGA Tour about 59% (tour scrambling is about 58–60%)');
   assert.deepStrictEqual(T.validEntry(T.STATION.updown, { n: 6 }), { n: 6 }); assert.equal(T.validEntry(T.STATION.updown, { n: 11 }), null);
-  const t = T.blank('u', '2026-12-01T10:00:00Z', 'Q', 'd1w'); assert.equal(t.ud, true); assert.equal(T.totalOf(t), 83);
+  const t = T.blank('u', '2026-12-01T10:00:00Z', 'Q', 'd1w'); assert.equal(t.ud, true); assert.equal(T.totalOf(t), 89);
   t.shots.updown = [{ n: 6 }]; const v = T.validTests([t])[0]; assert.equal(T.entered(v), 10, 'counts as 10 shots');
   const S = T.score(v, SG, 'd1w').skills.updown;
   assert.equal(S.value, 6); assert.equal(S.rate, 0.6); assert.ok(Math.abs(S.cost - 0.4) < 1e-9, '60% up and down: each missed green costs 0.4');
   assert.ok(S.index > 100, '60% beats D1 women (about 50%)');
   // a test from before v174 has no up and down station: not a missing shot
   const old = T.validTests([{ id: 'o', date: '2026-11-09T10:00:00Z', v: 3, sl: true, shots: {} }])[0];
-  assert.equal(old.ud, false); assert.equal(T.totalOf(old), 73); assert.ok(T.stationDone(old, T.STATION.updown));
+  assert.equal(old.ud, false); assert.equal(T.totalOf(old), 79); assert.ok(T.stationDone(old, T.STATION.updown));
   assert.equal(T.score(old, SG, 'd1w').skills.updown.value, null);
 });
 
@@ -173,15 +177,15 @@ test('v311 zones: lag and chips by zone – one tap a ball; old exact feet go in
   assert.deepStrictEqual([5, 6, 9, 11].map((ft) => T.zoneOf(T.STATION.rough, { ft })), ['in', 'in', 'mid', 'out']);
   assert.strictEqual(T.zoneLabel(T.STATION.chipLong, 'mid'), '6–10 ft');
   // a new zone test and an old exact-feet test with the same zones score the same
-  const z = T.validTests([{ id: 'z', date: '2026-12-01T00:00:00Z', shots: { lag: ['holed', 'in', 'in', 'in', 'mid', 'mid', 'in', 'out', 'out'].map((zone) => ({ zone, dir: 'short' })), chipLong: ['in', 'in', 'mid', 'mid', 'out'].map((zone) => ({ zone })) } }])[0];
-  const f = T.validTests([{ id: 'f', date: '2026-11-01T00:00:00Z', shots: { lag: [0, 1, 2.5, 3, 4, 5.9, 0.5, 12, 7].map((ft) => ({ ft, dir: 'short' })), chipLong: [2, 6, 7, 10, 22].map((ft) => ({ ft })) } }])[0];
+  const z = T.validTests([{ id: 'z', date: '2026-12-01T00:00:00Z', v: 4, shots: { lag: ['holed', 'in', 'in', 'in', 'mid', 'mid', 'in', 'out', 'out', 'in', 'in', 'mid', 'out', 'in', 'in'].map((zone) => ({ zone, dir: 'short' })), chipLong: ['in', 'in', 'mid', 'mid', 'out'].map((zone) => ({ zone })) } }])[0];
+  const f = T.validTests([{ id: 'f', date: '2026-11-01T00:00:00Z', v: 4, shots: { lag: [0, 1, 2.5, 3, 4, 5.9, 0.5, 12, 7, 1, 2, 5, 8, 1, 2].map((ft) => ({ ft, dir: 'short' })), chipLong: [2, 6, 7, 10, 22].map((ft) => ({ ft })) } }])[0];
   const Z = T.score(z, SG, 'pga'), F = T.score(f, SG, 'pga');
-  assert.strictEqual(Z.skills.lag.value, 5); assert.deepStrictEqual(Z.skills.lag.zones, { holed: 1, in: 4, mid: 2, out: 2, miss: 0, inside: 5, n: 9 });
-  assert.strictEqual(F.skills.lag.value, 5); assert.ok(Math.abs(Z.skills.lag.sg - F.skills.lag.sg) < 1e-9); assert.ok(Math.abs(Z.skills.chipLong.sg - F.skills.chipLong.sg) < 1e-9);
+  assert.strictEqual(Z.skills.lag.value, 9); assert.deepStrictEqual(Z.skills.lag.zones, { holed: 1, in: 8, mid: 3, out: 3, miss: 0, inside: 9, n: 15 });
+  assert.strictEqual(F.skills.lag.value, 9); assert.ok(Math.abs(Z.skills.lag.sg - F.skills.lag.sg) < 1e-9); assert.ok(Math.abs(Z.skills.chipLong.sg - F.skills.chipLong.sg) < 1e-9);
   assert.strictEqual(Z.skills.chipLong.value, 2); assert.strictEqual(Z.skills.chipLong.inside, 6);
   // the benchmark's count inside the ring: a sensible share, more for the short chips than the long ones
   const b = T.score(T.validTests([{ id: 'b', date: '2026-12-01T00:00:00Z', shots: { chipShort: [1, 2, 3, 4, 5].map(() => ({ zone: 'in' })), chipLong: [1, 2, 3, 4, 5].map(() => ({ zone: 'in' })) } }])[0], SG, 'pga');
   const pS = b.skills.chipShort.bench / 5, pL = b.skills.chipLong.bench / 5; assert.ok(pS > 0.2 && pS < 0.6, 'short ' + pS); assert.ok(pL > 0.3 && pL < 0.8, 'long ' + pL);
-  assert.ok(Z.skills.lag.bench > 4 && Z.skills.lag.bench < 9, 'tour lag inside 3 from 30–50 ft: ' + Z.skills.lag.bench);
-  assert.match(T.fmtVal(T.SKILL.lag, Z.skills.lag), /^5 of 9 inside 3 ft$/); assert.match(T.fmtVal(T.SKILL.chipLong, Z.skills.chipLong), /^2 of 5 inside 6 ft$/);
+  assert.ok(Z.skills.lag.bench > 6 && Z.skills.lag.bench < 15, 'tour lag inside 3 from 30–50 ft: ' + Z.skills.lag.bench);
+  assert.match(T.fmtVal(T.SKILL.lag, Z.skills.lag), /^30 ft 4\/5 · 40 ft 2\/5 · 50 ft 3\/5 inside 3 ft$/, 'v311 (Scott): each spot on its own, never x of 15'); assert.match(T.fmtVal(T.SKILL.chipLong, Z.skills.chipLong), /^2 of 5 inside 6 ft$/);
 });

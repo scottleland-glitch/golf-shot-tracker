@@ -4025,3 +4025,23 @@ html body .sgtlag .sgtlagdir { grid-template-columns: repeat(4, minmax(0, 1fr));
 html body .sgtlag .sgtlagdir.sgtlagsl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html body .sgtlag .sgtlagdir .frostchip { min-height: 44px; font-size: 14px; white-space: nowrap; }
 html body .sgtzones .sel { background: #0b5d1e; color: #fff; }
+/* v311: tally entry – tap a zone once per ball */
+html body .sgttally .sgttal { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin-top: 8px; }
+html body .sgttally .sgttaladd { min-height: 64px; border: 0; border-radius: 16px; background: rgba(255,255,255,.75); color: #17301f; font-size: 17px; font-weight: 700; text-align: left; padding: 8px 16px; display: flex; flex-direction: column; justify-content: center; font-family: inherit; }
+html body .sgttally .sgttaladd small { font-size: 12px; font-weight: 500; opacity: .7; }
+html body .sgttally .sgttal.on .sgttaladd { background: #0b5d1e; color: #fff; }
+html body .sgttally .sgttaladd:disabled { opacity: .55; }
+html body .sgttally .sgttaln { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 26px; font-weight: 800; color: #17301f; pointer-events: none; }
+html body .sgttally .sgttal.on .sgttaln { color: #fff; right: 64px; }
+html body .sgttally .sgttalm { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(23,48,31,.12); font-size: 24px; font-weight: 600; color: #17301f; }
+html body .sgttally .sgttal:not(.on) { grid-template-columns: 1fr; }
+html body .sgttally .sgttalg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+html body .sgttally .sgttalg.one { grid-template-columns: 1fr; }
+html body .sgttally .sgttalh { margin: 14px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; opacity: .65; }
+html body .sgttally .sgttal, html body .sgttally .sgttal:not(.on) { grid-template-columns: 1fr; }
+html body .sgttally .sgttal.on .sgttaln { right: 14px; }
+html body .sgttally .sgttaladd { padding-right: 52px; min-height: 68px; }
+html body .sgttally .sgttalm { position: absolute; top: -8px; right: -6px; width: 34px; height: 34px; font-size: 20px; line-height: 1; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+html body .sgttalrows { grid-template-columns: 1fr; } html body .sgttalrows .sgtshot { text-align: left; padding: 10px 14px; } html body .sgttalrows .sgtshot b { white-space: normal; }
+html body .sgttally .sgttalm { top: 50%; right: 44px; transform: translateY(-50%); width: 30px; height: 30px; min-height: 0; padding: 0; align-self: auto; background: rgba(255,255,255,.9); color: #0b5d1e; font-size: 18px; font-weight: 800; box-shadow: none; }
+html body .sgttally .sgttal.on .sgttaladd { padding-right: 84px; }
