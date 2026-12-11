@@ -30,7 +30,7 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js');
   // v215: recommendations off, logging on → the log and charts stay; no list, sessions or targets
   await page.click('#prmoderecs'); await page.waitForSelector('#prmode'); await page.waitForTimeout(200);
   assert.strictEqual(await page.evaluate(() => localStorage.getItem('golfsg.mode.v1')), '{"scott":"log"}');
-  assert.strictEqual(await page.$('#prsess'), null); assert.strictEqual(await page.$('#plancard'), null); assert.ok(await page.$('#prbig'), 'Log practice stays');
+  assert.match(await page.textContent('#prsess'), /Start practice/, 'v312: the practice timer stays'); assert.strictEqual(await page.$('#plancard'), null); assert.ok(await page.$('#prbig'), 'Log practice stays');
   assert.match(await page.textContent('#wktot'), /logged$/); assert.strictEqual(await page.$('#weekcard .wktgt'), null); assert.strictEqual(await page.$('#wkbal'), null);
   assert.ok(await page.$('#tbpractice'), 'the Practice tab stays'); assert.strictEqual(await page.getAttribute('#prmoderecs', 'aria-checked'), 'false'); ok('recommendations off: log, charts and week card stay; no list, sessions or targets');
   await page.click('#prmodelog'); await page.waitForSelector('#home'); await page.waitForTimeout(300);

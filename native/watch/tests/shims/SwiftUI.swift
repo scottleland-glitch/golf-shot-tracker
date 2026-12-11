@@ -116,6 +116,13 @@ public struct ForEach<D: RandomAccessCollection, ID: Hashable, C: View>: Primiti
 public struct GridItem { public struct Size { public static func flexible() -> Size { Size() } }
     public init(_ size: Size = .flexible(), spacing: CGFloat? = nil) {} }
 public struct LazyVGrid<C: View>: PrimitiveView { public init(columns: [GridItem], spacing: CGFloat? = nil, @ViewBuilder content: () -> C) {} }
+// v312: the test's two pages (entry / controls) and the live practice clock
+public struct Group<C: View>: PrimitiveView { public init(@ViewBuilder content: () -> C) {} }
+public struct TabView<SelectionValue: Hashable, C: View>: PrimitiveView { public init(selection: Binding<SelectionValue>?, @ViewBuilder content: () -> C) {} }
+public struct PageTabViewStyle { public init() {} }
+public struct TimelineViewDefaultContext { public let date: Date = Date() }
+public struct PeriodicTimelineSchedule { public static func periodic(from: Date, by: TimeInterval) -> PeriodicTimelineSchedule { PeriodicTimelineSchedule() } }
+public struct TimelineView<C: View>: PrimitiveView { public init(_ schedule: PeriodicTimelineSchedule, @ViewBuilder content: @escaping (TimelineViewDefaultContext) -> C) {} }
 public struct Button<L: View>: PrimitiveView {
     public init(action: @escaping () -> Void, @ViewBuilder label: () -> L) {}
     public init(role: ButtonRole?, action: @escaping () -> Void, @ViewBuilder label: () -> L) {}
@@ -188,6 +195,9 @@ extension View {
     public func onChange<V: Equatable>(of v: V, perform: @escaping (V) -> Void) -> some View { self }
     public func environmentObject<O: ObservableObject>(_ o: O) -> some View { self }
     public func focusable(_ f: Bool = true) -> some View { self }
+    public func tabViewStyle(_ s: PageTabViewStyle) -> some View { self }
+    public func id<V: Hashable>(_ v: V) -> some View { self }
+    public func tag<V: Hashable>(_ v: V) -> some View { self }
     public func confirmationDialog<A: View>(_ title: String, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, @ViewBuilder actions: () -> A) -> some View { self }
     public func digitalCrownRotation<V: BinaryFloatingPoint>(_ binding: Binding<V>, from: V, through: V, by stride: V.Stride? = nil, sensitivity: DigitalCrownRotationalSensitivity = .high, isContinuous: Bool = false, isHapticFeedbackEnabled: Bool = true) -> some View where V.Stride: BinaryFloatingPoint { self }
 }

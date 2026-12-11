@@ -41,8 +41,8 @@ const L = []; for (let w = 1; w <= 6; w++) ['short', 'lag', 'chip'].forEach((k, 
       const R = JSON.parse(localStorage.getItem('golfsg.rounds.v1')), n = Object.assign({}, R[0], { id: 'new', date: new Date().toISOString(), updated: new Date().toISOString() }); R.push(n); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); });
     await page.reload(); await page.click('#tbpractice'); await page.waitForSelector('#wacard'); assert.match(await page.textContent('#wacard .waeye'), /^Updated after \w+day's round$/);
     ok('a round that changes the week brings it back: Updated after …\'s round');
-    // Start this week → closes it and opens today's session
-    await page.click('#wago'); await page.waitForSelector('#sesssheet'); assert.strictEqual(await page.$('#wacard'), null); ok('Start this week → today\'s session');
+    // Start this week → closes it and opens the practice timer (v312: sessions are gone)
+    await page.click('#wago'); await page.waitForSelector('#ptpage'); await page.click('#ptleave'); await page.waitForSelector('#practicepage'); assert.strictEqual(await page.$('#wacard'), null); ok('Start this week → the practice timer');
     // logging practice this week hides a new week's card; recommendations off → no card
     await page.evaluate(() => { localStorage.removeItem('golfsg.wkahead.v1'); const L = JSON.parse(localStorage.getItem('golfsg.practice.v1')); L.push({ id: 'now', date: new Date().toISOString().slice(0, 10) + 'T12:00:00', player: 'Scott', spoke: 'short', focus: 'x', min: 20 }); localStorage.setItem('golfsg.practice.v1', JSON.stringify(L)); });
     await page.reload(); await page.click('#tbpractice'); await page.waitForSelector('#gapcard'); assert.strictEqual(await page.$('#wacard'), null, 'already practising this week');

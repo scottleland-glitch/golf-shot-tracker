@@ -189,3 +189,19 @@ test('v311 zones: lag and chips by zone – one tap a ball; old exact feet go in
   assert.ok(Z.skills.lag.bench > 6 && Z.skills.lag.bench < 15, 'tour lag inside 3 from 30–50 ft: ' + Z.skills.lag.bench);
   assert.match(T.fmtVal(T.SKILL.lag, Z.skills.lag), /^30 ft 4\/5 · 40 ft 2\/5 · 50 ft 3\/5 inside 3 ft$/, 'v311 (Scott): each spot on its own, never x of 15'); assert.match(T.fmtVal(T.SKILL.chipLong, Z.skills.chipLong), /^2 of 5 inside 6 ft$/);
 });
+test('v312: the test as steps (watch and phone) – counts per spot, made / missed, feet, skip a station', () => {
+  const t = T.blank('s', '2026-12-11T10:00:00Z', 'Scott', 'pga'), S = T.steps(t);
+  assert.strictEqual(S.length, 3 + 3 + 16 + 4 + 2 * 5 + 1 + 15, 'lag spots, ladders, putts, 4 chip stations, 10 bunker balls, up and down, 15 wedges');
+  assert.deepStrictEqual(S.slice(0, 3).map((p) => [p.kind, p.title, p.balls]), [['tally', 'Lag · 30 ft', 5], ['tally', 'Lag · 40 ft', 5], ['tally', 'Lag · 50 ft', 5]]);
+  assert.strictEqual(T.applyStep(t, 0, { c: { in: 2, midshort: 1 } }), 'count', 'every ball counted first');
+  assert.strictEqual(T.applyStep(t, 0, { c: { in: 2, midshort: 1, outlong: 2 } }), '');
+  assert.deepStrictEqual(t.shots.lag.slice(0, 5), [{ zone: 'in', dir: '' }, { zone: 'in', dir: '' }, { zone: 'mid', dir: 'short' }, { zone: 'out', dir: 'long' }, { zone: 'out', dir: 'long' }]);
+  assert.deepStrictEqual(T.steps(t)[0].c, { in: 2, midshort: 1, midlong: 0, outshort: 0, outlong: 2 }); assert.strictEqual(T.nextStep(t).title, 'Lag · 40 ft');
+  const n = (st) => T.steps(t).filter((p) => p.st === st)[0].n;
+  assert.strictEqual(T.applyStep(t, n('compass'), { made: false, miss: 'left' }), ''); assert.deepStrictEqual(t.shots.compass[0], { made: false, miss: 'left' });
+  assert.strictEqual(T.applyStep(t, n('ladder'), { n: 6 }), ''); assert.strictEqual(T.applyStep(t, n('bkShort'), { res: 'over' }), ''); assert.strictEqual(T.applyStep(t, n('wedge'), { ft: 14, dir: 'shortleft' }), '');
+  assert.deepStrictEqual([t.shots.ladder[0], t.shots.bkShort[0], t.shots.wedge[0]], [{ n: 6 }, { res: 'over' }, { ft: 14, dir: 'shortleft' }]);
+  assert.strictEqual(T.skipStation(t, 'flop'), ''); assert.ok(T.stationDone(t, T.STATION.flop)); assert.ok(T.steps(t).filter((p) => p.st === 'flop')[0].done);
+  assert.deepStrictEqual(T.validTests([t])[0].skip, { flop: 1 }, 'a skip is kept');
+  assert.strictEqual(T.applyStep(t, n('chipShort'), { c: { in: 5 } }), ''); assert.strictEqual(T.score(t, SG, 'pga').skills.chipShort.value, 5);
+});

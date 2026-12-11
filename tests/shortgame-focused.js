@@ -39,19 +39,21 @@ function make(id, date, q) { const t = T.blank(id, date, 'Scott', 'scm');
   await page.click('#sgtstart'); await page.waitForSelector('#sgtintro');
   for (let k = 0; k < 4; k++) { await page.click('#sgtintronext'); await page.waitForTimeout(600); if (k === 1) { assert.match(await page.textContent('#sgtintro .sgtislide[data-n="2"]'), /Ten balls,\s*one number/); await shot('01c-intro-updown'); } }
   assert.strictEqual(await page.textContent('#sgtintronext'), 'Start the test');
-  await page.click('#sgtintronext'); await page.waitForSelector('#sgtrun'); await shot('03-lag-setup', true);
+  // v312 (Scott): Start lands on the black step-through, not the blue station page
+  await page.click('#sgtintronext'); await page.waitForSelector('#sgspage'); assert.ok(!(await page.$('#tabbar .tb')), 'no tab bar over the step-through'); await shot('03-lag-step');
   const type = async (v) => { await page.fill('#sgtft', String(v)); };
-  // lag
-  // v168: balls from each spot scored together (30, 40, 50 ft) – v311: five a spot
+  // lag: balls from each spot scored together (30, 40, 50 ft) – v311: five a spot, a count per box; the spot saves itself after the fifth
   const LV = [6, 2, 6, 7.5, 1, 5, 7, 2.5, 4, 3, 9, 8, 10, 2, 7];
-  for (let g = 0; g < 3; g++) { assert.strictEqual(await page.textContent('#sgtwhat'), [30, 40, 50][g] + ' ft · five balls');
-    // v311: a count per zone – tap a zone once for each ball; the spot saves itself after the fifth
+  for (let g = 0; g < 3; g++) { assert.strictEqual(await page.textContent('#sgswhat'), [30, 40, 50][g] + ' ft · 5 balls');
     for (let b = 0; b < 5; b++) { const ft = LV[g * 5 + b], sl = (g * 5 + b) % 4 === 3 ? 'long' : 'short', k = ft <= 3 ? 'in' : (ft <= 6 ? 'mid' : 'out') + sl;
-      if (g === 1 && b === 3) { await shot('04-lag-entry', true); assert.match(await page.textContent('#sgttaltot'), /3 of 5 counted/); }
-      await page.click('#sgtt' + k); } }
-  await page.waitForSelector('#sgtdonecard'); await shot('05-lag-done', true);
-  assert.match(await page.textContent('#sgtdonecard'), /30 ft 2\/5 · 40 ft 2\/5 · 50 ft 1\/5 inside 3 ft/, 'v311 (Scott): each spot x/5, no overall count');
-  await page.click('#sgtnext');
+      if (g === 1 && b === 3) { await shot('04-lag-entry'); assert.match(await page.textContent('#sgscount'), /3 of 5 counted/); }
+      await page.click('#sgsc' + k); } }
+  await page.waitForSelector('#sgsdone'); await shot('05-lag-done');
+  assert.match(await page.textContent('#sgsdone'), /30 ft 2\/5 · 40 ft 2\/5 · 50 ft 1\/5 inside 3 ft/, 'v311 (Scott): each spot x/5, no overall count');
+  assert.match(await page.textContent('#sgsbar-lag'), /✓/);
+  // v312: See all stations → the progress bars; a station opens its page (the old blue one, now ‹ Progress and Resume test)
+  await page.click('[data-act="sgtprog"]'); await page.waitForSelector('#sgsprog'); await shot('05b-progress'); assert.match(await page.textContent('#sgsresume'), /Resume test · Speed ladder/);
+  await page.click('#sgsbar-ladder'); await page.waitForSelector('#sgtrun'); assert.ok(await page.$('#sgtresumebtn')); assert.match(await page.textContent('#sgthubbtn'), /Progress/);
   // ladder
   // v168: ladders flat, uphill, downhill
   for (const [n, lbl] of [[8, 'Flat'], [6, 'Uphill'], [4, 'Downhill']]) { assert.match(await page.textContent('#sgtwhat'), new RegExp('^' + lbl + ' ladder')); for (let k = 0; k < n; k++) await page.click('[data-act="sgtlad"][data-v="1"]'); if (n === 6) await shot('06-ladder', true); await page.click('#sgtladsave'); }

@@ -31,7 +31,7 @@
   // v166 short game tests (shortgame.js): [{ id, date, player, baseline, cond, done, shots }] – per player, in the backups
   var SGK = 'golfsg.sgtests.v1';
   function sgTests() { if (typeof CO !== 'undefined' && CO && CO.ctx) return SGTEST.validTests(CO.ctx.tests || []); try { return SGTEST.validTests(JSON.parse(localStorage.getItem(SGK) || '[]')); } catch (e) { return []; } }
-  function saveSgTests(list) { if (typeof roGuard === 'function' && roGuard()) return; localStorage.setItem(SGK, JSON.stringify(list)); backupDirty(3000); }
+  function saveSgTests(list) { if (typeof roGuard === 'function' && roGuard()) return; localStorage.setItem(SGK, JSON.stringify(list)); backupDirty(3000); try { if (window.STROKEWISE_WATCH) window.STROKEWISE_WATCH.changed(); } catch (e) {} } // v312: the test runs on the watch too
   // v245 sim dispersion (dispersion.js): [{ id, date, player, source, name, shots: [{ club, target, carry, total, offline }] }] – per player, in the backups
   var SIMK = 'golfsg.sim.v1';
   function simSessions() { if (typeof CO !== 'undefined' && CO && CO.ctx) return DISP.validSessions(CO.ctx.sim || []); try { return DISP.validSessions(JSON.parse(localStorage.getItem(SIMK) || '[]')); } catch (e) { return []; } }
@@ -77,6 +77,13 @@
   var rounds = load();
   (function () { var n = playerName(), ch = false; if (n) rounds.forEach(function (r) { if (!r.player) { r.player = n; ch = true; } }); if (ch) localStorage.setItem(KEY, JSON.stringify(rounds)); })(); // rounds belong to this phone's player
   var view = { screen: 'home', roundId: localStorage.getItem(CUR), hole: 0, menu: null };
+  // v312 (Scott): the practice timer (ptimer.js) – one clock per area, a session clock, Finish logs it. Runs on the watch too.
+  var PTK = 'golfsg.ptimer.v1';
+  function ptLoad() { try { return JSON.parse(localStorage.getItem(PTK) || 'null'); } catch (e) { return null; } }
+  function ptSave(o) { if (typeof roGuard === 'function' && roGuard()) return; try { if (o) localStorage.setItem(PTK, JSON.stringify(o)); else localStorage.removeItem(PTK); } catch (e) {} try { if (window.STROKEWISE_WATCH) window.STROKEWISE_WATCH.changed(); } catch (e) {} }
+  function ptLog(list) { var lst = practice(), n = 0; list.forEach(function (e) { if (!lst.some(function (x) { return x.id === e.id; })) { lst.push(e); n++; } }); if (n) savePractice(lst); return n; }
+  var PTUI = PTIMER.ui({ view: view, render: function () { render(); }, toast: function (m) { toast(m); }, who: function () { return playerName(); }, load: ptLoad, save: ptSave, logEntries: ptLog,
+    get watch() { return !!window.STROKEWISE_WATCH; } });
   // v166 Short game test screens (shortgame-ui.js); the functions below are hoisted
   var SGTUI = SGTEST.ui({ SG: SG, view: view, tests: sgTests, saveTests: saveSgTests, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
     baselineOf: function (who) { return myBench(who); }, // v177: the player's benchmark (tests are scored against it, whatever they were taken with)
@@ -245,7 +252,7 @@
     else if (view.screen === 'bag') el.innerHTML = bagHTML();
     else if (view.screen === 'help') el.innerHTML = helpHTML(); // v128
     else if (view.screen === 'mygame') el.innerHTML = myGameHTML(); // v141
-    else if (view.screen === 'practice' && !view.sessPeek && !roPlanOn() && sessOf(mgWho())) { view.screen = 'session'; el.innerHTML = sessionPageHTML(); } // v282: a session in progress owns Practice
+    else if (view.screen === 'ptimer') el.innerHTML = PTUI.html(); // v312: the practice timer
     else if (view.screen === 'practice') el.innerHTML = practicePageHTML(); // v194
     else if (view.screen === 'session') el.innerHTML = sessionPageHTML(); // v282: the session runs on its own page
     else if (view.screen === 'trends') el.innerHTML = trendsHTML(); // v194
@@ -274,7 +281,7 @@
     // v198: the tab bar / page bar live on <body>, not inside the page – an animating or blurred page would otherwise make
     // iPhone Safari pin "fixed" to the page instead of the screen (Scott: the bar floated mid-screen on My Game)
     ['tabbar', 'pagebar'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); });
-    var pb = rbOn || view.prLog || view.mv || view.sess || view.screen === 'session' ? '' : pageBarHTML() || tabBarHTML(); /* v198: the Rounds move bar too */ /* v195: the log sheet has its own Save / Cancel */ if (pb) document.body.insertAdjacentHTML('beforeend', pb);
+    var pb = rbOn || view.prLog || view.mv || view.sess || view.screen === 'session' || view.screen === 'ptimer' || (view.screen === 'sgtest' && SGTUI.full()) ? '' : pageBarHTML() || tabBarHTML(); /* v198: the Rounds move bar too */ /* v195: the log sheet has its own Save / Cancel */ if (pb) document.body.insertAdjacentHTML('beforeend', pb);
     document.body.classList.toggle('hastab', !!(pb && pb.indexOf('id="tabbar"') >= 0)); hcStart(); /* v200: the Home card's rotation */ wkStart(); /* v206 */ coDecorate(); coSearch(); coSheets(); prSheets(); tourSheet(); /* v212, v216 */
     document.body.classList.toggle('hasrbar', rbOn || !!pb);
     if (view.screen === 'disp') DISPUI.mount(); // v245: draw the dispersion picture (and run its animation)
@@ -3342,8 +3349,8 @@
       h += moreHTML(who, D);
       return h + '</div>';
     }
-    h += sessResumeHTML(who); // v282: a session in progress sits on its own bar at the top, not among the cards
-    h += '<div class="prtop">' + (rc ? '<button class="primary prbig" data-act="sessopen" id="prsess">' + (sessOf(who) ? '▶ Resume session' : '▶ Start a session') + '</button><button class="glass prbig2" data-act="prlog" id="prbig">+ Log practice</button>' : '<button class="primary prbig" data-act="prlog" id="prbig">+ Log practice</button>') + '</div>' + quickRowHTML('prqrow', [['report', 'grep', 'Report'], ['trends', 'gotrends', 'Trend']]); // v198; v205: start a session
+    h += PTUI.bar(); // v312: a timer in progress sits on its own bar at the top
+    h += '<div class="prtop"><button class="primary prbig" data-act="ptopen" id="prsess">' + (PTUI.bar() ? '▶ Back to practice' : '▶ Start practice') + '</button><button class="glass prbig2" data-act="prlog" id="prbig">+ Log practice</button></div>' + quickRowHTML('prqrow', [['report', 'grep', 'Report'], ['trends', 'gotrends', 'Trend']]); // v198; v205: start a session
     // v221: your week ahead (Mondays) · your game and your training · this week · more
     h += rc ? weekAheadHTML(who, P) + gapCardHTML(who) + typicalCardHTML(who, P) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + typicalCardHTML(who, P) + weekCardHTML(who, P, true); // v215: no list, sessions or targets
     h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : '');
@@ -7388,10 +7395,11 @@
     if (acctAct(act, v, b)) return; // v305 account: sign in, sign out, delete
     if (coAct(act, v, b)) return; // v212 coach sharing
     if (prDayAct(act, v)) return; // v216 practice by day
-    if (act === 'waclose' || act === 'wago') { var wwho = mgWho(); waMark(wwho, planData(wwho)); view.waForce = false; if (act === 'wago') { view.sess = sessOf(wwho) ? null : { min: 0, list: null, feel: {} }; view.prLog = null; view.screen = 'session'; window.scrollTo(0, 0); } /* v282: the session page */ render(); if (act === 'wago') { var ss2 = document.getElementById('sesssheet'); if (ss2 && ss2.scrollIntoView) ss2.scrollIntoView({ block: 'start' }); } return; } // v221
+    if (act === 'waclose' || act === 'wago') { var wwho = mgWho(); waMark(wwho, planData(wwho)); view.waForce = false; if (act === 'wago') { view.prLog = null; view.screen = 'ptimer'; window.scrollTo(0, 0); } /* v312: the practice timer */ render(); return; } // v221
     if (act === 'prmore') { view.prMore = view.prMore === v ? null : v; render(); return; }
     if (CO.view && act === 'home') { exitAthlete(); view.screen = 'athletes'; render(); window.scrollTo(0, 0); return; } // an athlete's ‹ Home → back to the list
     if (/^dsp/.test(act)) { DISPUI.act(act, v, b); return; } // v245 sim dispersion
+    if (/^pt(open|leave|area|focus|pause|resume|end|endno|save|discard)$/.test(act)) { PTUI.act(act, v); return; } // v312 practice timer
     if (/^sgt/.test(act) && act !== 'sgtoggle') { SGTUI.act(act, v, b); return; } // v166 short game test (v167: not Round stats' Strokes gained toggle, 'sgtoggle')
     switch (act) {
       case 'liveshare': if (!live || !r) return; live.start(r.id); view.liveCard = true; render(); liveSend(r); return;
@@ -7989,6 +7997,30 @@
   // Apple Watch link (watch-app branch): the few things native/watch.js needs from the app. Only the iPhone app's watch build loads watch.js;
   // on the website nothing calls these, so they change nothing.
   window.STROKEWISE_APP = {
+    // v312 (Scott): the practice timer on the watch – the stored timer (finished ones too, so the watch sees it end) …
+    ptimer: function () { return PTIMER.valid(ptLoad()); },
+    // … and one from the watch: the newer one wins. A finished one (not discarded) is logged once (entry ids come from the timer's id).
+    ptimerIn: function (t) {
+      var inc = PTIMER.valid(t); if (!inc) return { ok: false, reason: 'bad' };
+      if (typeof roGuard === 'function' && roGuard()) return { ok: false, retry: true };
+      var mine = PTIMER.valid(ptLoad());
+      if (mine && !((inc.u || 0) > (mine.u || 0))) return { ok: true, old: true }; // ours is newer (or the same): keep it
+      try { localStorage.setItem(PTK, JSON.stringify(inc)); } catch (e) {}
+      if (inc.done && !inc.drop) { var n = ptLog(PTIMER.entries(inc, playerName(), inc.u)); if (n) toast('From your watch: practice saved ✓'); if (view.screen === 'ptimer') view.screen = 'practice'; }
+      else if (inc.done && view.screen === 'ptimer') view.screen = 'practice';
+      render(); return { ok: true };
+    },
+    // v312: the short game test on the watch – the open test as steps (shortgame.js), for this phone's player
+    sgt: function () { var who = playerName(), t = sgTests().filter(function (x) { return !x.done && samePlayer(x.player || who, who); }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
+      if (!t) return null; var S = SGTEST.steps(t), nx = SGTEST.nextStep(t);
+      return { id: t.id, u: t.u || Date.parse(t.date) || 0, cur: nx ? nx.n : -1, total: SGTEST.totalOf(t), entered: SGTEST.entered(t), steps: S.map(function (p) { var o = Object.assign({}, p); delete o.si; return o; }) }; },
+    // a step entered (or a station skipped) on the watch
+    sgtIn: function (e) {
+      if (typeof roGuard === 'function' && roGuard()) return { ok: false, retry: true };
+      var all = sgTests(), t = all.filter(function (x) { return x.id === e.test; })[0]; if (!t) return { ok: false, reason: 'notest' };
+      var why = e.skip ? SGTEST.skipStation(t, e.skip) : SGTEST.applyStep(t, Math.round(Number(e.step)), e.val); if (why) return { ok: false, reason: why };
+      t.u = Date.now(); saveSgTests(all); render(); return { ok: true };
+    },
     rounds: function () { return rounds; },
     current: function () { return localStorage.getItem(CUR); },
     // v253: the clubs for the watch's club list, longest first, with the carry for today's conditions when My Bag has one
@@ -7996,7 +8028,8 @@
       return L.length ? L.map(function (c) { var y = c.carry > 0 ? (b.useCond ? BAG.clubCarry(c, b) : c.carry) : null; return y ? { c: c.code, y: Math.round(y) } : { c: c.code }; }) : SG.CLUBS.filter(function (c) { return !/^putter$/i.test(c); }).map(function (c) { return { c: c }; }); },
     // v281 (Scott): practice drills on the watch – today's assigned drills (the Practice next list) and the whole library at each drill's level.
     // null when the practice plan is off for this player (the watch then shows no Practice button).
-    practice: function () { var who = playerName(); if (typeof DRILLS === 'undefined' || !who || !recsOn(who)) return null;
+    practice: function () { return null; }, // v312 (Scott): the watch's Practice is the timer now (ptimer) – no drill lists or sessions
+    practiceOld: function () { var who = playerName(); if (typeof DRILLS === 'undefined' || !who || !recsOn(who)) return null;
       var logs = practiceOf(who), P = null; try { P = planData(who); } catch (e) {}
       var today = []; (P ? P.items : []).forEach(function (it) { var X = planDrill(who, it); if (X) today.push({ id: X.drill.id, area: it.name }); });
       var S = sessOf(who), D = sessDone(who, S); // v281: the session in progress, with what's already logged

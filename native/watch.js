@@ -61,6 +61,9 @@
     var key = st.roundId && !st.over && !(st.upd && Date.now() - st.upd > 6 * 3600 * 1000) ? st.roundId : '';
     var se = st.practice && st.practice.session;
     if (!key && se && se.items && se.items.some(function (x) { return !x.done; }) && se.day === localDay()) key = 'sess:' + se.id;
+    // v312: a practice timer started on the phone (running, today) or a short game test touched in the last 3 h wakes it the same way
+    var pt = st.ptimer; if (!key && pt && !pt.done && pt.cur && pt.src !== 'watch' && pt.day === localDay()) key = 'pt:' + pt.id;
+    var tg = st.sgt; if (!key && tg && tg.cur >= 0 && Date.now() - (tg.u || 0) < 3 * 3600 * 1000) key = 'sgt:' + tg.id;
     if (!key || !P.startWatchApp || launchBusy) return;
     var seen = ''; try { seen = localStorage.getItem(LAUNCH_KEY) || ''; } catch (e) {}
     if (seen === key) return;
@@ -69,7 +72,7 @@
     if (tries.id !== key) tries = { id: key, n: 0, at: 0 };
     if (tries.n >= 3 || Date.now() - tries.at < 20000) return;
     tries.n++; tries.at = Date.now(); launchBusy = true;
-    log((key.indexOf('sess:') === 0 ? 'new session' : 'new round') + ': waking the watch app' + (tries.n > 1 ? ' (try ' + tries.n + ')' : ''));
+    log((key.indexOf('sess:') === 0 ? 'new session' : key.indexOf('pt:') === 0 ? 'practice timer' : key.indexOf('sgt:') === 0 ? 'short game test' : 'new round') + ': waking the watch app' + (tries.n > 1 ? ' (try ' + tries.n + ')' : ''));
     Promise.resolve(P.startWatchApp()).then(function (res) {
       if (res && res.ok) { try { localStorage.setItem(LAUNCH_KEY, key); } catch (e) {} }
       log(res && res.ok ? 'watch app launched' : 'watch app NOT launched: ' + (res && res.reason || 'no answer')); launchBusy = false; refreshInfo();
@@ -78,6 +81,7 @@
   function push(force) {
     var r = currentRound(), st = Core.buildState(r, loadAcks(), { clubs: app() && app().clubs ? app().clubs() : [] });
     try { var pr = app() && app().practice ? app().practice() : null; if (pr) st.practice = pr; } catch (e) { log('practice for the watch failed: ' + (e && e.message || e)); } // v281: drills
+    try { var A0 = app(); if (A0 && A0.ptimer) { var tm = A0.ptimer(); if (tm) st.ptimer = tm; } if (A0 && A0.sgt) { var tg0 = A0.sgt(); if (tg0) st.sgt = tg0; } } catch (e) { log('timer / test for the watch failed: ' + (e && e.message || e)); } // v312
     var body = JSON.stringify(st), same = JSON.stringify(Object.assign({}, st, { ts: 0 }));
     if (!force && same === lastPush) return Promise.resolve();
     lastPush = same;
@@ -101,6 +105,12 @@
         if (dr.retry) { later[it.qid] = 1; return; } // stays in the phone's queue for next time
         log(dr.ok ? 'drill from the watch: ' + e.drill + ' ' + e.score : 'drill from the watch refused: ' + (dr.reason || ''));
         acks = Core.pushAck(acks, e.id, dr.ok, dr.reason); return;
+      }
+      if (e.type === 'ptimer' || e.type === 'sgt') { // v312: the practice timer / a test step from the watch (no round needed)
+        var pr2; try { pr2 = !A ? { ok: false, retry: true } : e.type === 'ptimer' ? A.ptimerIn(JSON.parse(e.pt || 'null')) : A.sgtIn(e); } catch (x) { pr2 = { ok: false, reason: 'bad' }; }
+        if (pr2.retry) { later[it.qid] = 1; return; }
+        log(e.type + ' from the watch: ' + (pr2.ok ? 'ok' : 'refused ' + (pr2.reason || '')));
+        acks = Core.pushAck(acks, e.id, pr2.ok, pr2.reason); return;
       }
       var r = A && A.rounds().filter(function (x) { return x.id === e.roundId; })[0], res;
       if (!A || !r || A.current() !== e.roundId) res = { ok: false, reason: 'noround' };

@@ -81,6 +81,12 @@ enum Route: Hashable {
     case drillScore(String, Int, Int)   // score it: drill id, level, session item (-1 = not part of a session)
     case session                        // v281: the session started on the phone
     case sessionItem(Int)               // one step of it
+    case ptimer                         // v312: the practice timer (pick an area, then its clock)
+    case ptFocus                        // v312: tick what you're working on
+    case ptSwitch                       // v312: switch area
+    case ptFinish                       // v312: save it to Practice
+    case test                           // v312: the short game test, step by step
+    case testProgress                   // v312: its stations as bars
 }
 
 final class Nav: ObservableObject {

@@ -90,6 +90,174 @@ struct PhoneState: Codable, Equatable {
     var acks: [Ack]? = nil
     var clubs: [ClubInfo]? = nil   // v253: the bag, longest first (c = club, y = carry in yards)
     var practice: PracticeInfo? = nil   // v281: drills for the Practice screens (nil = the practice plan is off on the phone)
+    var ptimer: PTimer? = nil           // v312: the practice timer (also a finished one, so the watch sees it end)
+    var sgt: SgtInfo? = nil             // v312: the short game test that is open on the phone, as steps
+}
+
+// MARK: v312 (Scott) – the practice timer: one clock per area, a session clock. The same state as the phone's ptimer.js; the newer (u) wins.
+
+struct PTArea: Codable, Equatable {
+    var ms: Double = 0
+    var f: [String] = []
+    init(ms: Double = 0, f: [String] = []) { self.ms = ms; self.f = f }
+    private enum CodingKeys: String, CodingKey { case ms, f }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ms = Swift.max(0, ((try? c.decodeIfPresent(Double.self, forKey: .ms)) ?? nil) ?? 0)
+        f = ((try? c.decodeIfPresent([String].self, forKey: .f)) ?? nil) ?? []
+    }
+}
+
+struct PTimer: Codable, Equatable {
+    var id: String
+    var day: String = ""
+    var u: Double = 0          // last change, ms since 1970
+    var run: Bool = false
+    var cur: String = ""       // putt chip bunker wedges irons drive
+    var ses: Double = 0        // session ms banked
+    var at: Double = 0         // when the running stretch started (ms), 0 = paused
+    var src: String = "watch"
+    var A: [String: PTArea] = [:]
+    var done: Bool = false
+    var drop: Bool = false
+
+    init(id: String, day: String, u: Double, src: String = "watch") { self.id = id; self.day = day; self.u = u; self.src = src }
+    private enum CodingKeys: String, CodingKey { case id, day, u, run, cur, ses, at, src, A, done, drop }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        day = (try? c.decodeIfPresent(String.self, forKey: .day)) ?? ""
+        u = ((try? c.decodeIfPresent(Double.self, forKey: .u)) ?? nil) ?? 0
+        run = ((try? c.decodeIfPresent(Bool.self, forKey: .run)) ?? nil) ?? false
+        cur = (try? c.decodeIfPresent(String.self, forKey: .cur)) ?? ""
+        ses = ((try? c.decodeIfPresent(Double.self, forKey: .ses)) ?? nil) ?? 0
+        at = ((try? c.decodeIfPresent(Double.self, forKey: .at)) ?? nil) ?? 0
+        src = (try? c.decodeIfPresent(String.self, forKey: .src)) ?? "phone"
+        A = ((try? c.decodeIfPresent([String: PTArea].self, forKey: .A)) ?? nil) ?? [:]
+        done = ((try? c.decodeIfPresent(Bool.self, forKey: .done)) ?? nil) ?? false
+        drop = ((try? c.decodeIfPresent(Bool.self, forKey: .drop)) ?? nil) ?? false
+    }
+
+    static let areas: [(k: String, name: String, focus: [String])] = [
+        ("putt", "Putting", ["Speed", "Lag", "Start line", "Breaking", "Green reading"]),
+        ("chip", "Chipping", ["Long", "Short", "Flop"]),
+        ("bunker", "Bunker", ["Short", "Long", "Launch angle", "Entry point"]),
+        ("wedges", "Wedges", ["Distance control", "Dispersion"]),
+        ("irons", "Irons", ["Mechanics", "Dispersion", "Distance"]),
+        ("drive", "Driver", ["Mechanics", "Dispersion", "Shot shape"])
+    ]
+    static func name(_ k: String) -> String { areas.first { $0.k == k }?.name ?? k }
+    static func focus(_ k: String) -> [String] { areas.first { $0.k == k }?.focus ?? [] }
+    static func nowMs() -> Double { Date().timeIntervalSince1970 * 1000 }
+
+    var active: Bool { !done && !cur.isEmpty }
+    func areaMs(_ k: String, now: Double = PTimer.nowMs()) -> Double {
+        let base = A[k]?.ms ?? 0
+        return base + (run && cur == k && at > 0 ? Swift.max(0, now - at) : 0)
+    }
+    func sesMs(now: Double = PTimer.nowMs()) -> Double { ses + (run && at > 0 ? Swift.max(0, now - at) : 0) }
+    /// bank the running stretch into the current area and the session
+    private mutating func bank(_ t: Double) {
+        guard run, at > 0 else { return }
+        let d = Swift.max(0, t - at)
+        ses += d
+        A[cur, default: PTArea()].ms += d
+        at = t
+    }
+    mutating func switchTo(_ k: String, t: Double = PTimer.nowMs()) {
+        bank(t); cur = k; if A[k] == nil { A[k] = PTArea() }; run = true; at = t; u = t
+    }
+    mutating func pause(t: Double = PTimer.nowMs()) { bank(t); run = false; at = 0; u = t }
+    mutating func resume(t: Double = PTimer.nowMs()) { guard !cur.isEmpty else { return }; run = true; at = t; u = t }
+    mutating func tick(_ f: String, t: Double = PTimer.nowMs()) {
+        guard PTimer.focus(cur).contains(f) else { return }
+        var a = A[cur] ?? PTArea()
+        if let i = a.f.firstIndex(of: f) { a.f.remove(at: i) } else { a.f.append(f) }
+        A[cur] = a; u = t
+    }
+    mutating func finish(discard: Bool, t: Double = PTimer.nowMs()) { pause(t: t); done = true; drop = discard; u = t }
+    static func clock(_ ms: Double) -> String {
+        let s = Int(ms / 1000), h = s / 3600, m = (s / 60) % 60, ss = s % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, ss) : String(format: "%d:%02d", m, ss)
+    }
+}
+
+// MARK: v312 (Scott) – the short game test as steps (shortgame.js steps()). The watch draws a step and sends a value back.
+
+struct SgtBox: Codable, Equatable, Hashable {
+    var k: String
+    var l: String = ""
+    var s: String = ""
+    init(k: String, l: String = "", s: String = "") { self.k = k; self.l = l; self.s = s }
+    private enum CodingKeys: String, CodingKey { case k, l, s }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        k = (try? c.decodeIfPresent(String.self, forKey: .k)) ?? ""
+        l = (try? c.decodeIfPresent(String.self, forKey: .l)) ?? ""
+        s = (try? c.decodeIfPresent(String.self, forKey: .s)) ?? ""
+    }
+}
+
+struct SgtStep: Codable, Equatable, Identifiable {
+    var n: Int
+    var st: String = ""
+    var station: String = ""
+    var title: String = ""
+    var sub: String = ""
+    var kind: String = ""      // tally | made | count | feet
+    var balls: Int = 1
+    var done: Bool = false
+    var skip: Bool = false
+    var boxes: [SgtBox] = []
+    var dirs: [SgtBox] = []
+    var max: Int = 40
+    var count: String = ""
+    var id: Int { n }
+    private enum CodingKeys: String, CodingKey { case n, st, station, title, sub, kind, balls, done, skip, boxes, dirs, max, count }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        n = try c.decode(Int.self, forKey: .n)
+        st = (try? c.decodeIfPresent(String.self, forKey: .st)) ?? ""
+        station = (try? c.decodeIfPresent(String.self, forKey: .station)) ?? ""
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        sub = (try? c.decodeIfPresent(String.self, forKey: .sub)) ?? ""
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
+        balls = Swift.max(1, ((try? c.decodeIfPresent(Int.self, forKey: .balls)) ?? nil) ?? 1)
+        done = ((try? c.decodeIfPresent(Bool.self, forKey: .done)) ?? nil) ?? false
+        skip = ((try? c.decodeIfPresent(Bool.self, forKey: .skip)) ?? nil) ?? false
+        boxes = ((try? c.decodeIfPresent([SgtBox].self, forKey: .boxes)) ?? nil) ?? []
+        dirs = ((try? c.decodeIfPresent([SgtBox].self, forKey: .dirs)) ?? nil) ?? []
+        max = ((try? c.decodeIfPresent(Int.self, forKey: .max)) ?? nil) ?? 40
+        count = (try? c.decodeIfPresent(String.self, forKey: .count)) ?? ""
+    }
+}
+
+struct SgtInfo: Codable, Equatable {
+    var id: String
+    var u: Double = 0
+    var total: Int = 0
+    var entered: Int = 0
+    var steps: [SgtStep] = []
+    private enum CodingKeys: String, CodingKey { case id, u, total, entered, steps }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        u = ((try? c.decodeIfPresent(Double.self, forKey: .u)) ?? nil) ?? 0
+        total = ((try? c.decodeIfPresent(Int.self, forKey: .total)) ?? nil) ?? 0
+        entered = ((try? c.decodeIfPresent(Int.self, forKey: .entered)) ?? nil) ?? 0
+        steps = ((try? c.decodeIfPresent([SgtStep].self, forKey: .steps)) ?? nil) ?? []
+    }
+}
+
+/// What a step sends back: tally { c } · made { made, miss } · count { n } · feet { ft, dir } or { res }.
+struct SgtVal: Codable, Equatable {
+    var c: [String: Int]? = nil
+    var made: Bool? = nil
+    var miss: String? = nil
+    var n: Int? = nil
+    var ft: Double? = nil
+    var dir: String? = nil
+    var res: String? = nil
 }
 
 /// v281: what the phone sends for practice – today's assigned drills and the whole library, each at the golfer's level.
@@ -249,4 +417,10 @@ struct WatchEvent: Codable, Equatable, Identifiable {
     var sess: String? = nil // v281: part of the session in progress: its id …
     var si: Int? = nil      // … and the item's place in it
     var area: String? = nil // v281: a session item with no drill – its area (spoke); minutes only
+    // v312: type "ptimer" (pt = the whole timer as JSON) and type "sgt" (test id, step n and its value, or skip = a station id)
+    var pt: String? = nil
+    var test: String? = nil
+    var step: Int? = nil
+    var val: SgtVal? = nil
+    var skip: String? = nil
 }
