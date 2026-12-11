@@ -20,7 +20,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8861, BASE = 'http://127.0.0.1:'
       if (seed.last) localStorage.setItem('golfsg.lastBackup.v1', seed.last);
       if (seed.snooze) localStorage.setItem('golfsg.backupSnooze.v1', seed.snooze);
     }, seed);
-    await P.reload(); await P.waitForSelector('#home, #namesheet, #welcome, #app > *');
+    await P.reload(); await P.waitForSelector('#home, #namesheet, #welcome, #suwelcome, #app > *');
   };
   const settings = async () => { if (await P.$('#navbtn')) await P.click('#navbtn'); await P.click('[data-act="archive"]'); await P.waitForSelector('.archivepage'); };
   const ok = m => console.log('  ✓ ' + m);

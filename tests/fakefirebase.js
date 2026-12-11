@@ -1,10 +1,10 @@
 // A small stand-in for Firebase (Authentication REST + Realtime Database REST) for the coach-sharing tests.
 // The access checks mirror database.rules.json by hand – see that file for the real rules.
 // Usage: const F = require('./fakefirebase'); const srv = await F.start(port); … srv.close();
-// Endpoints: /auth/accounts:<op>?key=…  /token/token?key=…  /db/<path>.json?auth=<idToken>   (CORS open, like Firebase)
+// Endpoints: /auth/accounts:<op>?key=…  /auth2/accounts:revokeToken (v305)  /token/token?key=…  /db/<path>.json?auth=<idToken>   (CORS open, like Firebase)
 const http = require('http');
 function start(port) {
-  const users = {}, byEmail = {}, tokens = {}, refresh = {}, sent = []; let tree = {}, n = 0, now = () => Date.now();
+  const users = {}, byEmail = {}, tokens = {}, refresh = {}, sent = [], fed = {}, revoked = []; let tree = {}, n = 0, now = () => Date.now();
   const id = (p) => p + (++n).toString(36) + Math.random().toString(36).slice(2, 8);
   const segs = (p) => p.split('/').filter(Boolean).map(decodeURIComponent);
   const get = (s) => s.reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), tree);
@@ -58,12 +58,20 @@ function start(port) {
         if (op === 'signUp') { if (j.email) { if (byEmail[j.email.toLowerCase()]) return bad('EMAIL_EXISTS'); if (!j.password || j.password.length < 6) return bad('WEAK_PASSWORD : Password should be at least 6 characters'); }
           const uid = id('u'); users[uid] = { uid, email: j.email || null, pw: j.password || null }; if (j.email) byEmail[j.email.toLowerCase()] = uid; return out(200, issue(uid, j.email)); }
         if (op === 'signInWithPassword') { const uid = byEmail[String(j.email).toLowerCase()]; if (!uid || users[uid].pw !== j.password) return bad('INVALID_LOGIN_CREDENTIALS'); return out(200, issue(uid, j.email)); }
+        // v305 Sign in with Apple: the fake id_token is "apple|<sub>|<email>"; a valid idToken in the body links Apple to that account
+        if (op === 'signInWithIdp') { const q = new URLSearchParams(j.postBody || ''), parts = String(q.get('id_token') || '').split('|'); if (q.get('providerId') !== 'apple.com' || parts[0] !== 'apple' || !parts[1]) return bad('INVALID_IDP_RESPONSE');
+          if (!q.get('nonce')) return bad('MISSING_OR_INVALID_NONCE'); const sub = parts[1], email = parts[2] || null, have = fed[sub], cur = j.idToken && tokens[j.idToken];
+          if (cur && have && have !== cur.uid) return bad('FEDERATED_USER_ID_ALREADY_LINKED');
+          let uid = cur ? cur.uid : have, isNew = false; if (!uid) { uid = id('u'); users[uid] = { uid, email, pw: null }; isNew = true; } fed[sub] = uid; users[uid].apple = sub; if (email && !users[uid].email) users[uid].email = email;
+          return out(200, Object.assign(issue(uid, users[uid].email), { providerId: 'apple.com', isNewUser: isNew, federatedId: sub })); }
         if (op === 'sendOobCode') { sent.push({ type: j.requestType, email: j.email }); return out(200, { email: j.email }); }
         const t = j && j.idToken && tokens[j.idToken]; if (!t) return bad('INVALID_ID_TOKEN');
         if (op === 'update') { users[t.uid].pw = j.password; return out(200, issue(t.uid, users[t.uid].email)); }
-        if (op === 'delete') { const e = users[t.uid] && users[t.uid].email; if (e) delete byEmail[e.toLowerCase()]; delete users[t.uid]; return out(200, {}); }
+        if (op === 'delete') { const e = users[t.uid] && users[t.uid].email; if (e) delete byEmail[e.toLowerCase()]; const a = users[t.uid] && users[t.uid].apple; if (a) delete fed[a]; delete users[t.uid]; return out(200, {}); }
         return bad('unknown op');
       }
+      if (p === '/auth2/accounts:revokeToken') { const t = j && tokens[j.idToken]; if (!t) return bad('INVALID_ID_TOKEN'); if (j.providerId !== 'apple.com' || j.tokenType !== 'CODE' || !j.token) return bad('INVALID_REQUEST');
+        revoked.push({ uid: t.uid, code: j.token }); return out(200, {}); }
       if (p === '/token/token') { const uid = refresh[j.refresh_token]; if (!uid || !users[uid]) return bad('INVALID_REFRESH_TOKEN'); const r = issue(uid); return out(200, { id_token: r.idToken, refresh_token: r.refreshToken, user_id: uid, expires_in: '3600' }); }
       if (p.startsWith('/db/') && p.endsWith('.json')) {
         const s = segs(p.slice(4, -5)), uid = authUser(u.searchParams), deny = () => out(401, { error: 'Permission denied' });
@@ -75,7 +83,7 @@ function start(port) {
       out(404, { error: 'not found' });
     });
   });
-  srv.log = []; srv.sent = sent; srv.users = users; srv.tree = () => tree; srv.setNow = (f) => { now = f; };
+  srv.log = []; srv.sent = sent; srv.revoked = revoked; srv.users = users; srv.tree = () => tree; srv.setNow = (f) => { now = f; };
   return new Promise((r) => srv.listen(port, '127.0.0.1', () => r(srv)));
 }
 module.exports = { start };

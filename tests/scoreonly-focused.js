@@ -10,12 +10,12 @@ const PORT = 8878, BASE = 'http://127.0.0.1:' + PORT + '/', ok = m => console.lo
     const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' })).newPage();
     page.setDefaultTimeout(30000); page.on('pageerror', e => errors.push(String(e))); page.on('dialog', d => d.accept());
     await page.goto(BASE + '?x=' + Date.now()); await page.evaluate(() => localStorage.clear()); await page.reload();
-    await page.waitForSelector('#welcome'); await page.click('#rolego');
-    await page.waitForSelector('#trackpick'); assert.strictEqual(await page.$$eval('#trackpick .trackopt', e => e.length), 3); assert.strictEqual(await page.getAttribute('#trackfull', 'aria-checked'), 'true', 'full is the default');
-    await page.click('#trackscore'); await page.screenshot({ path: OUT + '/v242-track.png' }); await page.click('#trackgo');
-    await page.waitForSelector('#namesheet'); assert.match(await page.textContent('#trackline'), /Score only/); assert.strictEqual(await page.$('#modepick'), null, 'no practice switches for score only');
-    await page.fill('#pname', 'Sam'); await page.click('#namesheet [data-act="setname"]');
-    if (await page.$('#tour')) await page.click('#tourskip');
+    await page.waitForSelector('#suwelcome'); await page.click('#sugo'); await page.waitForSelector('#suname'); await page.fill('#suname', 'Sam'); await page.click('#sugo'); // v305: the setup
+    await page.waitForSelector('#sutrackfull'); assert.strictEqual(await page.$$eval('.suopt', e => e.length), 3); assert.strictEqual(await page.getAttribute('#sutrackfull', 'aria-checked'), 'true', 'full is the default');
+    await page.click('#sutrackscore'); await page.screenshot({ path: OUT + '/v242-track.png' }); await page.click('#sugo');
+    await page.waitForSelector('#susess'); await page.click('#sugo'); await page.waitForSelector('#subag'); await page.click('#suskipbag');
+    assert.strictEqual(await page.$('#suplan'), null, 'no practice plan step for score only'); await page.waitForSelector('#home', { timeout: 12000 });
+    await page.waitForSelector('#tour', { timeout: 4000 }).catch(() => {}); if (await page.$('#tour')) await page.click('#tourskip');
     const st = await page.evaluate(() => [JSON.parse(localStorage.getItem('golfsg.track.v1')), JSON.parse(localStorage.getItem('golfsg.mode.v1') || '{}')]);
     assert.deepStrictEqual(st, [{ sam: 'score' }, { sam: 'stats' }]); ok('I play → Score only → name: tracking set, no practice switches');
     // tabs: Rounds · + · Stats

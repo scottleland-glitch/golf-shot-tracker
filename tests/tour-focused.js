@@ -5,9 +5,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   async function start(tr) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 } });
     await p.goto('file://' + path.resolve(__dirname, '..', 'index.html')); await p.waitForTimeout(500);
-    for (const s of ['#roleplayer', '#rolego']) if (await p.$(s)) { await p.click(s); await p.waitForTimeout(150); }
-    await p.click('#track' + tr); await p.click('#trackgo'); await p.waitForTimeout(150);
-    await p.fill('#pname', 'Sam'); await p.click('[data-act="setname"]'); await p.waitForTimeout(300);
+    await require('./setup-run.js').runSetup(p, { name: 'Sam', track: tr, keepTour: true }); await p.waitForSelector('#tour', { timeout: 4000 }); // v305: setup → ring → Home → tour
     return p;
   }
   async function pages(p) { const T = []; let n = 0; while (await p.$('#tour') && n++ < 12) { T.push(await p.textContent('#tourh')); await p.click('#tournext'); await p.waitForTimeout(80); } return T; }

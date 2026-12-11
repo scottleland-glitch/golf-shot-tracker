@@ -193,6 +193,8 @@
       .filter(function (t) { return t <= now && now - t < (CFG.fadeWeeks + 1) * 7 * DAY; }).sort(function (a, b) { return a - b; });
     ev.forEach(function (t) { leaksOf(lostAt(ctx, keys, t)).forEach(function (x, i) { if (x.leak) { since[i] = t; w[i] = x.lost; why[i] = 'rounds'; } }); });
     GROUPS.forEach(function (g, i) { if (since[i] != null) charge[i] = fade((now - since[i]) / DAY); });
+    // v305: before there are rounds, the setup baseline's biggest leak gets the spare (fading as rounds come in)
+    var BS = ctx.baseline; if (BS && BS.sg && BS.share > 0) { var fb = Math.min(1, BS.share / 0.8); leaksOf(A).forEach(function (x, i) { if (x.leak && charge[i] < fb) { charge[i] = fb; since[i] = now; why[i] = 'baseline'; w[i] = x.lost; } }); }
     // lesson homework: its group(s) get the boost from the lesson day, fading the same way
     cs.forEach(function (k) { var i = gOf(k), t = Date.parse(coach[k].date), c = fade((now - t) / DAY);
       if (c >= charge[i]) { charge[i] = c; since[i] = t; why[i] = 'coach'; } w[i] = Math.max(w[i], CFG.leakMin); });
@@ -219,6 +221,9 @@
     var tw = test ? CFG.testW * Math.max(0, 1 - tAge / (7 * CFG.testWeeks)) : 0;
     // 1. need
     needValues(A, keys, test, tw);
+    // v305 (Scott): the setup baseline (strokes by area from the handicap) – most of the need before any rounds, fading out by round 6
+    var BS = ctx.baseline; if (BS && BS.sg && BS.share > 0) keys.forEach(function (k) { var a = A[k]; if (BS.sg[k] == null) return;
+      a.value = (1 - BS.share) * (a.value || 0) + BS.share * BS.sg[k]; a.lost = Math.max(0, -a.value); a.fromBase = BS.share; });
     // 2. cause – rounds, then the test's notes; agreeing on the same fault = surer
     var F = roundFindings(A);
     if (test && tw > 0) (test.coach || []).forEach(function (n) { var k = TEST_NOTE[n.k]; if (!k) return; var f = fam(k, n.text), cur = F[k];

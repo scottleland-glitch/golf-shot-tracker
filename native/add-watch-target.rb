@@ -109,17 +109,43 @@ def phone_healthkit(project, on)
     app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements' }
     puts 'iPhone app: HealthKit entitlement added (App/App.entitlements)'
   else
-    app.build_configurations.each { |c| c.build_settings.delete('CODE_SIGN_ENTITLEMENTS') }
-    FileUtils.rm_f(PHONE_ENTITLEMENTS)
+    # v305: keep the file (and the setting) when it also holds Sign in with Apple – only the HealthKit keys go
+    ent = File.exist?(PHONE_ENTITLEMENTS) ? Xcodeproj::Plist.read_from_path(PHONE_ENTITLEMENTS) : {}
+    if ent.key?('com.apple.developer.applesignin')
+      ent.delete('com.apple.developer.healthkit'); ent.delete('com.apple.developer.healthkit.access')
+      Xcodeproj::Plist.write_to_path(ent, PHONE_ENTITLEMENTS)
+    else
+      app.build_configurations.each { |c| c.build_settings.delete('CODE_SIGN_ENTITLEMENTS') }
+      FileUtils.rm_f(PHONE_ENTITLEMENTS)
+    end
     puts 'iPhone app: HealthKit entitlement removed'
   end
   project.save
+end
+
+# v305 Sign in with Apple: the com.apple.developer.applesignin entitlement on the iPhone app (STROKEWISE_APPLE_SIGNIN=1 in native/ios-setup.sh).
+# The App ID com.strokewise.app and its profile must have the Sign in with Apple capability, or signing fails.
+def phone_apple_signin(project)
+  app = project.targets.find { |t| t.name == 'App' } or abort('App target not found')
+  ent = File.exist?(PHONE_ENTITLEMENTS) ? Xcodeproj::Plist.read_from_path(PHONE_ENTITLEMENTS) : {}
+  ent['com.apple.developer.applesignin'] = ['Default']
+  Xcodeproj::Plist.write_to_path(ent, PHONE_ENTITLEMENTS)
+  group = project.main_group['App']
+  group.new_file('App.entitlements') if group && group.files.none? { |f| f.path == 'App.entitlements' }
+  app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements' }
+  project.save
+  puts 'iPhone app: Sign in with Apple entitlement added (App/App.entitlements)'
 end
 
 project = Xcodeproj::Project.open(PROJECT)
 
 if ARGV[0] == '--no-phone-healthkit'
   phone_healthkit(project, false)
+  exit 0
+end
+
+if ARGV[0] == '--apple-signin'
+  phone_apple_signin(project)
   exit 0
 end
 
