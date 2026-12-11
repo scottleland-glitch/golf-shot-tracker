@@ -197,7 +197,8 @@
 //   strokes gained from each zone's typical leave; old tests put in their zones so history carries on.
 // v312: Practice is a timer (one clock per area, a session clock, Finish logs it) – Start a session is gone; the short game test runs step by step
 //   on a black page (and on the Apple Watch, in step with the phone), with a progress page; both open on the watch by themselves.
-const CACHE = 'golf-sg-v312';
+// v313: leaving Practice with Log practice or a full-screen card open no longer hides the tab bar until a restart.
+const CACHE = 'golf-sg-v313';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
