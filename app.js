@@ -2791,7 +2791,12 @@
   function tourPages(who) {
     var so = scoreOnly(who), full = !so && recsOn(who), P = [];
     P.push(so ? { img: 'score', h: 'Entering a round', t: 'Tap − or + if the hole wasn\'t par, then your putts. Save moves to the next hole. On hole 9 you can finish a 9-hole round.' } :
-      { img: 'entry', h: 'Entering a round', t: 'One question at a time, like your watch: yards to the pin, the club, then where it finished. Save moves to the next shot; In the hole finishes the hole.' });
+      { img: 'start', h: 'Starting a round', t: 'Tap + then New round. Pick your course – Courses near me finds it – choose Practice or Tournament, and tap Start round. Hole 1 opens on your tee shot.' });
+    // v306 (Scott): round entry explained step by step – a shot, then the green and fixing a mistake (pictures: tools/tour-entry.js)
+    if (!so) { P.push({ img: 'entry', h: 'Each shot, one question at a time', steps: ['Distance – yards to the pin (the tee shot\'s is filled in)', 'Club – picked from My Bag; tap one up, one down or More clubs',
+        'Finish – where it ended up: Green, Fairway, Rough, Bunker or More', 'Which way – the side it missed, or the pin on the green', 'Save shot – the next shot starts'] });
+      P.push({ img: 'green', h: 'On the green', steps: ['Distance – feet to the hole', 'Read – up, flat or down, then the break (or skip)', 'Finish – In the hole, or where it stopped',
+        'Finish hole – your score, then the next hole', 'Fix it – tap an answer at the top to change it, or Undo last shot'] }); }
     P.push({ watch: true, h: 'On your watch', t: so ? 'Start the round on your phone and it shows on your watch. A score-only watch screen is on its way – for now, score on the phone.' :
       'Start the round on your phone and it shows on your watch. Tap where each shot finished, turn the Digital Crown for the distance. Your phone keeps up.' });
     P.push({ img: 'rounds', h: 'Your rounds', t: 'Every round is saved here. Tap one to open its card' + (so ? ', with your score, putts and greens.' : ' and the hole-by-hole stats.') });
