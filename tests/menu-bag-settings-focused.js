@@ -65,17 +65,16 @@ const OUT = '/tmp/wedge-test-shots/', PORT = 8840, BASE = 'http://127.0.0.1:' + 
 
   // ---------- 4. Settings ----------
   await (async (P) => { if (!(await P.$('.topbar [data-act="home"]')) && await P.$('#rsmenubtn')) await P.click('#rsmenubtn'); return P.click('.topbar [data-act="home"], #rsmenu [data-act="home"]'); })(P) /* v191: in ☰ on Round stats */; await P.click('#navbtn'); await P.click('#navmenu [data-act="archive"]'); await P.waitForSelector('.archivepage #playerbox');
-  assert.match(await P.textContent('.topbar'), /‹ Home\s*Settings\s*1 saved round/);
+  assert.match(await P.textContent('#setpage'), /‹ Home\s*Settings[\s\S]*Rounds\s*1 saved/); // v315
   assert.match(await P.textContent('#pnameshow'), /Scott/);
-  for (const s of ['[data-act="history"]', '[data-act="courses"]', '[data-act="backup"]', '#restorefile']) assert(await P.$(s), 'Settings has ' + s);
+  for (const s of ['[data-act="history"]', '[data-act="backup"]', '#restorefile'] /* v315: Courses left Settings */) assert(await P.$(s), 'Settings has ' + s);
   assert.strictEqual(await P.$('[data-act="gdconnect"], #gdcard'), null, 'no Google Drive card');
   assert(!/Archive|Profile|History/.test(await vis()), 'no Archive / Profile / History wording');
   await shot('settings-page.png');
-  await P.click('[data-act="courses"]'); await P.waitForSelector('.coursespage'); assert.strictEqual((await P.textContent('.topbar .txt')).trim(), '‹ Settings');
-  await P.click('.topbar [data-act="archive"]'); await P.waitForSelector('.archivepage');
+  assert.strictEqual(await P.$('[data-act="courses"]'), null, 'v315: Courses left Settings (saved as you play)');
   // old Profile route lands on Settings
   await P.evaluate(() => { const x = document.createElement('button'); x.setAttribute('data-act', 'profile'); document.getElementById('app').appendChild(x); x.click(); });
-  await P.waitForSelector('.archivepage'); assert.match(await P.textContent('.topbar .title b'), /Settings/);
+  await P.waitForSelector('.archivepage'); assert.match(await P.textContent('.settitle'), /Settings/);
   console.log('  Settings: title, player name, data tools, Courses ‹ Settings, old Profile route → Settings');
 
   assert.deepStrictEqual(errors, []);

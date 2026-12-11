@@ -59,13 +59,13 @@ const FF = require('./fakefirebase.js'), ROOT = path.join(__dirname, '..');
     await p.evaluate(() => { const b = document.querySelector('[data-act="trends"], [data-act="gotrends"], #mgtrends'); if (b) b.click(); }); await p.waitForSelector('#trendspage', { timeout: 5000 });
     assert.ok(await p.$('.trbase0'), 'the baseline diamond'); assert.ok(!(await p.$('.trearly, .trnone')), 'no "needs rounds" cards'); await shot('11-trends'); ok('Trends: every card has a line from day one');
     // Settings › Your baseline › Handicap
-    await p.goto('http://127.0.0.1:' + PORT + '/'); await p.waitForSelector('#home'); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#blcard'); await p.waitForSelector('#acctcard');
+    await p.goto('http://127.0.0.1:' + PORT + '/'); await p.waitForSelector('#home'); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#setacct'); await p.click('#setbaseline'); await p.waitForSelector('#blcard'); // v315: Settings › Baseline
     await p.evaluate(() => document.getElementById('blcard').scrollIntoView()); await shot('12-settings-baseline');
     await p.click('#bledhcp'); await p.waitForSelector('#suhcp'); await p.fill('#suhcp', '3.1'); await shot('13-update-handicap'); await p.click('#sugo'); await p.waitForSelector('#blcmp');
     await p.click('#blcmp summary'); assert.match(await p.textContent('#blcmp'), /4\.2 → 3\.1/); await p.evaluate(() => document.getElementById('blcard').scrollIntoView()); await shot('14-baseline-compare'); ok('update → new dated baseline, the first kept for comparison');
     // backed up, then Delete account
     await p.waitForTimeout(1500); const uid = st.sync.me.acc.uid; assert.ok(fb.tree().data && fb.tree().data[uid], 'the account has a backup');
-    await p.evaluate(() => document.getElementById('acctcard').scrollIntoView()); await shot('15-account'); await p.click('#acctdel'); await p.waitForSelector('#acctdelask'); await shot('16-delete-ask');
+    await p.click('#setbackbtn'); await p.click('#setacct'); await p.waitForSelector('#acctcard'); await p.evaluate(() => document.getElementById('acctcard').scrollIntoView()); await shot('15-account'); await p.click('#acctdel'); await p.waitForSelector('#acctdelask'); await shot('16-delete-ask');
     await p.click('#acctdelyes'); await p.waitForSelector('#suwelcome', { timeout: 6000 });
     assert.strictEqual(fb.revoked.length, 1); assert.strictEqual(fb.revoked[0].uid, uid); assert.ok(!(fb.tree().data && fb.tree().data[uid]), 'online data gone'); assert.ok(!fb.users[uid], 'account gone');
     assert.strictEqual(await p.evaluate(() => localStorage.getItem('golfsg.baseline.v1')), '{}'); ok('Delete account: Apple token revoked, online data + account deleted, this phone back to Welcome');

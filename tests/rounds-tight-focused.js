@@ -116,7 +116,7 @@ const rnd = (id, player, date, extra, more) => { const r = Object.assign(ARC.rou
   // ---------- 7. Settings (was Archive) button ----------
   await (async (P) => { if (!(await P.$('.topbar [data-act="home"]')) && await P.$('#rsmenubtn')) await P.click('#rsmenubtn'); return P.click('.topbar [data-act="home"], #rsmenu [data-act="home"]'); })(P) /* v191: in ☰ on Round stats */; await P.waitForSelector('#tbplus');
   await P.click('#navbtn'); await P.click('#navmenu [data-act="archive"]'); await P.waitForSelector('.histbtn');
-  assert(/📋 Rounds/.test(await P.textContent('.histbtn'))); console.log('  Settings: button says 📋 Rounds');
+  assert(/Rounds/.test(await P.textContent('.histbtn'))); /* v315: a plain row */ console.log('  Settings: button says 📋 Rounds');
 
   assert.deepStrictEqual(errors, []);
   await b.close(); srv.kill(); console.log('rounds-tight-focused: OK');

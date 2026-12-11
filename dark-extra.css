@@ -7,3 +7,11 @@ html.dark .frost, html.dark .frostcard, html.dark .frostbtn, html.dark .frostchi
 html.dark .home-bg { filter: brightness(.72); }
 /* switches: the knob stays white, like iOS */
 html.dark body .sw i { background: #f3f1ea; }
+/* v315: Settings – the page charcoal, the groups one step lighter */
+html.dark .setpage, html.dark:has(.setpage), html.dark body:has(.setpage) { background: #262624; color: #f3f1ea; }
+html.dark .setpage .sgrp, html.dark .setpage .setcard { background: #302f2c; }
+html.dark .setpage .srow + .srow, html.dark .setpage .srow + input + .srow, html.dark .setpage input + .srow { border-top-color: #3d3c38; }
+html.dark .setpage .sseg { background: #3a3936; } html.dark .setpage .sseg button { color: #a8a59b; } html.dark .setpage .sseg button.on { background: #55534e; color: #f3f1ea; }
+html.dark .setpage .setback { color: #3fbf63; } html.dark .setpage .srv, html.dark .setpage .shead, html.dark .setpage .srl small { color: #a8a59b; } html.dark .setpage .src { color: #6d6a63; }
+html.dark .setpage .srow:active:not(.sctl) { background: rgba(255, 255, 255, .05); }
+html.dark body .setpage .settop.topbar { background: none; }

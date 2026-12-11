@@ -77,7 +77,7 @@ const PORT = 8813, BASE = `http://127.0.0.1:${PORT}/`, OUT = '/workspace/golf-ap
   await page.fill('[data-cf="tee"]', 'White Tees'); await page.click('[data-act="cardsave"]'); await page.waitForSelector('#ntees'); assert.match(await page.textContent('#ntees .sel'), /White Tees/);
   await page.click('.sheet-back', { position: { x: 30, y: 40 } });
   // Archive › Courses: Add a course (typed in), edit (rename) and delete
-  await page.click('#navbtn'); await page.click('#navmenu [data-act="archive"]'); await noScan(); await page.click('[data-act="courses"]'); await page.waitForSelector('.crsrow'); await noScan();
+  await page.click('#navbtn'); await page.click('#navmenu [data-act="archive"]'); await noScan(); await page.evaluate(() => { window.__golf.view().screen = 'courses'; window.__golf.render(); }); await page.waitForSelector('.crsrow'); // v315: Courses left Settings (saved as you play) await noScan();
   await page.click('[data-act="cardedit"]'); await page.fill('[data-cf="name"]', 'Pebble Creek GC'); await page.click('[data-act="cardsave"]'); await page.waitForSelector('.crsrow');
   assert.match(await page.textContent('.crsrow'), /Pebble Creek GC/);
   assert.match(await page.textContent('[data-act="crsadd"]'), /Add a course/); await page.click('[data-act="crsadd"]'); await page.waitForSelector('.revgrid'); await noScan();
@@ -91,7 +91,7 @@ const PORT = 8813, BASE = `http://127.0.0.1:${PORT}/`, OUT = '/workspace/golf-ap
   const other = JSON.stringify(SG.makeBackup([], null, 'Quincy', [{ id: 'cX', name: 'Lakeridge', pars: TRUE.par, tees: [{ name: 'Blue', yards: TRUE.blue }], updated: '2026-01-01T00:00:00Z' }]));
   await page.click('[data-act="archive"]'); await page.setInputFiles('#restorefile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(other) });
   await page.waitForSelector('[data-act="rpgo"]'); await page.click('[data-act="rpgo"]'); await page.waitForSelector('#notice'); assert.match(await page.textContent('#notice'), /1 course/);
-  assert.match(await page.textContent('.crsbtn'), /2 saved/);
+  assert.strictEqual(await page.$('.crsbtn'), null, 'v315: Courses left Settings');
   // offline: the app (and typing a course in) works with no network
   await ctx.setOffline(true); await page.reload(); await page.waitForSelector('#tbplus');
   await page.click('#tbplus'); await page.click('[data-act="newform"]'); await page.click('#crspick'); assert.strictEqual(await page.locator('#crslist [data-act="ncourse"]').count(), 2); await page.click('[data-act="crsnew"]');

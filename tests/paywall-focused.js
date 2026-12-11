@@ -28,7 +28,7 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
     await seed([0, 1, 2, 3].map(done18).concat([nine()]));
     assert.strictEqual(await start(), true, '4 finished 18s + a 9 = 5 used'); ok('a finished 9-hole round counts: 4 18s + a 9 shows the subscription screen');
     // Settings card
-    await seed([0, 1, 2, 3].map(done18), { __fresh: '1' }); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#paycard'); assert.match(await p.textContent('#paystat'), /4 of 5/);
+    await seed([0, 1, 2, 3].map(done18), { __fresh: '1' }); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.click('#setpay'); await p.waitForSelector('#paycard'); assert.match(await p.textContent('#paystat'), /4 of 5/);
     if (OUT) { await p.evaluate(() => document.getElementById('paycard').scrollIntoView()); await p.screenshot({ path: OUT + '/pay-settings.png' }); } ok('Settings › Subscription: 4 of 5 free rounds used');
     // the counter: Home chip only for the last 2 free rounds; Round stats note after a free round
     await seed([0, 1].map(done18), { __fresh: '1' }); assert.strictEqual(await p.$('#paychip'), null, '3 left: no chip');
@@ -58,7 +58,7 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
     await p.evaluate(() => { window.__next = 'purchased'; }); await p.click('#paybuy'); await p.waitForSelector('#stepcard, .holecard'); assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1')).length), 2);
     ok('Subscribe → Apple\'s sheet (stand-in) → the round starts');
     await seed([0, 1, 2, 3, 4, 5].map(done18)); assert.strictEqual(await start(), false, 'subscribed: never asked'); 
-    await p.goto('http://127.0.0.1:' + PORT + '/'); await p.waitForSelector('#home'); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.waitForSelector('#paystat'); await p.waitForFunction(() => /Active/.test(document.getElementById('paystat').textContent));
+    await p.goto('http://127.0.0.1:' + PORT + '/'); await p.waitForSelector('#home'); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.click('#setpay'); await p.waitForSelector('#paystat'); await p.waitForFunction(() => /Active/.test(document.getElementById('paystat').textContent));
     if (OUT) { await p.evaluate(() => document.getElementById('paycard').scrollIntoView()); await p.screenshot({ path: OUT + '/pay-active.png' }); } ok('subscribed: no limit; Settings says Active · renews …');
     // the web app (no store): never asked
     const w = await (await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })).newPage(); w.on('pageerror', (e) => errs.push('web: ' + String(e)));

@@ -199,7 +199,8 @@
 //   on a black page (and on the Apple Watch, in step with the phone), with a progress page; both open on the watch by themselves.
 // v313: leaving Practice with Log practice or a full-screen card open no longer hides the tab bar until a restart.
 // v314: Settings › Appearance – Light, Dark (warm charcoal, made from styles.css by tools/make-dark.js) or Match iPhone.
-const CACHE = 'golf-sg-v314';
+// v315: Settings – tight iPhone-style list (Baseline, Coach, Subscription, Apple account on their own pages; Courses gone); reds are a soft coral in Dark.
+const CACHE = 'golf-sg-v315';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
