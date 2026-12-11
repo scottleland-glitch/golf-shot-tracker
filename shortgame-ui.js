@@ -72,8 +72,8 @@
     function puttSpokes(A) {
       var X = A.cur.extra, G = speedGoals(A), SB = A.cur.skills.speed.bySlope || [{ k: 'flat', name: 'Flat', n: null }, { k: 'up', name: 'Uphill', n: null }, { k: 'down', name: 'Downhill', n: null }];
       var avg2 = function (a) { return a.length >= 2 ? meanOf(a) : null; }; // the average shape (and grey bar) needs two earlier tests, as elsewhere
-      var lag = X.lag.byDist.map(function (d, i) { var hi = histOf(A, function (q) { var z = q.extra.lag.byDist[i]; return z && z.n ? z.index : null; }), hf = histOf(A, function (q) { var z = q.extra.lag.byDist[i]; return z && z.n ? z.ft : null; });
-        return { name: 'Lag ' + d.dist, full: 'Lag from ' + d.dist + ' ft', index: d.n ? d.index : null, avg: avg2(hi), sub: d.n ? '' : 'not tested', val: d.n ? r1(d.ft) + ' ft away' : '', usual: hf.length ? (hf.length > 1 ? 'usually ' : 'last time ') + r1(meanOf(hf)) + ' ft' : '',
+      var lag = X.lag.byDist.map(function (d, i) { var hi = histOf(A, function (q) { var z = q.extra.lag.byDist[i]; return z && z.n ? z.index : null; }), hf = histOf(A, function (q) { var z = q.extra.lag.byDist[i]; return z && z.n ? (z.inside != null ? z.inside : null) : null; }); // v311: inside 3 ft
+        return { name: 'Lag ' + d.dist, full: 'Lag from ' + d.dist + ' ft', index: d.n ? d.index : null, avg: avg2(hi), sub: d.n ? '' : 'not tested', val: d.n ? d.inside + ' of ' + d.n + ' inside 3 ft' : '', usual: hf.length ? (hf.length > 1 ? 'usually ' : 'last time ') + r1(meanOf(hf)).replace(/\.0$/, '') + ' inside 3' : '',
           tone: d.sg == null ? '' : d.sg <= -0.15 ? 'bad' : d.sg >= 0.15 ? 'good' : '' }; });
       var spd = SB.map(function (x) { var g = G[x.k], hn = histOf(A, function (q) { var z = (q.skills.speed.bySlope || []).filter(function (y) { return y.k === x.k; })[0]; return z && z.n != null ? z.n : null; });
         return { name: x.name + ' speed', full: x.name + ' ladder', index: x.n == null ? null : Math.max(10, Math.min(130, 100 * x.n / g)), avg: hn.length >= 2 ? Math.max(10, Math.min(130, 100 * meanOf(hn) / g)) : null,
@@ -121,6 +121,7 @@
       if (st.kind === 'updown') return e.n + ' of ' + T.UD_BALLS;
       if (st.kind === 'compass') return e.made ? 'made' : 'missed' + (e.miss ? ' ' + e.miss : '');
       if (e.res) return e.res === 'sand' ? 'in sand' : e.res === 'short' ? 'short' : 'over';
+      var z = T.zoneOf(st, e); if (z) { var r = T.ZONES[st.id]; return (z === 'holed' ? 'holed' : z === 'in' ? 'inside ' + r[0] : z === 'mid' ? r[0] + '–' + r[1] + ' ft' : 'outside ' + r[1]) + (e.dir && z !== 'holed' && z !== 'in' ? ' ' + e.dir : ''); } // v311
       return (e.ft === 0 ? 'holed' : r1(e.ft).replace(/\.0$/, '') + ' ft') + (e.dir ? ' ' + (st.kind === 'lag' ? (e.dir === 'long' ? 'long' : 'short') : DIRN[e.dir]) : (st.kind === 'lag' && e.ft > 0 ? ' away' : ''));
     }
     function stationSummary(test, st, who) {
@@ -128,6 +129,10 @@
       if (st.id === 'compass') { bits.push('Straight putts ' + sc.skills.short.value + ' of ' + sc.skills.short.of); bits.push('breaking putts ' + sc.skills.brk.value + ' of ' + sc.skills.brk.of); }
       else if (st.id === 'ladder') bits.push('Average ' + r1(sc.skills.speed.value) + ' balls, best ' + sc.skills.speed.best);
       else if (st.id === 'updown') { var u = sc.skills.updown; bits.push('Up and down ' + u.value + ' of ' + u.of + ' (' + Math.round(u.rate * 100) + '%)'); bits.push('each missed green costs about ' + r1(u.cost) + ' strokes'); }
+      else if (T.ZONES[st.id]) { var zs = sc.skills[st.id === 'lag' ? 'lag' : k], Z = zs.zones || {}, R = T.ZONES[st.id]; // v311: zone counts
+        bits.push(st.id === 'lag' && zs.byDist ? zs.byDist.map(function (d) { return d.dist + ' ft ' + d.inside + '/' + d.n; }).join(' · ') + ' inside 3 ft' : zs.value + ' of ' + zs.n + ' inside ' + R[0] + ' ft' + (Z.holed ? ' (' + Z.holed + ' holed)' : '')); if (st.id !== 'lag') bits.push(Z.mid + ' at ' + R[0] + '–' + R[1] + ' ft, ' + Z.out + ' outside ' + R[1]); // lag: the spot rows below say it
+        if (zs.bench != null && sc.baseline) bits.push(SG.baseline(sc.baseline).name + ' players get about ' + r1(st.id === 'lag' ? zs.bench / Math.max(1, T.LAG_D.length) : zs.bench).replace(/\.0$/, '') + (st.id === 'lag' ? ' of ' + T.LAG_N + ' from each spot' : ' inside ' + R[0]));
+        if (st.id === 'flop' && sc.skills.flop.short) bits.push(sc.skills.flop.short + ' didn’t reach the green'); }
       else { var s = sc.skills[k]; bits.push(s.value == null ? 'No ball finished on the green' : 'Average ' + r1(s.value) + ' ft away'); if (s.bench != null) bits.push(sc.baseline ? SG.baseline(sc.baseline).name + ' level is about ' + Math.round(s.bench) + ' ft' : '');
         if (st.id === 'flop' && sc.skills.flop.short) bits.push(sc.skills.flop.short + ' didn’t reach the green');
         if (st.kind === 'bunker') { var a = test.shots[st.id]; var sd = a.filter(function (e) { return e && e.res === 'sand'; }).length, ov = a.filter(function (e) { return e && e.res === 'over'; }).length; if (sd) bits.push(sd + ' stayed in the sand'); if (ov) bits.push(ov + ' flew the green'); } }
@@ -150,7 +155,7 @@
         h += '<div class="sgtcard frost sgtdone" id="sgtdonecard"><p class="sgteyebrow">Station done</p><h2>' + esc(stationSummary(test, st, s.who)) + '</h2>' +
           (T.nextOpen(test) ? '<button class="primary big" data-act="sgtnext" id="sgtnext">Next station ›</button>' : '<button class="primary big" data-act="sgtfinish" id="sgtfinish">Finish and see the result</button>') + '</div>';
       } else {
-        if (st.kind === 'lag') h += lagGroupHTML(st, a, i);
+        if (st.kind === 'lag' || (st.kind === 'leave' && T.ZONES[st.id])) h += tallyHTML(st, a, i); // v311: a count per zone, not ball by ball
         else {
         h += '<div class="sgtcard frost sgtentry" id="sgtentry"><p class="sgteyebrow">' + esc(st.kind === 'updown' ? 'All 10 balls' : (st.kind === 'ladder' ? '' : st.kind === 'lag' || st.kind === 'compass' ? 'Putt ' : 'Shot ') + (st.kind === 'ladder' ? spec.label : (i + 1) + ' of ' + st.shots.length)) + '</p>' +
           '<h2 class="sgtwhat" id="sgtwhat">' + esc(st.kind === 'updown' ? 'How many did you get up and down?' : st.kind === 'ladder' ? spec.label + ' ladder · how many balls?' : st.kind === 'leave' || st.kind === 'bunker' ? st.name + ' · ' + st.dist + ' yd' : spec.label) + '</h2>';
@@ -172,7 +177,13 @@
         h += '</div>';
         }
       }
-      h += '<div class="sgtchipsrow" id="sgtshots">' + st.shots.map(function (x, k) { var e = a[k];
+      // v311: tally stations show one row per spot (lag) or the station's counts – tap to change them
+      if (st.kind === 'lag' || (st.kind === 'leave' && T.ZONES[st.id])) { var groups = st.kind === 'lag' ? [0, 1, 2] : [0];
+        h += '<div class="sgtchipsrow sgttalrows" id="sgtshots">' + groups.map(function (gq) { var G0 = st.kind === 'lag' ? { from: gq * T.LAG_N, n: T.LAG_N } : { from: 0, n: st.shots.length }, c = {}, any = false;
+          for (var q = 0; q < G0.n; q++) { var kk = tallyKeyOf(st, a[G0.from + q]); if (kk) { any = true; c[kk] = (c[kk] || 0) + 1; } }
+          var txt = any ? tallyKeys(st).filter(function (x) { return c[x[0]]; }).map(function (x) { return c[x[0]] + ' ' + x[1].replace(' ft', '').toLowerCase(); }).join(' · ') : '–';
+          return '<button class="sgtshot' + (G0.from <= i && i < G0.from + G0.n && !(done && !s.edit) ? ' cur' : '') + (any ? ' in' : '') + '" data-act="sgtshot" data-v="' + G0.from + '"><span>' + esc(st.kind === 'lag' ? st.shots[G0.from].dist + ' ft' : 'All ' + G0.n) + '</span><b>' + esc(txt) + '</b></button>'; }).join('') + '</div>'; }
+      else h += '<div class="sgtchipsrow" id="sgtshots">' + st.shots.map(function (x, k) { var e = a[k];
         return '<button class="sgtshot' + (k === i && !(done && !s.edit) ? ' cur' : '') + (e ? ' in' : '') + '" data-act="sgtshot" data-v="' + k + '"><span>' + esc(st.kind === 'ladder' || st.kind === 'updown' ? x.label : st.kind === 'leave' || st.kind === 'bunker' ? '#' + (k + 1) : x.label.replace(' · ', ' ').replace('breaks ', '').replace('hill', '')) + '</span><b>' + esc(e ? entryText(st, e) : '–') + '</b></button>'; }).join('') + '</div>';
       h += '<div class="sgtfoot">' + (!done && !last ? '<button class="txt sgtlink" data-act="sgtskip">Skip this station</button>' : '') + (T.entered(test) ? '<button class="txt sgtlink" data-act="sgtfinish">Finish the test now</button>' : '') + '</div>';
       return h + '</div>';
@@ -197,7 +208,7 @@
         var rows = skills.filter(function (sk) { return A.cur.skills[sk.k].value != null; }).map(function (sk) { var cc = A.cmp.skills[sk.k]; return { name: sk.name, value: T.fmtVal(sk, A.cur.skills[sk.k]), sub: rowSub(A, sk), tag: rowTag(cc), tone: toneOf(cc) }; });
         var warn = (A.cmp.warn || []).filter(function (w) { return w.cat === c.k; }).map(function (w) {
           return { title: w.title, sub: w.vs === 'own' ? 'Usually ' + (w.unit === 'made' ? fmtUsual(w.usual) + ' of ' + (w.usualOf || w.of) : ftS(w.usual) + ' away') + ' · last ' + w.tests + ' tests'
-            : w.bench == null ? '' : (w.unit === 'made' ? bn + ' players make about ' + w.bench : 'Level with ' + bn + ': about ' + ftS(w.bench)) + ' · no usual of your own yet', why: w.why || '' }; });
+            : w.bench == null ? '' : (w.unit === 'made' ? bn + ' players ' + (w.inside ? 'get about ' + w.bench + ' inside ' + w.inside + ' ft' : 'make about ' + w.bench) : 'Level with ' + bn + ': about ' + ftS(w.bench)) + ' · no usual of your own yet', why: w.why || '' }; });
         var notes = [], u = A.cur.skills.updown;
         if (c.k === 'chipping' && u.value != null) notes.push('Up and down ' + Math.round(u.rate * 100) + '% (' + bn + ' about ' + Math.round(u.benchRate * 100) + '%) – each missed green costs about ' + r1(u.cost) + ' strokes.');
         if (c.k === 'bunker' && any) { var B = A.cur.extra.bunker; notes.push(B.over + ' of ' + B.n + ' flew the green · ' + B.sand + ' stayed in the sand.'); }
@@ -234,7 +245,7 @@
         T.sparkSVG(c.series, sk, { usual: c.usual, thr: c.thr, status: toneOf(c) === 'bad' ? 'worse' : toneOf(c) === 'good' ? 'better' : 'same' }) +
         '<span class="sgtrv"><b>' + esc(T.fmtVal(sk, s)) + '</b><small>' + esc(sub) + '</small></span></button>';
       if (open) o += '<div class="sgtbig">' + T.sparkSVG(c.series, sk, { big: true, usual: c.usual, thr: c.thr, status: toneOf(c) === 'bad' ? 'worse' : toneOf(c) === 'good' ? 'better' : 'same', dates: withSkill }) +
-        '<p>' + esc((sk.better === 'low' ? 'Feet away on average – higher on the graph is closer to the hole. ' : sk.k === 'updown' ? 'Ups and downs out of 10. ' : sk.unit === 'balls' ? 'Balls per ladder, average of three' + ((s.bySlope || []).some(function (x) { return x.n != null; }) ? ' (' + s.bySlope.map(function (x) { return x.name.toLowerCase() + ' ' + (x.n == null ? '–' : x.n); }).join(', ') + ')' : '') + '. ' : 'Putts made. ') + (c.usual != null ? 'The band is your usual range.' : 'A band for your usual range appears after the next test.') + (s.bench != null ? ' ' + A.blName + ' level: ' + (sk.unit === 'ft' ? 'about ' + Math.round(s.bench) + ' ft.' : sk.k === 'updown' ? 'about ' + Math.round(s.benchRate * 100) + '% up and down.' : 'about ' + r1(s.bench) + ' of ' + s.of + '.') : '')) + '</p></div>';
+        '<p>' + esc((sk.better === 'low' ? 'Feet away on average – higher on the graph is closer to the hole. ' : sk.inside ? 'How many finished inside ' + sk.inside + ' ft (holed counts). ' : sk.k === 'updown' ? 'Ups and downs out of 10. ' : sk.unit === 'balls' ? 'Balls per ladder, average of three' + ((s.bySlope || []).some(function (x) { return x.n != null; }) ? ' (' + s.bySlope.map(function (x) { return x.name.toLowerCase() + ' ' + (x.n == null ? '–' : x.n); }).join(', ') + ')' : '') + '. ' : 'Putts made. ') + (c.usual != null ? 'The band is your usual range.' : 'A band for your usual range appears after the next test.') + (s.bench != null ? ' ' + A.blName + ' level: ' + (sk.unit === 'ft' ? 'about ' + Math.round(s.bench) + ' ft.' : sk.k === 'updown' ? 'about ' + Math.round(s.benchRate * 100) + '% up and down.' : 'about ' + r1(s.bench) + ' of ' + s.of + '.') : '')) + '</p></div>';
       return o;
     }
     // v174 (Scott): up and down % and what every missed green costs – 60% is 0.4 strokes a green, 20% is 0.8
@@ -280,7 +291,7 @@
         var ftS = function (v) { return (v < 10 ? v.toFixed(1) : String(Math.round(v))) + ' ft'; };
         if (W.length) h += '<div class="sgtwarn" id="sgtwarn-' + c.k + '"><p class="sgteyebrow">' + (W.every(function (w) { return w.vs === 'own'; }) ? 'Way off your usual' : 'Way off – worth a look') + '</p>' + W.map(function (w) {
           var cmpTxt = w.vs === 'own' ? 'Usually ' + (w.unit === 'made' ? fmtUsual(w.usual) + ' of ' + (w.usualOf || w.of) : ftS(w.usual) + ' away') + ' · last ' + w.tests + ' tests'
-            : w.bench == null ? '' : (w.unit === 'made' ? bn + ' players make about ' + w.bench : 'Level with ' + bn + ': about ' + ftS(w.bench)) + ' · no usual of your own yet';
+            : w.bench == null ? '' : (w.unit === 'made' ? bn + ' players ' + (w.inside ? 'get about ' + w.bench + ' inside ' + w.inside + ' ft' : 'make about ' + w.bench) : 'Level with ' + bn + ': about ' + ftS(w.bench)) + ' · no usual of your own yet';
           return '<div data-k="' + esc(w.k) + '" data-vs="' + w.vs + '"><b>' + esc(w.title) + '</b>' + (cmpTxt ? '<small>' + esc(cmpTxt) + '</small>' : '') + (w.why ? '<span>' + esc(w.why) + '</span>' : '') + '</div>'; }).join('') + '</div>';
         if (c.k === 'putting' && any) { var X = A.cur.extra; h += '<p class="sgtnote">By distance: ' + esc(X.byDist.filter(function (d) { return d.n; }).map(function (d) { return d.dist + ' ft ' + d.made + '/' + d.n; }).join(' · ')) + '</p>'; }
         if (c.k === 'chipping') h += upDownHTML(A);
@@ -380,16 +391,32 @@
         return '<button class="sgtmrow" data-act="sgtview" data-v="' + esc(t.id) + '"><b>' + esc(dShort(t.date)) + '</b><span>' + esc(A.I.headline) + '</span><i aria-hidden="true">›</i></button>'; }).join('') + '</div></div>';
     }
 
-    // v168 (Scott): lag putts – all three balls from a spot are hit first, then walked up to and scored together
-    function lagGroupHTML(st, a, i) {
-      var s = S(), g = Math.floor(i / 3), d = st.shots[g * 3].dist, L = s.lg && s.lg.g === g ? s.lg : (s.lg = { g: g, dir: [0, 1, 2].map(function (b) { var e = a[g * 3 + b]; return e ? e.dir || 'level' : ''; }) });
-      var o = '<div class="sgtcard frost sgtentry sgtlag" id="sgtentry"><p class="sgteyebrow">Spot ' + (g + 1) + ' of 3</p><h2 class="sgtwhat" id="sgtwhat">' + d + ' ft · three balls</h2>' +
-        '<p class="sgthint">Putt all three, then walk up and score each one: feet away and where it finished.</p>';
-      [0, 1, 2].forEach(function (b) { var e = a[g * 3 + b], dir = L.dir[b];
-        o += '<div class="sgtlagrow" data-b="' + b + '"><b>Ball ' + (b + 1) + '</b><label class="sgtft sm"><input id="sgtft' + b + '" class="sgtlagft" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (e && e.ft != null ? esc(String(e.ft)) : '') + '" aria-label="Ball ' + (b + 1) + ' feet away"><span>ft</span></label>' +
-          '<div class="sgtlagdir" role="group" aria-label="Ball ' + (b + 1) + ' finished">' + [['short', 'Short'], ['level', 'Level'], ['long', 'Long'], ['holed', 'In']].map(function (x) { var on = dir === x[0] || (x[0] === 'holed' && e && e.ft === 0 && dir !== 'short' && dir !== 'long' && dir !== 'level');
-            return '<button class="frostchip' + (on ? ' sel' : '') + '" data-act="sgtlagdir" data-v="' + b + ':' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; });
-      return o + '<div class="sgtbtns"><button class="primary" data-act="sgtlagsave" id="sgtlagsave">Save these three</button></div></div>';
+    // v168 (Scott): lag putts – all the balls from a spot are hit first, then walked up to and scored together (v311: five a spot)
+    // v311 (Scott): "as easy as possible or they won't do it" – after the balls, tap each zone once per ball: a count, no order, no typing.
+    // Lag putts: one spot (3 balls) at a time – Inside 3 ft (holed counts), and outside 3 split short / long at 3–6 and past 6.
+    // Chips: the whole station (5 balls) – inside the inner circle, between the circles, outside (flop: didn't reach the green).
+    // When every ball is counted it saves and moves on by itself; − takes one back.
+    var TALLY_LAG = [['in', 'Inside 3 ft', 'holed counts'], ['midshort', '3–6 ft short', ''], ['midlong', '3–6 ft long', ''], ['outshort', 'Past 6 ft short', ''], ['outlong', 'Past 6 ft long', '']];
+    function tallyKeys(st) { if (st.kind === 'lag') return TALLY_LAG; var r = T.ZONES[st.id];
+      return [['in', 'Inside ' + r[0] + ' ft', 'holed counts'], ['mid', r[0] + '–' + r[1] + ' ft', ''], ['out', 'Outside ' + r[1] + ' ft', '']].concat(st.id === 'flop' ? [['short', 'Didn’t reach the green', '']] : []); }
+    function tallyEntry(k) { return k === 'in' ? { zone: 'in' } : k === 'mid' ? { zone: 'mid' } : k === 'out' ? { zone: 'out' } : k === 'short' ? { res: 'short' }
+      : { zone: /^mid/.test(k) ? 'mid' : 'out', dir: /short$/.test(k) ? 'short' : 'long' }; }
+    function tallyKeyOf(st, e) { if (!e) return null; if (e.res === 'short') return 'short'; var z = T.zoneOf(st, e); if (!z) return null; if (z === 'holed' || z === 'in') return 'in';
+      return st.kind === 'lag' ? z + (e.dir === 'long' ? 'long' : 'short') : z; }
+    function tallyGroup(st, i) { if (st.kind === 'lag') { var g = Math.floor(i / T.LAG_N); return { g: g, from: g * T.LAG_N, n: T.LAG_N }; } return { g: 0, from: 0, n: st.shots.length }; }
+    function tallyState(st, a, i) { var s = S(), G = tallyGroup(st, i), key = st.id + ':' + G.g;
+      if (!s.tl || s.tl.key !== key) { var c = {}; tallyKeys(st).forEach(function (x) { c[x[0]] = 0; }); for (var b = 0; b < G.n; b++) { var k = tallyKeyOf(st, a[G.from + b]); if (k) c[k]++; } s.tl = { key: key, c: c, G: G }; }
+      return s.tl; }
+    function tallyHTML(st, a, i) {
+      var t = tallyState(st, a, i), G = t.G, keys = tallyKeys(st), tot = keys.reduce(function (n, x) { return n + t.c[x[0]]; }, 0), lag = st.kind === 'lag', d = lag ? st.shots[G.from].dist : 0;
+      var cell = function (x, wide) { var n = t.c[x[0]];
+        return '<div class="sgttal' + (wide ? ' wide' : '') + (n ? ' on' : '') + '"><button class="sgttaladd" data-act="sgttally" data-v="' + x[0] + '" id="sgtt' + x[0] + '"' + (tot >= G.n ? ' disabled' : '') + '><b>' + esc(x[1]) + '</b>' + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</button>' +
+          '<span class="sgttaln" id="sgttn' + x[0] + '">' + n + '</span>' + (n ? '<button class="sgttalm" data-act="sgttallym" data-v="' + x[0] + '" aria-label="One fewer ' + esc(x[1]) + '">−</button>' : '') + '</div>'; };
+      var o = '<div class="sgtcard frost sgtentry sgttally" id="sgtentry"><p class="sgteyebrow">' + (lag ? 'Spot ' + (G.g + 1) + ' of 3' : 'All ' + G.n + ' balls') + '</p><h2 class="sgtwhat" id="sgtwhat">' +
+        esc(lag ? d + ' ft · five balls' : st.name + ' · ' + st.dist + ' yd') + '</h2><p class="sgthint" id="sgttaltot">' + (tot ? tot + ' of ' + G.n + ' counted' : 'After all ' + G.n + ', tap a zone once for each ball.') + '</p>';
+      if (lag) o += cell(keys[0], true) + '<p class="sgttalh">Outside 3 ft</p><div class="sgttalg">' + keys.slice(1).map(function (x) { return cell(x); }).join('') + '</div>';
+      else o += '<div class="sgttalg one">' + keys.map(function (x) { return cell(x, true); }).join('') + '</div>';
+      return o + '</div>';
     }
     // ---------- actions ----------
     function goto(test, st, i) { var s = S(); s.mode = 'run'; s.id = test.id; s.st = st; s.i = i; s.setup = null; s.edit = false; s.lad = null; }
@@ -442,19 +469,15 @@
       if (a === 'sgtmade') { store({ made: true }); return; }
       if (a === 'sgtmiss') { store({ made: false, miss: v }); return; }
       if (a === 'sgtlad') { var cur = test.shots[st.id][s.i]; s.lad = Math.max(0, Math.min(st.kind === 'updown' ? T.UD_BALLS : 40, (s.lad != null ? s.lad : cur ? cur.n : 0) + (+v))); var el = document.getElementById('sgtladn'); if (el) el.textContent = s.lad; return; }
-      if (a === 'sgtlagdir') { var q = v.split(':'), bi = +q[0]; s.lg = s.lg || { g: Math.floor(s.i / 3), dir: ['', '', ''] }; s.lg.dir[bi] = q[1];
-        if (q[1] === 'holed') { var fi = document.getElementById('sgtft' + bi); if (fi) fi.value = '0'; }
-        [].forEach.call(document.querySelectorAll('[data-act="sgtlagdir"]'), function (x) { var p2 = x.getAttribute('data-v').split(':'); if (+p2[0] === bi) { var on = p2[1] === q[1]; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on); } }); return; }
-      if (a === 'sgtlagsave') { var g = Math.floor(s.i / 3), vals = [];
-        for (var bb = 0; bb < 3; bb++) { var f = document.getElementById('sgtft' + bb), raw = f ? String(f.value).trim().replace(',', '.') : '', dd = s.lg && s.lg.g === g ? s.lg.dir[bb] : '';
-          if (dd === 'holed') { vals.push({ ft: 0, dir: '' }); continue; }
-          if (raw === '' || !/^\d+(\.\d+)?$/.test(raw) || Number(raw) > 200) { env.toast('Ball ' + (bb + 1) + ': type the feet away (or tap In)'); if (f) f.focus(); return; }
-          if (Number(raw) === 0) { vals.push({ ft: 0, dir: '' }); continue; }
-          if (!dd) { env.toast('Ball ' + (bb + 1) + ': tap Short, Level or Long'); return; }
-          vals.push({ ft: Number(raw), dir: dd === 'level' ? '' : dd }); }
-        vals.forEach(function (val, k2) { test.shots[st.id][g * 3 + k2] = T.validEntry(st, val); }); put(test);
-        var arr = test.shots[st.id], nx3 = -1; for (var k3 = 0; k3 < arr.length; k3++) if (!arr[k3]) { nx3 = k3; break; }
-        s.lg = null; s.setup = false; if (nx3 >= 0) s.i = nx3; else s.edit = false; env.render(); var f0 = document.getElementById('sgtft0'); if (f0) try { f0.focus(); } catch (e) {} return; }
+      if (a === 'sgttally' || a === 'sgttallym') { var tst = T.STATIONS[s.st], ar = test.shots[tst.id], tt = tallyState(tst, ar, s.i), G2 = tt.G; // v311
+        var sum = function () { return Object.keys(tt.c).reduce(function (n, k) { return n + tt.c[k]; }, 0); };
+        if (a === 'sgttallym') { if (tt.c[v] > 0) tt.c[v]--; env.render(); return; }
+        if (sum() >= G2.n) return; tt.c[v]++;
+        if (sum() < G2.n) { env.render(); return; }
+        var list = []; tallyKeys(tst).forEach(function (x) { for (var q = 0; q < tt.c[x[0]]; q++) list.push(tallyEntry(x[0])); });
+        list.forEach(function (val, q) { ar[G2.from + q] = T.validEntry(tst, val); }); put(test); s.tl = null;
+        var nx4 = -1; for (var q2 = 0; q2 < ar.length; q2++) if (!ar[q2]) { nx4 = q2; break; }
+        s.setup = false; if (nx4 >= 0) s.i = nx4; else { s.edit = false; s.i = G2.from; } env.render(); return; }
       if (a === 'sgtladsave') { var c2 = test.shots[st.id][s.i]; store({ n: s.lad != null ? s.lad : c2 ? c2.n : 0 }); return; }
       if (a === 'sgtsave') {
         if (v === 'holed') { store(st.kind === 'lag' || st.kind === 'wedge' ? { ft: 0, dir: '' } : { ft: 0 }); return; }

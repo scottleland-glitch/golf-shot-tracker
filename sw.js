@@ -193,7 +193,9 @@
 // v308: Delete account works in the iPhone app – the Apple revoke sends the app's bundle ID (Apple refused the code as client_id mismatch); if Apple still refuses, the account is deleted anyway.
 // v309: the subscription (iPhone app, off until STROKEWISE_PAYWALL=1) – 5 free full rounds (9 or 18 holes, finished), then $2.99 a month (StoreKit 2); Settings › Subscription.
 // v310: Tests – after "What is this test?" to the end, Start the test goes straight in (no second intro).
-const CACHE = 'golf-sg-v310';
+// v311: Short game test – lag putts and chips scored by zone (one tap a ball: inside 3 · 3–6 · outside 6 ft; long chips and rough 6 · 10 ft);
+//   strokes gained from each zone's typical leave; old tests put in their zones so history carries on.
+const CACHE = 'golf-sg-v311';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
