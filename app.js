@@ -2311,12 +2311,12 @@
   // v305/v309: full-screen pages (setup, subscription) – no tab bar, page bar or leftover sheets
   function bareScreen() { ['cosheets', 'prsheets', 'toursheet', 'tabbar', 'pagebar'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); }); document.body.classList.remove('hastab', 'hasrbar'); }
   // ---------- v309 (Scott): the subscription – 5 free rounds, then $2.99 a month (iPhone app only; StoreKit 2 through native/native.js) ----------
-  // Counts finished 18-hole rounds on this phone (any player; 9-hole, unfinished and discarded rounds don't count). The highest count seen is also
+  // Counts finished 9- and 18-hole rounds on this phone (any player; unfinished and discarded rounds don't count; Scott, Dec 11). The highest count seen is also
   // kept in the iPhone's Keychain, so deleting rounds or reinstalling the app doesn't give the free rounds back. Only starting a NEW round is
   // stopped: every round, stat, test, practice log, backup and coach share stays open. Coaches viewing athletes and the web app are never asked.
   var PAY = { ID: 'com.strokewise.app.monthly', FREE: 5, KC: 'freeRoundsUsed', st: null, prod: null, kc: 0, busy: false, err: null, msg: null };
   function payOn() { return !!window.STROKEWISE_STORE && !CO.view; }
-  function payUsedHere() { return rounds.filter(function (r) { return r.holes && r.holes.length === 18 && SG.summarize(r).holesDone === 18; }).length; }
+  function payUsedHere() { return rounds.filter(function (r) { var n = r.holes && r.holes.length; return (n === 9 || n === 18) && SG.summarize(r).holesDone === n; }).length; }
   function payUsed() { return Math.max(payUsedHere(), PAY.kc || 0); }
   function payActive() { return !!(PAY.st && PAY.st.active); }
   function payKcSync() { var S = window.STROKEWISE_STORE, n = payUsedHere(); if (S && n > (PAY.kc || 0)) { PAY.kc = n; S.kcSet(PAY.KC, n).catch(function () {}); } }
@@ -2351,7 +2351,7 @@
   function payCardHTML() {
     if (!payOn()) return ''; var A = payActive(), n = Math.min(PAY.FREE, payUsed()), ex = PAY.st && PAY.st.expires ? new Date(PAY.st.expires).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
     return '<h2>Subscription</h2><div class="card frost cshare paycard" id="paycard"><p class="csp" id="paystat">' + (A ? '<b>Active</b>' + (ex ? ' · renews ' + esc(ex) : '') : '<b>' + n + ' of ' + PAY.FREE + '</b> free rounds used') + '</p>' +
-      (A ? '' : '<p class="csmuted">' + (n >= PAY.FREE ? 'Subscribe to start new rounds – everything you\'ve entered stays open.' : 'Finished 18-hole rounds count. Then ' + esc(PAY.prod ? PAY.prod.displayPrice : '$2.99') + ' a month.') + '</p>') +
+      (A ? '' : '<p class="csmuted">' + (n >= PAY.FREE ? 'Subscribe to start new rounds – everything you\'ve entered stays open.' : 'Finished 9- and 18-hole rounds count. Then ' + esc(PAY.prod ? PAY.prod.displayPrice : '$2.99') + ' a month.') + '</p>') +
       '<div class="csrow">' + (A ? '' : '<button class="cspri" data-act="payopen" id="payopen">Subscribe</button>') + '<button class="txt cslink" data-act="payrestore" id="payrestore2">Restore Purchases</button>' +
       '<button class="txt cslink" data-act="paymanage" id="paymanage">Manage</button></div></div>';
   }
