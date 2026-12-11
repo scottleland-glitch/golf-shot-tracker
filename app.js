@@ -233,8 +233,9 @@
     document.body.classList.toggle('noscroll', !!(view.pinOpen && view.screen === 'hole'));
     if (view.screen !== 'practice' && view.screen !== 'session') view.sessPeek = false; // v282: a peek at Practice lasts until you go elsewhere
     if (!view.setup && needSetup() && (view.screen === 'home' || !round())) SETUPUI.start({ code: view.firstCode });
-    if (view.setup) { document.body.classList.add('onsetup'); el.innerHTML = SETUPUI.html(); ['cosheets', 'prsheets', 'toursheet'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); }); return; } document.body.classList.remove('onsetup'); // v305
+    if (view.setup) { document.body.classList.add('onsetup'); el.innerHTML = SETUPUI.html(); bareScreen(); return; } document.body.classList.remove('onsetup'); // v305
     if (view.screen === 'about') el.innerHTML = aboutHTML();
+    else if (view.screen === 'paywall') { document.body.classList.add('onsetup'); el.innerHTML = paywallHTML(); bareScreen(); return; } // v309
     else if (view.screen === 'history') el.innerHTML = historyHTML();
     else if (view.screen === 'stats') { var stLs = (document.getElementById('strounds') || {}).scrollTop; el.innerHTML = statsHTML(); var stL = document.getElementById('strounds'); if (stL && stLs != null) stL.scrollTop = stLs; stListScroll(); }
     else if (view.screen === 'compare') el.innerHTML = compareHTML2();
@@ -2307,6 +2308,84 @@
     if (act === 'acctclose') { view.acct = null; render(); return true; }
     return false;
   }
+  // v305/v309: full-screen pages (setup, subscription) – no tab bar, page bar or leftover sheets
+  function bareScreen() { ['cosheets', 'prsheets', 'toursheet', 'tabbar', 'pagebar'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); }); document.body.classList.remove('hastab', 'hasrbar'); }
+  // ---------- v309 (Scott): the subscription – 5 free rounds, then $2.99 a month (iPhone app only; StoreKit 2 through native/native.js) ----------
+  // Counts finished 9- and 18-hole rounds on this phone (any player; unfinished and discarded rounds don't count; Scott, Dec 11). The highest count seen is also
+  // kept in the iPhone's Keychain, so deleting rounds or reinstalling the app doesn't give the free rounds back. Only starting a NEW round is
+  // stopped: every round, stat, test, practice log, backup and coach share stays open. Coaches viewing athletes and the web app are never asked.
+  var PAY = { ID: 'com.strokewise.app.monthly', FREE: 5, KC: 'freeRoundsUsed', st: null, prod: null, kc: 0, busy: false, err: null, msg: null };
+  function payOn() { return !!window.STROKEWISE_STORE && !CO.view; }
+  function payCounts(r) { var n = r && r.holes && r.holes.length; return (n === 9 || n === 18) && SG.summarize(r).holesDone === n; } // a finished 9 or 18
+  function payUsedHere() { return rounds.filter(payCounts).length; }
+  function payUsed() { return Math.max(payUsedHere(), PAY.kc || 0); }
+  function payActive() { return !!(PAY.st && PAY.st.active); }
+  function payKcSync() { var S = window.STROKEWISE_STORE, n = payUsedHere(); if (S && n > (PAY.kc || 0)) { PAY.kc = n; S.kcSet(PAY.KC, n).catch(function () {}); } }
+  function payRefresh() {
+    var S = window.STROKEWISE_STORE; if (!S) return Promise.resolve();
+    var redraw = function () { if (view.screen === 'paywall' || view.screen === 'archive' || view.screen === 'home' || view.screen === 'summary') render(); };
+    S.products([PAY.ID]).then(function (l) { PAY.prod = (l || [])[0] || null; redraw(); }, function () {});
+    S.kcGet(PAY.KC).then(function (v) { PAY.kc = Math.max(PAY.kc || 0, +v || 0); payKcSync(); redraw(); }, function () {});
+    return S.entitlement().then(function (e) { PAY.st = e || { active: false }; redraw(); }, function () {});
+  }
+  window.STROKEWISE_STORE_READY = function () { payRefresh(); try { window.STROKEWISE_STORE.onChange(function () { payRefresh(); }); } catch (e) {} };
+  if (window.STROKEWISE_STORE) window.STROKEWISE_STORE_READY();
+  // + › Start round: free rounds left or subscribed → start; otherwise check with the App Store once more, then the subscription screen
+  function payStart(course) {
+    if (!payOn() || payActive()) { newRound(course); return; }
+    payKcSync(); if (payUsed() < PAY.FREE) { newRound(course); return; }
+    payRefresh().then(function () { if (payActive()) newRound(course); else { view.payCourse = course; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); } });
+  }
+  // v309 (Scott): the counter where players see it – after a free round (Round stats) and on Home for the last 2 free rounds
+  function payLeft() { return Math.max(0, PAY.FREE - payUsed()); }
+  function payNoteHTML(r) {
+    if (!payOn() || payActive() || !payCounts(r)) return '';
+    // only on the round just played (the latest counted one) – an older round's page doesn't repeat it
+    var L = rounds.filter(payCounts).sort(function (a, b) { return Date.parse(a.date) - Date.parse(b.date); });
+    if (!L.length || L[L.length - 1].id !== r.id) return '';
+    payKcSync(); var used = payUsed(), left = payLeft(); if (used > PAY.FREE) return '';
+    if (!left) return '<div class="card frost paynote last" id="paynote"><p><b>That was your last free round.</b> Subscribe to keep starting rounds – everything you\'ve entered stays open.</p><button class="cspri" data-act="payopen" id="paynotego">Subscribe</button></div>';
+    return '<div class="card frost paynote" id="paynote"><p><b>Free round ' + used + ' of ' + PAY.FREE + '</b> · ' + left + ' free round' + (left === 1 ? '' : 's') + ' left, then ' + esc(PAY.prod ? PAY.prod.displayPrice : '$2.99') + ' a month.</p></div>';
+  }
+  function payChipHTML() {
+    if (!payOn() || payActive()) return ''; var left = payLeft(); if (left > 2) return '';
+    return '<button class="glass pill paychip" id="paychip" data-act="payopen">' + (left ? left + ' free round' + (left === 1 ? '' : 's') + ' left' : 'Free rounds used') + '<small>' + (left ? 'then ' + esc(PAY.prod ? PAY.prod.displayPrice : '$2.99') + ' a month' : 'Subscribe to start new rounds') + '</small></button>';
+  }
+  function paywallHTML() {
+    var P = PAY.prod, price = P ? P.displayPrice : null, per = P && P.unit ? (P.count > 1 ? P.count + ' ' + P.unit + 's' : P.unit) : 'month';
+    var li = ['Unlimited rounds, every shot and strokes gained', 'Trends, Stats and My Game', 'Short game tests and a practice plan that adjusts every week', 'Apple Watch entry, coach sharing and round reports'];
+    return '<div class="supage su-pay" id="paywall"><div class="sutop"><button class="sutop-b" data-act="payclose" id="payclose">‹ Home</button><span></span><span></span></div>' +
+      '<p class="sueye">' + PAY.FREE + ' free rounds used</p><h1 class="suh">Keep tracking with Strokewise</h1><p class="susub">Your rounds, stats and Trends stay right where they are. Subscribe to start new rounds.</p>' +
+      '<ul class="suwel-l paylist">' + li.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      '<div class="suplan payprice" id="payprice"><div class="suplan-h"><b>' + esc(price || '…') + '</b><span>a ' + esc(per) + '</span></div><p class="sunote">Renews automatically until you cancel. Cancel any time in Settings › your name › Subscriptions.</p></div>' +
+      (PAY.err ? '<p class="suerr" role="alert" id="payerr">' + esc(PAY.err) + '</p>' : '') + (PAY.msg ? '<p class="suok" role="status" id="paymsg">' + esc(PAY.msg) + '</p>' : '') +
+      '<p class="sufine">Payment is charged to your Apple ID when you confirm. The subscription renews each ' + esc(per) + ' at the same price unless it is cancelled at least 24 hours before the end of the period. ' +
+      '<a href="terms.html" target="_blank" rel="noopener">Terms of Use</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>' +
+      '<div class="sufoot"><button class="sugo" data-act="paybuy" id="paybuy"' + (P && !PAY.busy ? '' : ' disabled') + '>' + (PAY.busy ? 'One moment…' : P ? 'Subscribe – ' + esc(price) + ' a ' + esc(per) : 'Getting the price…') + '</button>' +
+      '<button class="sulink" data-act="payrestore" id="payrestore"' + (PAY.busy ? ' disabled' : '') + '>Restore Purchases</button></div></div>';
+  }
+  function payCardHTML() {
+    if (!payOn()) return ''; var A = payActive(), n = Math.min(PAY.FREE, payUsed()), ex = PAY.st && PAY.st.expires ? new Date(PAY.st.expires).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    return '<h2>Subscription</h2><div class="card frost cshare paycard" id="paycard"><p class="csp" id="paystat">' + (A ? '<b>Active</b>' + (ex ? ' · renews ' + esc(ex) : '') : '<b>' + n + ' of ' + PAY.FREE + '</b> free rounds used') + '</p>' +
+      (A ? '' : '<p class="csmuted">' + (n >= PAY.FREE ? 'Subscribe to start new rounds – everything you\'ve entered stays open.' : 'Finished 9- and 18-hole rounds count. Then ' + esc(PAY.prod ? PAY.prod.displayPrice : '$2.99') + ' a month.') + '</p>') +
+      '<div class="csrow">' + (A ? '' : '<button class="cspri" data-act="payopen" id="payopen">Subscribe</button>') + '<button class="txt cslink" data-act="payrestore" id="payrestore2">Restore Purchases</button>' +
+      '<button class="txt cslink" data-act="paymanage" id="paymanage">Manage</button></div></div>';
+  }
+  function payAct(act) {
+    if (!/^pay/.test(act)) return false; var S = window.STROKEWISE_STORE;
+    var done = function (r) { PAY.busy = false; if (r && r.active) { PAY.st = r; toast('Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen === 'paywall') newRound(c || ''); else render(); return true; } return false; };
+    if (act === 'payclose') { view.screen = 'home'; view.payCourse = null; render(); return true; }
+    if (act === 'payopen') { view.payCourse = ''; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); return true; }
+    if (act === 'paymanage') { window.open('https://apps.apple.com/account/subscriptions', '_blank'); return true; }
+    if (!S) return true;
+    if (act === 'paybuy') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
+      S.purchase(PAY.ID).then(function (r) { if (done(r)) return; PAY.msg = r && r.result === 'pending' ? 'Waiting for approval – the round can start once it\'s approved.' : null; render(); },
+        function (e) { PAY.busy = false; PAY.err = (e && e.message) || 'The purchase didn\'t go through. Nothing was charged.'; render(); }); return true; }
+    if (act === 'payrestore') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
+      S.restore().then(function (r) { if (done(r)) return; PAY.st = r || { active: false }; if (view.screen === 'paywall') PAY.err = 'No active subscription on this Apple ID.'; else toast('No active subscription on this Apple ID'); render(); },
+        function (e) { PAY.busy = false; PAY.err = (e && e.message) || 'Couldn\'t reach the App Store. Try again.'; if (view.screen !== 'paywall') toast(PAY.err); render(); }); return true; }
+    return false;
+  }
   // open the share sheet for a team code and look the coach up straight away
   function csAuto(code) { view.screen = 'archive'; view.cs = { step: 'code', code: code, busy: true }; render(); window.scrollTo(0, 0);
     SYNCX.lookup(playerName(), code).then(function (T) { view.cs = { step: 'confirm', T: T }; render(); }, function (e) { view.cs = { step: 'code', code: code, err: authMsg(e) }; render(); }); }
@@ -2350,6 +2429,7 @@
 ''; // v89: no Player row on Home (kept clean) – it lives in the New round sheet
     var bot = '';
     if (!view.nameSheet && !view.hmenu) bot += backupReminderHTML('home');
+    if (!cur) bot += payChipHTML(); // v309: the last 2 free rounds
     if (!cur) bot += homeCardHTML(); // v200: the "next thing" card (rotates); a round in progress pins Resume instead
     if (cur) { var S = SG.summarize(cur); bot += '<button class="glass pill" id="resumepill" data-act="resume">Resume round<small>' + (cur.course ? esc(cur.course) + ' · ' : '') + S.holesDone + ' holes done</small></button>';
       // v199 (Scott): an empty round in progress could only be removed from inside it – discard it right here
@@ -3861,6 +3941,7 @@
     h += '<h2>Your data</h2>' + playerHTML() + trackRowHTML(playerName()) + (!scoreOnly() ? modeRowHTML(playerName(), 'setmoderow') : ''); // v209; v242: what you track first
     h += baselineCardHTML(); // v305
     h += coachCardHTML(); // v212
+    h += payCardHTML(); // v309: the subscription
     h += accountCardHTML(); // v305: Sign in with Apple, Delete account
     if (view.notice) h += '<p class="notice ' + (view.notice.bad ? 'bad' : 'good') + '" id="notice" role="status">' + esc(view.notice.text) + '</p>';
     h += backupReminderHTML('settings');
@@ -5653,6 +5734,7 @@
     var S = SG.summarize(r, blOf(r)), n = r.holes.length;
     var o = '<div class="topbar frost"><button class="txt frostbtn" data-act="history" id="sorounds">‹ Rounds</button><div class="title"><b>' + esc(r.course || 'Round') + '</b><span>' + new Date(r.date).toLocaleDateString() + (r.nine || n === 9 ? ' · 9 holes' : '') + '</span></div>' +
       '<button class="txt frostbtn" data-act="goHole" data-i="0" id="soedit">Edit</button></div>';
+    o += payNoteHTML(r); // v309: the free-round counter
     o += '<div class="card frost sosum" id="sosum"><div class="sotot"><div><b id="sostrokes">' + (S.holesDone ? S.strokes : '–') + '</b><small>Score</small></div><div><b>' + (S.holesDone ? toPar(S.toPar) : '–') + '</b><small>To par</small></div>' +
       '<div><b>' + (S.puttHoles ? S.putts : '–') + '</b><small>Putts' + (S.puttHoles && S.puttHoles < S.holesDone ? ' (' + S.puttHoles + ' holes)' : '') + '</small></div><div><b>' + (S.girHoles ? S.gir + '/' + S.girHoles : '–') + '</b><small>Greens</small></div></div>';
     var nine = function (a) { var b = Math.min(a + 9, n); if (a >= n) return ''; var pr = 0, sc = 0, pt = 0, ptK = 0;
@@ -5683,7 +5765,7 @@
     // v179 (Scott): the PDF report and the story picture side by side at the top, with line icons instead of emoji
     out += '<div class="rsactions" id="rsactions">' + (view.pdfAt === 'top' ? pdfHTML() : '') + (S.holesDone ? storyHTML() : '') + '</div>'; // the PDF / story panels open here (from ☰)
     // v191: the quick view sits right under the score; the benchmark warning (if any) next; then the takeaway
-    out += rsTopHTML(r, S) + quickViewHTML(S) + t5CardHTML(r, S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r); // v190: round type is set when the round starts; change it after the round
+    out += rsTopHTML(r, S) + payNoteHTML(r) /* v309 */ + quickViewHTML(S) + t5CardHTML(r, S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r); // v190: round type is set when the round starts; change it after the round
     if (!part) out += scorecardHTML(r, S) + '<button class="big rpbtn" data-act="replay" data-v="0" id="sumreplay">▶ Hole replay (hole by hole)</button>'; // v188: during a round the scorecard has its own screen
     var B = SG.baseline(bl), main = out; out = '';
     out += '<h2>Strokes gained: <span class="' + sgCls(S.sgTotal) + '" id="sgtotal">' + fmtSG(S.sgTotal) + '</span></h2>' +
@@ -7386,6 +7468,7 @@
     var r = round(), h = r && r.holes[view.hole];
     if (SETUPUI.act(act, v, b)) return; // v305 first-run setup
     if (acctAct(act, v, b)) return; // v305 account: sign in, sign out, delete
+    if (payAct(act)) return; // v309 subscription
     if (coAct(act, v, b)) return; // v212 coach sharing
     if (prDayAct(act, v)) return; // v216 practice by day
     if (act === 'waclose' || act === 'wago') { var wwho = mgWho(); waMark(wwho, planData(wwho)); view.waForce = false; if (act === 'wago') { view.sess = sessOf(wwho) ? null : { min: 0, list: null, feel: {} }; view.prLog = null; view.screen = 'session'; window.scrollTo(0, 0); } /* v282: the session page */ render(); if (act === 'wago') { var ss2 = document.getElementById('sesssheet'); if (ss2 && ss2.scrollIntoView) ss2.scrollIntoView({ block: 'start' }); } return; } // v221
@@ -7404,7 +7487,7 @@
       case 'plbench': try { localStorage.setItem('golfsg.plbench.v1', plBenchOn() ? '0' : '1'); } catch (e) {} render(); return;
       case 'newplay': view.newPlay = v; [].forEach.call(document.querySelectorAll('[data-act="newplay"]'), function (x) { var on = x.getAttribute('data-v') === v; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on); }); return; // no re-render: keeps a typed course name
       case 'rplay': { var rp = round(); if (rp) { rp.play = v; save(); toast(v === 'tournament' ? 'Tagged as a tournament round' : 'Tagged as a practice round'); render(); } return; }
-      case 'new': exitAthlete(); view.from = null; view.holeFrom = null; view.hmenu = null; view.newBl = null; newRound(((document.getElementById('course') || {}).value || '').trim()); return; // v295: your own round – never inside an athlete's view
+      case 'new': exitAthlete(); view.from = null; view.holeFrom = null; view.hmenu = null; view.newBl = null; payStart(((document.getElementById('course') || {}).value || '').trim()); return; /* v309: 5 free rounds, then the subscription */ // v295: your own round – never inside an athlete's view
       case 'resume': exitAthlete(); view.from = null; view.holeFrom = null; view.roundId = localStorage.getItem(CUR); goHole(firstOpenHole(round()), true); return;
       case 'open': view.pdf = null; view.addr = null; view.send = null; view.mv = null; view.roundId = b.getAttribute('data-id'); view.from = view.screen === 'history' ? 'history' : null; view.screen = 'summary'; view.map = null; render(); window.scrollTo(0, 0); return;
       case 'home': view.screen = 'home'; view.from = null; view.hmenu = null; view.mgBack = null; view.inRound = false; view.exitAsk = false; break;
