@@ -2215,7 +2215,7 @@
     setTrack(n, A.track === 'score' ? 'score' : 'shots'); setMode(n, A.track === 'full' ? 'full' : 'stats');
     rounds.forEach(function (r) { if (!r.player) r.player = n; }); save();
     BASELINE.put(localStorage, n, rec);
-    if (rec.practice.hours > 0) setTypical(n, { weekMin: Math.round(rec.practice.hours * 60), roundsMonth: null, set: localDayISO(), from: 'setup' });
+    if (rec.practice.hours > 0) setTypical(n, { weekMin: Math.round(rec.practice.hours * 60), split: typSplit(rec), roundsMonth: null, set: localDayISO(), from: 'setup' }); // v307 + split
     if (A.bag.length) bagSetCarries(A.bag, true);
     var M = syncOn() && SYNCX.me && SYNCX.me(); if (M && !samePlayer(M.player, n)) SYNCX.setPlayer(M.player, n);
     view.setupCode = A.code ? String(A.code).trim() : null; backupDirty(800);
@@ -2233,8 +2233,9 @@
   function setupUpdate(A, step) {
     var who = playerName(), patch = step === 'you' ? { hcp: A.hcp, noHcp: A.noHcp, score: A.score } : step === 'practice' ? { sessions: A.sessions, hours: A.hours, areas: A.areas } : { bag: A.bag };
     if (step === 'bag') bagSetCarries(A.bag);
-    if (step === 'practice' && A.hours > 0) setTypical(who, { weekMin: Math.round(A.hours * 60), roundsMonth: (typicalOf(who) || {}).roundsMonth || null, set: localDayISO(), from: 'setup' });
-    BASELINE.update(localStorage, who, patch); backupDirty(800); view.screen = 'archive'; toast('Baseline updated – your first one is kept for comparison'); render();
+    var B2 = BASELINE.update(localStorage, who, patch);
+    if (step === 'practice' && A.hours > 0) setTypical(who, { weekMin: Math.round(A.hours * 60), split: typSplit(B2.cur), roundsMonth: (typicalOf(who) || {}).roundsMonth || null, set: localDayISO(), from: 'setup' }); // v307 + split
+    backupDirty(800); view.screen = 'archive'; toast('Baseline updated – your first one is kept for comparison'); render();
   }
   function baselineCardHTML() {
     var who = playerName(), B = who && BASELINE.of(localStorage, who); if (!who) return '';
@@ -2401,7 +2402,15 @@
     var bl = myBench(who); // v177: the player's benchmark (was: this page's pick, else the newest round's)
     var pid = periodId || view.mgPeriod || '3m', per = /^r\d$/.test(pid) ? MYGAME.roundPeriod(+pid.slice(1), list) : pid; // v176: last 2 / 3 / 4 rounds
     if (pid === 'pick') per = MYGAME.pickPeriod(mgPickOf(list), list, mgPickName(list)); // v288: rounds you choose
-    return MYGAME.build(list, SG, { period: per, baseline: bl, baselineName: SG.baseline(bl).name });
+    var D = MYGAME.build(list, SG, { period: per, baseline: bl, baselineName: SG.baseline(bl).name });
+    // v307 (Scott): the setup baseline as a "starting point" shape until real rounds take over (gone by round 6, like Trends)
+    var bs = baselineRec(who), n = list.filter(function (r) { return !r.scoreOnly; }).length;
+    D.start = bs ? MYGAME.startShape(BASELINE.sgBySpoke(bs, bl), BASELINE.weight(n) / BASELINE.CFG.W0) : null;
+    if (D.start && !D.cur.spokes.some(function (s) { return s.solid; })) {
+      D.headline = 'Your starting point';
+      D.lede = 'Estimated from ' + (bs.hcp != null ? 'a ' + BASELINE.hcpText(bs.hcp) + ' handicap' : 'a usual score of ' + bs.score) + ' – the dashed gold shape. ' +
+        (n ? 'Your rounds take over as each skill fills in.' : 'Play a round to see how it compares.'); }
+    return D;
   }
   // v200 (Scott): Home's card is "the next thing" – only the messages that apply, one at a time, about 7 s each. Touching the
   // card pauses it (long enough to tap Log practice), swiping moves it, dots show how many. Reduced motion: no auto-advance.
@@ -2563,16 +2572,16 @@
       '<div class="mgtiles" id="mgtiles">' + tile('score', 'Score', T.score, Q && Q.score, n1, -1) + tile('sg', 'SG / round', T.sg, Q && Q.sg, sgf, 1) +
       tile('putts', 'Putts', T.putts, Q && Q.putts, n1, -1) + tile('gir', 'GIR', T.gir, Q && Q.gir, pc, 1) + '</div></div>';
     h += '<div class="mgchart frost"><h2 id="mghead">' + esc(D.headline) + '</h2><p id="mglede">' + esc(D.lede) + '</p>' +
-      MYGAME.radarSVG(D.cur, D.prev, { R: 96, aria: 'Game shape, ' + P.name }) +
+      MYGAME.radarSVG(D.cur, D.prev, { R: 96, aria: 'Game shape, ' + P.name, start: D.start }) +
       '<div class="mglegend"><span><i class="lc"></i>' + esc(P.name) + '</span>' + (D.prev ? '<span><i class="lp"></i>' + esc(D.prevLabel) + '</span>' : '') +
-      '<span><i class="lb"></i>' + esc(D.baselineName) + '</span>' + (D.cur.spokes.some(function (x) { return x.value != null && !x.solid; }) ? '<span><i class="ll"></i>Still learning</span>' : '') + '</div>' +
+      '<span><i class="lb"></i>' + esc(D.baselineName) + '</span>' + (D.start ? '<span><i class="lst"></i>Starting point</span>' : '') + (D.cur.spokes.some(function (x) { return x.value != null && !x.solid; }) ? '<span><i class="ll"></i>Still learning</span>' : '') + '</div>' +
       '</div>';
     // v194 (Scott): the practice spider right under the game spider – does low practice line up with strokes lost?
     if (practiceOn(who)) h += practiceCardHTML(who, D, 'spider'); // v209: not when the practice plan is off
     h += cvtHTML(who, D); // v176 the course vs the test
     h += '<div class="mgknowwrap frost" id="mgknowwrap">' + mgKnowHTML(D) + '</div>' + (bset ? blCard : '');
     h += '<div class="tiprow" id="mginfo">' + tipBtn('mginfo', 'i', 'About My Game') + tipLbl('mginfo', 'How My Game works') + tipText('mginfo',
-      'Each spoke is strokes gained per 18 holes in one skill: Driving (par 4 and 5 tee shots), Irons 100+ (approach shots from over 100 yd), Wedges (30–100 yd), Chipping (30 yd and in), Bunker (greenside bunkers, 50 yd and in), Lag putts (10 ft and over) and Short putts (under 10 ft). The six add up to your total. Further out is better; the dashed line is the ' + esc(D.baselineName) + ' average. The gray shape is the same length of time before this one. A hollow point is still learning: it needs ' + MYGAME.MIN_ROUNDS + ' rounds and enough shots in the period.') + '</div>';
+      'Each spoke is strokes gained per 18 holes in one skill: Driving (par 4 and 5 tee shots), Irons 100+ (approach shots from over 100 yd), Wedges (30–100 yd), Chipping (30 yd and in), Bunker (greenside bunkers, 50 yd and in), Lag putts (10 ft and over) and Short putts (under 10 ft). The six add up to your total. Further out is better; the dashed line is the ' + esc(D.baselineName) + ' average. The gray shape is the same length of time before this one. A hollow point is still learning: it needs ' + MYGAME.MIN_ROUNDS + ' rounds and enough shots in the period.' + (D.start ? ' The dashed gold shape is your starting point, estimated from the handicap in your baseline; it fades as your rounds come in and is gone after ' + BASELINE.CFG.FADE + ' rounds.' : '')) + '</div>';
     return h + '</div>';
   }
   // ---------- v142 practice: log minutes per skill, see where practice time goes ----------
@@ -2847,11 +2856,15 @@
   function modeRowHTML(who, id) { return '<div class="moderow2 frost" id="' + (id || 'moderow') + '">' + modeSwitchesHTML(modeOf(who), id || 'moderow', 'set') + '</div>'; }
   var TYP_KEY = 'golfsg.typical.v1';
   function typAll() { if (typeof CO !== 'undefined' && CO && CO.ctx) { var o1 = {}; if (CO.ctx.profile && CO.ctx.profile.typical) o1[String(CO.ctx.name).toLowerCase()] = CO.ctx.profile.typical; return o1; } try { return JSON.parse(localStorage.getItem(TYP_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  // v307 (Scott): the player's setup baseline – on a coach's phone, the athlete's (from their synced profile)
+  function baselineRec(who) { if (typeof CO !== 'undefined' && CO && CO.view) { var P = CO.ctx && CO.ctx.profile; return P && P.baseline && P.baseline.cur || null; } return BASELINE.current(localStorage, who); }
+  // v307: what they practise (from the baseline) as minutes a week per skill, so the practice spider's typical week has their shape
+  function typSplit(rec) { var m = rec ? BASELINE.practiceMin(rec) : null; return m && Object.keys(m).some(function (k) { return m[k] > 0; }) ? m : null; }
   function typicalOf(who) { return typAll()[String(who || '').toLowerCase()] || null; }
   function setTypical(who, t) { if (typeof roGuard === 'function' && roGuard()) return; var T = typAll(); T[String(who || '').toLowerCase()] = t; try { localStorage.setItem(TYP_KEY, JSON.stringify(T)); } catch (e) {} }
   function planData(who) {
     var td = null, tst = null; try { td = trendsData(who); } catch (e) {} try { tst = SGTUI.planTest(who); } catch (e) {}
-    var fr = finishedRoundsOf(who), bs = !CO.view ? BASELINE.current(localStorage, who) : null, bl = myBench(who); // v305: the setup baseline, fading out by round 6
+    var fr = finishedRoundsOf(who), bs = baselineRec(who), bl = myBench(who); // v307 coach view too; v305: the setup baseline, fading out by round 6
     return PLAN.build({ rounds: fr, logs: practiceOf(who), SG: SG, MYGAME: MYGAME, bl: bl, test: tst, trends: td, now: Date.now(), tour: tourOf(who), typical: typicalOf(who),
       baseline: bs ? { sg: BASELINE.sgBySpoke(bs, bl), share: BASELINE.planShare(fr.filter(function (r) { return !r.scoreOnly; }).length) } : null });
   }
@@ -3344,7 +3357,7 @@
     var mult = { putting: ['putt', per(['lag', 'short'])], chipping: ['chip', per(['chip'])], bunker: ['bunker', per(['bunker'])], wedge: ['wedges', per(['wedges'])] };
     var tests = (SGTUI.trendTests ? SGTUI.trendTests(who) : []).map(function (t) { var a = {}; Object.keys(t.perShot).forEach(function (c) { var m = mult[c]; if (m && t.perShot[c] != null && m[1]) a[m[0]] = t.perShot[c] * m[1]; }); return { date: t.date, area: a }; });
     var pr = practiceOn(who); // v209: practice off → Trends from rounds alone
-    var bs = !CO.view ? BASELINE.current(localStorage, who) : null; // v305: the setup baseline is the starting point
+    var bs = baselineRec(who); // v307 coach view too; v305: the setup baseline is the starting point
     return TRENDS.build(all, pr ? practiceOf(who) : [], SG, MYGAME, { bl: bl, weeks: 26, tests: tests, roundsOnly: !pr, baseline: bs ? { data: BASELINE.forTrends(bs, bl), BL: BASELINE } : null });
   }
   // v197: tap a dot; v258 (Scott): a dot is one round – its date, course, tournament or not, and its number
@@ -3577,7 +3590,7 @@
     // v155: the chart is your practice LEVEL (builds with each session, fades without practice) against your benchmark group's average
     var LT = MYGAME.practiceLevelText(logsT, { period: P, bl: D.baseline, typical: typicalOf(who) }), ago = P.id === '30d' ? '30 days ago' : P.id === '3m' ? '3 months ago' : P.id === '1y' ? 'a year ago' : '';
     // v211 (Scott): three time frames – this week first, swipe for the last 30 days and the last 3 months; tap for full screen
-    var PW = MYGAME.practiceWindows(logsT, { bl: D.baseline, typical: typicalOf(who) }), pg = Math.min(2, view.prPage || 0), full = !!view.prFull, bw = LT.level.bench.who;
+    var PW = MYGAME.practiceWindows(logsT, { bl: D.baseline, typical: typicalOf(who) }), pg = Math.min(2, view.prPage == null ? (PW[0].cur.wk < 1 && PW[1].cur.wk >= 1 ? (view.prPage = 1) : 0) : view.prPage), full = !!view.prFull, bw = LT.level.bench.who;
     var short = function (t) { return t.replace(/ h /, 'h ').replace(/ min/, 'm').replace(/^(\d+) h$/, '$1h'); };
     var o = '<div class="mgchart prchart frost' + (full ? ' isfull' : '') + '" id="prcard"' + (full ? ' role="dialog" aria-modal="true" aria-label="My Practice, full screen"' : '') + '>' +
       (full ? '<div class="wkgrab" aria-hidden="true"></div><button class="wkx" data-act="prclose" id="prclose" aria-label="Close">✕</button>' : '') +

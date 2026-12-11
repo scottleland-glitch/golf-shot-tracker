@@ -119,6 +119,9 @@
       prevName: prev ? (prev.usual ? 'your usual' : 'the year before') : '', prevLabel: prev ? (prev.usual ? 'Your usual (' + prev.rounds + ' rounds before)' : 'Year before') : '' };
   }
 
+  // v307: the setup baseline's strokes gained per spoke → a shape radarSVG draws as the starting point (op: 1 → 0 as rounds come in)
+  function startShape(sg, w) { if (!sg || !(w > 0)) return null; return { spokes: SPOKES.map(function (s) { return { k: s.k, value: sg[s.k] != null ? sg[s.k] : null }; }), op: Math.max(0.35, Math.min(1, w)) }; }
+
   // ---------- the chart (SVG markup) ----------
   // Each spoke has its own scale (span = strokes a round from the centre to the benchmark ring), so a spread that is
   // normal for irons does not flatten the putting spokes. Further out = better; the dashed ring = the benchmark.
@@ -137,6 +140,8 @@
     SPOKES.forEach(function (s, i) { var e = pt(i, R); o += '<line x1="0" y1="0" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + C.grid + '"/>'; });
     o += '<polygon class="rbench" points="' + poly(SPOKES.map(function () { return R * RING; })) + '" fill="none" stroke="' + C.ink + '" stroke-width="1.5" stroke-dasharray="4 4"/>';
     var rs = function (S) { return S.spokes.map(function (s, i) { return s.value == null ? R * RING : radius(SPOKES[i], s.value, R); }); };
+    // v307 (Scott): the setup baseline's estimate – a dashed gold outline that fades as real rounds come in
+    var st = opts.start; if (st) o += '<polygon class="rstart" points="' + poly(st.spokes.map(function (s, i) { return radius(SPOKES[i], s.value, R); })) + '" fill="rgba(200,150,46,' + (0.14 * st.op).toFixed(3) + ')" stroke="#c8962e" stroke-opacity="' + st.op.toFixed(2) + '" stroke-width="2" stroke-dasharray="6 4"/>';
     if (prev) o += '<polygon class="rprev" points="' + poly(rs(prev)) + '" fill="rgba(138,154,143,.22)" stroke="' + C.prev + '" stroke-width="2"/>';
     var cr = rs(cur);
     if (cur.spokes.some(function (s) { return s.value != null; })) o += '<polygon class="rcur" points="' + poly(cr) + '" fill="rgba(31,157,85,.28)" stroke="' + C.cur + '" stroke-width="2.5"/>';
@@ -147,7 +152,7 @@
     if (lab) cur.spokes.forEach(function (s, i) {
       var q = pt(i, R + 20), anchor = Math.abs(q[0]) < 10 ? 'middle' : q[0] > 0 ? 'start' : 'end', d = prev && s.solid && (prev.spokes[i].solid || (prev.usual && prev.spokes[i].value != null)) ? s.value - prev.spokes[i].value : null;
       o += '<text x="' + q[0] + '" y="' + (q[1] - 2) + '" text-anchor="' + anchor + '" font-size="12.5" font-weight="600" fill="' + C.ink + '">' + esc(s.name) + '</text>';
-      var sub = s.value == null ? 'no shots yet' : !s.solid ? 'learning' : fmt(s.value) + (d != null && Math.abs(d) >= 0.25 ? (d > 0 ? ' ▲' : ' ▼') : '');
+      var sub = s.value == null ? (st && st.spokes[i].value != null ? 'start ' + fmt(st.spokes[i].value) : 'no shots yet') : !s.solid ? 'learning' : fmt(s.value) + (d != null && Math.abs(d) >= 0.25 ? (d > 0 ? ' ▲' : ' ▼') : '');
       o += '<text x="' + q[0] + '" y="' + (q[1] + 13) + '" text-anchor="' + anchor + '" font-size="11.5" fill="' + (!s.solid ? '#a8771a' : d != null && d >= 0.25 ? C.up : d != null && d <= -0.25 ? C.down : C.soft) + '"' + (s.solid ? '' : ' font-style="italic"') + '>' + esc(sub) + '</text>';
     });
     return o + '</svg>';
@@ -262,6 +267,10 @@
   var PRAC_SPLIT = { drive: 0.12, irons: 0.14, wedges: 0.14, chip: 0.14, bunker: 0.06, lag: 0.18, short: 0.22 }; // v157: Bunker split off chipping
   function practiceBench(bl) { var b = PRAC_BENCH[bl] || PRAC_BENCH.pga; return { id: PRAC_BENCH[bl] ? bl : 'pga', h: b.h, who: b.who,
     spokes: SPOKES.map(function (s) { return { k: s.k, wk: b.h * 60 * PRAC_SPLIT[s.k] }; }) }; }
+  // v307 (Scott): how the typical week splits across skills – what they said they practise at setup (typ.split, minutes per skill),
+  // else like the benchmark group's practice. → shares in SPOKES order, adding up to 1
+  function typSplit(typ, B, tot) { var S = typ && typ.split, t = S ? SPOKES.reduce(function (x, s) { return x + (S[s.k] > 0 ? S[s.k] : 0); }, 0) : 0;
+    return SPOKES.map(function (s, i) { return t > 0 ? (S[s.k] > 0 ? S[s.k] : 0) / t : B.spokes[i].wk / tot; }); }
   // Level (minutes a week) per skill on the day `at`, from every session on or before it.
   function practiceLevel(logs, at, tau, bl, typ) {
     tau = tau || TAU; var t = at == null ? Date.now() : +at, a = 1 - Math.exp(-1 / tau), by = {}, B = practiceBench(bl);
@@ -277,7 +286,7 @@
       var before = V.reduce(function (x, e) { var te = Date.parse(e.date); return e.kind !== 'tour' && te < from && te >= from - 56 * DAY ? x + e.min : x; }, 0) / 8, base = Math.max(0, typ.weekMin - before);
       var tot = B.spokes.reduce(function (x, s) { return x + s.wk; }, 0) || 1, w = 0;
       for (var d = 0; d < 8 * tau; d++) { var day = t - d * DAY, f = day < from ? 1 : Math.max(0, 1 - (day - from) / DAY / 28); if (f > 0) w += f * a * Math.exp(-d / tau); }
-      SPOKES.forEach(function (s, i) { by[s.k] += base / 7 * B.spokes[i].wk / tot * w; }); }
+      var sp = typSplit(typ, B, tot); SPOKES.forEach(function (s, i) { by[s.k] += base / 7 * sp[i] * w; }); }
     var spokes = SPOKES.map(function (s, i) { var wk = by[s.k] * 7, target = B.spokes[i].wk; return { k: s.k, name: s.name, wk: wk, target: target, frac: target ? wk / target : 0 }; });
     var wk = spokes.reduce(function (x, s) { return x + s.wk; }, 0);
     return { wk: wk, frac: wk / (B.h * 60), bench: B, spokes: spokes };
@@ -328,7 +337,7 @@
     function win(from, to, weeks, fill) {
       var by = {}, tb = {}; SPOKES.forEach(function (s) { by[s.k] = 0; tb[s.k] = 0; });
       V.forEach(function (e) { var te = localDay(e.date); if (te >= from && te < to) { by[e.spoke] += e.min; if (e.kind === 'tour') tb[e.spoke] += e.min; } }); // v269: tw = the tournament-round part
-      var filled = 0; if (fill && base > 0) { filled = Math.max(0, Math.min(to, set) - from) / DAY; if (filled > 0) SPOKES.forEach(function (s, i) { by[s.k] += base / 7 * filled * B.spokes[i].wk / tot; }); }
+      var filled = 0, sp = typSplit(typ, B, tot); if (fill && base > 0) { filled = Math.max(0, Math.min(to, set) - from) / DAY; if (filled > 0) SPOKES.forEach(function (s, i) { by[s.k] += base / 7 * filled * sp[i]; }); }
       var spokes = SPOKES.map(function (s, i) { var wk = by[s.k] / weeks, target = B.spokes[i].wk; return { k: s.k, name: s.name, wk: wk, tw: tb[s.k] / weeks, target: target, frac: target ? wk / target : 0 }; });
       return { wk: spokes.reduce(function (x, s) { return x + s.wk; }, 0), tw: spokes.reduce(function (x, s) { return x + s.tw; }, 0), spokes: spokes, bench: B, filled: filled };
     }
@@ -590,6 +599,6 @@
     STRONG: STRONG, FOCUS: FOCUS, FOCUS_HINT: FOCUS_HINT, validPractice: validPractice, mergePractice: mergePractice, tourPractice: tourPractice, TOUR_WIN: TOUR_WIN, tourHatchDefs: tourHatchDefs, practiceShape: practiceShape, practiceBuild: practiceBuild, practiceSVG: practiceSVG,
     practiceVsGame: practiceVsGame, drillFocus: drillFocus, hm: hm,
     SEASON_BENCH: SEASON_BENCH, seasonBuild: seasonBuild, seasonSVG: seasonSVG, playWeeksBuild: playWeeksBuild, playWeeksSVG: playWeeksSVG, playWeeksAxis: playWeeksAxis, ROUND_H: ROUND_H,     PLAY_KINDS: PLAY_KINDS, playOf: playOf, playTally: playTally, playingBuild: playingBuild, kindCompare: kindCompare, holesText: holesText, MIN_EACH: MIN_EACH, CMP_AREAS: CMP_AREAS,
-    SPOKES: SPOKES, PERIODS: PERIODS, MIN_ROUNDS: MIN_ROUNDS, period: period, roundPeriod: roundPeriod, pickPeriod: pickPeriod, ROUND_COUNTS: ROUND_COUNTS, USUAL_N: USUAL_N, USUAL_MIN: USUAL_MIN, windows: windows, shape: shape, build: build, radarSVG: radarSVG, radius: radius, fmt: fmt, RING: RING };
+    SPOKES: SPOKES, PERIODS: PERIODS, MIN_ROUNDS: MIN_ROUNDS, period: period, roundPeriod: roundPeriod, pickPeriod: pickPeriod, ROUND_COUNTS: ROUND_COUNTS, USUAL_N: USUAL_N, USUAL_MIN: USUAL_MIN, windows: windows, shape: shape, build: build, radarSVG: radarSVG, startShape: startShape, radius: radius, fmt: fmt, RING: RING };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.MYGAME = API;
 })(this);
