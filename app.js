@@ -2368,7 +2368,9 @@
     var P = PAY.prod, price = P ? P.displayPrice : null, per = P && P.unit ? (P.count > 1 ? P.count + ' ' + P.unit + 's' : P.unit) : 'month';
     var li = ['Unlimited rounds, every shot and strokes gained', 'Trends, Stats and My Game', 'Short game tests and a practice plan that adjusts every week', 'Apple Watch entry, coach sharing and round reports'];
     return '<div class="supage su-pay" id="paywall"><div class="sutop"><button class="sutop-b" data-act="payclose" id="payclose">‹ Home</button><span></span><span></span></div>' +
-      '<p class="sueye">' + PAY.FREE + ' free rounds used</p><h1 class="suh">Keep tracking with Strokewise</h1><p class="susub">Your rounds, stats and Trends stay right where they are. Subscribe to start new rounds.</p>' +
+      // v323 (Scott, Dec 11): the top follows the real count – opened from Settings or Home with free rounds left, it says how many are left
+      (payLeft() ? '<p class="sueye" id="payeye">' + payLeft() + ' of ' + PAY.FREE + ' free rounds left</p><h1 class="suh">Subscribe to Strokewise</h1><p class="susub">Use your free rounds first, or subscribe now. Everything you enter stays yours either way.</p>'
+        : '<p class="sueye" id="payeye">' + PAY.FREE + ' free rounds used</p><h1 class="suh">Keep tracking with Strokewise</h1><p class="susub">Your rounds, stats and Trends stay right where they are. Subscribe to start new rounds.</p>') +
       '<ul class="suwel-l paylist">' + li.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       '<div class="suplan payprice" id="payprice"><div class="suplan-h"><b>' + esc(price || '…') + '</b><span>a ' + esc(per) + '</span></div><p class="sunote">Renews automatically until you cancel. Cancel any time in Settings › your name › Subscriptions.</p></div>' +
       (PAY.err ? '<p class="suerr" role="alert" id="payerr">' + esc(PAY.err) + '</p>' : '') + (PAY.msg ? '<p class="suok" role="status" id="paymsg">' + esc(PAY.msg) + '</p>' : '') +
