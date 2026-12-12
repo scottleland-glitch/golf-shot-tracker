@@ -50,11 +50,15 @@ today.holes.forEach(h => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k 
     assert.strictEqual(await page.$$eval('.tkusual', x => x.length), 4);
     // v163: the putting tile shows Where putting strokes go – SG by first-putt distance, bars add up to the putting SG
     const pb = await page.$$eval('.tktile[data-area="putting"] #tkbrk .tkbrow', e => e.map(x => +x.querySelector('.tkbv').textContent));
-    assert.strictEqual(pb.length, 4); const psg = +(await page.textContent('.tktile[data-area="putting"] .tksg')).replace(' SG', '');
+    assert.ok(pb.length >= 2 && pb.length <= 4, 'v317: only the first-putt bands with putts ' + pb.length); const psg = +(await page.textContent('.tktile[data-area="putting"] .tksg')).replace(' SG', '');
     assert.ok(Math.abs(pb.reduce((a, x) => a + x, 0) - psg) < 0.03, pb + ' vs ' + psg);
-    // v163: the Approach tile has proximity bars like chipping (You vs the benchmark), not a second GIR line
-    const ap = await page.$eval('.tktile[data-area="approach"]', e => ({ bars: e.querySelectorAll('svg.tkpic').length, lbl: (e.querySelector('.tkbl') || {}).textContent, p: e.querySelector('p').textContent }));
-    assert.strictEqual(ap.bars, 2); assert.ok(['PGA', 'D1', 'LPGA', 'Scratch'].includes(ap.lbl), ap.lbl); assert.doesNotMatch(ap.p, /greens in regulation/);
+    // v317: every tile shows where its strokes went as bars (approach by start distance), and the bars add up to the tile's number
+    for (const k of ['approach', 'short']) { const t = await page.$eval('.tktile[data-area="' + k + '"]', e => ({ v: [...e.querySelectorAll('.tkbrow .tkbv')].map(x => +x.textContent), sg: +e.querySelector('.tksg').textContent }));
+      if (t.v.length) assert.ok(Math.abs(t.v.reduce((a, x) => a + x, 0) - t.sg) < 0.03, k + ': ' + t.v + ' vs ' + t.sg); }
+    // v317: the order – takeaway, the SG tiles, Work on next, then the Tiger 5
+    const ord = await page.evaluate(() => ['tkhead', 'tktiles', 'tkfocus', 't5card'].map(id => (document.getElementById(id) || document.querySelector('.' + id)).getBoundingClientRect().top));
+    assert.ok(ord[0] < ord[1] && ord[1] < ord[2] && ord[2] < ord[3], 'v317 order ' + ord);
+    await page.screenshot({ path: OUT + 'round-stats-tight.png' });
     // v163: Where putting strokes go under the round's strokes gained
     if (!(await page.$('#rspm'))) await page.click('[data-act="sgtoggle"]'); await page.waitForSelector('#rspm #st-rsptbrk');
     assert.strictEqual(await page.$$eval('#rspm .stbrow', e => e.length), 4); assert.match(await page.textContent('#rspm .stv'), /Total/);

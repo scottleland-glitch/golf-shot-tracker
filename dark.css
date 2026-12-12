@@ -8595,6 +8595,39 @@ html.dark body .setpage .settop.topbar {
 html.dark .setpage .srv b {
   color: inherit;
 }
+html.dark body .roundpage.rspage .tkeye {
+  color: #7fdea5;
+}
+html.dark body .roundpage.rspage .tktot {
+  color: var(--frost-ink-soft);
+}
+html.dark .tkbars2 .tkbn {
+  color: var(--frost-ink-soft, #c6c5c0);
+}
+html.dark .tkbars2 .tkbv {
+  color: var(--frost-ink-soft, #c6c5c0);
+}
+html.dark .tkbars2 .tkbv.pos {
+  color: #89d3a2;
+}
+html.dark .tkbars2 .tkbv.neg {
+  color: #f48b7b;
+}
+html.dark .tkbars2 .tkbt {
+  background: rgba(23, 48, 31, 0.07);
+}
+html.dark .tkbars2 .tkbt::after {
+  background: rgba(23, 48, 31, 0.35);
+}
+html.dark .tkbars2 i.neg {
+  background: #b8504a;
+}
+html.dark .tkbars2 i.pos {
+  background: #2f7d4a;
+}
+html.dark body .roundpage.rspage .tkfocus h3 {
+  color: #ffffff;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
@@ -8615,3 +8648,10 @@ html.dark .setpage .sseg { background: #3a3936; } html.dark .setpage .sseg butto
 html.dark .setpage .setback { color: #3fbf63; } html.dark .setpage .srv, html.dark .setpage .shead, html.dark .setpage .srl small { color: #a8a59b; } html.dark .setpage .src { color: #6d6a63; }
 html.dark .setpage .srow:active:not(.sctl) { background: rgba(255, 255, 255, .05); }
 html.dark body .setpage .settop.topbar { background: none; }
+/* v317: Round stats strokes gained bars – a visible track and centre line, readable greens on charcoal */
+html.dark .tkbars2 .tkbt { background: rgba(255, 255, 255, .1); }
+html.dark .tkbars2 .tkbt::after { background: rgba(255, 255, 255, .4); }
+html.dark .tkbars2 i.pos { background: #5cc27a; } html.dark .tkbars2 i.neg { background: #f48b7b; }
+html.dark .tkbars2 .tkbv.pos, html.dark .roundpage.rspage .tksg.pos, html.dark .roundpage.rspage .tktot b.pos { color: #6fcf8a; }
+html.dark .tkbars2 .tkbv.neg, html.dark .roundpage.rspage .tksg.neg, html.dark .roundpage.rspage .tktot b.neg { color: #f48b7b; }
+html.dark .roundpage.rspage .tkeye { color: #6fcf8a; }
