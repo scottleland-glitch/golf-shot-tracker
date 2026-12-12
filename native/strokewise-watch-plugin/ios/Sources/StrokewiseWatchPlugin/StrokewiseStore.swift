@@ -5,6 +5,7 @@
 import Foundation
 import StoreKit
 import Security
+import UIKit
 
 final class StrokewiseStore {
     static let shared = StrokewiseStore()
@@ -32,11 +33,14 @@ final class StrokewiseStore {
         }
     }
 
-    func purchase(_ id: String) async throws -> [String: Any] {
+    /// v324 (Scott, Dec 12): the purchase is tied to the app's window. Without it, newer iOS can't show Apple's purchase sheet –
+    /// it asked for the Apple ID password, showed no sheet, and came back "cancelled".
+    func purchase(_ id: String, in scene: UIWindowScene?) async throws -> [String: Any] {
         guard let p = try await Product.products(for: [id]).first else {
             throw NSError(domain: "StrokewiseStore", code: 1, userInfo: [NSLocalizedDescriptionKey: "The subscription isn't available right now."])
         }
-        let r = try await p.purchase()
+        let r: Product.PurchaseResult
+        if #available(iOS 17.0, *), let scene = scene { r = try await p.purchase(confirmIn: scene) } else { r = try await p.purchase() }
         switch r {
         case .success(let v):
             switch v {
