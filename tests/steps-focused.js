@@ -29,9 +29,9 @@ const R = { v: 3, dv: 2, id: 'st1', date: new Date().toISOString(), course: 'Rid
       assert.ok(H.h2 >= 40 && H.par >= 22, 'Hole and Par are big'); assert.strictEqual(H.parColor, 'rgb(255, 255, 255)', 'Par in white, not dim');
       assert.strictEqual(H.pos, 'sticky'); assert.ok(H.top <= 12, 'the header stays at the top: ' + H.top); assert.ok(!H.topbar, 'no extra top bar');
       assert.ok(H.bottom <= H.vh - 70, 'the whole step fits above the tab bar: ' + H.bottom); ok('v299: big sticky hole header, step fits on the screen');
-      const M = await page.evaluate(() => { const m = document.querySelector('#sthole #holemore').getBoundingClientRect(), lb = document.querySelector('#stepcard .sthead .livebtn'); return { w: m.width, right: innerWidth - m.right, top: m.top, live: lb ? lb.getBoundingClientRect().height : 0, liveTxt: lb ? lb.textContent : '' }; });
-      assert.ok(M.w >= 50 && M.right < 24 && M.top < 30, 'v301: big ☰ in the top-right corner'); assert.ok(M.live >= 44 && /Share live/.test(M.liveTxt), 'v301: Share live big, by the shot number');
-      ok('v301: big ☰ top right, Share live by the shot number');
+      const M = await page.evaluate(() => { const m = document.querySelector('#sthole #holemore').getBoundingClientRect(), lb = document.querySelector('#sthole .sth2 .livebtn'); return { w: m.width, right: innerWidth - m.right, top: m.top, live: lb ? lb.getBoundingClientRect().height : 0, liveTxt: lb ? lb.textContent : '' }; });
+      assert.ok(M.w >= 50 && M.right < 24 && M.top < 30, 'v301: big ☰ in the top-right corner'); assert.ok(M.live >= 34 && /Share live/.test(M.liveTxt), 'v320: Share live on the top line'); assert.strictEqual(await page.$('#sthole #pinbtn'), null, 'v320: no pin pill'); assert.strictEqual(await page.$('#stepcard .sthead .livebtn'), null, 'v320: not by the shot number');
+      ok('v320: big ☰ top right, Share live on the top line, no pin pill');
     }
     // hole 1: tee – the 392 from the course is in, so it starts on the club
     assert.strictEqual(await step(), 'club'); assert.strictEqual(await q(), 'Which club?');

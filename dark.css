@@ -8640,6 +8640,12 @@ html.dark body.stepdark .roundpage.holepage .sgchip.zero, html.dark body.stepdar
   background: rgba(39, 38, 35, 0.12) !important;
   color: #e7e7e5 !important;
 }
+html.dark body .sthole .livebtn.on {
+  background: #0b5d1e !important;
+}
+html.dark body .sthole .livebtn small {
+  color: #b8e6c2 !important;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
