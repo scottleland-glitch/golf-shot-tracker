@@ -4232,3 +4232,7 @@ html body .roundpage.rspage .tkbridge .tkth { font-size: 12.5px; }
 html body .roundpage.rspage .tkbridge p { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.4; }
 html body .roundpage.rspage .tkbparts { font-size: 12.5px; gap: 2px; }
 html body .roundpage.rspage .tkgood { padding: 8px 12px; font-size: 12.5px; border-radius: 14px; }
+/* v318 (Scott): step entry – the eyebrow (THE PUTT, …) a size up; the putt read answers (Uphill / Flat / Downhill, Left / Straight / Right) a size down */
+html body .stepcard .steyebrow { font-size: 15px !important; letter-spacing: 1.5px !important; }
+html body .stepcard .stb.strd { font-size: 17px !important; font-weight: 600 !important; }
+html body .stepcard .stb.strd svg { width: 22px !important; height: 22px !important; }
