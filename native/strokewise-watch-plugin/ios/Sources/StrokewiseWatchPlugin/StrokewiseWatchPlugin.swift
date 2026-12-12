@@ -1,6 +1,7 @@
 // StrokeWise – the Capacitor plugin the web app talks to (registerPlugin('StrokewiseWatch') in native/watch.js).
 import Foundation
 import Capacitor
+import UIKit
 
 @objc(StrokewiseWatchPlugin)
 public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatchListener {
@@ -81,7 +82,12 @@ public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatch
     }
     @objc func storePurchase(_ call: CAPPluginCall) {
         guard let id = call.getString("id") else { call.reject("id is required"); return }
-        Task { do { call.resolve(try await StrokewiseStore.shared.purchase(id)) } catch { call.reject(error.localizedDescription) } }
+        // v324: hand StoreKit the window the app is showing, so Apple's purchase sheet can appear on it
+        Task { @MainActor in
+            let scene = self.bridge?.viewController?.view.window?.windowScene
+                ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
+            do { call.resolve(try await StrokewiseStore.shared.purchase(id, in: scene)) } catch { call.reject(error.localizedDescription) }
+        }
     }
     @objc func storeEntitlement(_ call: CAPPluginCall) { Task { call.resolve(await StrokewiseStore.shared.entitlement()) } }
     @objc func storeRestore(_ call: CAPPluginCall) {

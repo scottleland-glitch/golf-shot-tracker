@@ -208,7 +208,8 @@
 // v321: Practice › Your game and your training – brighter red / blue bars, brighter text in Dark.
 // v322: My Game – plural skills read right ("Short putts cost you the most", "Wedges are improving").
 // v323: the subscription screen opened from Settings with free rounds left says how many are left (not "5 free rounds used").
-const CACHE = 'golf-sg-v323';
+// v324: the iPhone purchase is tied to the app's window so Apple's purchase sheet shows (it came back "cancelled" with no sheet).
+const CACHE = 'golf-sg-v324';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
