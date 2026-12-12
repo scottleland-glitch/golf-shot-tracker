@@ -30,6 +30,8 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
     // Settings card
     await seed([0, 1, 2, 3].map(done18), { __fresh: '1' }); await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.click('#setpay'); await p.waitForSelector('#paycard'); assert.match(await p.textContent('#paystat'), /4 of 5/);
     if (OUT) { await p.evaluate(() => document.getElementById('paycard').scrollIntoView()); await p.screenshot({ path: OUT + '/pay-settings.png' }); } ok('Settings › Subscription: 4 of 5 free rounds used');
+    await p.click('#payopen'); await p.waitForSelector('#paywall'); assert.match(await p.textContent('#payeye'), /1 of 5 free rounds left/); assert.doesNotMatch(await p.textContent('#paywall'), /free rounds used|Keep tracking/);
+    await p.click('#payclose'); await p.waitForSelector('#home'); ok('Subscribe from Settings with a round left: "1 of 5 free rounds left", not "5 free rounds used"');
     // the counter: Home chip only for the last 2 free rounds; Round stats note after a free round
     await seed([0, 1].map(done18), { __fresh: '1' }); assert.strictEqual(await p.$('#paychip'), null, '3 left: no chip');
     await p.click('#navbtn'); await p.click('[data-act="history"]'); await p.waitForSelector('#histlist'); await p.click('#histlist [data-act="open"]'); await p.waitForSelector('#paynote');
@@ -45,7 +47,7 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
     assert.match(await p.textContent('#paynote'), /last free round/); if (OUT) { await p.evaluate(() => { const e = document.getElementById('paynote'); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 330); }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/pay-note-last.png' }); } ok('the 5th round: "That was your last free round" + Subscribe; Home: Free rounds used');
     // 5 → the subscription screen; Not now → Home, nothing started
     await seed([0, 1, 2, 3, 4].map(done18)); assert.strictEqual(await start(), true, '5 used → the subscription screen');
-    await p.waitForSelector('#paybuy:not([disabled])'); assert.match(await p.textContent('#paybuy'), /Subscribe – \$2\.99 a month/); assert.match(await p.textContent('#paywall'), /Restore Purchases/); assert.ok(await p.$('#paywall a[href="terms.html"]') && await p.$('#paywall a[href="privacy.html"]'));
+    await p.waitForSelector('#paybuy:not([disabled])'); assert.match(await p.textContent('#paybuy'), /Subscribe – \$2\.99 a month/); assert.match(await p.textContent('#paywall'), /Restore Purchases/); assert.match(await p.textContent('#payeye'), /5 free rounds used/); assert.ok(await p.$('#paywall a[href="terms.html"]') && await p.$('#paywall a[href="privacy.html"]'));
     if (OUT) await p.screenshot({ path: OUT + '/pay-screen.png' });
     await p.click('#payclose'); await p.waitForSelector('#home'); assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1')).length), 5, 'no round started'); ok('5 used: Start round → subscription screen (price from the store, Restore, Terms, Privacy); ‹ Home starts nothing');
     // Keychain: delete rounds → still asked
