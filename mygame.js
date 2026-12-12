@@ -17,6 +17,9 @@
     { k: 'lag', name: 'Lag putts', need: 20, span: 2.5, test: function (s) { return s.cat === 'putting' && s.start.dist >= 10; } },
     { k: 'short', name: 'Short putts', need: 25, span: 2.5, test: function (s) { return s.cat === 'putting' && s.start.dist < 10; } }
   ];
+  // v322: plural skill names take a plural verb ("Short putts cost you the most", not "costs")
+  var PLURAL = { irons: 1, wedges: 1, lag: 1, short: 1 };
+  function vb(s, one, many) { return s && PLURAL[s.k] ? many : one; }
   var PERIODS = [
     { id: '30d', name: 'Last 30 days', short: '30 days', days: 30 },
     { id: '3m', name: 'Last 3 months', short: '3 months', days: 91 },
@@ -107,12 +110,12 @@
       headline = down && down.d <= -0.5 && (!up || -down.d >= up.d) ? down.s.name + ' cost you ' + thisW : up && up.d >= 0.5 ? up.s.name + ' beat your usual' : 'Close to your usual game';
       lede = bits.length ? cap(bits.join(', ')) + ' (strokes a round).' : 'No skill was more than half a stroke a round from your usual.';
     }
-    else if (up && up.d >= 0.5 && (!down || up.d >= -down.d)) { headline = up.s.name + ' is improving'; lede = up.s.name + ' is ' + Math.abs(up.d).toFixed(1) + ' strokes a round better than ' + bef + '.'; }
-    else if (down && down.d <= -0.5) { headline = down.s.name + ' is costing you more'; lede = down.s.name + ' is ' + Math.abs(down.d).toFixed(1) + ' strokes a round worse than ' + bef + '.'; }
+    else if (up && up.d >= 0.5 && (!down || up.d >= -down.d)) { headline = up.s.name + vb(up.s, ' is', ' are') + ' improving'; lede = up.s.name + vb(up.s, ' is ', ' are ') + Math.abs(up.d).toFixed(1) + ' strokes a round better than ' + bef + '.'; }
+    else if (down && down.d <= -0.5) { headline = down.s.name + vb(down.s, ' is', ' are') + ' costing you more'; lede = down.s.name + vb(down.s, ' is ', ' are ') + Math.abs(down.d).toFixed(1) + ' strokes a round worse than ' + bef + '.'; }
     else if (moves.length) { headline = 'Holding steady'; lede = 'No skill moved more than half a stroke a round from ' + bef + '.'; }
     else {
       var worst = solid.slice().sort(function (a, b) { return a.value - b.value; })[0], best = solid.slice().sort(function (a, b) { return b.value - a.value; })[0];
-      headline = worst.name + ' costs you the most';
+      headline = worst.name + vb(worst, ' costs', ' cost') + ' you the most';
       lede = fmt(worst.value) + ' strokes a round against the ' + blName + ' average' + (best !== worst ? '. Strongest: ' + best.name.toLowerCase() + ' (' + fmt(best.value) + ').' : '.');
     }
     return { period: p, baseline: bl, baselineName: blName, cur: cur, prev: prev, know: know, headline: headline, lede: lede,
@@ -380,7 +383,7 @@
     var gap = rows.slice().sort(function (a, b) { return (b.lostShare - b.timeShare) - (a.lostShare - a.timeShare); })[0];
     var pc = function (v) { return Math.round(v * 100) + '%'; }, headline, lede;
     if (gap.lostShare - gap.timeShare >= 0.15) { headline = 'Practice more ' + gap.name.toLowerCase();
-      lede = gap.name + ' is ' + pc(gap.lostShare) + ' of your lost strokes but ' + pc(gap.timeShare) + ' of your practice.'; }
+      lede = gap.name + vb(gap, ' is ', ' are ') + pc(gap.lostShare) + ' of your lost strokes but ' + pc(gap.timeShare) + ' of your practice.'; }
     else { headline = 'Your practice matches your game'; lede = 'Time on each skill is close to where your strokes go.'; }
     return { rows: rows, gap: gap, headline: headline, lede: lede };
   }

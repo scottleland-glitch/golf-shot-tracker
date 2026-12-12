@@ -45,7 +45,7 @@ test('headline: a skill that got better than the period before', () => {
 
 test('headline without a period before: what costs the most, and the strongest skill', () => {
   const D = M.build([at('a', 3), at('b', 10)], SG, { period: 'all', now: NOW });
-  assert.strictEqual(D.headline, 'Irons 100+ costs you the most');
+  assert.strictEqual(D.headline, 'Irons 100+ cost you the most');
   assert.match(D.lede, /^-\d\.\d strokes a round against the PGA Tour average\. Strongest: short putts \(\+0\.\d\)\.$/);
   assert.strictEqual(M.build([], SG, { period: '30d', now: NOW }).headline, 'Still learning your game');
 });
@@ -92,7 +92,7 @@ test('strokes lost vs practice time names the biggest gap', () => {
   const prac = M.practiceShape([{ id: 'a', date: '2026-11-05T12:00:00', spoke: 'chip', min: 30 }, { id: 'b', date: '2026-11-05T12:00:00', spoke: 'lag', min: 30 }], [0, Infinity]);
   const V = M.practiceVsGame(game, prac);
   assert.strictEqual(V.headline, 'Practice more irons 100+');
-  assert.strictEqual(V.lede, 'Irons 100+ is 75% of your lost strokes but 0% of your practice.');
+  assert.strictEqual(V.lede, 'Irons 100+ are 75% of your lost strokes but 0% of your practice.');
   assert.strictEqual(M.practiceVsGame(game, M.practiceShape([], [0, Infinity])), null, 'no practice: no card');
 });
 
