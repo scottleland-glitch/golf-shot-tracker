@@ -205,7 +205,8 @@
 // v318: Step entry – THE PUTT (and every step's eyebrow) a size up; Uphill / Flat / Downhill and the break answers a size down.
 // v319: The SG chip next to each shot – bright green / coral, bolder, on the black shot entry and in Dark.
 // v320: Hole header – Share live on the top line where the pin pill was (pin pill gone: the steps ask for the pin).
-const CACHE = 'golf-sg-v320';
+// v321: Practice › Your game and your training – brighter red / blue bars, brighter text in Dark.
+const CACHE = 'golf-sg-v321';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
