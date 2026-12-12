@@ -4244,3 +4244,8 @@ html body.stepdark .roundpage.holepage .sgchip.zero, html body.stepdark .roundpa
 /* v320: Share live on the hole header's top line, where the pin pill was – the same size the pin pill had */
 html body .sthole .livebtn { height: 42px !important; min-height: 42px !important; padding: 0 16px !important; border-radius: 21px !important; font-size: 15px !important; }
 html body .sthole .livebtn.on { background: #0b5d1e !important; } html body .sthole .livebtn small { font-size: 12px !important; color: #b8e6c2 !important; }
+/* v320: Share live centred on the screen; the course name keeps to the left half so the two never touch */
+html body .sthole .sth2 { position: relative !important; }
+html body .sthole .sth2 .livebtn { position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; }
+html body .sthole .sth2:has(.livebtn) .shcourse { flex: 0 1 auto !important; max-width: calc(50% - 82px) !important; margin-right: auto !important; }
+html body .sthole .sth2 .shmenu { margin-left: auto !important; }
