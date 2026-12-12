@@ -2388,13 +2388,16 @@
   }
   function payAct(act) {
     if (!/^pay/.test(act)) return false; var S = window.STROKEWISE_STORE;
-    var done = function (r) { PAY.busy = false; if (r && r.active) { PAY.st = r; toast('Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen === 'paywall') newRound(c || ''); else render(); return true; } return false; };
+    // v323: a finished purchase counts even if the App Store's list of active subscriptions hasn't caught up yet (it is checked again just after)
+    var done = function (r) { PAY.busy = false; if (r && (r.active || r.result === 'purchased')) { PAY.st = r.active ? r : { active: true }; if (!r.active) setTimeout(payRefresh, 3000); toast('Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen === 'paywall') newRound(c || ''); else render(); return true; } return false; };
     if (act === 'payclose') { view.screen = 'home'; view.payCourse = null; render(); return true; }
     if (act === 'payopen') { view.payCourse = ''; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); return true; }
     if (act === 'paymanage') { window.open('https://apps.apple.com/account/subscriptions', '_blank'); return true; }
     if (!S) return true;
     if (act === 'paybuy') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
-      S.purchase(PAY.ID).then(function (r) { if (done(r)) return; PAY.msg = r && r.result === 'pending' ? 'Waiting for approval – the round can start once it\'s approved.' : null; render(); },
+      S.purchase(PAY.ID).then(function (r) { if (done(r)) return; var res = r && r.result; // v323: never come back to the screen without a word
+        PAY.msg = res === 'pending' ? 'Waiting for approval – the round can start once it\'s approved.' : res === 'cancelled' ? 'The purchase was cancelled. Nothing was charged.' : null;
+        PAY.err = res === 'pending' || res === 'cancelled' ? null : 'Apple didn\'t confirm the purchase. If you were charged, tap Restore Purchases.'; render(); },
         function (e) { PAY.busy = false; PAY.err = (e && e.message) || 'The purchase didn\'t go through. Nothing was charged.'; render(); }); return true; }
     if (act === 'payrestore') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
       S.restore().then(function (r) { if (done(r)) return; PAY.st = r || { active: false }; if (view.screen === 'paywall') PAY.err = 'No active subscription on this Apple ID.'; else toast('No active subscription on this Apple ID'); render(); },
