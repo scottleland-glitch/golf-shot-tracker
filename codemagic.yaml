@@ -23,7 +23,7 @@ workflows:
       vars:
         STROKEWISE_WATCH: "1"       # turns on the watch link in the web files, the watch plugin and the watch target (native/ios-setup.sh)
         STROKEWISE_APPLE_SIGNIN: "1"  # v305: on. The App ID has the Sign in with Apple capability and Firebase has Apple as a provider (Dec 10)
-        STROKEWISE_PAYWALL: "0"       # v309: "1" turns on 5 free rounds then the $2.99/month subscription (product com.strokewise.app.monthly in App Store Connect)
+        STROKEWISE_PAYWALL: "1"       # v309: on (Scott, Dec 11). "1" turns on 5 free rounds then the $2.99/month subscription (product com.strokewise.app.monthly in App Store Connect)
       node: 22
       xcode: latest
     scripts:
