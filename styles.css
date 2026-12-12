@@ -4249,3 +4249,5 @@ html body .sthole .sth2 { position: relative !important; }
 html body .sthole .sth2 .livebtn { position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; }
 html body .sthole .sth2:has(.livebtn) .shcourse { flex: 0 1 auto !important; max-width: calc(50% - 82px) !important; margin-right: auto !important; }
 html body .sthole .sth2 .shmenu { margin-left: auto !important; }
+/* v321: the same card in Light – the red bar a touch stronger */
+html body .gl { background: #e5533f; } html body .gp { background: #2f6fd6; }

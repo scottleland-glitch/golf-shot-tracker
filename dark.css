@@ -8646,6 +8646,12 @@ html.dark body .sthole .livebtn.on {
 html.dark body .sthole .livebtn small {
   color: #b8e6c2 !important;
 }
+html.dark body .gl {
+  background: #e5533f;
+}
+html.dark body .gp {
+  background: #2f6fd6;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
@@ -8673,3 +8679,14 @@ html.dark .tkbars2 i.pos { background: #5cc27a; } html.dark .tkbars2 i.neg { bac
 html.dark .tkbars2 .tkbv.pos, html.dark .roundpage.rspage .tksg.pos, html.dark .roundpage.rspage .tktot b.pos { color: #6fcf8a; }
 html.dark .tkbars2 .tkbv.neg, html.dark .roundpage.rspage .tksg.neg, html.dark .roundpage.rspage .tktot b.neg { color: #f48b7b; }
 html.dark .roundpage.rspage .tkeye { color: #6fcf8a; }
+/* v321 (Scott): Practice › Your game and your training – brighter bars and more contrast in Dark */
+html.dark body .gapcard h2 { color: #f2f1ee !important; }
+html.dark body .gapcard .tkeye, html.dark body .gaplede, html.dark body .gapkey, html.dark body .gapfoot { color: #c9c7c1 !important; }
+html.dark body .gapn b { color: #f2f1ee !important; }
+html.dark body .gl { background: #ff6f5e !important; }
+html.dark body .gp { background: #5aa2ff !important; }
+html.dark body .gbar { background: rgba(255, 255, 255, .1) !important; }
+html.dark body .gapb em { color: #e6e4df !important; }
+html.dark body .gapb em.lost { color: #ff8a7a !important; }
+html.dark body .gapar.up { color: #6ff09a !important; } html.dark body .gapar.down { color: #ff8a7a !important; } html.dark body .gapar.flat, html.dark body .gapar.none { color: #c9c7c1 !important; }
+html.dark body .gaprow { border-top-color: rgba(255, 255, 255, .1) !important; }
