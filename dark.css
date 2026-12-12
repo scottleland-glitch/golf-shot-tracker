@@ -8628,6 +8628,18 @@ html.dark .tkbars2 i.pos {
 html.dark body .roundpage.rspage .tkfocus h3 {
   color: #ffffff;
 }
+html.dark body.stepdark .roundpage.holepage .sgchip.pos, html.dark.dark body .roundpage.holepage .sgchip.pos {
+  background: rgba(52, 199, 89, 0.24) !important;
+  color: #6ff09a !important;
+}
+html.dark body.stepdark .roundpage.holepage .sgchip.neg, html.dark.dark body .roundpage.holepage .sgchip.neg {
+  background: rgba(92, 48, 44, 0.24) !important;
+  color: #f48b7b !important;
+}
+html.dark body.stepdark .roundpage.holepage .sgchip.zero, html.dark body.stepdark .roundpage.holepage .sgchip.lay, html.dark.dark body .roundpage.holepage .sgchip.zero, html.dark.dark body .roundpage.holepage .sgchip.lay {
+  background: rgba(39, 38, 35, 0.12) !important;
+  color: #e7e7e5 !important;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

@@ -4236,3 +4236,8 @@ html body .roundpage.rspage .tkgood { padding: 8px 12px; font-size: 12.5px; bord
 html body .stepcard .steyebrow { font-size: 15px !important; letter-spacing: 1.5px !important; }
 html body .stepcard .stb.strd { font-size: 17px !important; font-weight: 600 !important; }
 html body .stepcard .stb.strd svg { width: 22px !important; height: 22px !important; }
+/* v319 (Scott): the strokes gained chip next to each shot – bright and easy to read on the black shot entry (and in Dark) */
+html body.stepdark .roundpage.holepage .sgchip, html.dark body .roundpage.holepage .sgchip { font-weight: 700 !important; }
+html body.stepdark .roundpage.holepage .sgchip.pos, html.dark body .roundpage.holepage .sgchip.pos { background: rgba(52, 199, 89, .24) !important; color: #6ff09a !important; }
+html body.stepdark .roundpage.holepage .sgchip.neg, html.dark body .roundpage.holepage .sgchip.neg { background: rgba(255, 99, 88, .24) !important; color: #ff8f85 !important; }
+html body.stepdark .roundpage.holepage .sgchip.zero, html body.stepdark .roundpage.holepage .sgchip.lay, html.dark body .roundpage.holepage .sgchip.zero, html.dark body .roundpage.holepage .sgchip.lay { background: rgba(255, 255, 255, .12) !important; color: #e6e6e6 !important; }

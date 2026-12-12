@@ -203,7 +203,8 @@
 // v316: Help – the new How-To Guide PDF (December 2026, 16 pages: setup, step-by-step shot entry, Apple Watch, Trends, practice and tests).
 // v317: Round stats – tight and crisp: score, Quick view, takeaway, two columns of SG tiles with bars, Work on next, Tiger 5 (rules behind an i).
 // v318: Step entry – THE PUTT (and every step's eyebrow) a size up; Uphill / Flat / Downhill and the break answers a size down.
-const CACHE = 'golf-sg-v318';
+// v319: The SG chip next to each shot – bright green / coral, bolder, on the black shot entry and in Dark.
+const CACHE = 'golf-sg-v319';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
