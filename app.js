@@ -5331,8 +5331,8 @@
       out += '<button class="stlink" data-act="stskip" data-k="' + k + '" data-s="club">Skip</button>';
     } else if (s === 'read') {
       var c = rdParts(h, k);
-      if (!c.sl) out += '<div class="stgrid g1">' + RD_S.map(function (x) { return '<button class="stb tall lft" data-act="stread" data-k="' + k + '" data-part="sl" data-v="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + RD_ICON[x[0]] + '</svg>' + x[1] + '</button>'; }).join('') + '</div>';
-      else out += '<div class="stgrid g3">' + RD_B.map(function (x) { return '<button class="stb tall col' + (c.br === x[0] ? ' sel' : '') + '" data-act="stread" data-k="' + k + '" data-part="br" data-v="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + RD_ICON[x[0]] + '</svg>' + (x[0] === 's' ? 'Straight' : x[0] === 'l' ? 'Left' : 'Right') + '</button>'; }).join('') + '</div>';
+      if (!c.sl) out += '<div class="stgrid g1">' + RD_S.map(function (x) { return '<button class="stb tall lft strd" data-act="stread" data-k="' + k + '" data-part="sl" data-v="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + RD_ICON[x[0]] + '</svg>' + x[1] + '</button>'; }).join('') + '</div>';
+      else out += '<div class="stgrid g3">' + RD_B.map(function (x) { return '<button class="stb tall col strd' + (c.br === x[0] ? ' sel' : '') + '" data-act="stread" data-k="' + k + '" data-part="br" data-v="' + x[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + RD_ICON[x[0]] + '</svg>' + (x[0] === 's' ? 'Straight' : x[0] === 'l' ? 'Left' : 'Right') + '</button>'; }).join('') + '</div>';
       out += '<button class="stlink" data-act="stskip" data-k="' + k + '" data-s="read">Skip the read</button>';
     } else if (s === 'fin') {
       var Qf = green ? FINQ_GREEN : FINQ, restf = FIN_LIST.concat([['in', k === 0 ? 'In the hole (ace!)' : 'In the hole']]).filter(function (c) { return !Qf.some(function (q) { return q[0] === c[0]; }); });
