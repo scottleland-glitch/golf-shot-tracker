@@ -4947,7 +4947,7 @@
     var N = r.holes.length, tot = S.holesDone ? toPar(S.toPar) + ' thru ' + S.holesDone : 'No holes done';
     // v301 (Scott): top line = course/total, pin and a big ☰ in the corner (Home, Discard round); Share live sits by the shot number
     var out = '<div class="sthole" id="sthole"><div class="sth2"><span class="shcourse" id="shcourse"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><br>' + tot + '</span>' +
-      '<button class="shpin' + (pin ? ' set' : '') + '" id="pinbtn" data-act="pinopen" aria-label="Pin location – tap to change">⛳ ' + (pin ? SG.PIN_NAME[pin] : 'Pin') + '</button>' +
+      (lv ? liveBarHTML(r) : '') + /* v320 (Scott): Share live up here; the pin pill is gone – the pin is asked in the steps */
       (lv ? '<button class="holemore shmenu" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button>' : '') + '</div>' +
       '<div class="sth1"><button class="sharr" data-act="prev" id="shprev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
       holeHeadHTML(r, h, fin) + '<button class="sharr" data-act="next" id="shnext" aria-label="Next hole"' + (view.hole >= N - 1 ? ' disabled' : '') + '>›</button></div></div>';
@@ -5272,7 +5272,7 @@
     var k = stRow(h); return !(view.stOff && view.stOff[stKey() + ':' + k]);
   }
   var ST_Q = { ok: 'Save this shot?', pin: 'Where\'s the pin?', from: 'Where did you drop?', dist: 'How far to the pin?', club: 'Which club?', read: 'Up, flat or down?', fin: 'Where did it finish?', dir: 'Which way did it miss?', haz: 'Into the hazard – then?' };
-  function stLiveHTML() { return liveOn() ? liveBarHTML(round()) : ''; } // v301 (Scott): Share live, big, next to the shot number
+  function stLiveHTML() { return ''; } // v320 (Scott): Share live moved to the top line of the hole header (was next to the shot number)
   function scoreName(n, par) { var dd = n - par; return n === 1 ? 'Hole in one' : dd <= -3 ? 'Albatross' : dd === -2 ? 'Eagle' : dd === -1 ? 'Birdie' : dd === 0 ? 'Par' : dd === 1 ? 'Bogey' : dd === 2 ? 'Double bogey' : dd === 3 ? 'Triple bogey' : toPar(dd); } // v297 (Scott): the watch's words
   function stepCardHTML(h, a, k) {
     var rows = h.rows, row = rows[k], nx = rows[k + 1], n = k + 1, green = SG.lieOf(rows, k) === 'green', unit = SG.rowUnit(rows, k), s = stStep(h, k), L = stSteps(h, k);

@@ -4241,3 +4241,6 @@ html body.stepdark .roundpage.holepage .sgchip, html.dark body .roundpage.holepa
 html body.stepdark .roundpage.holepage .sgchip.pos, html.dark body .roundpage.holepage .sgchip.pos { background: rgba(52, 199, 89, .24) !important; color: #6ff09a !important; }
 html body.stepdark .roundpage.holepage .sgchip.neg, html.dark body .roundpage.holepage .sgchip.neg { background: rgba(255, 99, 88, .24) !important; color: #ff8f85 !important; }
 html body.stepdark .roundpage.holepage .sgchip.zero, html body.stepdark .roundpage.holepage .sgchip.lay, html.dark body .roundpage.holepage .sgchip.zero, html.dark body .roundpage.holepage .sgchip.lay { background: rgba(255, 255, 255, .12) !important; color: #e6e6e6 !important; }
+/* v320: Share live on the hole header's top line, where the pin pill was – the same size the pin pill had */
+html body .sthole .livebtn { height: 42px !important; min-height: 42px !important; padding: 0 16px !important; border-radius: 21px !important; font-size: 15px !important; }
+html body .sthole .livebtn.on { background: #0b5d1e !important; } html body .sthole .livebtn small { font-size: 12px !important; color: #b8e6c2 !important; }
