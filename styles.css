@@ -4163,3 +4163,72 @@ html body .setpage .setback { background: none; box-shadow: none; border: 0; min
 html body .setpage .settop.topbar { position: static; background: none; border: 0; padding: 0; margin: 0; height: 44px; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-radius: 0; }
 html body .setpage .settop.topbar button { min-width: 0; font-size: 17px; font-weight: 400; }
 .setpage .srv b { font-weight: inherit; color: inherit; }
+/* ---------- v317 (Scott): Round stats – tight and crisp. Order: score, Quick view, takeaway, SG tiles (2 columns), Work on next, Tiger 5 ---------- */
+html body .roundpage.rspage .topbar.frost { margin: 2px 0 8px; padding: 4px 6px; gap: 6px; border-radius: 16px; }
+html body .roundpage.rspage .topbar .frostbtn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; font-size: 18px; }
+html body .roundpage.rspage .topbar .frostbtn.txt { width: auto; padding: 0 12px; font-size: 14px !important; border-radius: 999px; }
+html body .roundpage.rspage .topbar .frostbtn svg { width: 18px; height: 18px; }
+html body .roundpage.rspage .topbar .title { min-width: 0; line-height: 1.2; }
+html body .roundpage.rspage .topbar .title b { font-size: 15px !important; font-weight: 600 !important; }
+html body .roundpage.rspage .topbar .title span { display: block; font-size: 11.5px !important; font-weight: 400 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .roundpage.rspage .rstop { margin: 0 0 8px; border-radius: 14px; }
+html body .roundpage.rspage .rstop th { font-size: 10px; letter-spacing: .06em; padding: 7px 2px 0; }
+html body .roundpage.rspage .rstop td { font-size: 17px; font-weight: 500; padding: 0 2px 7px; vertical-align: bottom; line-height: 1.2; }
+html body .roundpage.rspage .rstop td.big, html body .roundpage.rspage td#rs-score.big, html body .roundpage.rspage td#rs-topar.big { font-size: 22px !important; font-weight: 700 !important; }
+html body .roundpage.rspage .rstop td#rs-yds, html body .roundpage.rspage .rstop td#rs-putts { padding-top: 0; }
+html body .roundpage.rspage .rstop td small { font-size: 10px; }
+html body .roundpage.rspage .qvhead { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; margin: 0 2px 4px; }
+html body .roundpage.rspage .quickview { gap: 6px; margin: 0 0 8px; }
+html body .roundpage.rspage .quickview .qv { padding: 6px 3px 5px; border-radius: 12px; gap: 0; }
+html body .roundpage.rspage .quickview .qvl { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+html body .roundpage.rspage .quickview .qv b { font-size: 19px !important; font-weight: 600 !important; line-height: 1.25; }
+html body .roundpage.rspage .quickview small { font-size: 10.5px; }
+html body .roundpage.rspage .quickview .qvsg { font-size: 11px; font-weight: 600; margin-top: 1px; }
+html body .roundpage.rspage .takeaway { margin: 0 0 8px; gap: 6px; }
+html body .roundpage.rspage .tkhead { padding: 9px 12px 10px; border-radius: 14px; }
+html body .roundpage.rspage .tkeye { display: flex; align-items: baseline; font-size: 10.5px; letter-spacing: .08em; margin-bottom: 3px; color: #1f7a43; }
+html body .roundpage.rspage .tktot { margin-left: auto; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--frost-ink-soft); }
+html body .roundpage.rspage .tktot b { font-weight: 700; }
+html body .roundpage.rspage .takeaway h3 { font-size: 16px !important; font-weight: 600 !important; line-height: 1.3; }
+html body .roundpage.rspage .tkhead p { margin-top: 3px; font-size: 12.5px; line-height: 1.4; }
+html body .roundpage.rspage .tktiles { gap: 6px; }
+html body .roundpage.rspage .tktile { padding: 8px 10px 9px; border-radius: 12px; display: flex; flex-direction: column; gap: 3px; }
+html body .roundpage.rspage .tktop { display: flex; align-items: baseline; gap: 6px; }
+html body .roundpage.rspage .tkth { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .roundpage.rspage .tksg { font-size: 15px; letter-spacing: 0; white-space: nowrap; }
+html body .roundpage.rspage .tkusual { margin: -3px 0 2px; font-size: 10.5px; }
+html body .roundpage.rspage .tktile p { margin: 2px 0 0; font-size: 11px; line-height: 1.35; }
+html body .roundpage.rspage .tktile .tkpic { margin: 2px 0 0; }
+.tkbars2 { display: grid; gap: 3px; }
+.tkbars2 .tkbrow { display: grid; grid-template-columns: 42px minmax(0, 1fr) 34px; align-items: center; column-gap: 6px; height: 14px; }
+.tkbars2 .tkbn { font-size: 10.5px; color: var(--frost-ink-soft, #3f5a48); white-space: nowrap; }
+.tkbars2 .tkbv { font-size: 10.5px; font-weight: 600; text-align: right; letter-spacing: 0; white-space: nowrap; color: var(--frost-ink-soft, #3f5a48); }
+.tkbars2 .tkbv.pos { color: #2f7d4a; } .tkbars2 .tkbv.neg { color: #b8504a; }
+.tkbars2 .tkbt { display: flex; height: 6px; border-radius: 3px; background: rgba(23, 48, 31, .07); position: relative; }
+.tkbars2 .tkbt::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(23, 48, 31, .35); }
+.tkbars2 .tkbh { flex: 1; display: flex; } .tkbars2 .tkbh.l { justify-content: flex-end; }
+.tkbars2 i { display: block; height: 6px; } .tkbars2 i.neg { background: #b8504a; border-radius: 3px 0 0 3px; } .tkbars2 i.pos { background: #2f7d4a; border-radius: 0 3px 3px 0; }
+html body .roundpage.rspage .tkfocus { padding: 10px 12px; border-radius: 14px; }
+html body .roundpage.rspage .tkfocus .tktag { font-size: 10.5px; margin-bottom: 2px; }
+html body .roundpage.rspage .tkfocus h3 { font-size: 15px !important; color: #fff; }
+html body .roundpage.rspage .tkfocus p { margin-top: 3px; font-size: 12.5px; line-height: 1.4; }
+html body .roundpage.rspage .tkfocus .tkbasis { font-size: 11.5px; }
+html body .roundpage.rspage .tkfocus .tkdrill { margin-top: 6px; padding: 7px 9px; border-radius: 10px; font-size: 12.5px; }
+html body .roundpage.rspage .tkfocus .prdrill { margin-top: 8px; min-height: 36px; font-size: 13px; }
+html body .roundpage.rspage .t5card { padding: 9px 12px 6px; margin: 0 0 8px; border-radius: 14px; }
+html body .roundpage.rspage .t5head { margin-bottom: 4px; gap: 2px; }
+html body .roundpage.rspage .t5head > div { flex: 1; }
+html body .roundpage.rspage .t5head .label { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; }
+html body .roundpage.rspage .t5head small { font-size: 11.5px; }
+html body .roundpage.rspage .t5head b { font-size: 24px; font-weight: 700; }
+html body .roundpage.rspage .t5head .infobtn { min-height: 36px; min-width: 36px; }
+html body .roundpage.rspage .t5head .infobtn span { width: 20px; height: 20px; font-size: 12px; line-height: 18px; }
+html body .roundpage.rspage .t5row { min-height: 28px; padding: 2px 0; gap: 8px; grid-template-columns: 18px auto 1fr; font-size: 12.5px; }
+html body .roundpage.rspage .t5card button.t5hole, html body .roundpage.rspage .t5card .t5hole { min-width: 24px; height: 22px; min-height: 22px !important; line-height: 20px; padding: 0 6px !important; border-radius: 6px; font-size: 12px; }
+html body .roundpage.rspage .t5card .tippop { margin: 4px 0 4px; }
+html body .roundpage.rspage .t5note { font-size: 11px; margin: 0; }
+html body .roundpage.rspage .tkbridge { margin: 0; padding: 9px 12px 10px; border-radius: 14px; }
+html body .roundpage.rspage .tkbridge .tkth { font-size: 12.5px; }
+html body .roundpage.rspage .tkbridge p { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.4; }
+html body .roundpage.rspage .tkbparts { font-size: 12.5px; gap: 2px; }
+html body .roundpage.rspage .tkgood { padding: 8px 12px; font-size: 12.5px; border-radius: 14px; }

@@ -201,7 +201,8 @@
 // v314: Settings › Appearance – Light, Dark (warm charcoal, made from styles.css by tools/make-dark.js) or Match iPhone.
 // v315: Settings – tight iPhone-style list (Baseline, Coach, Subscription, Apple account on their own pages; Courses gone); reds are a soft coral in Dark.
 // v316: Help – the new How-To Guide PDF (December 2026, 16 pages: setup, step-by-step shot entry, Apple Watch, Trends, practice and tests).
-const CACHE = 'golf-sg-v316';
+// v317: Round stats – tight and crisp: score, Quick view, takeaway, two columns of SG tiles with bars, Work on next, Tiger 5 (rules behind an i).
+const CACHE = 'golf-sg-v317';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

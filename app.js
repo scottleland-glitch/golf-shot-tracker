@@ -272,7 +272,7 @@
     else if (view.screen === 'home' || !round()) el.innerHTML = homeHTML();
     else if (view.screen === 'hole') el.innerHTML = '<div class="frostpage roundpage holepage' + roundTheme() + '">' + holeHTML() + (view.pinOpen ? pinHTML() : '') + (view.replay != null ? replayHTML() : '') + '</div>';
     else if (view.screen === 'about') el.innerHTML = aboutHTML();
-    else { el.innerHTML = '<div class="frostpage roundpage' + roundTheme() + '">' + summaryHTML() + (view.send && round() && view.send.id === round().id ? sendSheetHTML(round()) : '') + (view.mv && view.mv.from === 'summary' && view.mv.sheet ? mvSheetHTML() : '') + (view.map ? mapHTML() : '') + (view.replay != null ? replayHTML() : '') + '</div>'; if (view.map) applyHeat(); if (view.preview) previewOnly(el); }
+    else { el.innerHTML = '<div class="frostpage roundpage rspage' + roundTheme() + '">' + summaryHTML() /* v317: rspage = the tight Round stats */ + (view.send && round() && view.send.id === round().id ? sendSheetHTML(round()) : '') + (view.mv && view.mv.from === 'summary' && view.mv.sheet ? mvSheetHTML() : '') + (view.map ? mapHTML() : '') + (view.replay != null ? replayHTML() : '') + '</div>'; if (view.map) applyHeat(); if (view.preview) previewOnly(el); }
     document.body.classList.toggle('onhome', !!el.querySelector('#home'));
     document.body.classList.toggle('stepdark', view.screen === 'hole' && !!el.querySelector('#stepcard')); // v293: black, like the watch, while entering shots
     var stc = view.screen === 'hole' && el.querySelector('#stepcard'); // v293: keep the whole step (its Next / last button) above the bottom bar
@@ -5672,7 +5672,7 @@
       '<p id="tkbridgelede">Strokes gained compares you with a ' + esc(name) + ' player from the same spots, not with par. From these tees that player averages <b>' + f1(S.expTotal) + '</b>. You took <b>' + statStr + '</b> (' + (tp === 0 ? 'even par' : (tp > 0 ? '+' : '') + tp + ' vs par ' + statPar) + '), so you ' + (lost < 0 ? 'lost' : 'gained') + ' <b class="' + sgCls(lost) + '">' + f1(Math.abs(lost)) + '</b> strokes:' + off + '</p>' +
       '<div class="tkbparts" id="tkbparts">' + parts.join('') + '<span class="tkbtot">Total <b class="' + sgCls(lost) + '">' + fmtSG(lost) + '</b></span></div></div>';
   }
-  function takeawayHTML(r, knowOnly) {
+  function takeawayHTML(r, knowOnly, after) {
     var T; try { T = INSIGHTS.build(r, takeawayHistory(r), SG, { baselineName: SG.baseline(blOf(r)).name }); } catch (e) { return ''; }
     var P = T.progress, open = !!view.tkKnow;
     var bars = INSIGHTS.AREAS.map(function (a) { var p = P[a.k];
@@ -5686,18 +5686,44 @@
     if (knowOnly) return '<section class="takeaway tkknowsec" id="tkknowsec">' + strip + '</section>';
     var out = '<section class="takeaway" id="takeaway">';
     if (!T.ok) return out + '<p class="tknote frost">' + esc(T.reason) + '</p></section>';
-    out += '<div class="tkhead frost"><span class="tkeye">Round takeaway</span><h3 id="tkheadline">' + esc(T.headline) + '</h3>' + (T.lede ? '<p id="tklede">' + esc(T.lede) + '</p>' : '') + '</div>';
+    var tot = null; try { tot = SG.summarize(r, blOf(r)).sgTotal; } catch (e) { tot = null; }
+    out += '<div class="tkhead frost"><span class="tkeye">Round takeaway' + (tot != null ? '<span class="tktot" id="tktot">Total <b class="' + sgCls(tot) + '">' + fmtSG(tot) + ' SG</b></span>' : '') + '</span><h3 id="tkheadline">' + esc(T.headline) + '</h3>' + (T.lede ? '<p id="tklede">' + esc(T.lede) + '</p>' : '') + '</div>';
+    // v317 (Scott): two columns of small tiles – each area's strokes gained, "usually", then horizontal bars of where its strokes went
+    var bars = {}, bmx = 0.5; T.tiles.forEach(function (t) { var L = tkAreaRows(r, t.k); if (L && L.length < 2) L = null; bars[t.k] = L; /* one row says no more than the number: the picture instead */ (L || []).forEach(function (x) { bmx = Math.max(bmx, Math.abs(x.v)); }); });
+    out += '<div class="tktiles" id="tktiles">' + T.tiles.map(function (t) { var L = bars[t.k];
+      return '<div class="tktile frost" data-area="' + t.k + '"><div class="tktop"><span class="tkth">' + esc(t.name === 'Around the green' ? 'Around green' : t.name) + '</span><span class="tksg ' + sgCls(t.sg) + '">' + fmtSG(t.sg) + '</span></div>' +
+        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (L && L.length ? tkBarsHTML(L, bmx, t.k === 'putting' ? 'tkbrk' : 'tkbars-' + t.k) : tkPic(t.pic)) + (t.text ? '<p>' + esc(t.text) + '</p>' : '') + '</div>'; }).join('') + '</div>';
     var F = T.focus;
     if (F) out += '<div class="tkfocus" id="tkfocus"><span class="tktag">Work on next</span><h3>' + esc(F.title) + '</h3><p>' + esc(F.text) + '</p>' +
       '<p class="tkbasis' + (F.basis.mine ? ' mine' : '') + '" id="tkbasis">' + (F.basis.mine ? '✓ ' : '') + esc(F.basis.text) + '</p>' +
       '<p class="tkdrill"><b>Try:</b> ' + esc(F.drill) + '</p>' + (function () { var x = MYGAME.drillFocus(F); // v143 Log this drill → practice log, filled in
         return x ? '<button class="prdrill" id="prdrill" data-act="prdrill" data-v="' + esc(x.spoke + '|' + x.focus) + '" data-who="' + esc(r.player || playerName()) + '">⏱ Log this drill · ' + esc(x.focus) + '</button>' : ''; })() + '</div>';
-    out += '<div class="tktiles" id="tktiles">' + T.tiles.map(function (t) {
-      return '<div class="tktile frost" data-area="' + t.k + '"><span class="tkth">' + esc(t.name) + '</span><span class="tksg ' + sgCls(t.sg) + '">' + fmtSG(t.sg) + ' SG</span>' +
-        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (t.k === 'putting' ? tkPuttBrk(r) || tkPic(t.pic) : tkPic(t.pic)) + (t.bars ? tkPic(t.bars) : '') + '<p>' + esc(t.text) + '</p></div>'; }).join('') + '</div>';
+    out += after || '';
     out += tkBridgeHTML(r);
     if (T.good.length) out += '<p class="tkgood frost" id="tkgood"><b>Went well:</b> ' + esc(T.good.join(', ')) + '.</p>';
     return out + '</section>';
+  }
+  // v317: where an area's strokes went this round, as rows { name, v (SG), n }: tee by club (Driver / the rest), approach by
+  // start distance, around the green by distance, putting by first-putt distance. Only rows with shots. null = no breakdown (Bunker).
+  function tkAreaRows(r, k) {
+    var S; try { S = SG.summarize(r, blOf(r)); } catch (e) { return null; }
+    var row = function (name, n, v) { return { name: name, n: n, v: v }; }, keep = function (L) { return L.filter(function (x) { return x.n > 0; }); };
+    if (k === 'tee') { var dr = row('Driver', 0, 0), ot = row('Others', 0, 0);
+      (S.holes || []).forEach(function (a) { if (!a || !a.done || a.off || !a.shots) return; a.shots.forEach(function (x) { if (x.cat !== 'tee' || x.layup) return; var R = /^driver$/i.test(x.club || '') ? dr : ot; R.n++; R.v += x.sg; }); });
+      return dr.n && ot.n ? [dr, ot] : null; } // only with drives and other clubs: one row would just repeat the tile's number
+    if (k === 'approach') { var A = SG.APPR_BUCKETS, g = function (ids, name) { var o = row(name, 0, 0); ids.forEach(function (id) { var c = S.buckets[id]; if (c) { o.n += c.n; o.v += c.sg; } }); return o; };
+      return keep([g([A[0].id, A[1].id], '<100'), g([A[2].id], '100–130'), g([A[3].id], '130–160'), g([A[4].id, A[5].id], '160+')]); }
+    var B = SG.statBuckets(S);
+    if (k === 'short') return keep(SG.CHIP_BANDS.map(function (b, i) { var c = B.chipDist[b.id]; return row(['0–10 yd', '10–20', '20–30'][i], c.n, c.sg); }));
+    if (k === 'putting') return keep(SG.FP_BANDS.map(function (b, i) { var c = B.putt[b.id]; return row(['<5 ft', '5–10', '10–25', '25+'][i], c.n, c.sg); }));
+    return null;
+  }
+  // v317: diverging bars from a centre line – lost to the left (red), gained to the right (green); mx = the scale shared by every tile
+  function tkBarsHTML(L, mx, id) {
+    return '<div class="tkbars2" id="' + id + '" role="img" aria-label="' + esc(L.map(function (x) { return x.name + ' ' + fmtSG(x.v); }).join(', ')) + '">' + L.map(function (x) {
+      var w = Math.max(Math.abs(x.v) > 0.004 ? 4 : 0, Math.round(Math.abs(x.v) / mx * 100)), c = sgCls(x.v);
+      return '<div class="tkbrow" data-k="' + esc(x.name) + '"><span class="tkbn">' + esc(x.name) + '</span><span class="tkbt"><span class="tkbh l">' + (x.v < -0.004 ? '<i class="neg" style="width:' + w + '%"></i>' : '') + '</span>' +
+        '<span class="tkbh r">' + (x.v > 0.004 ? '<i class="pos" style="width:' + w + '%"></i>' : '') + '</span></span><span class="tkbv ' + c + '">' + fmtSG(x.v) + '</span></div>'; }).join('') + '</div>';
   }
   // v287 (Scott): the Tiger 5 on Round stats – how many of the five rules were broken, rule by rule, with the holes (tap one to open it)
   function t5CardHTML(r, S) {
@@ -5705,8 +5731,9 @@
     var rows = SG.T5_RULES.map(function (x) { var L = T.by[x.id], na = !T.full && (x.id === 'u150' || x.id === 'easy');
       return '<div class="t5row' + (L.length ? ' hit' : '') + '" data-t5="' + x.id + '"><span class="t5n">' + (na ? '–' : L.length) + '</span><span class="t5l">' + esc(x.name) + '</span><span class="t5h">' +
         (na ? '<small>needs shots</small>' : L.map(function (n) { return '<button class="t5hole" data-act="goHole" data-i="' + (n - 1) + '" aria-label="Hole ' + n + '">' + n + '</button>'; }).join('')) + '</span></div>'; }).join('');
-    return '<div class="frostcard t5card" id="t5card"><div class="t5head"><div><span class="label">Tiger 5</span><small>' + (T.n === 0 ? 'Clean card – none broken' : 'Mistakes to keep off the card') + '</small></div><b id="t5n" class="' + (T.n ? '' : 'zero') + '">' + T.n + '</b></div>' + rows +
-      '<p class="t5note">One bad score per hole (double beats par-5 bogey beats bogey inside 150, penalties or not); a 3-putt or blown easy save adds on top. Easy save = the shot for par from ' + SG.T5_EASY_YD + ' yd or less (fairway, fringe or light rough) after a missed green. Tap a hole to open it.</p></div>';
+    // v317: the rules note sits behind an (i) – the card stays tight
+    return '<div class="frostcard t5card" id="t5card"><div class="t5head"><div><span class="label">Tiger 5</span><small>' + (T.n === 0 ? 'Clean card – none broken' : 'Mistakes to keep off the card') + '</small></div>' + tipBtn('t5info', 'i', 'About the Tiger 5') + '<b id="t5n" class="' + (T.n ? '' : 'zero') + '">' + T.n + '</b></div>' + rows +
+      tipText('t5info', '<p class="t5note">One bad score per hole (double beats par-5 bogey beats bogey inside 150, penalties or not); a 3-putt or blown easy save adds on top. Easy save = the shot for par from ' + SG.T5_EASY_YD + ' yd or less (fairway, fringe or light rough) after a missed green. Tap a hole to open it.</p>') + '</div>';
   }
   // v96 Quick view: Fairways / GIR / Putts with the strokes gained of their category (Off the tee / Approach / Putting)
   function quickViewHTML(S) {
@@ -5808,7 +5835,8 @@
     // v179 (Scott): the PDF report and the story picture side by side at the top, with line icons instead of emoji
     out += '<div class="rsactions" id="rsactions">' + (view.pdfAt === 'top' ? pdfHTML() : '') + (S.holesDone ? storyHTML() : '') + '</div>'; // the PDF / story panels open here (from ☰)
     // v191: the quick view sits right under the score; the benchmark warning (if any) next; then the takeaway
-    out += rsTopHTML(r, S) + payNoteHTML(r) /* v309 */ + quickViewHTML(S) + t5CardHTML(r, S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r); // v190: round type is set when the round starts; change it after the round
+    // v317 (Scott): tight and in this order – score, Quick view, the takeaway, the strokes gained tiles, Work on next, then the Tiger 5
+    out += rsTopHTML(r, S) + payNoteHTML(r) /* v309 */ + quickViewHTML(S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r, false, t5CardHTML(r, S)); // v190: round type is set when the round starts; change it after the round
     if (!part) out += scorecardHTML(r, S) + '<button class="big rpbtn" data-act="replay" data-v="0" id="sumreplay">▶ Hole replay (hole by hole)</button>'; // v188: during a round the scorecard has its own screen
     var B = SG.baseline(bl), main = out; out = '';
     out += '<h2>Strokes gained: <span class="' + sgCls(S.sgTotal) + '" id="sgtotal">' + fmtSG(S.sgTotal) + '</span></h2>' +
