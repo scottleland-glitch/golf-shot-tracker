@@ -173,3 +173,8 @@ test('v331: speed range counts – holed, missed beside the hole, and putts the 
   assert.strictEqual(G.holed, 3); assert.strictEqual(G.side, 1); assert.strictEqual(G.noDir, 1); assert.strictEqual(G.rows[3].name, 'No slope'); assert.strictEqual(G.rows[3].n, 1);
   assert.strictEqual(G.n, 5, 'on the chart: 3 holed (one with no slope) + beside + long');
 });
+
+test('v332: the 3–5 ft tile counts every putt from 3–5 ft, not just straight ones with the read entered', () => {
+  const A = run([round('b', [[[4, 'flat-s', '']], [[4, 'up-l', 'left'], [1, 'up-l', '']], [[5, '', 'short'], [1, '', '']], [[3, '', '']]])]);
+  assert.deepStrictEqual([A.made35.made, A.made35.n], [2, 4]); assert.strictEqual(A.start.short35.n, 1, 'straight-only figure unchanged');
+});

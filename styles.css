@@ -4262,7 +4262,7 @@ html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; fo
 .puapage .puatiles span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 7px 2px 6px; border-radius: 12px; background: rgba(255, 255, 255, .6); border: 1px solid rgba(23, 48, 31, .08); }
 .puapage .puatiles b { font-size: 19px; font-weight: 500; color: #1f2d38; font-variant-numeric: tabular-nums; }
 .puapage .puatiles b.bad, .puapage .puav.bad { color: #c2452f; }
-.puapage .puatiles small { font-size: 10.5px; color: #5b6874; text-align: center; white-space: nowrap; }
+.puapage .puatiles small { font-size: 10.5px; color: #5b6874; text-align: center; line-height: 1.2; } /* v332: may wrap to two lines – never runs into the next tile */
 .puapage .puaf { padding: 8px 0 7px; border-top: 1px solid rgba(23, 48, 31, .08); }
 .puapage .puaf:first-of-type { border-top: 0; padding-top: 2px; }
 .puapage .puaf b { display: block; font-size: 14.5px; font-weight: 600; color: #1f2d38; }
