@@ -111,7 +111,7 @@
   function tGoodCurves() { var L = tStrokes().map(function (x) { return x.hf; }); savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp && w.tp.hf && w.tp.src === 'impact') L.push(w.tp.hf); }); }); }); return L.filter(Boolean).slice(-150); }
   var TLUI = TEMPOLIVE.ui({ view: view, esc: esc, render: function () { render(); }, strokes: tStrokes, goodCurves: tGoodCurves });
   // v327 (Beta): comparing the watch's tempo with video (tempoval.js)
-  var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); } });
+  var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); }, live: function () { return tStrokes(); } }); // v334: live = the raw strokes
   var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, tempoOn: function () { return typeof tempoOn === 'function' && tempoOn(); }, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
     bench: function (who) { return myBench(who); }, rounds: function (who) { return finishedRoundsOf(who); }, render: function () { render(); },
     period: function (who) { var R = mgRoundsIn(who); return { html: mgPeriodHTML(who, R.per), name: R.per.name, rounds: R.list }; }, // v325: My Game's time frame
@@ -8246,6 +8246,7 @@
     tempoStrokeIn: function (e) {
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
       if (!o || !(o.b > 0) || !(o.f > 0)) return { ok: false, reason: 'bad' };
+      var jt = o.jt; if (jt && !(Array.isArray(jt.j) && jt.j.length >= 10 && jt.j.length <= 2400 && Array.isArray(jt.i) && jt.i.length === 4 && jt.i.every(function (x) { return x >= 0 && x < jt.j.length; }) && jt.pk >= 0 && jt.pk < jt.j.length && jt.thr > 0)) o.jt = null; // v334: Validate's raw jolt
       var h = o.hf; if (!(h && Array.isArray(h.s) && h.s.length >= 20 && h.s.length <= 1200 && Array.isArray(h.i) && h.i.length === 4 && h.i.every(function (x) { return x >= 0 && x < h.s.length; }))) o.hf = null;
       var L = tStrokes().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); L.push(o);
       try { localStorage.setItem(TSK, JSON.stringify(L.slice(-200))); } catch (x) { try { localStorage.setItem(TSK, JSON.stringify(L.slice(-60))); } catch (x2) {} }

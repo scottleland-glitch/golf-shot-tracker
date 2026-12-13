@@ -36,6 +36,49 @@
     return L.join('\n') + '\n';
   }
 
+  // ---------- v334 (Scott): raw data – the watch's live strokes for this session (turn speed 200/s + accelerometer jolt 400/s) ----------
+  /** The session's raw strokes in order (n = 1, 2, …), matched to its stroke list by position. */
+  function rawOf(sess, live) {
+    var L = (live || []).filter(function (x) { return x && x.sess && x.sess === sess.sess && x.ph === 'validate'; }), out = [];
+    L.forEach(function (x) { if (x.n >= 1) out[x.n - 1] = x; });
+    return out;
+  }
+  /** One stroke's times from its jolt trace (seconds from the putter starting back): top, strike, the biggest jolt after the top, and its size. */
+  function joltInfo(r) {
+    var jt = r && r.jt; if (!jt || !Array.isArray(jt.j) || !Array.isArray(jt.i) || jt.i.length !== 4) return null;
+    var at = function (k) { return (k - jt.i[0]) / jt.hz; };
+    return { top: at(jt.i[1]), hit: at(jt.i[2]), finish: at(jt.i[3]), pk: at(jt.pk), pkG: (jt.j[jt.pk] || 0) / 1000, thr: jt.thr / 1000, src: r.src };
+  }
+  /** Raw CSV: one row per 2.5 ms slot – time from takeaway, turn speed (rad/s, back = plus), jolt (g), and the watch's marks. */
+  function rawCsv(sess, raw) {
+    var L = ['stroke,t_ms,turn_rad_s,jolt_g,mark'];
+    raw.forEach(function (r, si) { var jt = r && r.jt; if (!jt) return; var hf = r.hf;
+      var mk = {}; mk[jt.i[0]] = 'start'; mk[jt.i[1]] = 'top'; mk[jt.i[2]] = (r.src === 'impact' ? 'impact (jolt)' : 'impact (fastest point)'); mk[jt.i[3]] = 'finish'; mk[jt.pk] = (mk[jt.pk] ? mk[jt.pk] + ' + ' : '') + 'biggest jolt';
+      jt.j.forEach(function (v, k) { var t = (k - jt.i[0]) / jt.hz, turn = '';
+        if (hf && Array.isArray(hf.s)) { var hk = Math.round((t + (hf.i[0] / hf.hz)) * hf.hz); if (hk >= 0 && hk < hf.s.length) turn = (hf.s[hk] / 100).toFixed(2); }
+        L.push([si + 1, Math.round(t * 10000) / 10, turn, (v / 1000).toFixed(3), mk[k] || ''].join(',')); }); });
+    return L.join('\n') + '\n';
+  }
+  /** The stroke picture: turn speed on top, jolt below with the spike threshold, the watch's marks (grey) and the video's (orange, lined up at takeaway). */
+  function strokeSVG(r, vid) {
+    var jt = r.jt, hf = r.hf, W = 340, x0 = 30, x1 = W - 8, H1 = 88, H2 = 74, gap = 14, H = H1 + gap + H2 + 18;
+    var tA = -jt.i[0] / jt.hz, tB = (jt.j.length - 1 - jt.i[0]) / jt.hz, X = function (t) { return x0 + (t - tA) / (tB - tA) * (x1 - x0); };
+    var h = '<svg class="tvsvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Stroke trace: turn speed and accelerometer jolt">';
+    if (hf && Array.isArray(hf.s) && hf.s.length > 3) { var mx = 1; hf.s.forEach(function (v) { mx = Math.max(mx, Math.abs(v)); });
+      var Y1 = function (v) { return H1 / 2 - v / mx * (H1 / 2 - 4); }, pts = hf.s.map(function (v, k) { return X((k - hf.i[0]) / hf.hz).toFixed(1) + ',' + Y1(v).toFixed(1); }).join(' ');
+      h += '<line class="tv0" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y1(0) + '" y2="' + Y1(0) + '"/><polyline class="tvturn" points="' + pts + '"/><text class="tvlab" x="2" y="10">Turn</text><text class="tvlab" x="2" y="22">back +</text>'; }
+    var top2 = H1 + gap, jm = Math.max(jt.thr * 1.6, 1); jt.j.forEach(function (v) { jm = Math.max(jm, v); });
+    var Y2 = function (v) { return top2 + H2 - v / jm * (H2 - 4); }, bars = '';
+    jt.j.forEach(function (v, k) { if (v > 0) bars += 'M' + X((k - jt.i[0]) / jt.hz).toFixed(1) + ' ' + (top2 + H2) + 'V' + Y2(v).toFixed(1); });
+    h += '<line class="tv0" x1="' + x0 + '" x2="' + x1 + '" y1="' + (top2 + H2) + '" y2="' + (top2 + H2) + '"/><path class="tvjolt" d="' + bars + '"/>' +
+      '<line class="tvthr" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y2(jt.thr) + '" y2="' + Y2(jt.thr) + '"/><text class="tvlab" x="2" y="' + (top2 + 10) + '">Jolt</text><text class="tvlab thr" x="' + (x1 - 2) + '" y="' + (Y2(jt.thr) - 3) + '" text-anchor="end">needs ' + (jt.thr / 1000).toFixed(2) + ' g</text>';
+    var pkx = X((jt.pk - jt.i[0]) / jt.hz); h += '<circle class="tvpk" cx="' + pkx.toFixed(1) + '" cy="' + Y2(jt.j[jt.pk]).toFixed(1) + '" r="3.2"/>';
+    var mark = function (t, cls, lab, y) { var x = X(t).toFixed(1); return '<line class="tvm ' + cls + '" x1="' + x + '" x2="' + x + '" y1="2" y2="' + (top2 + H2) + '"/><text class="tvml ' + cls + '" x="' + x + '" y="' + y + '" text-anchor="middle">' + lab + '</text>'; };
+    h += mark(0, 'w', 'start', H - 4) + mark((jt.i[1] - jt.i[0]) / jt.hz, 'w', 'top', H - 4) + mark((jt.i[2] - jt.i[0]) / jt.hz, 'w', 'impact', H - 4);
+    if (vid) h += mark(vid.back, 'v', '', 0) + mark(vid.back + vid.fwd, 'v', 'video', top2 - 3);
+    return h + '</svg>';
+  }
+
   function ui(env) {
     var view = env.view, esc = env.esc;
     function S() { if (!view.tv) view.tv = { id: null, fps: 240, slow: 1, marks: [], cur: null, url: null }; return view.tv; }
@@ -47,9 +90,22 @@
       if (!X) return h + '<p class="muted">This session is gone.</p></div>';
       var W = X.strokes || [];
       h += '<p class="tvsub">' + esc(X.day || '') + ' · ' + W.length + ' stroke' + (W.length === 1 ? '' : 's') + ' from the watch</p>';
-      h += '<div class="setcard"><table class="tvtab"><thead><tr><th>#</th><th>Time</th><th>Back</th><th>Fwd</th><th>Ratio</th><th>Strike</th></tr></thead><tbody>' +
-        W.map(function (w, i) { return '<tr><td>' + (i + 1) + '</td><td>' + w.t.toFixed(1) + ' s</td><td>' + w.b.toFixed(2) + '</td><td>' + w.f.toFixed(2) + '</td><td>' + w.r.toFixed(2) + '</td><td>' + (w.src === 'impact' ? '✓' : '–') + '</td></tr>'; }).join('') +
-        '</tbody></table><button class="glass tvbtn" data-act="tvcsv" id="tvcsv">Share as a spreadsheet (CSV)</button></div>';
+      // v334: the raw data (if the watch sent it) – tap a stroke to see its trace; video marks lined up at takeaway once compared
+      var RAW = rawOf(X, env.live ? env.live() : []), nRaw = RAW.filter(Boolean).length, VP = {};
+      if (s.url && s.marks.length) match(W, s.marks.map(function (m) { var k = s.slow; return { start: m.start / k, back: (m.top - m.start) / k, fwd: (m.hit - m.top) / k, ratio: (m.top - m.start) / (m.hit - m.top) }; })).forEach(function (p) { VP[p.wi] = p.v; });
+      h += '<div class="setcard"><table class="tvtab"><thead><tr><th>#</th><th>Time</th><th>Back</th><th>Fwd</th><th>Ratio</th><th>Strike</th>' + (nRaw ? '<th></th>' : '') + '</tr></thead><tbody>' +
+        W.map(function (w, i) { var r = RAW[i], open = s.open === i;
+          var row = '<tr' + (r && r.jt ? ' class="tvrowx" data-act="tvst" data-v="' + i + '"' : '') + '><td>' + (i + 1) + '</td><td>' + w.t.toFixed(1) + ' s</td><td>' + w.b.toFixed(2) + '</td><td>' + w.f.toFixed(2) + '</td><td>' + w.r.toFixed(2) + '</td><td>' + (w.src === 'impact' ? '✓' : '–') + '</td>' + (nRaw ? '<td class="tvchev">' + (r && r.jt ? (open ? '▾' : '›') : '') + '</td>' : '') + '</tr>';
+          if (open && r && r.jt) { var J = joltInfo(r), v = VP[i], fr = function (sec) { return Math.round(sec * (s.fps || 240)); };
+            row += '<tr class="tvdet"><td colspan="7">' + strokeSVG(r, v) +
+              '<p class="tvnums">Takeaway 0 ms · top ' + Math.round(J.top * 1000) + ' ms · impact ' + Math.round(J.hit * 1000) + ' ms <span class="muted">(' + (r.src === 'impact' ? 'the jolt' : 'no jolt big enough – the fastest point') + ')</span></p>' +
+              '<p class="tvnums">Biggest jolt after the top: <b>' + J.pkG.toFixed(2) + ' g at ' + Math.round(J.pk * 1000) + ' ms</b> · needs ' + J.thr.toFixed(2) + ' g</p>' +
+              '<p class="tvnums muted">At ' + (s.fps || 240) + ' fps: takeaway → top ' + fr(J.top) + ' frames, top → impact ' + fr(J.hit - J.top) + ', takeaway → jolt ' + fr(J.pk) + '.</p>' +
+              (v ? '<p class="tvnums">Video: back ' + Math.round(v.back * 1000) + ' ms, forward ' + Math.round(v.fwd * 1000) + ' ms · <b>video impact vs jolt ' + ((J.pk - (v.back + v.fwd)) >= 0 ? '+' : '') + Math.round((J.pk - (v.back + v.fwd)) * 1000) + ' ms</b></p>' : '') +
+              '</td></tr>'; }
+          return row; }).join('') +
+        '</tbody></table>' + (nRaw ? '<p class="muted tvnote">Tap a stroke for its raw trace – turn speed and the accelerometer jolt, with the impact spike marked.</p>' : (X.sess ? '<p class="muted tvnote">No raw data from the watch for this session – the phone wasn’t nearby while it was recorded.</p>' : '')) +
+        '<button class="glass tvbtn" data-act="tvcsv" id="tvcsv">Share as a spreadsheet (CSV)</button>' + (nRaw ? '<button class="glass tvbtn" data-act="tvraw" id="tvraw">Share raw data (CSV)</button>' : '') + '</div>';
       // compare with video
       h += '<p class="shead">Compare with video</p><div class="setcard tvvid">';
       h += '<label class="glass tvbtn" for="tvfile">' + (s.url ? 'Change video' : 'Open a slow-motion video') + '</label><input type="file" id="tvfile" accept="video/*" hidden>';
@@ -73,7 +129,10 @@
             return '<tr><td>' + (p.wi + 1) + '</td>' + cell(p.w.b, p.v.back, ob, true) + cell(p.w.f, p.v.fwd, of, true) + cell(p.w.r, p.v.ratio, or, false) + '<td>' + (ob && of && or ? '✓' : '✗') + '</td></tr>'; }).join('') + '</tbody></table>';
           if (Sm) h += '<p class="tvres ' + (Sm.pass ? 'good' : 'bad') + '">' + (Sm.pass ? 'Pass' : 'Not yet') + ': ' + Sm.ok + ' of ' + Sm.n + ' within ±' + PASS.MS + ' ms and ±' + PASS.RATIO + '.</p>' +
             '<p class="muted tvnote">Watch vs video on average: back ' + (Sm.biasB >= 0 ? '+' : '') + Math.round(Sm.biasB) + ' ms, forward ' + (Sm.biasF >= 0 ? '+' : '') + Math.round(Sm.biasF) + ' ms, ratio ' + (Sm.biasR >= 0 ? '+' : '') + Sm.biasR.toFixed(2) +
-            ' · worst ' + Math.round(Sm.maxB) + ' / ' + Math.round(Sm.maxF) + ' ms · strike found on ' + Sm.strikes + ' of ' + Sm.n + '.</p>';
+            ' · worst ' + Math.round(Sm.maxB) + ' / ' + Math.round(Sm.maxF) + ' ms · strike found on ' + Sm.strikes + ' of ' + Sm.n + '.</p>' +
+            (function () { var D = P.map(function (p) { var J = joltInfo(RAW[p.wi]); return J ? (J.pk - (p.v.back + p.v.fwd)) * 1000 : null; }).filter(function (x) { return x != null; }); // v334
+              if (!D.length) return ''; var m = D.reduce(function (t, x) { return t + x; }, 0) / D.length, w = Math.max.apply(null, D.map(Math.abs));
+              return '<p class="tvres2">Video impact vs the jolt spike: ' + (m >= 0 ? '+' : '') + Math.round(m) + ' ms on average, worst ' + Math.round(w) + ' ms (' + D.length + ' putt' + (D.length === 1 ? '' : 's') + '). Tap a stroke above to see each one.</p>'; })();
         } else h += '<p class="muted tvnote">For each putt: step to the frame where the putter starts back → Mark, to the top → Mark, to impact → Mark.</p>';
       }
       return h + '</div></div>';
@@ -86,7 +145,7 @@
     }
     function act(a, val) {
       var s = S(), v = document.getElementById('tvv');
-      if (a === 'tvopen') { s.id = val; s.marks = []; s.cur = null; view.screen = 'tempoval'; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'tvopen') { s.id = val; s.marks = []; s.cur = null; s.open = null; view.screen = 'tempoval'; env.render(); window.scrollTo(0, 0); return true; }
       if (a === 'tvback') { view.screen = 'archive'; env.render(); return true; }
       if (a === 'tvfps') { s.fps = +val; env.render(); return true; }
       if (a === 'tvslow') { s.slow = +val; env.render(); return true; }
@@ -97,16 +156,20 @@
         else if (val === 'hit' && s.cur && s.cur.top != null && now > s.cur.top) { s.cur.hit = now; s.marks.push(s.cur); s.cur = null; }
         else { env.toast('Step forward first – each mark comes after the one before'); return true; }
         env.render(); return true; }
+      if (a === 'tvst') { s.open = s.open === +val ? null : +val; env.render(); return true; } // v334
+      if (a === 'tvraw') { var X2 = sess(); if (!X2) return true; shareCsv(rawCsv(X2, rawOf(X2, env.live ? env.live() : [])), 'Strokewise-tempo-raw-' + (X2.day || 'session') + '.csv'); return true; }
       if (a === 'tvundo') { if (s.cur) s.cur = null; else s.marks.pop(); env.render(); return true; }
-      if (a === 'tvcsv') { var X = sess(); if (!X) return true; var text = csv(X), name = 'Strokewise-tempo-' + (X.day || 'session') + '.csv';
-        try { var file = new File([text], name, { type: 'text/csv' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(function () {}); return true; } } catch (e) {}
-        var u = URL.createObjectURL(new Blob([text], { type: 'text/csv' })), el = document.createElement('a'); el.href = u; el.download = name; document.body.appendChild(el); el.click(); el.remove(); return true; }
+      if (a === 'tvcsv') { var X = sess(); if (!X) return true; shareCsv(csv(X), 'Strokewise-tempo-' + (X.day || 'session') + '.csv'); return true; }
       return false;
+    }
+    function shareCsv(text, name) {
+      try { var file = new File([text], name, { type: 'text/csv' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(function () {}); return; } } catch (e) {}
+      var u = URL.createObjectURL(new Blob([text], { type: 'text/csv' })), el = document.createElement('a'); el.href = u; el.download = name; document.body.appendChild(el); el.click(); el.remove();
     }
     return { html: html, mount: mount, act: act };
   }
 
-  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui };
+  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui, rawOf: rawOf, joltInfo: joltInfo, rawCsv: rawCsv, strokeSVG: strokeSVG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOVAL = api;
 })(this);

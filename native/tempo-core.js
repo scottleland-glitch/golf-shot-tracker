@@ -184,6 +184,31 @@
     var ix = function (t) { return Math.max(0, Math.min(n - 1, Math.round((t - t0) * HF.HZ))); };
     return { hz: HF.HZ, s: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)] };
   }
-  var api = { C: C, TR: TR, HF: HF, detect: detect, pick: pick, synth: synth, trace: trace, hifi: hifi };
+  // v334 (Scott, Validate): the accelerometer jolt around one stroke, so the impact spike can be found and timed against video frames.
+  // start − 0.15 s → finish + 0.15 s at 400 a second; each slot = the biggest jolt (change in user acceleration between samples) in it, in
+  // thousandths of a g. thr = the spike detect() needs (0.08 g and 4× the usual jolt after the top), pk = the biggest jolt after the top.
+  // i = start, top, strike, finish (as slots). Same as jolt() in TempoDetect.swift.
+  var JT = { HZ: 400, PAD: 0.15, MAXN: 2400 };
+  function jolt(acc, s) {
+    if (!acc || acc.length < 10 || !s) return null;
+    var t0 = s.start - JT.PAD, t1 = s.finish + JT.PAD, n = Math.round((t1 - t0) * JT.HZ);
+    if (n < 10 || n > JT.MAXN) return null;
+    var out = [], J = [], k;
+    for (k = 0; k < n; k++) out.push(0);
+    for (k = 1; k < acc.length; k++) {
+      var x = acc[k], w = acc[k - 1];
+      if (x.t < t0 || x.t > t1) continue;
+      var dx = x.x - w.x, dy = x.y - w.y, dz = x.z - w.z, j = Math.sqrt(dx * dx + dy * dy + dz * dz), idx = Math.floor((x.t - t0) * JT.HZ);
+      if (idx >= 0 && idx < n) out[idx] = Math.max(out[idx], Math.round(j * 1000));
+      if (x.t >= s.top + 0.05 && x.t <= s.finish) J.push(j);
+    }
+    var sorted = J.slice().sort(function (m1, m2) { return m1 - m2; }), med = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+    var thr = Math.max(C.IMP_MIN_G, C.IMP_X * med);
+    var ix = function (t) { return Math.max(0, Math.min(n - 1, Math.round((t - t0) * JT.HZ))); };
+    var a = ix(s.top + 0.05), b = ix(s.finish), pk = a;
+    for (k = a; k <= b; k++) if (out[k] > out[pk]) pk = k;
+    return { hz: JT.HZ, j: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)], thr: Math.round(thr * 1000), pk: pk };
+  }
+  var api = { C: C, TR: TR, HF: HF, JT: JT, detect: detect, pick: pick, synth: synth, trace: trace, hifi: hifi, jolt: jolt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPO = api;
 })(this);

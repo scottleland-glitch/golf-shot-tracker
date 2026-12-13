@@ -8937,6 +8937,49 @@ html.dark .puapage .puakey i.inz {
 html.dark .puapage .puarc {
   fill: #53514b;
 }
+html.dark .tvpage .tvrowx:active td {
+  background: rgba(31, 115, 201, 0.06);
+}
+html.dark .tvpage .tvchev {
+  color: #70aae6;
+}
+html.dark .tvpage .tvdet td {
+  background: rgba(39, 38, 35, 0.5);
+}
+html.dark .tvpage .tvsvg .tv0 {
+  stroke: rgba(238, 238, 236, 0.25);
+}
+html.dark .tvpage .tvsvg .tvturn {
+  fill: none;
+  stroke: #1f73c9;
+}
+html.dark .tvpage .tvsvg .tvjolt {
+  stroke: #b0aea8;
+}
+html.dark .tvpage .tvsvg .tvthr {
+  stroke: #b23a26;
+}
+html.dark .tvpage .tvsvg .tvpk {
+  fill: #b23a26;
+}
+html.dark .tvpage .tvsvg .tvlab {
+  fill: #b8b6b0;
+}
+html.dark .tvpage .tvsvg .tvlab.thr {
+  fill: #b23a26;
+}
+html.dark .tvpage .tvsvg .tvm.w {
+  stroke: #9cb5c8;
+}
+html.dark .tvpage .tvsvg .tvm.v {
+  stroke: #ef9f27;
+}
+html.dark .tvpage .tvsvg .tvml.w {
+  fill: #9cb5c8;
+}
+html.dark .tvpage .tvsvg .tvml.v {
+  fill: #b5731a;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

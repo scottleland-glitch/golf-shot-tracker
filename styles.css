@@ -4395,3 +4395,18 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .puapage .puakey span { white-space: nowrap; } .puapage .puakey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 .puapage .puakey i.made { background: #146c3a; } .puapage .puakey i.side { background: #fff; border: 1.6px solid #1f9d55; box-sizing: border-box; } .puapage .puakey i.inz { background: #1f9d55; opacity: .7; }
 .puapage .puarc { font-size: 10px; font-weight: 500; fill: #7a8794; } /* v331: n= beside each slope */
+/* v334 (Scott, Validate): raw stroke trace – turn speed, accelerometer jolt and the impact spike */
+.tvpage .tvrowx { cursor: pointer; } .tvpage .tvrowx:active td { background: rgba(31, 115, 201, .06); }
+.tvpage .tvchev { color: #1f73c9; font-weight: 700; text-align: right; }
+.tvpage .tvdet td { padding: 6px 0 10px; background: rgba(255, 255, 255, .5); }
+.tvpage .tvsvg { width: 100%; height: auto; display: block; }
+.tvpage .tvsvg .tv0 { stroke: rgba(0, 0, 0, .25); stroke-width: .8; }
+.tvpage .tvsvg .tvturn { fill: none; stroke: #1f73c9; stroke-width: 1.4; }
+.tvpage .tvsvg .tvjolt { stroke: #6b7782; stroke-width: 1; }
+.tvpage .tvsvg .tvthr { stroke: #b23a26; stroke-width: 1; stroke-dasharray: 4 3; }
+.tvpage .tvsvg .tvpk { fill: #b23a26; }
+.tvpage .tvsvg .tvlab { font-size: 9px; fill: #5b6874; } .tvpage .tvsvg .tvlab.thr { fill: #b23a26; }
+.tvpage .tvsvg .tvm { stroke-width: 1; } .tvpage .tvsvg .tvm.w { stroke: #1f2d38; opacity: .45; } .tvpage .tvsvg .tvm.v { stroke: #EF9F27; stroke-dasharray: 3 2; }
+.tvpage .tvsvg .tvml { font-size: 9px; } .tvpage .tvsvg .tvml.w { fill: #1f2d38; } .tvpage .tvsvg .tvml.v { fill: #b5731a; font-weight: 600; }
+.tvpage .tvnums { margin: 4px 2px 0; font-size: 12.5px; line-height: 1.35; }
+.tvpage .tvres2 { margin: 6px 2px 0; font-size: 13px; font-weight: 600; }

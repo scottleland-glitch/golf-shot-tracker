@@ -228,6 +228,34 @@ enum TempoDetect {
         let ix = { (t: Double) -> Int in Swift.max(0, Swift.min(n - 1, Int(((t - t0) * HF_HZ).rounded()))) }
         return HiFi(hz: Int(HF_HZ), s: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)])
     }
+    /// v334 (Validate): the accelerometer jolt around one stroke, start − 0.15 s → finish + 0.15 s at 400 a second, each slot the biggest
+    /// jolt in it in thousandths of a g; thr = the spike detect() needs, pk = the biggest jolt after the top. Same as jolt() in tempo-core.js.
+    struct Jolt { var hz: Int; var j: [Int]; var i: [Int]; var thr: Int; var pk: Int }
+    static let JT_HZ = 400.0, JT_PAD = 0.15, JT_MAXN = 2400
+    static func jolt(acc: [MotionSample], stroke s: TempoStroke) -> Jolt? {
+        guard acc.count >= 10 else { return nil }
+        let t0 = s.start - JT_PAD, t1 = s.finish + JT_PAD
+        let n = Int(((t1 - t0) * JT_HZ).rounded())
+        guard n >= 10 && n <= JT_MAXN else { return nil }
+        var out = [Int](repeating: 0, count: n), J: [Double] = []
+        for k in 1..<acc.count {
+            let x = acc[k], w = acc[k - 1]
+            if x.t < t0 || x.t > t1 { continue }
+            let dx = x.x - w.x, dy = x.y - w.y, dz = x.z - w.z
+            let j = (dx * dx + dy * dy + dz * dz).squareRoot()
+            let idx = Int(((x.t - t0) * JT_HZ).rounded(.down))
+            if idx >= 0 && idx < n { out[idx] = Swift.max(out[idx], Int((j * 1000).rounded())) }
+            if x.t >= s.top + 0.05 && x.t <= s.finish { J.append(j) }
+        }
+        let sorted = J.sorted()
+        let med = sorted.isEmpty ? 0.0 : sorted[sorted.count / 2]
+        let thr = Swift.max(IMP_MIN_G, IMP_X * med)
+        let ix = { (t: Double) -> Int in Swift.max(0, Swift.min(n - 1, Int(((t - t0) * JT_HZ).rounded()))) }
+        let a = ix(s.top + 0.05), b = ix(s.finish)
+        var pk = a
+        if a <= b { for k in a...b where out[k] > out[pk] { pk = k } }
+        return Jolt(hz: Int(JT_HZ), j: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)], thr: Int((thr * 1000).rounded()), pk: pk)
+    }
     static func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
     static func r3(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
 }
