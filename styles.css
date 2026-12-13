@@ -4266,7 +4266,7 @@ html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; fo
 .puapage .puaf { padding: 8px 0 7px; border-top: 1px solid rgba(23, 48, 31, .08); }
 .puapage .puaf:first-of-type { border-top: 0; padding-top: 2px; }
 .puapage .puaf b { display: block; font-size: 14.5px; font-weight: 600; color: #1f2d38; }
-.puapage .puaf.sev2 b { color: #b23a26; } .puapage .puaf.sev0 b { color: #187a42; }
+.puapage .puaf.sev2 b { color: #b23a26; } .puapage .puaf.sev1 b { color: #9a6a12; } .puapage .puaf.sev0 b { color: #187a42; }
 .puapage .puaf p { margin: 3px 0 2px; font-size: 13px; line-height: 1.4; color: #3c4954; }
 .puapage .puaf small { font-size: 12px; font-weight: 600; color: #1f73c9; }
 .puapage .puagrp { margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: #5b6874; }
@@ -4303,3 +4303,4 @@ html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; fo
 .puapage .puac ul, .puapage .puac p, .puapage .puaf p { font-weight: 400; }
 .puapage .puac ul { margin: 4px 0 4px; padding-left: 18px; font-size: 13px; line-height: 1.4; color: #3c4954; }
 .puapage .puac p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: #3c4954; } .puapage .puac p span { font-weight: 600; color: #1f73c9; }
+.puapage .bzcard p.muted { font-size: 13px; line-height: 1.4; }

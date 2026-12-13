@@ -162,6 +162,7 @@
   // separates the causes the card says so and names the test that would.
   var CAUSE = { TOUR_FT: 1, TOUR_X: 1.25, MIN_SIDE: 6, MAKE_PTS: 15, MIN_MAKE: 8, SPREAD: 0.3, BIAS: 0.12, SAME_SIDE: 0.65, TWO_SIDE: 0.3, MIN_N: 10, LADDER_GAP: 2,
     SCALE: 0.08, MIN_BAND: 4, MIN_COURSE: 5, COURSE_GAP: 0.2 }; // SCALE / BIAS / gaps: share of the putt's length (0.08 = 8 %)
+  function andList(L) { return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || ''; }
   function cap1(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
   function mean(L) { return L.length ? L.reduce(function (t, x) { return t + x; }, 0) / L.length : null; }
   function sd(L) { var m = mean(L); return L.length > 1 ? Math.sqrt(L.reduce(function (t, x) { return t + (x - m) * (x - m); }, 0) / (L.length - 1)) : null; }
@@ -189,7 +190,7 @@
       var gaps = [{ name: '', t: T, o: O, min: CAUSE.MIN_SIDE }].concat(SLOPES.map(function (sl) { return { name: sl.name.toLowerCase() + ' ', t: T.filter(function (x) { return x.p.slope === sl.id; }), o: O.filter(function (x) { return x.p.slope === sl.id; }), min: 4 }; }))
         .filter(function (g) { return g.t.length >= g.min && g.o.length >= g.min; }).map(function (g) { g.ta = absMean(g.t); g.oa = absMean(g.o); return g; })
         .filter(function (g) { return g.ta - g.oa >= CAUSE.TOUR_FT && g.ta >= g.oa * CAUSE.TOUR_X; }).sort(function (x, y) { return (y.ta - y.oa) - (x.ta - x.oa); });
-      if (gaps.length) { var g0 = gaps[0]; pev.push(cap1(g0.name) + (g0.name ? 'putts miss by ' : 'Speed misses average ') + f1(g0.ta) + ' ft in tournaments vs ' + f1(g0.oa) + ' ft in other rounds' + (gaps.length > 1 ? ' (' + gaps.slice(1).map(function (g) { return (g.name || 'all ').trim(); }).join(', ') + ' too)' : '') + '.'); } }
+      if (gaps.length) { var g0 = gaps[0]; pev.push(cap1(g0.name) + (g0.name ? 'putts miss by ' : 'Speed misses average ') + f1(g0.ta) + ' ft in tournaments vs ' + f1(g0.oa) + ' ft in other rounds' + (gaps.length > 1 ? ' (also ' + andList(gaps.slice(1).map(function (g) { return (g.name || 'overall').trim(); })) + ')' : '') + '.'); } }
     else out.notes.push('Pressure needs ' + CAUSE.MIN_SIDE + '+ putts from ' + CFG.SPEED_FT + ' ft in both tournament and other rounds (' + T.length + ' / ' + O.length + ' so far).');
     var sh = function (L) { var S = L.filter(function (p) { return p.ft >= CFG.START_LO && p.ft <= CFG.START_HI; }); return { n: S.length, pct: pct(S.filter(function (p) { return p.made; }).length, S.length) }; };
     var tS = sh(P.filter(function (p) { return p.play === 'tournament'; })), oS = sh(P.filter(function (p) { return p.play !== 'tournament'; }));
@@ -205,7 +206,6 @@
     if (bands.length >= 2) { var nearB = bands[0], farB = bands[bands.length - 1];
       if (nearB.rel >= CAUSE.SCALE && farB.rel <= -CAUSE.SCALE) sev.push('From ' + nearB.lo + '–' + nearB.hi + ' ft putts finish ' + f1(nearB.ft) + ' ft past; from ' + farB.lo + (farB.hi > 100 ? ' ft+' : '–' + farB.hi + ' ft') + ' they finish ' + f1(farB.ft) + ' ft short.'); }
     if (sev.length && R.sameSpeed) sev.push('The same on slopes: downhill runs past and uphill comes up short – one stroke size for every putt.');
-    if (sev.length && lad && lad.flat <= Math.min(lad.up, lad.down)) sev.push('Your flat speed ladder ran out early (' + lad.flat + ' balls) – each ball has to go a little further than the last.');
     add('scaling', 'Not scaling the stroke', sev, 'Speed ladder and "eyes on the hole" reps: putt to 10, 20, 30 and 40 ft in random order, looking at the target as you stroke – let the eyes set the length.');
 
     // 4. green-speed calibration: the miss changes by course, or it is worst on the first holes and settles later
@@ -332,7 +332,7 @@
       // findings
       var F = R.findings;
       if (F.length) h += '<div class="frostcard bzcard" id="puafind"><h3 class="bzh">What it means</h3>' + F.map(function (f) {
-        return '<div class="puaf sev' + f.sev + '" data-k="' + f.k + '"><b>' + (f.sev ? (f.sev > 1 ? '● ' : '◐ ') : '✓ ') + esc(f.title) + '</b><p>' + esc(f.text) + '</p>' + (f.focus && f.sev ? '<small>Practise: ' + esc(f.focus) + '</small>' : '') + '</div>'; }).join('') + '</div>';
+        return '<div class="puaf sev' + f.sev + '" data-k="' + f.k + '"><b>' + (f.sev ? '● ' : '✓ ') + esc(f.title) + '</b><p>' + esc(f.text) + '</p>' + (f.focus && f.sev ? '<small>Practise: ' + esc(f.focus) + '</small>' : '') + '</div>'; }).join('') + '</div>';
       // where strokes go
       var max = Math.max(1, Math.max.apply(null, R.bands.concat(R.types, R.slopes).map(function (r) { return Math.abs(r.perRound || 0); })));
       h += '<div class="frostcard bzcard" id="puawhere"><h3 class="bzh">Strokes a round ' + tip('where', 'About these bars') + '</h3>' + tipBody('where', 'Strokes gained a round against ' + esc(d.blName) + ', from where each putt started. Left of the line = lost. The number on the right is how many putts. Straight / breaking and the slopes only count putts with the read entered.') +

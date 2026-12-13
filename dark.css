@@ -8686,6 +8686,9 @@ html.dark .puapage .puaf b {
 html.dark .puapage .puaf.sev2 b {
   color: #f48b7b;
 }
+html.dark .puapage .puaf.sev1 b {
+  color: #e7be75;
+}
 html.dark .puapage .puaf.sev0 b {
   color: #79e5a7;
 }
