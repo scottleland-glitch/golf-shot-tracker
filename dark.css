@@ -8795,6 +8795,32 @@ html.dark .puapage .puaavg {
 html.dark .puapage .puaavg.bad {
   stroke: #c2452f;
 }
+html.dark .puapage .puac {
+  border-top: 1px solid rgba(152, 206, 169, 0.08);
+}
+html.dark .puapage .puac:first-of-type {
+  border-top: 0;
+}
+html.dark .puapage .puac b {
+  color: #9cb5c8;
+}
+html.dark .puapage .puac em {
+  background: rgba(31, 115, 201, 0.14);
+  color: #73ace6;
+}
+html.dark .puapage .puac.possible em {
+  background: rgba(85, 83, 77, 0.16);
+  color: #c0beb9;
+}
+html.dark .puapage .puac ul {
+  color: #c8c7c3;
+}
+html.dark .puapage .puac p {
+  color: #c8c7c3;
+}
+html.dark .puapage .puac p span {
+  color: #70aae6;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

@@ -77,3 +77,40 @@ test('no read entered: no verdict on breaking putts, coverage says so; strokes s
   const sum = A.bands.reduce((t, b) => t + b.perRound, 0); assert.ok(Math.abs(sum - A.sgRound) < 1e-9);
   assert.strictEqual(A.puttsRound, 36);
 });
+
+// ---- v325 cause checks: why the speed is off ----
+const runO = (rounds, opts) => PUTT.analyse(PUTT.collect(rounds, SG, 'pga'), SG, 'pga', opts);
+const tour = (id, holes) => Object.assign(round(id, holes), { play: 'tournament' }), prac = (id, holes) => Object.assign(round(id, holes), { play: 'practice' });
+
+test('the reverse: downhill short, uphill long, flat fine → over-reading the slope (not "same speed")', () => {
+  const holes = [].concat(times(5, i => [[20, 'down-s', 'short'], [5 + (i % 2), '', '']]), times(5, i => [[20, 'up-s', 'long'], [5 + (i % 2), '', '']]), times(5, () => [[20, 'flat-s', 'long'], [1, '', '']]));
+  const A = runO([round('f', holes)], { ladder: { flat: 8, up: 8, down: 7 } });
+  assert.strictEqual(A.overRead, true); assert.strictEqual(A.sameSpeed, false);
+  assert.strictEqual(A.findings[0].title, 'Over-adjusting for slope');
+  const c = A.causes.list.find(x => x.k === 'overread'); assert.strictEqual(c.conf, 'likely'); assert.match(c.ev[1], /speed ladder is even/);
+});
+
+test('pressure: fine in practice rounds, 5 ft+ off in tournaments, ladder fine → likely pressure', () => {
+  const ok = times(9, i => [[20, 'down-s', i % 2 ? 'long' : 'short'], [1, '', '']]), bad = times(9, () => [[20, 'down-s', 'long'], [6, '', '']]);
+  const A = runO([prac('p1', ok), tour('t1', bad)], { ladder: { flat: 8, up: 7, down: 8 } });
+  const c = A.causes.list.find(x => x.k === 'pressure');
+  assert.ok(c, 'pressure named'); assert.strictEqual(c.conf, 'likely'); assert.match(c.ev[0], /in tournaments vs/);
+});
+
+test('tempo: misses scatter short and long → tempo; a steady 25% short from every distance → stroke length', () => {
+  const sc = times(14, i => [[10 + i * 2, 'flat-s', i % 2 ? 'long' : 'short'], [Math.round((10 + i * 2) * 0.45), '', '']]);
+  // scatter is only checked once a speed pattern shows up – here downhill putts running long
+  const sc2 = sc.concat(times(5, () => [[20, 'down-s', 'long'], [9, '', '']]));
+  const T2 = runO([round('g2', sc2)]); assert.ok(T2.causes.list.some(x => x.k === 'tempo'), 'tempo named');
+  const st = times(14, i => [[10 + i * 2, 'flat-s', 'short'], [Math.round((10 + i * 2) * 0.25), '', '']]);
+  const L = runO([round('h', st)]);
+  const c = L.causes.list.find(x => x.k === 'length'); assert.ok(c, 'stroke length named'); assert.strictEqual(c.conf, 'likely'); assert.match(c.ev[0], /\d+% of their length short \(\d+ of \d+ misses\)/); assert.match(c.ev[1], /steady offset/);
+  assert.ok(!L.causes.list.some(x => x.k === 'tempo'));
+});
+
+test('a speed problem with nothing to separate the causes says so and names the test', () => {
+  const A = runO([round('i', times(5, () => [[20, 'down-s', 'long'], [5, '', '']]))]);
+  assert.strictEqual(A.causes.problem, true); assert.strictEqual(A.causes.list.length, 0);
+  assert.match(A.causes.unclear, /speed ladder/);
+  assert.ok(A.causes.notes.some(n => /Pressure needs/.test(n)));
+});

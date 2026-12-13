@@ -8,14 +8,14 @@ const ROOT = path.join(__dirname, '..'), ARC = require('./fixtures/arcade-78.js'
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const SL = ['up', 'flat', 'down'], BR = ['l', 's', 'r'];
   for (let w = 0; w < 8; w++) {
-    const r = Object.assign(ARC.round(), { id: 'p' + w, player: 'Scott', date: new Date(now - (8 - w) * 4 * day).toISOString() });
+    const r = Object.assign(ARC.round(), { id: 'p' + w, player: 'Scott', play: w % 2 ? 'tournament' : 'practice', date: new Date(now - (8 - w) * 4 * day).toISOString() }), tx = w % 2 ? 4 : 0; // tournaments: speed gets worse
     r.holes.forEach(h => { const rows = h.rows, g = rows.findIndex(x => x.loc === 'green' || x.loc === 'holed'); if (g < 0) return;
       const sl = SL[Math.floor(rnd() * 3)], br = BR[Math.floor(rnd() * 3)]; rows[g].rd = sl + '-' + br;
       if (rows[g].loc === 'holed' || rows[g + 1] == null) return;
       // the player's habits: downhill runs past, uphill comes up short, breaking misses die at the hole on the low side
       const nx = rows[g + 1], ft = rows[g].dist;
-      if (sl === 'down') { nx.dir = 'long'; nx.dist = Math.max(nx.dist, ft > 12 ? 6 : 3); }
-      else if (sl === 'up') { nx.dir = 'short'; nx.dist = Math.max(nx.dist, ft > 12 ? 5 : 2); }
+      if (sl === 'down') { nx.dir = 'long'; nx.dist = Math.max(nx.dist, ft > 12 ? 4 + tx : 3); }
+      else if (sl === 'up') { nx.dir = 'short'; nx.dist = Math.max(nx.dist, ft > 12 ? 4 + tx : 2); }
       else if (br !== 's') { nx.dir = br === 'r' ? 'right' : 'left'; nx.dist = 1; } else nx.dir = 'long'; });
     rounds.push(r);
   }
@@ -33,6 +33,8 @@ const ROOT = path.join(__dirname, '..'), ARC = require('./fixtures/arcade-78.js'
   assert.ok(await page.$('#puafind .puaf[data-k="slope"]'), 'same-speed finding'); ok('finds downhill long + uphill short');
   assert.strictEqual(await page.$$eval('.puaslope .puadot', e => e.length) > 20, true); ok('slope chart has dots');
   if (OUT) { await page.screenshot({ path: OUT + '/putting-1.png', fullPage: true }); }
+  assert.ok(await page.$('#puawhy .puac[data-k="pressure"]'), 'pressure named'); ok('Why the speed is off: pressure from tournament rounds');
+  if (OUT) await (await page.$('#puawhy')).screenshot({ path: OUT + '/putting-why.png' });
   await page.click('[data-act="puatip"][data-v="brk"]'); assert.ok(await page.$('#puatip-brk')); ok('(i) opens its note');
   await page.click('[data-act="puarange"][data-v="5"]'); assert.match(await page.textContent('#puapage .title span'), /5 rounds/); ok('Last 5');
   await page.click('[data-act="mygame"]'); await page.waitForSelector('#mygame'); ok('‹ My Game goes back');

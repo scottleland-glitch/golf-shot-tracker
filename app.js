@@ -106,7 +106,12 @@
   // v245 Sim dispersion screens (dispersion-ui.js). tourFt: how far from the pin (ft) the player's tournament approaches from about yd (±5, fairway or tee) finished
   // v325 (Scott): Putting analysis – My Game › Putting (putting.js)
   var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
-    bench: function (who) { return myBench(who); }, rounds: function (who) { return finishedRoundsOf(who); }, render: function () { render(); } });
+    bench: function (who) { return myBench(who); }, rounds: function (who) { return finishedRoundsOf(who); }, render: function () { render(); },
+    ladder: function (who) { // the newest short game test with all three speed ladders (flat / uphill / downhill), for the cause checks
+      var T = sgTestsOf(who).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+      for (var i = 0; i < T.length; i++) { var sp = null; try { sp = SGTEST.score(T[i], SG, myBench(who)).skills.speed; } catch (e) {}
+        var o = {}; ((sp && sp.bySlope) || []).forEach(function (x) { o[x.k] = x.n; }); if (o.flat != null && o.up != null && o.down != null) { o.date = T[i].date; return o; } }
+      return null; } });
   var DISPUI = DISP.ui({ SG: SG, view: view, sessions: simSessions, saveSessions: saveSimSessions, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
     replay: function (rid, hi) { dspReplay(rid, hi); }, // v277 (Scott): tap a ball on Dispersion › Rounds / Pin location → ▶ Replay this hole
     baselineOf: function (who) { return myBench(who); }, render: function () { render(); }, toast: function (m) { toast(m); }, readOnly: function () { return !!CO.view; }, rounds: function (who) { return finishedRoundsOf(who); }, // v246; v247 rounds for actual dispersion: a coach viewing an athlete can't add or delete
