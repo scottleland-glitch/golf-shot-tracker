@@ -12,7 +12,7 @@ test('a chip that finishes inside 3 ft is a good chip – not counted as short o
   const A = A0();
   A.chip.shots = [].concat(many(6, () => chip(1, 10, 'long', 8)), many(5, () => chip(1, 10, 'long', 2)), many(2, () => chip(1, 10, 'short', 10)), [chip(1, 10, 'long', 3)]);
   const F = PLAN.roundFindings(A);
-  assert.strictEqual(F.chip.focus, 'Chips finishing long'); assert.strictEqual(F.chip.why, '6 of 8 chips finished past the hole', 'the 2 ft and 3 ft chips are left out');
+  assert.strictEqual(F.chip.focus, 'Chips finishing long'); assert.strictEqual(F.chip.why, '6 of 8 chips finished long of the hole', 'the 2 ft and 3 ft chips are left out');
   const B = A0(); B.chip.shots = [].concat(many(5, () => chip(1, 10, 'long', 2)), many(2, () => chip(1, 10, 'short', 10)), many(3, () => chip(1, 10, 'long', 9)));
   assert.ok(!PLAN.roundFindings(B).chip, '3 long of 5 real misses is not a pattern (it was 8 of 10 before the 3 ft rule)');
   const L = A0(); L.lag.shots = [].concat(many(5, () => ({ s: { cat: 'putting', start: { dist: 35 }, end: { lie: 'green', dist: 2 }, dir: 'long' }, age: 5 })), many(3, () => ({ s: { cat: 'putting', start: { dist: 35 }, end: { lie: 'green', dist: 6 }, dir: 'short' }, age: 5 })));
@@ -27,7 +27,7 @@ test('recency: 14 of 21 long over the window, but 0 of 5 long last round → "ma
   const older = [].concat(many(14, i => chip(1 + i % 4, 20 + (i % 4) * 20, 'long', 10)), many(2, i => chip(1 + i % 4, 20 + (i % 4) * 20, 'short', 10)));
   const last = [chip(0, 2, 'short', 8), chip(0, 2, 'short', 6), chip(0, 2, '', 2), chip(0, 2, 'long', 1), chip(0, 2, '', 0)];
   const A = A0(); A.chip.shots = older.concat(last); const F = PLAN.roundFindings(A);
-  assert.strictEqual(F.chip.focus, 'Chips finishing long'); assert.strictEqual(F.chip.why, '14 of 18 chips finished past the hole');
+  assert.strictEqual(F.chip.focus, 'Chips finishing long'); assert.strictEqual(F.chip.why, '14 of 18 chips finished long of the hole');
   assert.deepStrictEqual(F.chip.rec, { dir: 'better', text: 'Last round: 0 of 5 chips long – may be turning around' });
   const B = A0(); B.chip.shots = older.concat(many(5, () => chip(0, 2, 'long', 9))); const G = PLAN.roundFindings(B);
   assert.ok(!G.chip.rec, 'still long last round – no recency note'); assert.ok(F.chip.conf < G.chip.conf, 'turning around → lower priority');

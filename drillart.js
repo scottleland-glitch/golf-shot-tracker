@@ -72,7 +72,7 @@
     // Lag putting
     circle3: [['bg', 'putt'], ['hole', 262, 100], ['ring', 262, 100, 32, '3 ft'], ['ball', 34, 52], ['ball', 26, 100], ['ball', 40, 150], ['roll', [40, 54, 246, 88], { op: 0.7 }], ['roll', [32, 100, 250, 104], { op: 0.7 }], ['roll', [46, 148, 252, 120], { op: 0.7 }], ['lbl', 120, 186, '25–60 ft – change it every ball']],
     pastzone: [['bg', 'putt'], ['hole', 160, 100], ['zone', 176, 84, 48, 32], ['tee', 178, 124], ['tee', 224, 124], ['ball', 36, 100], ['roll', [42, 100, 198, 100]], ['lbl', 172, 142, '18 in'], ['lbl', 228, 142, '3 ft'], ['lbl', 200, 162, 'the zone'],
-      ['lbl', 160, 40, 'past the hole, short of the far tee']],
+      ['lbl', 160, 40, 'long of the hole, short of the far tee']],
     fringe: [['bg', 'putt'], ['fringeband', 266], ['zone', 228, 30, 36, 140, '2 pts'], ['ball', 40, 100], ['roll', [46, 100, 244, 100]], ['lbl', 130, 186, 'stop close – don\'t touch the fringe']],
     lagladder: [['bg', 'putt'], ['hole', 272, 100], ['ring', 272, 100, 26], ['tee', 214, 120], ['tee', 162, 120], ['tee', 110, 120], ['tee', 58, 120], ['ball', 214, 106], ['ball', 162, 106], ['ball', 110, 106], ['ball', 58, 106],
       ['lbl', 214, 140, '20'], ['lbl', 162, 140, '30'], ['lbl', 110, 140, '40'], ['lbl', 58, 140, '50 ft'], ['roll', [64, 104, 256, 98], { op: 0.55 }], ['lbl', 160, 182, '2 balls from each tee']],
@@ -98,7 +98,7 @@
     carry: [['bg', 'long'], ['ball', 30, 150], ['towel', 98, 126, 30, 18], ['towel', 168, 104, 30, 18], ['towel', 238, 82, 30, 18], ['air', 30, 146, 113, 132, 30], ['air', 30, 146, 183, 110, 48], ['air', 30, 146, 253, 88, 64],
       ['lbl', 113, 162, '10 yd'], ['lbl', 183, 140, '15'], ['lbl', 253, 118, '20']],
     circle6: [['bg', 'long'], ['ball', 34, 40], ['ball', 60, 92], ['ball', 30, 140], ['ball', 82, 170], ['ball', 92, 40], ['hole', 256, 100], ['ring', 256, 100, 34, 'circle'], ['air', 60, 88, 238, 100, 40], ['lbl', 66, 196, '20–30 yd']],
-    pastpin: [['bg', 'long'], ['ball', 40, 120], ['hole', 214, 100], ['zone', 220, 70, 46, 60, 'past'], ['air', 40, 116, 196, 104, 44], ['roll', [198, 104, 236, 100], { op: 0.9 }], ['lbl', 180, 160, 'short of the hole = a miss']],
+    pastpin: [['bg', 'long'], ['ball', 40, 120], ['hole', 214, 100], ['zone', 220, 70, 46, 60, 'long'], ['air', 40, 116, 196, 104, 44], ['roll', [198, 104, 236, 100], { op: 0.9 }], ['lbl', 180, 160, 'short of the hole = a miss']],
     random: [['bg', 'long'], ['num', 40, 30, 1], ['num', 96, 66, 2], ['num', 28, 98, 3], ['num', 110, 128, 4], ['num', 50, 170, 5], ['hole', 258, 100], ['ring', 258, 100, 30, '6 ft'], ['lbl', 74, 196, 'a new spot every ball']],
     // Flop shots
     overbag: [['bg', 'chip'], ['ball', 40, 140], ['bag', 82, 128], ['air', 40, 136, 186, 104, 100], ['roll', [188, 102, 232, 92], { op: 0.85 }], ['hole', 238, 90], ['lbl', 120, 22, 'high and soft']],

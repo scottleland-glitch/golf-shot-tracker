@@ -81,7 +81,7 @@
     var p15 = putts.filter(function (s) { return s.start.dist >= 15; });
     if (sp) F.push({ area: 'putting', id: 'puttspeed', title: 'Putting speed', lost: lost(p15),
       text: sp.n + ' of ' + sp.of + ' missed putts from 15 ft and over finished ' + (sp.which ? 'long' : 'short') + '.',
-      drill: sp.which ? 'From 20–40 ft, putt to stop on the fringe edge, not past it. Then die putts at the hole.' : 'From 20–40 ft, put a tee 18 in past the hole. Every putt should finish between the hole and the tee.' });
+      drill: sp.which ? 'From 20–40 ft, putt to stop on the fringe edge, not past it. Then die putts at the hole.' : 'From 20–40 ft, put a tee 18 in long of the hole. Every putt should finish between the hole and the tee.' });
     // Lag putting (works without directions): first putts from 25 ft and over that missed, how far they finished.
     var lags = putts.filter(function (s) { return s.start.dist >= 25 && s.end.lie === 'green'; });
     var lagAvg = lags.length ? sum(lags, function (s) { return s.end.dist; }) / lags.length : 0;
