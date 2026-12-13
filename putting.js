@@ -328,10 +328,10 @@
   }
   function isLine2(c) { return c === 'read' || c === 'start' || c === 'read-or-start'; }
   function headline(R) {
-    if (!R.putts) return { title: 'No putts yet', sub: 'Finish a round with every shot entered to see where your putting strokes go.' };
+    if (!R.putts) return { title: 'No putts yet', sub: 'Finish a round with every shot entered to see where your putting strokes are lost.' };
     var worst = R.bands.filter(function (b) { return b.n; }).sort(function (a, b) { return a.perRound - b.perRound; })[0], top = R.findings.filter(function (f) { return f.sev > 0; })[0];
     var title = top ? top.title : R.sgRound >= -0.2 ? 'Putting is holding its own' : 'Putting costs ' + f1(R.sgRound) + ' a round';
-    var sub = worst && worst.perRound < -0.2 ? 'Most strokes go from ' + worst.name.toLowerCase() + ' – ' + f1(worst.perRound) + ' a round.' : 'No distance costs you more than a fifth of a stroke a round.';
+    var sub = worst && worst.perRound < -0.2 ? 'Most strokes are lost from ' + worst.name.toLowerCase() + ' – ' + f1(worst.perRound) + ' a round.' : 'No distance costs you more than a fifth of a stroke a round.';
     return { title: title, sub: sub };
   }
 
@@ -427,7 +427,7 @@
       if (s.tour && !d.tourN) return h + '<div class="frostcard bzcard" id="puaempty"><h3 class="bzh">No tournament rounds here</h3><p class="muted">None of the rounds in ' + esc((d.periodName || 'this time frame').toLowerCase()) + ' is tagged as a tournament. Tag a round on its scorecard, or pick a wider time frame.</p></div></div>';
       if (!R.putts) return h + '<div class="frostcard bzcard" id="puaempty"><h3 class="bzh">Putting analysis</h3><p>' + esc(R.head.sub) + '</p></div></div>';
       // headline + tiles
-      h += '<div class="frostcard bzcard puahead" id="puahead"><p class="puaeye">Where your putting strokes go</p><h3 class="puat">' + esc(R.head.title) + '</h3><p class="puasub">' + esc(R.head.sub) + '</p>' +
+      h += '<div class="frostcard bzcard puahead" id="puahead"><p class="puaeye">Where your putting strokes are lost</p><h3 class="puat">' + esc(R.head.title) + '</h3><p class="puasub">' + esc(R.head.sub) + '</p>' +
         '<div class="puatiles"><span><b class="' + (R.sgRound < -0.3 ? 'bad' : '') + '">' + sg(R.sgRound) + '</b><small>SG / round</small></span><span><b>' + R.puttsRound.toFixed(1) + '</b><small>Putts / round</small></span>' +
         '<span><b>' + (R.made35.n ? pc(R.made35.pct) : '–') + '</b><small>Made 3–5 ft (' + R.made35.made + '/' + R.made35.n + ')</small></span><span><b>' + R.threeRound.toFixed(1) + '</b><small>3-putts / round</small></span></div></div>';
       // findings
