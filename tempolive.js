@@ -1,0 +1,149 @@
+// v329 (Scott, Beta): Tempo practice – every stroke from the watch, live, on the phone (mirror it to an Apple TV, or use an iPad).
+// Each stroke appears a moment after it is made: its path, its speed (two humps – back, then through) and its speed against the prescribed
+// stroke, with the numbers that matter. The prescribed stroke = the player's own stroke shape (their good strokes, averaged section by
+// section: start → top → strike → finish) played at the target timing (their backstroke, forward = half, 2:1) and the same stroke length.
+// Until there are good strokes to learn from, a model shape stands in (smooth backstroke; forward speed building to its peak at the strike).
+(function (root) {
+  'use strict';
+  var GOOD = { RLO: 1.7, RHI: 2.4 };   // a "good" stroke for the shape: near 2:1 with a strike found
+  var NPH = [80, 80, 60];               // points per section when shapes are averaged: back, forward, follow-through
+
+  function vel(hf) { return hf.s.map(function (x) { return x / 100; }); } // rad/s, back = plus
+  function areaOf(v, a, b, dt) { var t = 0; for (var i = a; i < b; i++) t += v[i] * dt; return t; }
+  // resample v[a..b] to n points
+  function seg(v, a, b, n) { var out = []; for (var k = 0; k < n; k++) { var x = a + (b - a) * k / (n - 1), i = Math.floor(x), f = x - i; out.push(i + 1 <= b ? v[i] * (1 - f) + v[i + 1] * f : v[b]); } return out; }
+
+  /** The numbers for one stroke from its high-fidelity curve. */
+  function measures(hf) {
+    var v = vel(hf), dt = 1 / hf.hz, I = hf.i, st = I[0], top = I[1], hit = I[2], fin = I[3];
+    var pb = 0, pf = 0, ipf = top, slope = 0;
+    for (var i = st; i <= top; i++) pb = Math.max(pb, Math.abs(v[i]));
+    for (var j = top; j <= fin; j++) if (Math.abs(v[j]) > pf) { pf = Math.abs(v[j]); ipf = j; }
+    for (var k = top + 1; k <= hit; k++) slope = Math.max(slope, (Math.abs(v[k]) - Math.abs(v[k - 1])) / dt);
+    var atHit = Math.abs(v[hit] || 0), pfBefore = 0; for (var m = top; m <= hit; m++) pfBefore = Math.max(pfBefore, Math.abs(v[m]));
+    var back = (top - st) * dt, fwd = (hit - top) * dt, follow = (fin - hit) * dt;
+    return { back: back, fwd: fwd, follow: follow, ratio: fwd > 0 ? back / fwd : null, peakB: pb, peakF: pf, peakRatio: pb ? pf / pb : null,
+      peakVsHit: (ipf - hit) * dt * 1000, slope: slope, decel: pfBefore > 0 && atHit < 0.85 * pfBefore && ipf < hit, jab: fwd > 0 && follow / fwd < 0.35 };
+  }
+
+  /** The player's stroke shape: good strokes, each section resampled and scaled to a backstroke of area 1, then averaged. */
+  function shapeOf(list) {
+    var acc = null, n = 0;
+    (list || []).forEach(function (hf) {
+      if (!hf || !hf.s || !hf.i) return; var M = measures(hf); if (!(M.ratio >= GOOD.RLO && M.ratio <= GOOD.RHI)) return;
+      var v = vel(hf), dt = 1 / hf.hz, I = hf.i, A = areaOf(v, I[0], I[1], dt); if (!(A > 0.01)) return;
+      // each section on a unit time with its area kept (relative to the backstroke's): value × section length ÷ backstroke area
+      var D = [M.back, M.fwd, M.follow], parts = [seg(v, I[0], I[1], NPH[0]), seg(v, I[1], I[2], NPH[1]), seg(v, I[2], I[3], NPH[2])].map(function (p, q) { return p.map(function (x) { return x * D[q] / A; }); });
+      var rel = { b: M.back, f: M.fwd, o: M.follow };
+      if (!acc) acc = { p: parts.map(function (p) { return p.map(function () { return 0; }); }), fo: 0 };
+      parts.forEach(function (p, q) { p.forEach(function (x, z) { acc.p[q][z] += x; }); }); acc.fo += rel.o / rel.f; n++;
+    });
+    if (!n) return null;
+    return { n: n, p: acc.p.map(function (p) { return p.map(function (x) { return x / n; }); }), fo: acc.fo / n };
+  }
+  /** Model shape (until the player has good strokes): sine backstroke, forward speed building to the strike, a smooth follow-through. */
+  function modelShape() {
+    var b = [], f = [], o = [];
+    for (var k = 0; k < NPH[0]; k++) b.push(Math.PI / 2 * Math.sin(Math.PI * k / (NPH[0] - 1)));          // area 1 over a unit time
+    for (var j = 0; j < NPH[1]; j++) f.push(-2 * Math.pow(Math.sin(Math.PI / 2 * j / (NPH[1] - 1)), 2));  // area −1, peak at the strike
+    for (var m = 0; m < NPH[2]; m++) o.push(-1.2 * Math.pow(Math.cos(Math.PI / 2 * m / (NPH[2] - 1)), 2)); // follow-through ≈ 60 % of the backstroke's length
+    return { n: 0, p: [b, f, o], fo: 1.0, model: true };
+  }
+
+  /** The prescribed stroke for an actual one: the shape, stretched to the target times, as long (back area) as the actual stroke.
+   *  Returned on the actual stroke's time grid, from its start. tb/tf: target back / forward seconds. */
+  function prescribed(hf, tb, tf, shape) {
+    var sh = shape || modelShape(), v = vel(hf), dt = 1 / hf.hz, I = hf.i, A = areaOf(v, I[0], I[1], dt), out = [];
+    var to = tf * sh.fo, mean0 = sh.p[0].reduce(function (t, x) { return t + x; }, 0) / sh.p[0].length, sB = mean0 > 0 ? 1 / mean0 : 1; // the stretched back section keeps area A exactly
+    var n = Math.round((tb + tf + to) / dt) + 1;
+    for (var k = 0; k < n; k++) {
+      var t = k * dt, val;
+      var pick = function (p, x) { var y = x * (p.length - 1), i = Math.floor(y), f = y - i; return i + 1 < p.length ? p[i] * (1 - f) + p[i + 1] * f : p[p.length - 1]; };
+      // a section of unit time with area a, stretched to T seconds: value = shape × A ÷ T (area kept)
+      if (t <= tb) val = pick(sh.p[0], t / tb) * sB * A / tb;
+      else if (t <= tb + tf) val = pick(sh.p[1], (t - tb) / tf) * sB * A / tf;
+      else val = pick(sh.p[2], Math.min(1, (t - tb - tf) / to)) * sB * A / to;
+      out.push(val);
+    }
+    return { v: out, hit: Math.round((tb + tf) / dt), top: Math.round(tb / dt) };
+  }
+
+  /** One line in plain words. */
+  function verdict(M, tb, tf) {
+    var bits = [], dB = M.back - tb, dF = M.fwd - tf;
+    bits.push(Math.abs(dB) <= 0.04 ? 'Backstroke on time' : 'Backstroke ' + Math.round(Math.abs(dB) * 1000) + ' ms ' + (dB > 0 ? 'slow' : 'quick'));
+    if (Math.abs(dF) <= 0.03) bits.push('through on time');
+    else bits.push((dF > 0 ? 'slow' : 'quick') + ' to the ball by ' + Math.round(Math.abs(dF) * 1000) + ' ms');
+    if (M.decel) bits.push('slowing into the ball'); else if (M.jab) bits.push('stops at the ball');
+    return bits.join(' · ');
+  }
+
+  function ui(env) {
+    var view = env.view, esc = env.esc;
+    function S() { if (!view.tl) view.tl = { delay: 1, shown: null, timer: null }; return view.tl; }
+    function strokes() { return env.strokes().filter(function (x) { return x.hf; }); }
+    function shapeLib() { return shapeOf(env.goodCurves()); }
+    function f2(x) { return x == null ? '–' : x.toFixed(2); }
+    function chart(id, H, series, opts) {
+      var W = opts.W || 600, x0 = 30, x1 = W - 10, top = 12, bot = H - 22, n = 0, mn = 0, mx = 0;
+      series.forEach(function (s) { n = Math.max(n, s.v.length); s.v.forEach(function (x) { mn = Math.min(mn, x); mx = Math.max(mx, x); }); });
+      if (opts.floor0) mn = 0; var pad = (mx - mn) * 0.08 || 1; mx += pad; if (!opts.floor0) mn -= pad;
+      var X = function (i) { return x0 + i / Math.max(1, n - 1) * (x1 - x0); }, Y = function (v) { return top + (mx - v) / (mx - mn) * (bot - top); };
+      var h = '<svg class="tlchart" id="' + id + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(opts.label) + '">' +
+        '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(0) + '" y2="' + Y(0) + '" class="tl0"/>';
+      (opts.marks || []).forEach(function (m) { h += '<line x1="' + X(m.i) + '" x2="' + X(m.i) + '" y1="' + top + '" y2="' + bot + '" class="tlmark ' + (m.cls || '') + '"/>' + (m.t ? '<text x="' + X(m.i) + '" y="' + (H - 6) + '" class="tlmt ' + (m.cls || '') + '">' + esc(m.t) + '</text>' : ''); });
+      if (opts.fill != null) { var D = series[opts.fill].v, up = 'M' + X(0) + ' ' + Y(0), dn = up;
+        D.forEach(function (x, i) { up += ' L' + X(i).toFixed(1) + ' ' + Y(Math.max(0, x)).toFixed(1); dn += ' L' + X(i).toFixed(1) + ' ' + Y(Math.min(0, x)).toFixed(1); });
+        h += '<path d="' + up + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlfast"/><path d="' + dn + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlslow"/>'; }
+      series.forEach(function (s) { h += '<path d="' + s.v.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); }).join(' ') + '" class="' + s.cls + '" vector-effect="non-scaling-stroke"/>'; });
+      return h + '</svg>';
+    }
+    function html() {
+      var s = S(), L = strokes(), last = s.shown != null ? L.filter(function (x) { return x.id === s.shown; })[0] : L[L.length - 1];
+      var h = '<div class="tlpage" id="tlpage"><div class="tltop"><button class="tlback" data-act="tlback" id="tlback">‹ Practice</button><b>Tempo practice</b>' +
+        '<span class="tldelay">Show after ' + [0, 1, 2].map(function (d) { return '<button class="' + (s.delay === d ? 'on' : '') + '" data-act="tldelay" data-v="' + d + '">+' + d + ' s</button>'; }).join('') + '</span></div>';
+      if (!last) return h + '<div class="tlempty"><p><b>Start the tempo trainer on your watch.</b></p><p>Each stroke shows up here a moment after you make it. To see it on a TV: Control Center › Screen Mirroring.</p></div></div>';
+      // fit all three charts on one screen: in landscape (a phone on its side, or mirrored to a TV) each chart gets a third of the height
+      var land = typeof window !== 'undefined' && window.innerWidth > window.innerHeight, cw = land ? window.innerWidth * 0.66 - 40 : (typeof window !== 'undefined' ? window.innerWidth - 28 : 360);
+      var ch = land ? Math.max(70, (window.innerHeight - 70) / 3 - 20) : 0, WW = function (H) { return land ? Math.round(H * cw / ch) : 600; };
+      var hf = last.hf, M = measures(hf), tb = last.tb || M.back, tf = last.tf || M.back / 2, sh = shapeLib(), P = prescribed(hf, tb, tf, sh);
+      var v = vel(hf), st = hf.i[0], n = Math.max(v.length - st, P.v.length), A = [], Pv = [], dif = [], pathA = [], pathP = [], pa = 0, pp = 0, dt = 1 / hf.hz;
+      for (var i = 0; i < n; i++) { var a = st + i < v.length ? v[st + i] : 0, p = i < P.v.length ? P.v[i] : 0; A.push(Math.abs(a)); Pv.push(Math.abs(p)); dif.push(Math.abs(a) - Math.abs(p)); pa += a * dt; pp += p * dt; pathA.push(pa * 180 / Math.PI); pathP.push(pp * 180 / Math.PI); }
+      var ghosts = L.slice(-4, -1).filter(function (x) { return x.id !== last.id; }).map(function (g) { var gv = vel(g.hf), gs = g.hf.i[0], o = [], gp = 0; for (var k = 0; k < n; k++) { var x = gs + k < gv.length ? gv[gs + k] : 0; gp += x * dt; o.push(gp * 180 / Math.PI); } return { v: o, cls: 'tlghost' }; });
+      var marks = [{ i: hf.i[1] - st, t: 'top' }, { i: P.hit, t: 'target strike', cls: 'tgt' }, { i: hf.i[2] - st, t: 'your strike', cls: 'you' }];
+      var ph = { pace: 'Finding your pace', train: 'Taps on', fade: last.tap ? 'Fading – taps' : 'Fading – no taps', validate: 'Validate' }[last.ph] || '';
+      var ok = function (d, tol) { return Math.abs(d) <= tol; };
+      h += '<div class="tlgrid"><div class="tlcharts">' +
+        '<p class="tll">Stroke path</p>' + chart('tlpath', 170, ghosts.concat([{ v: pathP, cls: 'tlpre' }, { v: pathA, cls: 'tlact' }]), { label: 'Stroke path', marks: marks, W: WW(170) }) +
+        '<p class="tll">Speed</p>' + chart('tlspeed', 170, [{ v: Pv, cls: 'tlpre' }, { v: A, cls: 'tlact' }], { label: 'Speed', marks: marks, floor0: true, W: WW(170) }) +
+        '<p class="tll">Speed difference <span>(yours − prescribed)</span></p>' + chart('tldiff', 170, [{ v: dif, cls: 'tldif' }], { label: 'Speed difference', marks: marks, fill: 0, W: WW(170) }) +
+        '</div><div class="tlnums">' +
+        '<p class="tlmeta">' + esc(ph) + ' · stroke ' + last.n + '</p>' +
+        '<p class="tlbig ' + (last.beat === false ? 'off' : last.beat ? 'on' : '') + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span>:1</span></p><p class="tlsm">target 2:1</p>' +
+        '<p class="tlrow">Back <b class="' + (ok(M.back - tb, 0.04) ? 'g' : 'a') + '">' + f2(M.back) + ' s</b> <small>target ' + f2(tb) + '</small></p>' +
+        '<p class="tlrow">Through <b class="' + (ok(M.fwd - tf, 0.03) ? 'g' : 'a') + '">' + f2(M.fwd) + ' s</b> <small>target ' + f2(tf) + '</small></p>' +
+        '<p class="tlrow">Peak ratio <b class="' + (M.peakRatio >= 1.8 && M.peakRatio <= 3 ? 'g' : 'a') + '">' + (M.peakRatio ? M.peakRatio.toFixed(1) + '×' : '–') + '</b> <small>2–2.5×</small></p>' +
+        '<p class="tlrow">Peak vs strike <b class="' + (M.peakVsHit >= -15 ? 'g' : 'a') + '">' + (M.peakVsHit >= 0 ? '+' : '−') + Math.abs(Math.round(M.peakVsHit)) + ' ms</b></p>' +
+        (last.late != null ? '<p class="tlrow">Takeaway <b class="' + (ok(last.late, 0.08) ? 'g' : 'a') + '">' + (last.late >= 0 ? '+' : '−') + Math.abs(Math.round(last.late * 1000)) + ' ms</b> <small>vs the first tap</small></p>' : '') +
+        '<p class="tlverd">' + esc(verdict(M, tb, tf)) + '</p>' +
+        '<p class="tlsm">' + (sh && !sh.model ? 'Prescribed = your own stroke (' + sh.n + ' good stroke' + (sh.n === 1 ? '' : 's') + ') at the target timing.' : 'Prescribed = a model stroke until there are good strokes of yours to learn from.') + '</p>' +
+        '<p class="tlkey"><span><i class="k pre"></i>prescribed</span><span><i class="k act"></i>yours</span><span><i class="k slow"></i>slower</span><span><i class="k fast"></i>faster</span></p>' +
+        '</div></div></div>';
+      return h;
+    }
+    // a new stroke from the watch: show it after the chosen delay (a moment after it lands, so you can look up)
+    function arrived(id) { var s = S(); clearTimeout(s.timer); s.timer = setTimeout(function () { s.shown = id; if (view.screen === 'tempolive') env.render(); }, s.delay * 1000); }
+    if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (view.screen === 'tempolive') env.render(); }); // turning the phone redraws to fit
+    function act(a, val) {
+      var s = S();
+      if (a === 'tlopen') { s.shown = null; view.screen = 'tempolive'; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'tlback') { view.screen = 'practice'; env.render(); return true; }
+      if (a === 'tldelay') { s.delay = +val || 0; env.render(); return true; }
+      return false;
+    }
+    return { html: html, act: act, arrived: arrived };
+  }
+
+  var api = { measures: measures, shapeOf: shapeOf, modelShape: modelShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOLIVE = api;
+})(this);

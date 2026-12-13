@@ -157,6 +157,33 @@
     }
     return out;
   }
-  var api = { C: C, TR: TR, detect: detect, pick: pick, synth: synth, trace: trace };
+  /** v329 high-fidelity stroke: the whole stroke (start − 0.15 s → finish + 0.15 s) at 200 a second, 10 ms smoothing, turn speed along the
+   *  stroke's own axis (back = plus) in hundredths of a rad/s, with the sample index of the start, top, strike and finish.
+   *  The phone draws the path (adding it up), the speed (its size) and the difference from the prescribed stroke. Same as TempoDetect.hifi. */
+  var HF = { HZ: 200, PAD: 0.15, SMOOTH: 0.01 };
+  function smoothW(S, w) { var out = [], j0 = 0, sx = 0, sy = 0, sz = 0;
+    for (var i = 0; i < S.length; i++) { sx += S[i].x; sy += S[i].y; sz += S[i].z; while (S[i].t - S[j0].t > w) { sx -= S[j0].x; sy -= S[j0].y; sz -= S[j0].z; j0++; }
+      var n = i - j0 + 1; out.push({ t: (S[i].t + S[j0].t) / 2, x: sx / n, y: sy / n, z: sz / n }); } return out; }
+  function hifi(gyro, s) {
+    if (!gyro || gyro.length < 10 || !s) return null;
+    var S = smoothW(gyro, HF.SMOOTH), a = 0, b = S.length - 1;
+    while (a < S.length - 1 && S[a].t < s.start) a++;
+    while (b > 0 && S[b].t > s.finish) b--;
+    if (b <= a) return null;
+    var u = axis(S, a, b), proj = function (x) { return x.x * u[0] + x.y * u[1] + x.z * u[2]; }, sum = 0;
+    for (var i = a; i <= b && S[i].t <= s.top; i++) sum += proj(S[i]);
+    var sg = sum < 0 ? -1 : 1, t0 = s.start - HF.PAD, n = Math.round((s.finish - s.start + 2 * HF.PAD) * HF.HZ), out = [], j = 0;
+    if (n > 1200) return null; // more than 6 s: not a putting stroke
+    for (var k = 0; k < n; k++) {
+      var t = t0 + k / HF.HZ;
+      while (j < S.length - 2 && S[j + 1].t < t) j++;
+      var v = 0;
+      if (t >= S[0].t && t <= S[S.length - 1].t) { var A = S[j], B = S[Math.min(j + 1, S.length - 1)], f = B.t > A.t ? Math.max(0, Math.min(1, (t - A.t) / (B.t - A.t))) : 0; v = proj(A) + (proj(B) - proj(A)) * f; }
+      out.push(Math.round(sg * v * 100));
+    }
+    var ix = function (t) { return Math.max(0, Math.min(n - 1, Math.round((t - t0) * HF.HZ))); };
+    return { hz: HF.HZ, s: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)] };
+  }
+  var api = { C: C, TR: TR, HF: HF, detect: detect, pick: pick, synth: synth, trace: trace, hifi: hifi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPO = api;
 })(this);

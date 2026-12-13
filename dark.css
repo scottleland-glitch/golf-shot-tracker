@@ -8892,6 +8892,28 @@ html.dark .tvpage .tvmark .tvundo {
   background: #272623;
   border: 1px solid rgba(163, 161, 153, 0.12);
 }
+html.dark .tpcard .tpbeta {
+  background: rgba(239, 159, 39, 0.2);
+  color: #e7be77;
+}
+html.dark .tpcard .tpsub {
+  color: #b8b6b0;
+}
+html.dark .tpcard .tplegend {
+  color: #b8b6b0;
+}
+html.dark .tpcard .tprow i {
+  background: rgba(110, 107, 99, 0.06);
+}
+html.dark .tpcard u.w {
+  background: #474641;
+}
+html.dark .tpcard u.o {
+  background: #1f9d55;
+}
+html.dark .tpcard .tpsub, html.dark .tpcard .tplegend {
+  color: #cdcbc7;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
@@ -8930,3 +8952,4 @@ html.dark body .gapb em { color: #e6e4df !important; }
 html.dark body .gapb em.lost { color: #ff8a7a !important; }
 html.dark body .gapar.up { color: #6ff09a !important; } html.dark body .gapar.down { color: #ff8a7a !important; } html.dark body .gapar.flat, html.dark body .gapar.none { color: #c9c7c1 !important; }
 html.dark body .gaprow { border-top-color: rgba(255, 255, 255, .1) !important; }
+html.dark .tlpage { background: #0d1210; color: #e8efe9; }

@@ -105,6 +105,11 @@
     cancel: function () { view.screen = 'archive'; render(); }, coach: function () { setupCoach(); }, done: function () { setupDone(); } });
   // v245 Sim dispersion screens (dispersion-ui.js). tourFt: how far from the pin (ft) the player's tournament approaches from about yd (±5, fairway or tee) finished
   // v325 (Scott): Putting analysis – My Game › Putting (putting.js)
+  // v329 (Beta): Tempo practice – every stroke from the watch, live (tempolive.js)
+  var TSK = 'golfsg.tstrokes.v1';
+  function tStrokes() { try { var a = JSON.parse(localStorage.getItem(TSK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function tGoodCurves() { var L = tStrokes().map(function (x) { return x.hf; }); savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp && w.tp.hf && w.tp.src === 'impact') L.push(w.tp.hf); }); }); }); return L.filter(Boolean).slice(-150); }
+  var TLUI = TEMPOLIVE.ui({ view: view, esc: esc, render: function () { render(); }, strokes: tStrokes, goodCurves: tGoodCurves });
   // v327 (Beta): comparing the watch's tempo with video (tempoval.js)
   var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); } });
   var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, tempoOn: function () { return typeof tempoOn === 'function' && tempoOn(); }, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
@@ -277,6 +282,7 @@
     else if (view.screen === 'sgtest') el.innerHTML = SGTUI.html(); // v166
     else if (view.screen === 'putting') el.innerHTML = PUTTUI.html(); // v325 putting analysis
     else if (view.screen === 'tempoval') el.innerHTML = TVUI.html(); // v327 (Beta) tempo vs video
+    else if (view.screen === 'tempolive') el.innerHTML = TLUI.html(); // v329 (Beta) tempo practice, live
     else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
     else if (view.screen === 'profile') { view.screen = 'archive'; el.innerHTML = archiveHTML(); } // v102: old Profile → Settings
     else if (view.screen === 'wedges') el.innerHTML = wedgesHTML();
@@ -3473,6 +3479,7 @@
     }
     h += PTUI.bar(); // v312: a timer in progress sits on its own bar at the top
     h += '<div class="prtop"><button class="primary prbig" data-act="ptopen" id="prsess">' + (PTUI.bar() ? '▶ Back to practice' : '▶ Start practice') + '</button><button class="glass prbig2" data-act="prlog" id="prbig">+ Log practice</button></div>' + quickRowHTML('prqrow', [['report', 'grep', 'Report'], ['trends', 'gotrends', 'Trend']]); // v198; v205: start a session
+    if (tempoOn()) h += tempoPracHTML(); // v329 (Beta): Tempo practice – live view + how the sessions are going
     // v221: your week ahead (Mondays) · your game and your training · this week · more
     h += rc ? weekAheadHTML(who, P) + gapCardHTML(who) + typicalCardHTML(who, P) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + typicalCardHTML(who, P) + weekCardHTML(who, P, true); // v215: no list, sessions or targets
     h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : '');
@@ -3995,6 +4002,16 @@
   function tempoOn() { try { return localStorage.getItem(TEMPO_ON) === '1'; } catch (e) { return false; } }
   function tempoLog() { try { var a = JSON.parse(localStorage.getItem(TEMPO_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function tempoPutts() { var n = 0; savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp) n++; }); }); }); return n; }
+  // v329 (Beta): the Practice page's Tempo card – open the live view; on the beat with taps vs without, session by session (without is what counts)
+  function tempoPracHTML() {
+    var L = tempoLog().filter(function (x) { return x.kind !== 'validate' && Array.isArray(x.hits); }).slice(-6);
+    var pct = function (H) { return H.length ? Math.round(100 * H.filter(function (x) { return x.beat; }).length / H.length) : null; };
+    var rows = L.map(function (x) { var w = pct(x.hits.filter(function (h) { return h.tap; })), o = pct(x.hits.filter(function (h) { return !h.tap; }));
+      return '<div class="tprow"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="w" style="width:' + (w || 0) + '%"></u></i><i><u class="o" style="width:' + (o || 0) + '%"></u></i><b>' + (o == null ? '–' : o + '%') + '</b></div>'; }).join('');
+    return '<div class="glass tpcard" id="tpcard"><div class="tphead"><b>Tempo <span class="tpbeta">beta</span></b><button class="primary" data-act="tlopen" id="tlopen">Live view ›</button></div>' +
+      '<p class="tpsub">Start the tempo trainer on your watch – each stroke shows here (or on a TV) a moment later, against your prescribed stroke.</p>' +
+      (rows ? '<div class="tplegend"><span><u class="w"></u>on the beat with taps</span><span><u class="o"></u>without taps</span></div>' + rows : '') + '</div>';
+  }
   function tempoSetHTML() {
     var on = tempoOn(), L = tempoLog().filter(function (x) { return x.kind !== 'validate'; }), VS = tempoLog().filter(function (x) { return x.kind === 'validate'; }), last = L[L.length - 1], rows = [setCtl('Putting tempo', setSw('settempo', 'settempo', on, 'Putting tempo beta'),
       { sub: on ? 'Apple Watch: tempo trainer, and each putt’s tempo saved in rounds' : 'Apple Watch putting tempo – being tested', id: 'settemporow' })];
@@ -7595,6 +7612,7 @@
     if (CO.view && act === 'home') { exitAthlete(); view.screen = 'athletes'; render(); window.scrollTo(0, 0); return; } // an athlete's ‹ Home → back to the list
     if (/^pua/.test(act)) { PUTTUI.act(act, v); return; } // v325 putting analysis
     if (/^tv/.test(act) && TVUI.act(act, v)) return; // v327 (Beta) tempo vs video
+    if (/^tl/.test(act) && TLUI.act(act, v)) return; // v329 (Beta) tempo practice, live
     if (/^dsp/.test(act)) { DISPUI.act(act, v, b); return; } // v245 sim dispersion
     if (act === 'theme') { THEME.set(v); toast(v === 'dark' ? 'Dark' : v === 'auto' ? 'Matches your iPhone' : 'Light'); return; } // v314
     if (/^pt(open|leave|area|focus|pause|resume|end|endno|save|discard)$/.test(act)) { PTUI.act(act, v); return; } // v312 practice timer
@@ -8223,12 +8241,25 @@
     },
     // v326: Putting tempo (beta) – on for this phone? (sent to the watch) … and a trainer session from the watch (kept, newest 40)
     tempoOn: function () { return tempoOn(); },
+    // v329: one practice stroke from the watch, live – kept (newest 200) and shown on Tempo practice after the chosen delay
+    tempoStrokeIn: function (e) {
+      var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
+      if (!o || !(o.b > 0) || !(o.f > 0)) return { ok: false, reason: 'bad' };
+      var h = o.hf; if (!(h && Array.isArray(h.s) && h.s.length >= 20 && h.s.length <= 1200 && Array.isArray(h.i) && h.i.length === 4 && h.i.every(function (x) { return x >= 0 && x < h.s.length; }))) o.hf = null;
+      var L = tStrokes().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); L.push(o);
+      try { localStorage.setItem(TSK, JSON.stringify(L.slice(-200))); } catch (x) { try { localStorage.setItem(TSK, JSON.stringify(L.slice(-60))); } catch (x2) {} }
+      if (view.screen === 'tempolive') TLUI.arrived(e.id); return { ok: true };
+    },
     tempoIn: function (e) {
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
       if (!o || !(Array.isArray(o.hits) || (o.kind === 'validate' && Array.isArray(o.strokes)))) return { ok: false, reason: 'bad' };
       var L = tempoLog().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); o.player = playerName(); L.push(o);
       try { localStorage.setItem(TEMPO_LOG, JSON.stringify(L.slice(-40))); } catch (x) {}
-      toast(o.kind === 'validate' ? 'From your watch: validation saved ✓ (Settings › Beta)' : 'From your watch: tempo session saved ✓'); if (view.screen === 'archive') render(); return { ok: true };
+      if (o.kind !== 'validate') { // v329: a trainer session counts as putting practice (Lag putting area, focus "Tempo")
+        var who = playerName(), pid = 'pr-t-' + String(e.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), pl = practice();
+        if (who && !pl.some(function (x) { return x.id === pid; })) { var dy = /^\d{4}-\d{2}-\d{2}$/.test(o.day || '') ? o.day : localDayISO();
+          pl.push({ id: pid, date: dy + 'T12:00:00', player: who, spoke: 'lag', focus: 'Tempo', min: Math.max(5, Math.min(120, Math.round(Number(o.min)) || 15)), type: 'reps' }); savePractice(pl); } }
+      toast(o.kind === 'validate' ? 'From your watch: validation saved ✓ (Settings › Beta)' : 'From your watch: tempo session saved to Practice ✓'); if (view.screen === 'archive') render(); return { ok: true };
     },
     rounds: function () { return rounds; },
     current: function () { return localStorage.getItem(CUR); },

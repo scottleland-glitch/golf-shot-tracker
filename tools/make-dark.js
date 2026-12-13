@@ -38,7 +38,9 @@ function prefix(sel) {
     return 'html.dark ' + s; }).join(', ');
 }
 const SELECTED = /\.(on|sel|active|selected|cur)\b|:checked|aria-(checked|pressed|selected)="?true/;
+const ALREADY_DARK = /\.tlpage\b/; // v329: the Tempo practice live view is dark in both themes (made for a TV) – no dark twin
 function darkRule(r) {
+  if (ALREADY_DARK.test(r.sel)) return '';
   const out = [], picked = SELECTED.test(r.sel);
   for (const d of decls(r.body)) {
     const k = d.indexOf(':'); if (k < 0) continue; const p = d.slice(0, k).trim(), v = d.slice(k + 1).trim();

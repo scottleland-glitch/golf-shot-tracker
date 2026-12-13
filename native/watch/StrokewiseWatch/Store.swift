@@ -40,7 +40,7 @@ final class WatchStore: ObservableObject {
     /// Shots waiting to reach the phone (the "round ended" note is not a shot).
     var pendingCount: Int { snapshot.pending.filter { $0.event.type != "end" && !WatchStore.offRound($0.event.type) }.count }
     /// v312: events that belong to no round (a drill, the practice timer, a test step): kept until the phone acks them.
-    static func offRound(_ type: String) -> Bool { type == "drill" || type == "ptimer" || type == "sgt" || type == "tempo" }
+    static func offRound(_ type: String) -> Bool { type == "drill" || type == "ptimer" || type == "sgt" || type == "tempo" || type == "tstroke" }
     /// v326: Settings › Putting tempo (beta) on the phone.
     var tempoOn: Bool { snapshot.state?.tempo == true }
     /// v326: the trainer is open (keeps a workout running for the sensors).
@@ -193,6 +193,12 @@ final class WatchStore: ObservableObject {
             tempoKey = nil
             evaluateWorkout()
         }
+    }
+    /// v329: one practice stroke, live, for the phone's Tempo practice view (type "tstroke").
+    func sendTempoStroke(_ json: String) {
+        snapshot.seq += 1
+        let ev = WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: Date().timeIntervalSince1970 * 1000, roundId: "", type: "tstroke", hole: 0, tp: json)
+        queueDrill(ev)
     }
     /// v326: a trainer session to the phone (it keeps it under Settings › Putting tempo).
     func logTempo(_ json: String) {

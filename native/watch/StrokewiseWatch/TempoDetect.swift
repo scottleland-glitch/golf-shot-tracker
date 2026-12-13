@@ -184,6 +184,50 @@ enum TempoDetect {
         }
         return out
     }
+    /// v329 high-fidelity stroke: the whole stroke (start − 0.15 s → finish + 0.15 s) at 200 a second with 10 ms smoothing, turn speed along
+    /// its own axis (back = plus) in hundredths of a rad/s, and the indices of start, top, strike, finish. Same as hifi() in tempo-core.js.
+    struct HiFi { var hz: Int; var s: [Int]; var i: [Int] }
+    static let HF_HZ = 200.0, HF_PAD = 0.15, HF_SMOOTH = 0.01
+    static func smoothW(_ S: [MotionSample], _ w: Double) -> [MotionSample] {
+        var out: [MotionSample] = []; out.reserveCapacity(S.count)
+        var j0 = 0, sx = 0.0, sy = 0.0, sz = 0.0
+        for i in 0..<S.count {
+            sx += S[i].x; sy += S[i].y; sz += S[i].z
+            while S[i].t - S[j0].t > w { sx -= S[j0].x; sy -= S[j0].y; sz -= S[j0].z; j0 += 1 }
+            let n = Double(i - j0 + 1)
+            out.append(MotionSample(t: (S[i].t + S[j0].t) / 2, x: sx / n, y: sy / n, z: sz / n))
+        }
+        return out
+    }
+    static func hifi(gyro: [MotionSample], stroke s: TempoStroke) -> HiFi? {
+        guard gyro.count >= 10 else { return nil }
+        let S = smoothW(gyro, HF_SMOOTH)
+        var a = 0, b = S.count - 1
+        while a < S.count - 1 && S[a].t < s.start { a += 1 }
+        while b > 0 && S[b].t > s.finish { b -= 1 }
+        guard b > a else { return nil }
+        let u = axis(S, a, b)
+        let proj = { (x: MotionSample) -> Double in x.x * u[0] + x.y * u[1] + x.z * u[2] }
+        var sum = 0.0, i = a
+        while i <= b && S[i].t <= s.top { sum += proj(S[i]); i += 1 }
+        let sg = sum < 0 ? -1.0 : 1.0, t0 = s.start - HF_PAD
+        let n = Int(((s.finish - s.start + 2 * HF_PAD) * HF_HZ).rounded())
+        guard n <= 1200 else { return nil }
+        var out: [Int] = [], j = 0
+        for k in 0..<n {
+            let t = t0 + Double(k) / HF_HZ
+            while j < S.count - 2 && S[j + 1].t < t { j += 1 }
+            var v = 0.0
+            if t >= S[0].t && t <= S[S.count - 1].t {
+                let A = S[j], B = S[Swift.min(j + 1, S.count - 1)]
+                let f = B.t > A.t ? Swift.max(0, Swift.min(1, (t - A.t) / (B.t - A.t))) : 0
+                v = proj(A) + (proj(B) - proj(A)) * f
+            }
+            out.append(Int((sg * v * 100).rounded()))
+        }
+        let ix = { (t: Double) -> Int in Swift.max(0, Swift.min(n - 1, Int(((t - t0) * HF_HZ).rounded()))) }
+        return HiFi(hz: Int(HF_HZ), s: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)])
+    }
     static func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
     static func r3(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
 }

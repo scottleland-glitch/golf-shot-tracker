@@ -4340,3 +4340,48 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tvpage .tvnote { font-size: 12.5px; margin: 4px 2px; }
 .tvpage .tvmark .primary { font-size: 16px; min-height: 46px; }
 .tvpage .tvmark .tvundo { flex: 1; min-height: 46px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #b23a26; background: #fff; border: 1px solid rgba(0, 0, 0, .12); }
+/* v329 (Beta): Practice page Tempo card */
+.tpcard { margin: 0 0 12px; padding: 12px; border-radius: 16px; }
+.tpcard .tphead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tpcard .tphead b { font-size: 16px; } .tpcard .tphead .primary { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.tpcard .tpbeta { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: rgba(239, 159, 39, .2); color: #8a5a07; margin-left: 4px; }
+.tpcard .tpsub { margin: 6px 0 8px; font-size: 12.5px; color: #5b6874; line-height: 1.35; }
+.tpcard .tplegend { display: flex; gap: 12px; font-size: 11.5px; color: #5b6874; margin-bottom: 4px; } .tpcard .tplegend u { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.tpcard .tprow { display: grid; grid-template-columns: 42px 1fr 1fr 40px; gap: 6px; align-items: center; font-size: 12px; padding: 2px 0; }
+.tpcard .tprow i { height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .06); overflow: hidden; } .tpcard .tprow i u, .tpcard u.w, .tpcard u.o { display: block; height: 100%; }
+.tpcard u.w { background: #9aa7b3; } .tpcard u.o { background: #1f9d55; } .tpcard .tprow b { text-align: right; font-variant-numeric: tabular-nums; }
+/* v329 (Beta): Tempo practice live view – dark, big, made for a TV */
+.tlpage { position: fixed; inset: 0; z-index: 50; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #0d1210; color: #e8efe9; padding: max(12px, env(safe-area-inset-top)) 14px 20px; box-sizing: border-box; }
+.tlpage .tltop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.tlpage .tlback { background: none; border: 0; box-shadow: none; color: #8fd6a8; font-size: 15px; padding: 4px 0; min-height: 0; }
+.tlpage .tltop > b { font-size: 17px; flex: 1; }
+.tlpage .tldelay { font-size: 12px; color: #8fa39a; display: flex; gap: 4px; align-items: center; }
+.tlpage .tldelay button { min-height: 28px; padding: 0 9px; border-radius: 8px; background: #1b2420; color: #cfd8d3; border: 1px solid #2c3a33; box-shadow: none; font-size: 12px; }
+.tlpage .tldelay button.on { background: #1f8a4c; color: #fff; border-color: #1f8a4c; }
+.tlpage .tlempty { margin-top: 30vh; text-align: center; color: #8fa39a; font-size: 15px; } .tlpage .tlempty b { color: #e8efe9; font-size: 18px; }
+.tlpage .tlgrid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (orientation: landscape) { .tlpage .tlgrid { grid-template-columns: 2.2fr 1fr; align-items: start; } }
+.tlpage .tll { margin: 6px 0 2px; font-size: 12px; color: #8fa39a; } .tlpage .tll span { color: #5c6e66; }
+.tlpage .tlchart { width: 100%; height: auto; display: block; }
+.tlpage .tl0 { stroke: #3a4a42; stroke-width: 1; }
+.tlpage .tlmark { stroke: #5c6e66; stroke-dasharray: 3 3; } .tlpage .tlmark.tgt { stroke: #e8efe9; opacity: .6; } .tlpage .tlmark.you { stroke: #EF9F27; opacity: .7; }
+.tlpage .tlmt { font-size: 10px; fill: #8fa39a; text-anchor: middle; } .tlpage .tlmt.tgt { fill: #e8efe9; } .tlpage .tlmt.you { fill: #EF9F27; }
+.tlpage .tlpre { fill: none; stroke: #e8efe9; stroke-width: 2; stroke-dasharray: 6 4; }
+.tlpage .tlact { fill: none; stroke: #EF9F27; stroke-width: 2; }
+.tlpage .tlghost { fill: none; stroke: #EF9F27; stroke-width: 1; opacity: .22; }
+.tlpage .tldif { fill: none; stroke: #d1d1d6; stroke-width: 1; }
+.tlpage .tlfast { fill: #EF9F27; opacity: .45; } .tlpage .tlslow { fill: #378ADD; opacity: .5; }
+.tlpage .tlnums p { margin: 0 0 6px; }
+.tlpage .tlmeta { font-size: 12px; color: #8fa39a; }
+.tlpage .tlbig { font-size: 54px; font-weight: 600; line-height: 1; margin: 4px 0 0 !important; } .tlpage .tlbig span { font-size: 22px; color: #8fa39a; }
+.tlpage .tlbig.on { color: #30d158; } .tlpage .tlbig.off { color: #EF9F27; }
+.tlpage .tlsm { font-size: 11.5px; color: #8fa39a; }
+.tlpage .tlrow { font-size: 15px; } .tlpage .tlrow b.g { color: #30d158; } .tlpage .tlrow b.a { color: #EF9F27; } .tlpage .tlrow small { color: #8fa39a; font-size: 11.5px; }
+.tlpage .tlverd { font-size: 15px; font-weight: 600; line-height: 1.35; margin-top: 8px !important; }
+.tlpage .tlkey span { white-space: nowrap; }
+.tlpage .tlkey { font-size: 11px; color: #8fa39a; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.tlpage .tlkey .k { display: inline-block; width: 14px; height: 0; border-top: 2px solid #EF9F27; margin-right: 2px; } .tlpage .tlkey .k.pre { border-top: 2px dashed #e8efe9; }
+.tlpage .tlkey .k.slow { height: 9px; border: 0; background: #378ADD; opacity: .6; } .tlpage .tlkey .k.fast { height: 9px; border: 0; background: #EF9F27; opacity: .6; }
+@media (orientation: landscape) { .tlpage { padding-top: 8px; } .tlpage .tltop { margin-bottom: 2px; } .tlpage .tll { margin: 2px 0 0; } .tlpage .tlbig { font-size: 46px; } .tlpage .tlrow, .tlpage .tlverd { font-size: 14px; } }
+.tpcard .tplegend u.w, .tpcard .tplegend u.o { display: inline-block; width: 10px; height: 10px; }
+.tpcard .tpsub, .tpcard .tplegend { color: #34414c; }
