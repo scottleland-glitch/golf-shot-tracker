@@ -140,7 +140,8 @@ final class TempoEngine: ObservableObject {
 
 // MARK: - the haptic tempo trainer
 
-/// Find your pace (10 strokes, no buzzes) → train with taps (get-ready buzz, a pause, then back · top · strike) → fade out (taps every
+/// Find your pace (10 strokes, no buzzes – your backstroke time is kept; the forward stroke is set to half of it, 2:1)
+/// → train with taps (get-ready buzz, a pause, then back · top · strike) → fade out (taps every
 /// other stroke, then none) → results. Each stroke: its ratio and whether it was on the beat (within ±0.2 of the target, started
 /// within 0.15 s of the first tap). The timers' own accuracy (the planned vs the actual moment each buzz fired) is kept too.
 final class TempoTrainer: ObservableObject {
@@ -169,7 +170,7 @@ final class TempoTrainer: ObservableObject {
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
     var totalStrokes: Int { TempoTrainer.TRAIN + TempoTrainer.FADE_HALF + TempoTrainer.FADE_OFF }
-    var paceAvg: Double? { pace.isEmpty ? nil : pace.map { $0.back + $0.fwd }.reduce(0, +) / Double(pace.count) }
+    var paceAvg: Double? { pace.isEmpty ? nil : pace.map { $0.back }.reduce(0, +) / Double(pace.count) }   // v328: your average backstroke
     var jitterText: String {
         guard !jitter.isEmpty else { return "" }
         let a = jitter.map { abs($0) }, m = a.reduce(0, +) / Double(a.count)
@@ -233,8 +234,9 @@ final class TempoTrainer: ObservableObject {
         }
     }
     private func startTraining() {
-        let total = Swift.min(1.6, Swift.max(0.6, paceAvg ?? 0.96))    // their own pace, at 2:1
-        target = (total * 2 / 3, total / 3)
+        // v328 (Scott): keep your own backstroke, fix the forward stroke – forward = half the backstroke (2:1). 0.6 / 0.6 → 0.6 / 0.3.
+        let back = Swift.min(1.1, Swift.max(0.4, paceAvg ?? 0.64))
+        target = (back, back / 2)
         phase = .train; cycle = 0
         nextCycle(gen)
     }

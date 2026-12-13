@@ -71,9 +71,9 @@ struct TempoScreen: View {
             Text("Make 10 normal strokes. No buzzes yet.").font(.footnote).foregroundColor(.secondary)
             Text("\(tr.pace.count)").font(.system(size: 30, weight: .semibold)).foregroundColor(Theme.greenBright)
                 + Text(" / \(TempoTrainer.PACE_N)").font(.system(size: 16)).foregroundColor(Theme.dim)
-            if let a = tr.paceAvg { Text(String(format: "Your pace so far: %.2f s", a)).font(.footnote).foregroundColor(Theme.dim) }
+            if let a = tr.paceAvg { Text(String(format: "Your backstroke: %.2f s → through %.2f s", a, a / 2)).font(.footnote).foregroundColor(Theme.dim) }
             if !eng.running { Text("Starting the sensors…").font(.footnote).foregroundColor(Theme.amber) }
-            Button("Skip – use 0.96 s") { tr.skipPace() }.buttonStyle(TileStyle(small: true))
+            Button("Skip – use 0.64 s back") { tr.skipPace() }.buttonStyle(TileStyle(small: true))
         }
     }
 
