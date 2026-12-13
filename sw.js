@@ -214,7 +214,8 @@
 // v327 (Beta): Tempo card (one line, average strokes, every stroke) on Putting; watch Validate mode + compare with video.
 // v329 (Beta): Tempo practice live view (tempolive.js), high-fidelity strokes, trainer sessions logged to Practice.
 // v330: Settings › Beta wording (Tempo card is on My Game › Putting).
-const CACHE = 'golf-sg-v330';
+// v331: putt counts under the Speed by slope ranges.
+const CACHE = 'golf-sg-v331';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

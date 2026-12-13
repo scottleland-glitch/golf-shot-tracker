@@ -160,3 +160,16 @@ test('plan: 3–8 ft putts dying short → "Short putts – pace past the hole" 
   const it = L.find(x => x.k === 'short'); assert.ok(it); assert.strictEqual(it.focus, 'Short putts – pace past the hole');
   assert.ok(!L.some(x => /green reading/i.test(x.focus)));
 });
+
+test('v331: speed range counts – holed, missed beside the hole, and putts the chart leaves out', () => {
+  // 10 ft putts: 2 holed, 1 missed left (beside), 1 missed 1 ft long, 1 with no slope entered, 1 miss with no direction
+  const A = run([round('a', [
+    [[10, 'up-s', '']], [[10, 'flat-s', '']],
+    [[10, 'flat-s', 'left'], [1, 'flat-s', '']],
+    [[10, 'down-s', 'long'], [1, 'down-s', '']],
+    [[10, '', '']],
+    [[10, 'up-s', ''], [3, 'up-s', '']]])]);
+  const G = A.ranges.filter((g) => g.id === 'make')[0];
+  assert.strictEqual(G.holed, 3); assert.strictEqual(G.side, 1); assert.strictEqual(G.noDir, 1); assert.strictEqual(G.rows[3].name, 'No slope'); assert.strictEqual(G.rows[3].n, 1);
+  assert.strictEqual(G.n, 5, 'on the chart: 3 holed (one with no slope) + beside + long');
+});

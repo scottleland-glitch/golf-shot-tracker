@@ -4385,3 +4385,13 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 @media (orientation: landscape) { .tlpage { padding-top: 8px; } .tlpage .tltop { margin-bottom: 2px; } .tlpage .tll { margin: 2px 0 0; } .tlpage .tlbig { font-size: 46px; } .tlpage .tlrow, .tlpage .tlverd { font-size: 14px; } }
 .tpcard .tplegend u.w, .tpcard .tplegend u.o { display: inline-block; width: 10px; height: 10px; }
 .tpcard .tpsub, .tpcard .tplegend { color: #34414c; }
+/* v331 (Scott): the putt count under each speed range */
+.puapage .puaband button { line-height: 1.15; padding-top: 5px; padding-bottom: 5px; }
+.puapage .puaband button small { display: block; font-size: 11px; font-weight: 500; opacity: .7; margin-top: 1px; }
+/* v331 (Scott): holed vs missed beside the hole on Speed by slope */
+.puapage .puadot.made { fill: #146c3a; fill-opacity: .95; }
+.puapage .puadot.side { fill: #fff; fill-opacity: 1; stroke: #1f9d55; stroke-width: 1.6; }
+.puapage .puakey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 4px; font-size: 11.5px; color: #5b6874; }
+.puapage .puakey span { white-space: nowrap; } .puapage .puakey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.puapage .puakey i.made { background: #146c3a; } .puapage .puakey i.side { background: #fff; border: 1.6px solid #1f9d55; box-sizing: border-box; } .puapage .puakey i.inz { background: #1f9d55; opacity: .7; }
+.puapage .puarc { font-size: 10px; font-weight: 500; fill: #7a8794; } /* v331: n= beside each slope */

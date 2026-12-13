@@ -33,6 +33,7 @@ const ROOT = path.join(__dirname, '..'), ARC = require('./fixtures/arcade-78.js'
   assert.ok(await page.$('#puafind .puaf[data-k="slope"]'), 'same-speed finding'); ok('finds downhill long + uphill short');
   assert.strictEqual(await page.$$eval('.puaslope .puadot', e => e.length) > 5, true); ok('slope chart has dots'); assert.strictEqual(await page.$$eval('#puaband button', e => e.length), 4); ok('four distance ranges');
   if (OUT) { await page.screenshot({ path: OUT + '/putting-1.png', fullPage: true }); }
+  if (OUT) { const el = await page.$('#puaspeed'); if (el) await el.screenshot({ path: OUT + '/putting-speed.png' }); }
   assert.ok(await page.$('#puawhy .puac[data-k="pressure"]'), 'pressure named'); ok('Why the speed is off: pressure from tournament rounds');
   if (OUT) await (await page.$('#puawhy')).screenshot({ path: OUT + '/putting-why.png' });
   await page.click('[data-act="puatip"][data-v="brk"]'); assert.ok(await page.$('#puatip-brk')); ok('(i) opens its note');

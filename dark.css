@@ -8914,6 +8914,29 @@ html.dark .tpcard u.o {
 html.dark .tpcard .tpsub, html.dark .tpcard .tplegend {
   color: #cdcbc7;
 }
+html.dark .puapage .puadot.made {
+  fill: #7ae6a9;
+}
+html.dark .puapage .puadot.side {
+  fill: #272623;
+  stroke: #1f9d55;
+}
+html.dark .puapage .puakey {
+  color: #b8b6b0;
+}
+html.dark .puapage .puakey i.made {
+  background: #146c3a;
+}
+html.dark .puapage .puakey i.side {
+  background: #272623;
+  border: 1.6px solid #76e4a5;
+}
+html.dark .puapage .puakey i.inz {
+  background: #1f9d55;
+}
+html.dark .puapage .puarc {
+  fill: #53514b;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
