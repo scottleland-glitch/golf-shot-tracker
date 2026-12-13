@@ -105,7 +105,9 @@
     cancel: function () { view.screen = 'archive'; render(); }, coach: function () { setupCoach(); }, done: function () { setupDone(); } });
   // v245 Sim dispersion screens (dispersion-ui.js). tourFt: how far from the pin (ft) the player's tournament approaches from about yd (±5, fairway or tee) finished
   // v325 (Scott): Putting analysis – My Game › Putting (putting.js)
-  var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
+  // v327 (Beta): comparing the watch's tempo with video (tempoval.js)
+  var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); } });
+  var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, tempoOn: function () { return typeof tempoOn === 'function' && tempoOn(); }, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
     bench: function (who) { return myBench(who); }, rounds: function (who) { return finishedRoundsOf(who); }, render: function () { render(); },
     period: function (who) { var R = mgRoundsIn(who); return { html: mgPeriodHTML(who, R.per), name: R.per.name, rounds: R.list }; }, // v325: My Game's time frame
     ladder: function (who) { // the newest short game test with all three speed ladders (flat / uphill / downhill), for the cause checks
@@ -274,6 +276,7 @@
     else if (view.screen === 'trends') el.innerHTML = trendsHTML(); // v194
     else if (view.screen === 'sgtest') el.innerHTML = SGTUI.html(); // v166
     else if (view.screen === 'putting') el.innerHTML = PUTTUI.html(); // v325 putting analysis
+    else if (view.screen === 'tempoval') el.innerHTML = TVUI.html(); // v327 (Beta) tempo vs video
     else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
     else if (view.screen === 'profile') { view.screen = 'archive'; el.innerHTML = archiveHTML(); } // v102: old Profile → Settings
     else if (view.screen === 'wedges') el.innerHTML = wedgesHTML();
@@ -301,6 +304,7 @@
     var pb = rbOn || view.prLog || view.mv || view.sess || view.screen === 'session' || view.screen === 'ptimer' || (view.screen === 'sgtest' && SGTUI.full()) ? '' : pageBarHTML() || tabBarHTML(); /* v198: the Rounds move bar too */ /* v195: the log sheet has its own Save / Cancel */ if (pb) document.body.insertAdjacentHTML('beforeend', pb);
     document.body.classList.toggle('hastab', !!(pb && pb.indexOf('id="tabbar"') >= 0)); hcStart(); /* v200: the Home card's rotation */ wkStart(); /* v206 */ coDecorate(); coSearch(); coSheets(); prSheets(); tourSheet(); /* v212, v216 */
     document.body.classList.toggle('hasrbar', rbOn || !!pb);
+    if (view.screen === 'tempoval') TVUI.mount(); // v327
     if (view.screen === 'disp') DISPUI.mount(); // v245: draw the dispersion picture (and run its animation)
   }
   // v123: on the round-page map sheets, long legend sentences without a symbol ("Rings = feet from the hole…") move under the legend as a note, which infoize() puts behind ⓘ
@@ -3992,13 +3996,14 @@
   function tempoLog() { try { var a = JSON.parse(localStorage.getItem(TEMPO_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function tempoPutts() { var n = 0; savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp) n++; }); }); }); return n; }
   function tempoSetHTML() {
-    var on = tempoOn(), L = tempoLog(), last = L[L.length - 1], rows = [setCtl('Putting tempo', setSw('settempo', 'settempo', on, 'Putting tempo beta'),
+    var on = tempoOn(), L = tempoLog().filter(function (x) { return x.kind !== 'validate'; }), VS = tempoLog().filter(function (x) { return x.kind === 'validate'; }), last = L[L.length - 1], rows = [setCtl('Putting tempo', setSw('settempo', 'settempo', on, 'Putting tempo beta'),
       { sub: on ? 'Apple Watch: tempo trainer, and each putt’s tempo saved in rounds' : 'Apple Watch putting tempo – being tested', id: 'settemporow' })];
     if (on) {
       var avg = function (H) { return H.length ? (H.reduce(function (t, x) { return t + x.r; }, 0) / H.length).toFixed(1) + ':1' : '–'; };
       if (last) { var H = last.hits || [], tap = H.filter(function (x) { return x.tap; }), off = H.filter(function (x) { return !x.tap; }), beat = H.filter(function (x) { return x.beat; }).length;
         rows.push(setRow('Last trainer session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: H.length + ' strokes · ' + beat + ' on the beat · with taps ' + avg(tap) + ' · without ' + avg(off) +
           (last.jit ? ' · buzz timing ±' + last.jit.avg + ' ms (worst ' + last.jit.max + ')' : '') })); }
+      VS.slice(-5).reverse().forEach(function (x, i) { var n = (x.strokes || []).length; rows.push(setRow('Validation · ' + esc(x.day || ''), n + ' stroke' + (n === 1 ? '' : 's'), 'tvopen', { v: x.id, id: 'settv' + i, sub: i ? '' : 'Compare with video, or share as a spreadsheet' })); });
       rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds, for the Tempo card (next build)' }));
     }
     return setGrp('Beta', rows, 'settempo-grp'); // features being tried out – each its own switch, off by default; off = the app as normal
@@ -7589,6 +7594,7 @@
     if (act === 'prmore') { view.prMore = view.prMore === v ? null : v; render(); return; }
     if (CO.view && act === 'home') { exitAthlete(); view.screen = 'athletes'; render(); window.scrollTo(0, 0); return; } // an athlete's ‹ Home → back to the list
     if (/^pua/.test(act)) { PUTTUI.act(act, v); return; } // v325 putting analysis
+    if (/^tv/.test(act) && TVUI.act(act, v)) return; // v327 (Beta) tempo vs video
     if (/^dsp/.test(act)) { DISPUI.act(act, v, b); return; } // v245 sim dispersion
     if (act === 'theme') { THEME.set(v); toast(v === 'dark' ? 'Dark' : v === 'auto' ? 'Matches your iPhone' : 'Light'); return; } // v314
     if (/^pt(open|leave|area|focus|pause|resume|end|endno|save|discard)$/.test(act)) { PTUI.act(act, v); return; } // v312 practice timer
@@ -8219,10 +8225,10 @@
     tempoOn: function () { return tempoOn(); },
     tempoIn: function (e) {
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
-      if (!o || !Array.isArray(o.hits)) return { ok: false, reason: 'bad' };
+      if (!o || !(Array.isArray(o.hits) || (o.kind === 'validate' && Array.isArray(o.strokes)))) return { ok: false, reason: 'bad' };
       var L = tempoLog().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); o.player = playerName(); L.push(o);
       try { localStorage.setItem(TEMPO_LOG, JSON.stringify(L.slice(-40))); } catch (x) {}
-      toast('From your watch: tempo session saved ✓'); if (view.screen === 'archive') render(); return { ok: true };
+      toast(o.kind === 'validate' ? 'From your watch: validation saved ✓ (Settings › Beta)' : 'From your watch: tempo session saved ✓'); if (view.screen === 'archive') render(); return { ok: true };
     },
     rounds: function () { return rounds; },
     current: function () { return localStorage.getItem(CUR); },

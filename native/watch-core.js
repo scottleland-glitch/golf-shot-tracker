@@ -90,11 +90,13 @@
   // v326 (watch-tempo branch): the putt's tempo from the watch's motion – { b: back s, f: to the strike s, r: ratio, sz: wrist turn °, src: impact|peak, n: strokes seen }.
   // Kept on the row of the putt (row.tp) only when stroke k is from the green and the numbers make sense. Nothing on the phone shows it yet.
   function tempoOf(rows, k, ev) {
-    if (typeof ev.tp !== 'string' || ev.tp.length > 400 || SGx().lieOf(rows, k) !== 'green') return;
+    if (typeof ev.tp !== 'string' || ev.tp.length > 2000 || SGx().lieOf(rows, k) !== 'green') return;
     var o; try { o = JSON.parse(ev.tp); } catch (e) { return; }
     var b = Number(o && o.b), f = Number(o && o.f), r = Number(o && o.r), sz = Number(o && o.sz);
     if (!(b > 0.1 && b < 2 && f > 0.05 && f < 1.5 && r > 0.5 && r < 6)) return;
     rows[k].tp = { b: Math.round(b * 1000) / 1000, f: Math.round(f * 1000) / 1000, r: Math.round(r * 100) / 100, sz: sz >= 0 && sz < 180 ? Math.round(sz * 10) / 10 : null, src: o.src === 'impact' ? 'impact' : 'peak', n: Math.max(0, Math.min(50, Math.round(Number(o.n) || 0))) };
+    // v327: the stroke's curve (150 points, hundredths of a rad/s, 1 s before the strike to 0.5 s after) for the overlay charts
+    if (Array.isArray(o.tr) && o.tr.length === 150 && o.tr.every(function (x) { return typeof x === 'number' && isFinite(x) && Math.abs(x) <= 3000; })) rows[k].tp.tr = o.tr.map(Math.round);
   }
   function clubOf(row, ev) { if (typeof ev.club === 'string' && ev.club.length <= 24) setClub(row, ev.club.trim()); } // v253: the club picked on the watch (for stroke k)
   function applyShot(h, ev) {

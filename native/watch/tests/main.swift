@@ -216,7 +216,7 @@ do {
 
 // v326: putting tempo – the same strokes as native/tempo-core.js from the same samples (tests/fixtures/tempo-vectors.json, made by tests/tempo.test.js)
 do {
-    struct TV: Decodable { var name: String; var gyro: [[Double]]; var acc: [[Double]]; var strokes: [TempoStroke]; var pick: Int }
+    struct TV: Decodable { var name: String; var gyro: [[Double]]; var acc: [[Double]]; var strokes: [TempoStroke]; var pick: Int; var trace: [Int]? }
     let tp = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "tests/fixtures/tempo-vectors.json"
     let tv = try JSONDecoder().decode([TV].self, from: Data(contentsOf: URL(fileURLWithPath: tp)))
     let ms = { (r: [Double]) in MotionSample(t: r[0], x: r[1], y: r[2], z: r[3]) }
@@ -228,6 +228,9 @@ do {
             if abs(g.back - e.back) > 0.002 || abs(g.fwd - e.fwd) > 0.002 || abs(g.ratio - e.ratio) > 0.011 || abs(g.size - e.size) > 0.11 || g.src != e.src { bad.append("\(g) != \(e)") }
         }
         if let p = TempoDetect.pick(got), c.pick >= 0, c.pick < c.strokes.count, abs(p.start - c.strokes[c.pick].start) > 0.002 { bad.append("pick") }
+        if let p = TempoDetect.pick(got), let want = c.trace, let tr = TempoDetect.trace(gyro: c.gyro.map(ms), stroke: p) {   // v327: the curve
+            if tr.count != want.count || zip(tr, want).contains(where: { abs($0 - $1) > 2 }) { bad.append("trace") }
+        }
         if !bad.isEmpty { fails += 1; print("FAIL tempo \(c.name): " + bad.joined(separator: "; ")) }
     }
     print("tempo: \(tv.count) cases")
