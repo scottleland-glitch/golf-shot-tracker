@@ -185,7 +185,7 @@
     if (!it) return []; var f = String(it.focus || '').toLowerCase(), side = String(it.fam || '').split(':')[1] || '';
     switch (it.k) {
       case 'short': return ['putt'];
-      case 'lag': return /downhill|uphill|slopes/.test(f) || side === 'long' ? ['speed', 'lag'] : ['lag', 'speed']; // running past, or slopes → speed control
+      case 'lag': return /downhill|uphill|slopes/.test(f) || side === 'long' || /^(scale|slope|pressure|greens|strike)$/.test(side) ? ['speed', 'lag'] : ['lag', 'speed']; // running past, slopes, or a v325 speed cause → speed control
       case 'chip': { var c = /high, soft|flop/.test(f) ? 'flop' : it.sub === 'chipLong' || it.sub === 'flop' ? it.sub : 'chipShort';
         return [c].concat(['chipShort', 'chipLong', 'flop'].filter(function (x) { return x !== c; })); }
       case 'bunker': return ['bunker'];

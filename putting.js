@@ -117,6 +117,8 @@
       lineMiss: stLine.length, left: stL, right: stR, short35: { n: S35.length, made: s35m, pct: pct(s35m, S35.length) } };
     start.diff = start.n ? start.madePct - start.benchPct : null;
     start.status = start.n < CFG.MIN_STRAIGHT ? 'few' : start.diff >= CFG.GOOD ? 'good' : start.diff <= CFG.POOR ? 'poor' : 'fair';
+    // misses that were mostly pace (short, or 3 ft+ past) aren't a start-line problem – only call it when the line misses are at least half
+    start.misses = ST.length - stMade; if (start.status === 'poor' && stLine.length * 2 < start.misses) { start.status = 'fair'; start.pace = true; }
     var lr = stL + stR; start.lean = lr >= 3 && Math.max(stL, stR) / lr >= CFG.LEAN ? (stL > stR ? 'left' : 'right') : '';
     R.start = start;
 

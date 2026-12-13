@@ -140,3 +140,23 @@ test('3–8 ft putts that die short: counted per range and flagged', () => {
   const G = A.ranges.find(g => g.id === 'short'); assert.deepStrictEqual([G.n, G.misses, G.short], [14, 8, 6]);
   const f = A.findings.find(x => x.k === 'shortpace'); assert.ok(f); assert.strictEqual(f.sev, 2); assert.match(f.text, /6 of 8 missed putts from 3–8 ft never reached the hole/);
 });
+
+// ---- v325: the practice plan uses the Putting findings (not green reading) ----
+const PLAN = require('../plan.js'), MY = require('../mygame.js'), DR = require('../drills.js');
+const planOf = rounds => PLAN.roundFindings && PLAN.build({ rounds, logs: [], SG, MYGAME: MY, bl: 'pga', test: null, trends: null, now: Date.parse('2026-12-12T12:00:00Z'), tour: null, typical: { weekMin: 300 }, PUTT });
+const fItems = P => [].concat(P.items || [], P.done || [], P.list || []).filter(x => x && x.focus);
+
+test('plan: "not scaling the stroke" becomes a lag item with a speed drill', () => {
+  const holes = [].concat(times(6, i => [[10 + (i % 3), 'flat-s', 'long'], [3, '', '']]), times(6, i => [[30 + i, 'flat-s', 'short'], [7, '', '']]),
+    times(5, () => [[20, 'down-s', 'long'], [6, '', '']]), times(5, () => [[20, 'up-s', 'short'], [6, '', '']]));
+  const F = {}; const P = planOf([round('pj', holes)]);
+  const it = fItems(P).find(x => x.k === 'lag'); assert.ok(it, 'a lag item'); assert.strictEqual(it.focus, 'Speed – scale the stroke to the distance'); assert.match(it.source || '', /Putting analysis/);
+  assert.strictEqual(DR.catsFor(it)[0], 'speed');
+});
+
+test('plan: 3–8 ft putts dying short → "Short putts – pace past the hole" (not start line); the new green-reading finding never becomes an item', () => {
+  const holes = [].concat(times(7, () => [[5, 'flat-s', 'short'], [1, '', '']]), times(2, () => [[6, 'flat-s', 'long'], [1, '', '']]), times(9, () => [[4, 'flat-s', '']]));
+  const P = planOf([round('pk', holes)]), L = fItems(P);
+  const it = L.find(x => x.k === 'short'); assert.ok(it); assert.strictEqual(it.focus, 'Short putts – pace past the hole');
+  assert.ok(!L.some(x => /green reading/i.test(x.focus)));
+});
