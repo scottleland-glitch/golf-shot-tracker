@@ -48,15 +48,23 @@ final class TempoEngine: ObservableObject {
     func takePutt() -> String? {
         let t = TempoEngine.now(), from = armedAt
         armedAt = t
-        var found: TempoStroke? = nil
+        var found: TempoStroke? = nil, tr: [Int]? = nil
         q.sync {
             self.scan()
             found = TempoDetect.pick(self.seen.filter { $0.start >= from }, before: t)
+            if let s = found { tr = TempoDetect.trace(gyro: self.gyro.filter { $0.t >= s.hit - 2.5 && $0.t <= s.hit + 1.5 }, stroke: s) }
         }
         guard let s = found else { return nil }
-        let o: [String: Any] = ["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "n": seenCount(from: from, to: t)]
+        var o: [String: Any] = ["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "n": seenCount(from: from, to: t)]
+        if let tr = tr { o["tr"] = tr }   // the stroke's curve (150 points) for the overlay charts
         guard let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) else { return nil }
         return j
+    }
+    /// v327: a stroke's curve from the samples still kept (for Validate).
+    func traceOf(_ s: TempoStroke) -> [Int]? {
+        var tr: [Int]? = nil
+        q.sync { tr = TempoDetect.trace(gyro: self.gyro.filter { $0.t >= s.hit - 2.5 && $0.t <= s.hit + 1.5 }, stroke: s) }
+        return tr
     }
     private func seenCount(from: Double, to: Double) -> Int { seen.filter { $0.start >= from && $0.finish <= to }.count }
 
@@ -137,7 +145,7 @@ final class TempoEngine: ObservableObject {
 /// within 0.15 s of the first tap). The timers' own accuracy (the planned vs the actual moment each buzz fired) is kept too.
 final class TempoTrainer: ObservableObject {
     static let shared = TempoTrainer()
-    enum Phase: String { case setup, pace, train, fade, done }
+    enum Phase: String { case setup, pace, train, fade, done, validate }
     struct Hit: Codable, Equatable { var ph: String; var b: Double; var f: Double; var r: Double; var sz: Double; var src: String; var beat: Bool; var tapped: Bool }
 
     @Published var phase: Phase = .setup
@@ -153,6 +161,11 @@ final class TempoTrainer: ObservableObject {
     private var jitter: [Double] = []             // ms, actual − planned, every buzz
     private var cycleStart: Double = 0, backAt: Double = 0
     private var gen = 0                           // bumps on stop, so old timers do nothing
+    // v327: Validate – no buzzes, every stroke kept with its time (s from the first stroke) and its curve, to compare with video or a sensor
+    struct VStroke: Equatable { var s: TempoStroke; var tr: [Int]? }
+    @Published private(set) var vals: [VStroke] = []
+    @Published var validateSaved = false
+    private var vStartWall: Double = 0
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
     var totalStrokes: Int { TempoTrainer.TRAIN + TempoTrainer.FADE_HALF + TempoTrainer.FADE_OFF }
@@ -175,13 +188,36 @@ final class TempoTrainer: ObservableObject {
         TempoEngine.shared.need("trainer", true)
     }
     func skipPace() { startTraining() }
+    func beginValidate() {
+        gen += 1; vals = []; hits = []; pace = []; validateSaved = false; lit = 0; phase = .validate
+        vStartWall = Date().timeIntervalSince1970
+        let g = gen
+        TempoEngine.shared.onStroke = { [weak self] s in
+            guard let self = self, g == self.gen, self.phase == .validate else { return }
+            self.vals.append(VStroke(s: s, tr: TempoEngine.shared.traceOf(s)))
+        }
+        TempoEngine.shared.need("trainer", true)
+    }
+    /// The validation session for the phone (event "tempo", kind validate). t = seconds after the first stroke's start.
+    func validateJSON() -> String? {
+        guard let t0 = vals.first?.s.start else { return nil }
+        let L: [[String: Any]] = vals.map { v in
+            var o: [String: Any] = ["t": TempoDetect.r2(v.s.start - t0), "b": v.s.back, "f": v.s.fwd, "r": v.s.ratio, "sz": v.s.size, "src": v.s.src]
+            if let tr = v.tr { o["tr"] = tr }
+            return o
+        }
+        let o: [String: Any] = ["kind": "validate", "day": WatchStore.today(), "wall": vStartWall, "strokes": L]
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return nil }
+        return s
+    }
     func stop() {
         gen += 1; lit = 0
         TempoEngine.shared.onStroke = nil
         TempoEngine.shared.need("trainer", false)
+        if phase == .validate { return }   // stays on its list until Save / Done
         if phase != .done { phase = hits.isEmpty ? .setup : .done }
     }
-    func reset() { stop(); phase = .setup; pace = []; hits = [] }
+    func reset() { stop(); phase = .setup; pace = []; hits = []; vals = [] }
 
     private func got(_ s: TempoStroke, _ g: Int) {
         guard g == gen else { return }

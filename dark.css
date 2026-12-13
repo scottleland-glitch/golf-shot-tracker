@@ -8839,6 +8839,59 @@ html.dark .puapage .puarn.bad {
 html.dark .puapage .puain .bad {
   color: #f48b7b;
 }
+html.dark .puapage .puabeta {
+  background: rgba(239, 159, 39, 0.2);
+  color: #e7be77;
+}
+html.dark .puapage .puatline {
+  color: #9cb5c8;
+}
+html.dark .puapage .puamore {
+  border: 1px solid rgba(152, 206, 169, 0.14);
+  background: rgba(39, 38, 35, 0.6);
+  color: #70aae6;
+  box-shadow: none;
+}
+html.dark .tvpage .tvsub {
+  color: #b8b6b0;
+}
+html.dark .tvpage .tvtab th {
+  color: #b8b6b0;
+  border-bottom: 1px solid rgba(163, 161, 153, 0.1);
+}
+html.dark .tvpage .tvtab td {
+  border-bottom: 1px solid rgba(163, 161, 153, 0.05);
+}
+html.dark .tvpage .tvtab td.ok {
+  color: #79e5a7;
+}
+html.dark .tvpage .tvtab td.bad {
+  color: #f48b7b;
+}
+html.dark .tvpage .tvbtn {
+  color: #70aae6;
+}
+html.dark .tvpage video {
+  background: #6e6b63;
+}
+html.dark .tvpage .tvrow span {
+  color: #b8b6b0;
+}
+html.dark .tvpage .tvrow button.on {
+  background: #1f8a4c;
+  color: #ffffff;
+}
+html.dark .tvpage .tvres.good {
+  color: #79e5a7;
+}
+html.dark .tvpage .tvres.bad {
+  color: #f48b7b;
+}
+html.dark .tvpage .tvmark .tvundo {
+  color: #f48b7b;
+  background: #272623;
+  border: 1px solid rgba(163, 161, 153, 0.12);
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

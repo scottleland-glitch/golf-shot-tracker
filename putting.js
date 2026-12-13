@@ -57,7 +57,8 @@
           out.putts.push({ rid: rd.id, date: rd.date, hole: hi + 1, n: k + 1, of: P.length, ft: num(r.start.dist), made: made,
             endFt: made ? 0 : r.end.lie === 'green' ? num(r.end.dist) : num(r.end.dist) * 3, dir: made ? '' : normDir(SG, r.dir),
             slope: parts[0] || '', brk: parts[1] || '', sg: num(r.sg),
-            play: rd.play === 'tournament' || rd.play === 'practice' ? rd.play : '', back: hi >= 9, course: String(rd.course || ''), forPar: before + 1 - num((rd.holes[hi] || {}).par || 4) });
+            play: rd.play === 'tournament' || rd.play === 'practice' ? rd.play : '', back: hi >= 9, course: String(rd.course || ''),
+            tp: ((rd.holes[hi].rows || [])[at] || {}).tp || null, /* v327: the putt's tempo from the watch (Settings › Beta › Putting tempo) */ forPar: before + 1 - num((rd.holes[hi] || {}).par || 4) });
         });
       });
       if (any) out.rounds++;
@@ -171,6 +172,7 @@
       leave: lm.length ? sum(lm, function (p) { return p.endFt; }) / lm.length : null, perRound: perRound(sum(LG, function (p) { return p.sg; })) };
     var ll = lsh + llo; R.lag.lean = ll >= 4 && Math.max(lsh, llo) / ll >= CFG.LEAN ? (lsh > llo ? 'short' : 'long') : '';
 
+    R.tempo = tempoStats(P);
     R.causes = causes(R, P, opts);
     R.findings = findings(R);
     R.head = headline(R);
@@ -257,6 +259,27 @@
     if (!out.list.some(function (c) { return c.conf === 'likely'; }))
       out.unclear = (out.list.length ? 'One sign so far – not enough to call it. ' : 'Not enough to separate the causes yet. ') + (lad ? 'A few more rounds with the read entered will sharpen it.' : 'A short game test with the speed ladder (flat, uphill, downhill) would tell: fine on the test means the course (pressure); off on the test too means the stroke.');
     return out;
+  }
+
+  // ---- v327 (Scott, Beta): putting tempo from the watch – one plain line, three average strokes (short / mid / long), every stroke ----
+  var TBANDS = [{ id: 's', name: 'Under 10 ft', lo: 0, hi: 10, col: '#1D9E75' }, { id: 'm', name: '10–20 ft', lo: 10, hi: 20, col: '#378ADD' }, { id: 'l', name: '20 ft+', lo: 20, hi: 1e9, col: '#D85A30' }];
+  function avgTrace(L) { var T = L.filter(function (p) { return p.tp.tr; }); if (!T.length) return null;
+    var out = []; for (var i = 0; i < 150; i++) out.push(T.reduce(function (t, p) { return t + p.tp.tr[i]; }, 0) / T.length); return out; }
+  function tempoStats(P) {
+    var L = P.filter(function (p) { return p.tp && p.tp.r > 0; }); if (!L.length) return { n: 0 };
+    var R = L.map(function (p) { return p.tp.r; }), m = mean(R), s = sd(R) || 0;
+    var bands = TBANDS.map(function (b) { var B = L.filter(function (p) { return p.ft >= b.lo && p.ft < b.hi; });
+      return { id: b.id, name: b.name, col: b.col, n: B.length, size: B.length ? mean(B.map(function (p) { return p.tp.sz || 0; })) : null, ratio: B.length ? mean(B.map(function (p) { return p.tp.r; })) : null, avg: avgTrace(B) }; });
+    var T = L.filter(function (p) { return p.play === 'tournament'; }), O = L.filter(function (p) { return p.play !== 'tournament'; });
+    var o = { n: L.length, traces: L.filter(function (p) { return p.tp.tr; }).length, ratio: m, spread: s, steady: s <= 0.2, bands: bands, putts: L,
+      tour: T.length >= 3 && O.length >= 3 ? { t: mean(T.map(function (p) { return p.tp.r; })), o: mean(O.map(function (p) { return p.tp.r; })), avgT: avgTrace(T), avgO: avgTrace(O) } : null };
+    // does the stroke grow with the putt? the bigger band's wrist turn should be clearly bigger (10 %+)
+    var sb = bands[0], mb = bands[1], lb = bands[2];
+    o.stops = lb.n >= 3 && mb.n >= 3 && lb.size <= mb.size * 1.1 ? 20 : mb.n >= 3 && sb.n >= 3 && mb.size <= sb.size * 1.1 ? 10 : null;
+    o.line = (o.n < 5 ? 'Early read (' + o.n + ' putts): ' : '') + (o.steady ? 'Your tempo is steady (' + m.toFixed(1) + ':1)' : 'Your tempo changes from putt to putt (' + Math.max(0.5, m - s).toFixed(1) + '–' + (m + s).toFixed(1) + ':1)') +
+      (o.stops ? ', but your stroke stops growing past ' + o.stops + ' ft.' : lb.n >= 3 && mb.n >= 3 ? ', and your stroke grows with the distance.' : '.');
+    if (o.tour && Math.abs(o.tour.t - o.tour.o) >= 0.2) o.line += ' In tournaments it’s ' + o.tour.t.toFixed(1) + ':1 against ' + o.tour.o.toFixed(1) + ':1 in other rounds.';
+    return o;
   }
 
   function f1(x) { return (Math.round(Math.abs(x) * 10) / 10).toFixed(1); }
@@ -349,6 +372,42 @@
         if (o.n) h += '<line x1="' + X(o.avg).toFixed(1) + '" x2="' + X(o.avg).toFixed(1) + '" y1="' + (cy - 13) + '" y2="' + (cy + 13) + '" class="puaavg ' + (o.issue === 'long' || o.issue === 'short' ? 'bad' : '') + '"/>'; });
       return h + '</svg>';
     }
+    // the strokes drawn on top of each other, lined up at the strike: back = up, forward = down. lines: [{ tr, col, w, op }]
+    function strokeSVG(lines, H) {
+      var W = 340, x0 = 8, x1 = W - 8, top = 10, bot = H - 22, mid = (top + bot) / 2, max = 30;
+      lines.forEach(function (l) { l.tr.forEach(function (v) { if (Math.abs(v) > max) max = Math.abs(v); }); });
+      var X = function (i) { return x0 + i / 149 * (x1 - x0); }, Y = function (v) { return mid - v / max * (bot - top) / 2; };
+      var h = '<svg class="puatr" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Putting strokes, lined up at the strike">' +
+        '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + mid + '" y2="' + mid + '" class="puagrid"/><line x1="' + X(100) + '" x2="' + X(100) + '" y1="' + top + '" y2="' + bot + '" class="puahole" stroke-dasharray="3 3"/>' +
+        '<text x="' + X(100) + '" y="' + (H - 6) + '" class="puatick">strike</text><text x="' + X(0) + '" y="' + (H - 6) + '" class="puaend">1 s before</text>' +
+        '<text x="' + (x0 + 2) + '" y="' + (top + 9) + '" class="puaend">back ↑</text><text x="' + (x0 + 2) + '" y="' + (bot - 3) + '" class="puaend">through ↓</text>';
+      lines.forEach(function (l) { h += '<path d="' + l.tr.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ') + '" fill="none" stroke="' + l.col + '" stroke-width="' + (l.w || 1.2) + '" stroke-opacity="' + (l.op || 1) + '" stroke-linejoin="round"/>'; });
+      return h + '</svg>';
+    }
+    function tempoCardHTML(T) {
+      var s = S(), bands = T.bands.filter(function (b) { return b.avg; });
+      var h = '<div class="frostcard bzcard puatempo" id="puatempo"><h3 class="bzh">Tempo <span class="puabeta">beta</span> ' + tip('tempo', 'About tempo') + '</h3>' +
+        tipBody('tempo', 'Measured by your Apple Watch on the putts you entered on the watch. Tempo = backstroke time ÷ time from the top to the strike; tour players are about 2:1 and keep it the same on every putt. Only the length of the stroke should change with the distance. Nothing is shown on the watch during a round (Rules of Golf 4.3).') +
+        '<p class="puatline">' + esc(T.line) + '</p>' +
+        '<div class="puatiles"><span><b>' + T.ratio.toFixed(1) + ':1</b><small>Tempo</small></span><span><b class="' + (T.steady ? '' : 'bad') + '">±' + T.spread.toFixed(1) + '</b><small>Putt to putt</small></span>' +
+        '<span><b>' + T.n + '</b><small>Putts measured</small></span></div>';
+      if (bands.length) h += '<p class="puagrp">Your average stroke</p>' + strokeSVG(bands.map(function (b) { return { tr: b.avg, col: b.col, w: 2.4 }; }), 150) +
+        '<div class="puakey">' + bands.map(function (b) { return '<span><u style="background:' + b.col + '"></u>' + esc(b.name) + ' · ' + b.n + '</span>'; }).join('') + '</div>';
+      if (T.traces) {
+        if (!s.tall) h += '<button class="puamore" data-act="puatall" data-v="1" id="puatall">See every stroke ›</button>';
+        else {
+          var F = s.tf || 'all', P = T.putts.filter(function (p) { return p.tp.tr && (F === 'all' || (F === 's' && p.ft < 10) || (F === 'l' && p.ft >= 20) || (F === 'miss' && !p.made) || (F === 'tour' && p.play === 'tournament')); });
+          var col = function (ft) { return ft < 10 ? '#1D9E75' : ft < 20 ? '#378ADD' : '#D85A30'; }, av = P.length ? avgTrace(P) : null;
+          h += '<p class="puagrp">Every stroke</p><div class="bzseg puatf" role="group" aria-label="Which putts">' + [['all', 'All'], ['s', 'Under 10'], ['l', '20 ft+'], ['miss', 'Missed'], ['tour', 'Tourn.']].map(function (o) {
+            return '<button class="' + (o[0] === F ? 'sel' : '') + '" data-act="puatf" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+            (P.length ? strokeSVG(P.map(function (p) { return { tr: p.tp.tr, col: col(p.ft), op: 0.5 }; }).concat(F === 'tour' && T.tour && T.tour.avgO ? [{ tr: T.tour.avgO, col: '#8a96a3', w: 2.4 }] : []).concat(av ? [{ tr: av, col: 'var(--pua-ink, #1f2d38)', w: 2.6 }] : []), 190) +
+              '<p class="muted puanote">' + P.length + ' putt' + (P.length === 1 ? '' : 's') + ' · thick line = their average' + (F === 'tour' && T.tour ? ' · grey = other rounds' : '') + (T.tour && F === 'all' ? ' · tournaments ' + T.tour.t.toFixed(1) + ':1, other rounds ' + T.tour.o.toFixed(1) + ':1' : '') + '</p>'
+              : '<p class="muted">No putts here.</p>') +
+            '<button class="puamore" data-act="puatall" data-v="0">Hide strokes</button>';
+        }
+      }
+      return h + '</div>';
+    }
     function html() {
       var s = S(), d = data(), R = d.R, names = env.players();
       var h = '<div class="frostpage theme-sky bzpage puapage" id="puapage"><div class="topbar frost">' + (s.from === 'mygame' ? '<button class="txt frostbtn" data-act="mygame">‹ My Game</button>' : '<button class="txt frostbtn" data-act="home">‹ Home</button>') +
@@ -386,6 +445,8 @@
             (G.n ? '<p class="puanum puain">In the zone: ' + G.inZone + ' of ' + G.n + ' (' + pc(G.inPct) + ')' + (G.id !== 'lag' && G.misses ? ' · <span class="' + (G.shortPct >= 50 ? 'bad' : '') + '">short of the hole: ' + G.short + ' of ' + G.misses + ' misses</span>' : '') + '</p>' : '<p class="muted">No putts from ' + esc(G.name) + ' yet.</p>') +
             (G.rows[0].issue === 'short' && G.rows[2].issue === 'long' ? '<p class="puaverd poor">From ' + esc(G.name) + ', downhill runs past and uphill comes up short – the same stroke for every slope.</p>'
               : G.rows[0].issue === 'long' && G.rows[2].issue === 'short' ? '<p class="puaverd poor">From ' + esc(G.name) + ', downhill comes up short and uphill runs past – too much correction for the slope.</p>' : ''); })() + '</div>';
+      // v327 (Beta): Tempo – only with Settings › Beta › Putting tempo on and putts measured by the watch
+      if (env.tempoOn && env.tempoOn() && R.tempo.n) h += tempoCardHTML(R.tempo);
       // why the speed is off
       var K = R.causes;
       if (K.problem) h += '<div class="frostcard bzcard" id="puawhy"><h3 class="bzh">Why the speed is off ' + tip('why', 'How causes are checked') + '</h3>' + tipBody('why', 'Each possible cause leaves its own mark. Over-reading: downhill short and uphill long. Pressure: worse in tournaments, fine on the test. Not scaling: long on shorter putts, short on longer ones. Green speed: the miss changes by course, or is worst on the first holes. Consistency: misses scatter both ways (strike or tempo – rounds can’t tell which). <b>Likely</b> = two or more signs agree; <b>possible</b> = one.') +
@@ -406,12 +467,14 @@
       if (a === 'puatour') { s.tour = v === '1'; env.render(); return true; }
       if (a === 'puawho') { s.who = v; env.render(); return true; }
       if (a === 'puaband') { s.band = v; env.render(); return true; }
+      if (a === 'puatall') { s.tall = v === '1'; env.render(); return true; }
+      if (a === 'puatf') { s.tf = v; env.render(); return true; }
       if (a === 'puatip') { s.tip[v] = !s.tip[v]; env.render(); return true; }
       return false;
     }
     return { html: html, act: act, data: data };
   }
 
-  var api = { CFG: CFG, CAUSE: CAUSE, RANGES: RANGES, SLOPES: SLOPES, collect: collect, analyse: analyse, pace: pace, highLow: highLow, ui: ui };
+  var api = { CFG: CFG, CAUSE: CAUSE, RANGES: RANGES, tempoStats: tempoStats, SLOPES: SLOPES, collect: collect, analyse: analyse, pace: pace, highLow: highLow, ui: ui };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PUTT = api;
 })(this);

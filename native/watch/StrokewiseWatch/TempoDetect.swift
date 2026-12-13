@@ -154,6 +154,36 @@ enum TempoDetect {
         let L = strokes.filter { before == nil || $0.finish <= before! }
         return L.last(where: { $0.src == "impact" }) ?? L.last
     }
+    /// The stroke's curve for the charts: turn speed along its own axis (back = plus), 100 a second from 1.0 s before the strike to
+    /// 0.5 s after (150 points), in hundredths of a rad/s. Same as trace() in native/tempo-core.js.
+    static let TR_HZ = 100.0, TR_BEFORE = 1.0, TR_AFTER = 0.5
+    static func trace(gyro: [MotionSample], stroke s: TempoStroke) -> [Int]? {
+        guard gyro.count >= 10 else { return nil }
+        let S = smooth(gyro)
+        var a = 0, b = S.count - 1
+        while a < S.count - 1 && S[a].t < s.start { a += 1 }
+        while b > 0 && S[b].t > s.finish { b -= 1 }
+        guard b > a else { return nil }
+        let u = axis(S, a, b)
+        let proj = { (x: MotionSample) -> Double in x.x * u[0] + x.y * u[1] + x.z * u[2] }
+        var sum = 0.0, i = a
+        while i <= b && S[i].t <= s.top { sum += proj(S[i]); i += 1 }
+        let sg = sum < 0 ? -1.0 : 1.0
+        var out: [Int] = [], j = 0
+        let n = Int(((TR_BEFORE + TR_AFTER) * TR_HZ).rounded())
+        for k in 0..<n {
+            let t = s.hit - TR_BEFORE + Double(k) / TR_HZ
+            while j < S.count - 2 && S[j + 1].t < t { j += 1 }
+            var v = 0.0
+            if t >= S[0].t && t <= S[S.count - 1].t {
+                let A = S[j], B = S[Swift.min(j + 1, S.count - 1)]
+                let f = B.t > A.t ? Swift.max(0, Swift.min(1, (t - A.t) / (B.t - A.t))) : 0
+                v = proj(A) + (proj(B) - proj(A)) * f
+            }
+            out.append(Int((sg * v * 100).rounded()))
+        }
+        return out
+    }
     static func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
     static func r3(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
 }

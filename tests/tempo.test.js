@@ -36,7 +36,7 @@ test('writes the shared vectors for the Swift copy', () => {
     { name: 'practice then putt', o: { strokes: [{ t0: 1, back: 0.5, fwd: 0.3, deg: 8, hit: false }, { t0: 3.2, back: 0.66, fwd: 0.3, deg: 9 }], dur: 5.5, ahz: 400 } }];
   const r4 = v => Math.round(v * 1e4) / 1e4, rs = s => ({ t: s.t, x: r4(s.x), y: r4(s.y), z: r4(s.z) }); // rounded first: both copies read exactly these numbers
   const out = cases.map(c => { const d = T.synth(c.o), G = d.gyro.map(rs), A = c.o.acc === false ? [] : d.acc.map(rs), S = T.detect(G, A.length ? A : null), p = T.pick(S);
-    return { name: c.name, gyro: G.map(s => [s.t, s.x, s.y, s.z]), acc: A.map(s => [s.t, s.x, s.y, s.z]), strokes: S, pick: p ? S.indexOf(p) : -1 }; });
+    return { name: c.name, gyro: G.map(s => [s.t, s.x, s.y, s.z]), acc: A.map(s => [s.t, s.x, s.y, s.z]), strokes: S, pick: p ? S.indexOf(p) : -1, trace: p ? T.trace(G, p) : null }; });
   fs.writeFileSync(path.join(__dirname, 'fixtures', 'tempo-vectors.json'), JSON.stringify(out));
   assert.ok(out.every(c => c.strokes.length));
 });
@@ -59,4 +59,27 @@ test('a putt\'s tempo from the watch is kept on the putt\'s row; junk and off-gr
   Core.applyEvent(r2, ev(1, JSON.stringify({ b: 9, f: 0.3, r: 30 }))); assert.strictEqual(r2.holes[0].rows[1].tp, undefined, 'junk');
   const r3 = { id: 'r1', holes: round.holes.map((h, i) => i ? h : { par: 3, rows: [R(150, 'tee')] }) };
   Core.applyEvent(r3, ev(0, JSON.stringify({ b: 0.64, f: 0.32, r: 2 }))); assert.strictEqual(r3.holes[0].rows[0].tp, undefined, 'a tee shot is not a putt');
+});
+
+// ---- v327 (Beta): the Tempo card and checking against video ----
+const TV = require('../tempoval.js'), SG2 = require('../sg.js'), PUTT2 = require('../putting.js');
+test('video vs watch: lined up by the gaps between putts, a missed stroke skipped, pass when 80 %+ are within ±30 ms / ±0.15', () => {
+  const W = [{ t: 0, b: 0.62, f: 0.31, r: 2.0, src: 'impact' }, { t: 7.1, b: 0.5, f: 0.3, r: 1.67, src: 'peak' }, { t: 15, b: 0.66, f: 0.3, r: 2.2, src: 'impact' }, { t: 29, b: 0.6, f: 0.33, r: 1.82, src: 'impact' }];
+  const V = [{ start: 3.0, back: 0.64, fwd: 0.30, ratio: 2.13 }, { start: 18.02, back: 0.65, fwd: 0.31, ratio: 2.1 }, { start: 32.0, back: 0.61, fwd: 0.32, ratio: 1.91 }]; // the video missed the practice stroke at 7.1
+  const P = TV.match(W, V); assert.deepStrictEqual(P.map(p => p.wi), [0, 2, 3]);
+  const S = TV.summary(P); assert.strictEqual(S.n, 3); assert.strictEqual(S.pass, true); assert.ok(Math.abs(S.biasB) < 20);
+  assert.match(TV.csv({ strokes: W }), /^stroke,t_s,back_s,forward_s,ratio,wrist_turn_deg,strike\n1,0,0.62,0.31,2,,yes\n/);
+});
+test('Tempo card stats: steady tempo, stroke that stops growing past 20 ft, tournament vs other rounds', () => {
+  const R = (dist, loc, dir) => ({ dist, loc, dir: dir || '', pen: false });
+  const tp = (r, sz) => ({ b: 0.62, f: 0.62 / r, r, sz, src: 'impact', n: 1, tr: Array.from({ length: 150 }, (_, i) => Math.round(50 * Math.sin(i / 20))) });
+  const hole = (ft, r, sz) => ({ par: 3, finished: true, rows: [R(150, 'tee'), Object.assign(R(ft, 'green'), { tp: tp(r, sz) }), R(2, 'holed', 'long')] });
+  const rnd = (id, play, r) => ({ id, date: '2026-12-0' + id.length + 'T17:00:00Z', play, holes: [].concat(Array.from({ length: 6 }, () => hole(5, r, 5)), Array.from({ length: 6 }, () => hole(15, r, 9)), Array.from({ length: 6 }, () => hole(35, r, 9.4))) });
+  const A = PUTT2.analyse(PUTT2.collect([rnd('a', 'practice', 2.1), rnd('bb', 'tournament', 1.7)], SG2, 'pga'), SG2, 'pga');
+  assert.strictEqual(A.tempo.n, 36); assert.strictEqual(A.tempo.stops, 20); assert.match(A.tempo.line, /stops growing past 20 ft/); assert.match(A.tempo.line, /In tournaments it’s 1\.7:1 against 2\.1:1/);
+  assert.strictEqual(A.tempo.bands[2].avg.length, 150);
+});
+test('the stroke curve: 150 points, back up then through down, lined up at the strike', () => {
+  const d = T.synth(), s = T.detect(d.gyro, d.acc)[0], tr = T.trace(d.gyro, s);
+  assert.strictEqual(tr.length, 150); assert.ok(Math.max(...tr.slice(0, 90)) > 30, 'back hump'); assert.ok(Math.min(...tr.slice(80, 120)) < -40, 'through dip near the strike');
 });

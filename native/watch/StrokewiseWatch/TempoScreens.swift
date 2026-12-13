@@ -22,6 +22,7 @@ struct TempoScreen: View {
                     case .pace: pacing
                     case .train, .fade: training
                     case .done: results
+                    case .validate: validating
                     }
                 }
             }.padding(.horizontal, 4)
@@ -44,6 +45,23 @@ struct TempoScreen: View {
                     .buttonStyle(TileStyle(fill: tr.cue == 1 ? Theme.green : Theme.tile, small: true))
             }
             BigButton(title: "Start") { saved = false; tr.begin() }
+            Button("Validate · no buzzes") { tr.beginValidate() }.buttonStyle(TileStyle(small: true))   // v327: compare with video / a sensor
+        }
+    }
+
+    // v327: Validate – just putt; every stroke is kept with its time. Save sends the list to the phone (Settings › Beta).
+    private var validating: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Validate").font(.system(size: 16, weight: .semibold))
+            Text("Just putt. Pause a few seconds between putts.").font(.footnote).foregroundColor(.secondary)
+            Text("\(tr.vals.count)").font(.system(size: 30, weight: .semibold)).foregroundColor(Theme.greenBright)
+                + Text(" strokes").font(.system(size: 15)).foregroundColor(Theme.dim)
+            if let v = tr.vals.last {
+                Text(String(format: "Last: %.2f s back · %.2f s · %.1f:1%@", v.s.back, v.s.fwd, v.s.ratio, v.s.src == "impact" ? " · strike" : "")).font(.system(size: 11)).foregroundColor(Theme.dim)
+            }
+            if tr.validateSaved { Text("Sent to your phone ✓").font(.footnote).foregroundColor(Theme.greenBright) }
+            else { BigButton(title: "Save") { if let j = tr.validateJSON() { store.logTempo(j); tr.validateSaved = true; tr.stop() } } }
+            Button("Done") { tr.reset() }.buttonStyle(TileStyle(small: true))
         }
     }
 

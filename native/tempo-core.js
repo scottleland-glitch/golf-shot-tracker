@@ -136,6 +136,27 @@
     return { gyro: G, acc: A };
   }
 
-  var api = { C: C, detect: detect, pick: pick, synth: synth };
+  /** The stroke's curve for the charts: the wrist's turn speed along the stroke's own axis (back = plus), 100 a second from 1.0 s
+   *  before the strike to 0.5 s after (150 points), in hundredths of a rad/s. Same in TempoDetect.swift (trace). */
+  var TR = { HZ: 100, BEFORE: 1.0, AFTER: 0.5 };
+  function trace(gyro, s) {
+    if (!gyro || gyro.length < 10 || !s) return null;
+    var S = smooth(gyro), a = 0, b = S.length - 1;
+    while (a < S.length - 1 && S[a].t < s.start) a++;
+    while (b > 0 && S[b].t > s.finish) b--;
+    if (b <= a) return null;
+    var u = axis(S, a, b), proj = function (x) { return x.x * u[0] + x.y * u[1] + x.z * u[2]; }, sum = 0;
+    for (var i = a; i <= b && S[i].t <= s.top; i++) sum += proj(S[i]);
+    var sg = sum < 0 ? -1 : 1, out = [], j = 0, n = Math.round((TR.BEFORE + TR.AFTER) * TR.HZ);
+    for (var k = 0; k < n; k++) {
+      var t = s.hit - TR.BEFORE + k / TR.HZ;
+      while (j < S.length - 2 && S[j + 1].t < t) j++;
+      var v = 0;
+      if (t >= S[0].t && t <= S[S.length - 1].t) { var A = S[j], B = S[Math.min(j + 1, S.length - 1)], f = B.t > A.t ? Math.max(0, Math.min(1, (t - A.t) / (B.t - A.t))) : 0; v = proj(A) + (proj(B) - proj(A)) * f; }
+      out.push(Math.round(sg * v * 100));
+    }
+    return out;
+  }
+  var api = { C: C, TR: TR, detect: detect, pick: pick, synth: synth, trace: trace };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPO = api;
 })(this);
