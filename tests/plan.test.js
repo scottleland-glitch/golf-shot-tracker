@@ -65,12 +65,12 @@ test('rounds: tee shots missing right, approaches short, bunker shots staying in
   assert.match(F.drive.focus, /missing right/); assert.match(F.drive.why, /^8 of 9 missed fairways went right$/);
   assert.match(F.irons.focus, /^Approaches (finishing short|missing right)$/); assert.match(F.bunker.focus, /Getting out first time/);
 });
-test('rounds: lag speed by slope and breaking putts missed on the low side (needs the putt\'s read)', () => {
+test('rounds: lag speed by slope; breaking putts missed on the low side are NOT a plan item (v325: no green reading in the plan)', () => {
   const A = A0();
   A.lag.shots = mk(8, i => ({ s: { cat: 'putting', start: { dist: 30 }, end: { lie: 'green' }, dir: i < 6 ? 'long' : 'short', rd: i < 6 ? 'down-s' : 'flat-s' }, age: 3 }));
   A.short.shots = mk(8, i => ({ s: { cat: 'putting', start: { dist: 6 }, end: { lie: 'green' }, dir: i < 6 ? 'right' : 'left', rd: 'flat-r' }, age: 3 })); // breaks right, missed right = low side
   const F = PLAN.roundFindings(A);
-  assert.match(F.lag.focus, /long|Downhill/); assert.match(F.short.focus, /missing low/); assert.match(F.short.why, /6 of 8 missed breaking putts were on the low side – play more break/);
+  assert.match(F.lag.focus, /long|Downhill/); assert.ok(!F.short || !/reading|break/i.test(F.short.focus));
 });
 test('test notes: a focus of their own, and "your test agrees" when the rounds see the same fault', () => {
   const t = { date: iso(5), perShot: { putting: -0.05 }, coach: [{ k: 'lag', text: '7 of 10 lag putts finished short.' }] };
