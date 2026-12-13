@@ -4304,3 +4304,4 @@ html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; fo
 .puapage .puac ul { margin: 4px 0 4px; padding-left: 18px; font-size: 13px; line-height: 1.4; color: #3c4954; }
 .puapage .puac p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: #3c4954; } .puapage .puac p span { font-weight: 600; color: #1f73c9; }
 .puapage .bzcard p.muted { font-size: 13px; line-height: 1.4; }
+.puapage .puacap { margin: -2px 0 8px; font-size: 12.5px; line-height: 1.35; color: #5b6874; font-weight: 400; }

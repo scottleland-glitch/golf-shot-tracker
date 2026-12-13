@@ -8824,6 +8824,9 @@ html.dark .puapage .puac p {
 html.dark .puapage .puac p span {
   color: #70aae6;
 }
+html.dark .puapage .puacap {
+  color: #b8b6b0;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
