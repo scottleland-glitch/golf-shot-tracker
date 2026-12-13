@@ -36,7 +36,9 @@ const ROOT = path.join(__dirname, '..'), ARC = require('./fixtures/arcade-78.js'
   assert.ok(await page.$('#puawhy .puac[data-k="pressure"]'), 'pressure named'); ok('Why the speed is off: pressure from tournament rounds');
   if (OUT) await (await page.$('#puawhy')).screenshot({ path: OUT + '/putting-why.png' });
   await page.click('[data-act="puatip"][data-v="brk"]'); assert.ok(await page.$('#puatip-brk')); ok('(i) opens its note');
-  await page.click('[data-act="puarange"][data-v="5"]'); assert.match(await page.textContent('#puapage .title span'), /5 rounds/); ok('Last 5');
+  await page.click('#puapage [data-act="mgperiod"][data-v="r2"]'); assert.match(await page.textContent('#puapage .title span'), /2 rounds/); ok('My Game time frame: last 2 rounds');
+  await page.click('#puapage [data-act="mgperiod"][data-v="all"]'); await page.click('[data-act="puatour"][data-v="1"]'); assert.match(await page.textContent('#puapage .title span'), /4 tournament rounds/); ok('Tournaments only');
+  await page.click('[data-act="puatour"][data-v="0"]');
   await page.click('[data-act="mygame"]'); await page.waitForSelector('#mygame'); ok('‹ My Game goes back');
   await page.evaluate(() => document.documentElement.classList.add('dark')); await page.click('#mgqrow [data-act="puaopen"]'); await page.waitForSelector('#puapage');
   if (OUT) await page.screenshot({ path: OUT + '/putting-2-dark.png', fullPage: true });

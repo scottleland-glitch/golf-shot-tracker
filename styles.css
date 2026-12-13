@@ -4310,3 +4310,7 @@ html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; fo
 .puapage .puadot.inz { fill: #1f9d55; } .puapage .puarn.bad { fill: #c2452f; }
 .puapage .puain { margin-top: 4px; }
 .puapage .puain .bad { color: #c2452f; font-weight: 600; }
+.puapage .puaper { margin: 0 0 6px; }
+.puapage .puaper .mgseg, .puapage .puaper .stseg { margin-bottom: 6px; }
+.puapage .puatour { margin: 0 0 10px; }
+html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height: 38px; padding: 0 20px; font-weight: 600; }

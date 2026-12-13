@@ -305,14 +305,19 @@
   // ---------------- the page ----------------
   function ui(env) {
     var view = env.view, esc = env.esc;
-    var RANGES = [{ id: 5, name: 'Last 5' }, { id: 10, name: 'Last 10' }, { id: 20, name: 'Last 20' }, { id: 0, name: 'All' }];
-    function S() { if (!view.pua) view.pua = { n: 10, who: null, tip: {}, from: 'mygame' }; return view.pua; }
+    function S() { if (!view.pua) view.pua = { n: 10, tour: false, who: null, tip: {}, from: 'mygame' }; return view.pua; }
     function who() { var s = S(), names = env.players(); if (!s.who || !names.some(function (n) { return env.same(n, s.who); })) s.who = env.who(); return s.who; }
     function data() {
-      var s = S(), w = who(), bl = env.bench(w), list = env.rounds(w).filter(function (r) { return !r.scoreOnly; })
-        .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
-      if (s.n) list = list.slice(0, s.n);
-      var C = collect(list, env.SG, bl); return { w: w, bl: bl, blName: env.SG.baseline(bl).name, R: analyse(C, env.SG, bl, { ladder: env.ladder ? env.ladder(w) : null }) };
+      // v325 (Scott): the same time frame as My Game – a period, the last 1–4 rounds, or Choose (one tournament's rounds) – and the
+      // choice carries between the two pages. "Tournaments" keeps only the rounds tagged as a tournament in that time frame.
+      var s = S(), w = who(), bl = env.bench(w), Pd = env.period ? env.period(w) : null;
+      var list = (Pd ? Pd.rounds : env.rounds(w)).filter(function (r) { return !r.scoreOnly; }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+      if (!Pd && s.n) list = list.slice(0, s.n);
+      var tourN = list.filter(function (r) { return r.play === 'tournament'; }).length;
+      if (s.tour) list = list.filter(function (r) { return r.play === 'tournament'; });
+      var C = collect(list, env.SG, bl);
+      return { w: w, bl: bl, blName: env.SG.baseline(bl).name, periodHTML: Pd ? Pd.html : '', periodName: Pd ? Pd.name : '', tourN: tourN,
+        R: analyse(C, env.SG, bl, { ladder: env.ladder ? env.ladder(w) : null }) };
     }
     function sg(v) { return v == null ? '–' : (v >= 0 ? '+' : '−') + f1(v); }
     function tip(k, label) { return '<button class="puai" data-act="puatip" data-v="' + k + '" aria-label="' + esc(label) + '" aria-expanded="' + !!S().tip[k] + '">i</button>'; }
@@ -345,9 +350,12 @@
     function html() {
       var s = S(), d = data(), R = d.R, names = env.players();
       var h = '<div class="frostpage theme-sky bzpage puapage" id="puapage"><div class="topbar frost">' + (s.from === 'mygame' ? '<button class="txt frostbtn" data-act="mygame">‹ My Game</button>' : '<button class="txt frostbtn" data-act="home">‹ Home</button>') +
-        '<div class="title"><b>Putting</b><span>' + esc((d.w ? d.w + ' · ' : '') + R.rounds + ' round' + (R.rounds === 1 ? '' : 's') + ' · vs ' + d.blName) + '</span></div><span class="tbspace"></span></div>';
+        '<div class="title"><b>Putting</b><span>' + esc((d.w ? d.w + ' · ' : '') + R.rounds + (s.tour ? ' tournament' : '') + ' round' + (R.rounds === 1 ? '' : 's') + ' · vs ' + d.blName) + '</span></div><span class="tbspace"></span></div>';
       if (names.length > 1) h += '<div class="hchips" id="puawho">' + names.map(function (n) { var on = env.same(n, d.w); return '<button class="frostchip' + (on ? ' sel' : '') + '" data-act="puawho" data-v="' + esc(n) + '" aria-pressed="' + on + '">' + esc(n) + '</button>'; }).join('') + '</div>';
-      h += '<div class="bzseg" id="puarange" role="group" aria-label="Rounds">' + RANGES.map(function (r) { var on = r.id === s.n; return '<button class="' + (on ? 'sel' : '') + '" data-act="puarange" data-v="' + r.id + '" aria-pressed="' + on + '">' + r.name + '</button>'; }).join('') + '</div>';
+      h += '<div class="puaper mygamepage">' + d.periodHTML + '</div>' +
+        '<div class="bzseg puatour" id="puatour" role="group" aria-label="Which rounds">' + [[false, 'All rounds'], [true, 'Tournaments' + (d.tourN ? ' (' + d.tourN + ')' : '')]].map(function (o) { var on = !!s.tour === o[0];
+          return '<button class="' + (on ? 'sel' : '') + '" data-act="puatour" data-v="' + (o[0] ? 1 : 0) + '" aria-pressed="' + on + '">' + o[1] + '</button>'; }).join('') + '</div>';
+      if (s.tour && !d.tourN) return h + '<div class="frostcard bzcard" id="puaempty"><h3 class="bzh">No tournament rounds here</h3><p class="muted">None of the rounds in ' + esc((d.periodName || 'this time frame').toLowerCase()) + ' is tagged as a tournament. Tag a round on its scorecard, or pick a wider time frame.</p></div></div>';
       if (!R.putts) return h + '<div class="frostcard bzcard" id="puaempty"><h3 class="bzh">Putting analysis</h3><p>' + esc(R.head.sub) + '</p></div></div>';
       // headline + tiles
       h += '<div class="frostcard bzcard puahead" id="puahead"><p class="puaeye">Where your putting strokes go</p><h3 class="puat">' + esc(R.head.title) + '</h3><p class="puasub">' + esc(R.head.sub) + '</p>' +
@@ -393,6 +401,7 @@
       var s = S();
       if (a === 'puaopen') { s.from = view.screen === 'mygame' ? 'mygame' : 'home'; if (env.who) s.who = env.who(); view.screen = 'putting'; env.render(); window.scrollTo(0, 0); return true; }
       if (a === 'puarange') { s.n = +v || 0; env.render(); return true; }
+      if (a === 'puatour') { s.tour = v === '1'; env.render(); return true; }
       if (a === 'puawho') { s.who = v; env.render(); return true; }
       if (a === 'puaband') { s.band = v; env.render(); return true; }
       if (a === 'puatip') { s.tip[v] = !s.tip[v]; env.render(); return true; }
