@@ -106,6 +106,11 @@
         log(dr.ok ? 'drill from the watch: ' + e.drill + ' ' + e.score : 'drill from the watch refused: ' + (dr.reason || ''));
         acks = Core.pushAck(acks, e.id, dr.ok, dr.reason); return;
       }
+      if (e.type === 'tstroke') { // v329: one practice stroke, live (Tempo practice)
+        var ts; try { ts = A && A.tempoStrokeIn ? A.tempoStrokeIn(e) : { ok: false, retry: true }; } catch (x) { ts = { ok: false, reason: 'bad' }; }
+        if (ts.retry) { later[it.qid] = 1; return; }
+        acks = Core.pushAck(acks, e.id, ts.ok, ts.reason); return;
+      }
       if (e.type === 'tempo') { // v326: a tempo trainer session from the watch (Putting tempo beta)
         var tr; try { tr = A && A.tempoIn ? A.tempoIn(e) : { ok: false, retry: true }; } catch (x) { tr = { ok: false, reason: 'bad' }; }
         if (tr.retry) { later[it.qid] = 1; return; }

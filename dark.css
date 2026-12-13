@@ -8892,6 +8892,145 @@ html.dark .tvpage .tvmark .tvundo {
   background: #272623;
   border: 1px solid rgba(163, 161, 153, 0.12);
 }
+html.dark .tpcard .tpbeta {
+  background: rgba(239, 159, 39, 0.2);
+  color: #e7be77;
+}
+html.dark .tpcard .tpsub {
+  color: #b8b6b0;
+}
+html.dark .tpcard .tplegend {
+  color: #b8b6b0;
+}
+html.dark .tpcard .tprow i {
+  background: rgba(110, 107, 99, 0.06);
+}
+html.dark .tpcard u.w {
+  background: #474641;
+}
+html.dark .tpcard u.o {
+  background: #1f9d55;
+}
+html.dark .tlpage {
+  background: #6c6a62;
+  color: #ececeb;
+}
+html.dark .tlpage .tlback {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #8fd6a8;
+}
+html.dark .tlpage .tldelay {
+  color: #9e9c94;
+}
+html.dark .tlpage .tldelay button {
+  background: #6a6860;
+  color: #d6d5d1;
+  border: 1px solid #a3a199;
+  box-shadow: none;
+}
+html.dark .tlpage .tldelay button.on {
+  background: #1f8a4c;
+  color: #ffffff;
+  border-color: #7be1a6;
+}
+html.dark .tlpage .tlempty {
+  color: #9e9c94;
+}
+html.dark .tlpage .tlempty b {
+  color: #ececeb;
+}
+html.dark .tlpage .tll {
+  color: #9e9c94;
+}
+html.dark .tlpage .tll span {
+  color: #b9b7b2;
+}
+html.dark .tlpage .tl0 {
+  stroke: #cccac6;
+}
+html.dark .tlpage .tlmark {
+  stroke: #b9b7b2;
+}
+html.dark .tlpage .tlmark.tgt {
+  stroke: #2e2d2a;
+}
+html.dark .tlpage .tlmark.you {
+  stroke: #ef9f27;
+}
+html.dark .tlpage .tlmt {
+  fill: #4c4a45;
+}
+html.dark .tlpage .tlmt.tgt {
+  fill: #2e2d2a;
+}
+html.dark .tlpage .tlmt.you {
+  fill: #ef9f27;
+}
+html.dark .tlpage .tlpre {
+  fill: none;
+  stroke: #2e2d2a;
+}
+html.dark .tlpage .tlact {
+  fill: none;
+  stroke: #ef9f27;
+}
+html.dark .tlpage .tlghost {
+  fill: none;
+  stroke: #ef9f27;
+}
+html.dark .tlpage .tldif {
+  fill: none;
+  stroke: #373632;
+}
+html.dark .tlpage .tlfast {
+  fill: #ef9f27;
+}
+html.dark .tlpage .tlslow {
+  fill: #378add;
+}
+html.dark .tlpage .tlmeta {
+  color: #9e9c94;
+}
+html.dark .tlpage .tlbig span {
+  color: #9e9c94;
+}
+html.dark .tlpage .tlbig.on {
+  color: #73e08e;
+}
+html.dark .tlpage .tlbig.off {
+  color: #e5b56c;
+}
+html.dark .tlpage .tlsm {
+  color: #9e9c94;
+}
+html.dark .tlpage .tlrow b.g {
+  color: #73e08e;
+}
+html.dark .tlpage .tlrow b.a {
+  color: #e5b56c;
+}
+html.dark .tlpage .tlrow small {
+  color: #9e9c94;
+}
+html.dark .tlpage .tlkey {
+  color: #9e9c94;
+}
+html.dark .tlpage .tlkey .k {
+  border-top: 2px solid #ef9f27;
+}
+html.dark .tlpage .tlkey .k.pre {
+  border-top: 2px dashed #4b4a44;
+}
+html.dark .tlpage .tlkey .k.slow {
+  border: 0;
+  background: #378add;
+}
+html.dark .tlpage .tlkey .k.fast {
+  border: 0;
+  background: #ef9f27;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

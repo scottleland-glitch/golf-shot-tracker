@@ -48,18 +48,22 @@ final class TempoEngine: ObservableObject {
     func takePutt() -> String? {
         let t = TempoEngine.now(), from = armedAt
         armedAt = t
-        var found: TempoStroke? = nil, tr: [Int]? = nil
+        var found: TempoStroke? = nil, tr: [Int]? = nil, hf: TempoDetect.HiFi? = nil
         q.sync {
             self.scan()
             found = TempoDetect.pick(self.seen.filter { $0.start >= from }, before: t)
-            if let s = found { tr = TempoDetect.trace(gyro: self.gyro.filter { $0.t >= s.hit - 2.5 && $0.t <= s.hit + 1.5 }, stroke: s) }
+            if let s = found { tr = TempoDetect.trace(gyro: self.gyro.filter { $0.t >= s.hit - 2.5 && $0.t <= s.hit + 1.5 }, stroke: s); hf = self.hifiNow(s) }
         }
         guard let s = found else { return nil }
         var o: [String: Any] = ["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "n": seenCount(from: from, to: t)]
         if let tr = tr { o["tr"] = tr }   // the stroke's curve (150 points) for the overlay charts
+        if let h = hf { o["hf"] = ["hz": h.hz, "s": h.s, "i": h.i] }   // v329: the whole stroke at 200 a second
         guard let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) else { return nil }
         return j
     }
+    /// v329: the whole stroke, high fidelity (on the queue).
+    private func hifiNow(_ s: TempoStroke) -> TempoDetect.HiFi? { TempoDetect.hifi(gyro: gyro.filter { $0.t >= s.start - 1.0 && $0.t <= s.finish + 1.0 }, stroke: s) }
+    func hifiOf(_ s: TempoStroke) -> TempoDetect.HiFi? { var h: TempoDetect.HiFi? = nil; q.sync { h = self.hifiNow(s) }; return h }
     /// v327: a stroke's curve from the samples still kept (for Validate).
     func traceOf(_ s: TempoStroke) -> [Int]? {
         var tr: [Int]? = nil
@@ -182,19 +186,43 @@ final class TempoTrainer: ObservableObject {
     }
 
     func begin() {
+        newSession()
         gen += 1; pace = []; hits = []; cycle = 0; jitter = []; lit = 0; phase = .pace
         let g = gen
         TempoEngine.shared.onStroke = { [weak self] s in self?.got(s, g) }
         TempoEngine.shared.need("trainer", true)
     }
     func skipPace() { startTraining() }
+    // v329: every stroke goes to the phone as it happens (Tempo practice on the phone / TV): the numbers, the target, and the whole stroke.
+    private(set) var sessionId = ""
+    private var startedWall = Date().timeIntervalSince1970
+    private var liveN = 0
+    private var liveBeat: Bool? = nil
+    private func live(_ s: TempoStroke, beat: Bool?) {
+        guard !sessionId.isEmpty else { return }
+        liveN += 1
+        let n = liveN, ph = phase.rawValue, taps = tapsNow && (phase == .train || phase == .fade), tg = target
+        let started = backAt
+        DispatchQueue.main.async {   // after got() has worked out the beat for this stroke
+            var o: [String: Any] = ["sess": self.sessionId, "n": n, "ph": ph, "tap": taps, "tb": tg.back, "tf": tg.fwd,
+                                    "b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src]
+            if let b = self.liveBeat, ph == "train" || ph == "fade" { o["beat"] = b }
+            if taps { o["late"] = TempoDetect.r3(s.start - started) }   // takeaway vs the first tap (+ = late)
+            if let h = TempoEngine.shared.hifiOf(s) { o["hf"] = ["hz": h.hz, "s": h.s, "i": h.i] }
+            self.liveBeat = nil
+            if let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) { WatchStore.shared.sendTempoStroke(j) }
+        }
+    }
+    private func newSession() { sessionId = "ts" + String(Int(Date().timeIntervalSince1970)); liveN = 0; startedWall = Date().timeIntervalSince1970 }
     func beginValidate() {
+        newSession()
         gen += 1; vals = []; hits = []; pace = []; validateSaved = false; lit = 0; phase = .validate
         vStartWall = Date().timeIntervalSince1970
         let g = gen
         TempoEngine.shared.onStroke = { [weak self] s in
             guard let self = self, g == self.gen, self.phase == .validate else { return }
             self.vals.append(VStroke(s: s, tr: TempoEngine.shared.traceOf(s)))
+            self.live(s, beat: nil)   // v329: also live on the phone
         }
         TempoEngine.shared.need("trainer", true)
     }
@@ -221,12 +249,14 @@ final class TempoTrainer: ObservableObject {
 
     private func got(_ s: TempoStroke, _ g: Int) {
         guard g == gen else { return }
+        live(s, beat: nil)
         switch phase {
         case .pace:
             pace.append(s)
             if pace.count >= TempoTrainer.PACE_N { startTraining() }
         case .train, .fade:
             let beat = abs(s.ratio - 2.0) <= 0.2 && (!tapsNow || abs(s.start - backAt) <= 0.15)
+            liveBeat = beat
             hits.append(Hit(ph: phase.rawValue, b: s.back, f: s.fwd, r: s.ratio, sz: s.size, src: s.src, beat: beat, tapped: tapsNow))
             WKInterfaceDevice.current().play(beat ? .success : .click)   // quick feedback: on the beat or not
         default: break
@@ -280,7 +310,7 @@ final class TempoTrainer: ObservableObject {
     }
     /// The session for the phone (event "tempo").
     func summaryJSON() -> String? {
-        var o: [String: Any] = ["day": WatchStore.today(), "tb": target.back, "tf": target.fwd, "pause": pause, "rest": rest, "cue": cue,
+        var o: [String: Any] = ["sess": sessionId, "min": Swift.max(1, Int(((Date().timeIntervalSince1970 - startedWall) / 60).rounded())), "day": WatchStore.today(), "tb": target.back, "tf": target.fwd, "pause": pause, "rest": rest, "cue": cue,
                                 "pace": pace.map { ["b": $0.back, "f": $0.fwd, "r": $0.ratio, "sz": $0.size, "src": $0.src] },
                                 "hits": hits.map { ["ph": $0.ph, "b": $0.b, "f": $0.f, "r": $0.r, "sz": $0.sz, "src": $0.src, "beat": $0.beat, "tap": $0.tapped] }]
         if let j = jitterMs { o["jit"] = ["avg": (j.avg * 10).rounded() / 10, "max": (j.max * 10).rounded() / 10, "n": jitter.count] }

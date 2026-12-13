@@ -90,13 +90,23 @@
   // v326 (watch-tempo branch): the putt's tempo from the watch's motion – { b: back s, f: to the strike s, r: ratio, sz: wrist turn °, src: impact|peak, n: strokes seen }.
   // Kept on the row of the putt (row.tp) only when stroke k is from the green and the numbers make sense. Nothing on the phone shows it yet.
   function tempoOf(rows, k, ev) {
-    if (typeof ev.tp !== 'string' || ev.tp.length > 2000 || SGx().lieOf(rows, k) !== 'green') return;
+    if (typeof ev.tp !== 'string' || ev.tp.length > 12000 || SGx().lieOf(rows, k) !== 'green') return;
     var o; try { o = JSON.parse(ev.tp); } catch (e) { return; }
     var b = Number(o && o.b), f = Number(o && o.f), r = Number(o && o.r), sz = Number(o && o.sz);
     if (!(b > 0.1 && b < 2 && f > 0.05 && f < 1.5 && r > 0.5 && r < 6)) return;
     rows[k].tp = { b: Math.round(b * 1000) / 1000, f: Math.round(f * 1000) / 1000, r: Math.round(r * 100) / 100, sz: sz >= 0 && sz < 180 ? Math.round(sz * 10) / 10 : null, src: o.src === 'impact' ? 'impact' : 'peak', n: Math.max(0, Math.min(50, Math.round(Number(o.n) || 0))) };
     // v327: the stroke's curve (150 points, hundredths of a rad/s, 1 s before the strike to 0.5 s after) for the overlay charts
     if (Array.isArray(o.tr) && o.tr.length === 150 && o.tr.every(function (x) { return typeof x === 'number' && isFinite(x) && Math.abs(x) <= 3000; })) rows[k].tp.tr = o.tr.map(Math.round);
+    var hf = hfOk(o.hf); if (hf) rows[k].tp.hf = hf; // v329: the whole stroke, high fidelity
+  }
+  // v329: a high-fidelity stroke { hz: 200, s: [hundredths of a rad/s …], i: [start, top, strike, finish] } – checked before it is kept
+  function hfOk(h) {
+    if (!h || typeof h !== 'object' || !Array.isArray(h.s) || h.s.length < 20 || h.s.length > 1200 || !Array.isArray(h.i) || h.i.length !== 4) return null;
+    if (!h.s.every(function (x) { return typeof x === 'number' && isFinite(x) && Math.abs(x) <= 5000; })) return null;
+    var I = h.i.map(function (x) { return Math.round(Number(x)); });
+    if (!I.every(function (x, j) { return x >= 0 && x < h.s.length && (!j || x >= I[j - 1]); })) return null;
+    var hz = Math.round(Number(h.hz)); if (!(hz >= 50 && hz <= 400)) return null;
+    return { hz: hz, s: h.s.map(Math.round), i: I };
   }
   function clubOf(row, ev) { if (typeof ev.club === 'string' && ev.club.length <= 24) setClub(row, ev.club.trim()); } // v253: the club picked on the watch (for stroke k)
   function applyShot(h, ev) {
@@ -229,5 +239,5 @@
   function pushAck(acks, id, ok, why) { acks = (acks || []).filter(function (a) { return a.id !== id; }); acks.push(ok ? { id: id, ok: 1 } : { id: id, ok: 0, why: why || '' }); return acks.slice(-ACK_MAX); }
   function knows(acks, id) { return (acks || []).some(function (a) { return a.id === id; }); }
 
-  return { VERSION: VERSION, FIN: FIN, applyEvent: applyEvent, buildState: buildState, firstOpenHole: firstOpenHole, pushAck: pushAck, knows: knows, ACK_MAX: ACK_MAX };
+  return { VERSION: VERSION, FIN: FIN, hfOk: hfOk, applyEvent: applyEvent, buildState: buildState, firstOpenHole: firstOpenHole, pushAck: pushAck, knows: knows, ACK_MAX: ACK_MAX };
 });
