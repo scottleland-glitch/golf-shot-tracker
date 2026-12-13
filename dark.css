@@ -8827,6 +8827,18 @@ html.dark .puapage .puac p span {
 html.dark .puapage .puacap {
   color: #b8b6b0;
 }
+html.dark .puapage .puacap b {
+  color: #9cb5c8;
+}
+html.dark .puapage .puadot.inz {
+  fill: #1f9d55;
+}
+html.dark .puapage .puarn.bad {
+  fill: #c2452f;
+}
+html.dark .puapage .puain .bad {
+  color: #f48b7b;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

@@ -4305,3 +4305,8 @@ html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; fo
 .puapage .puac p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: #3c4954; } .puapage .puac p span { font-weight: 600; color: #1f73c9; }
 .puapage .bzcard p.muted { font-size: 13px; line-height: 1.4; }
 .puapage .puacap { margin: -2px 0 8px; font-size: 12.5px; line-height: 1.35; color: #5b6874; font-weight: 400; }
+.puapage .puaband { margin: 4px 0 8px; }
+.puapage .puacap b { font-weight: 600; color: #1f2d38; }
+.puapage .puadot.inz { fill: #1f9d55; } .puapage .puarn.bad { fill: #c2452f; }
+.puapage .puain { margin-top: 4px; }
+.puapage .puain .bad { color: #c2452f; font-weight: 600; }

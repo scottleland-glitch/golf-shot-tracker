@@ -134,3 +134,9 @@ test('a speed problem with nothing to separate the causes says so and names the 
   assert.match(A.causes.unclear, /speed ladder/);
   assert.ok(A.causes.notes.some(n => /Pressure needs/.test(n)));
 });
+
+test('3–8 ft putts that die short: counted per range and flagged', () => {
+  const A = run([round('n', [].concat(times(6, () => [[5, 'flat-s', 'short'], [1, '', '']]), times(2, () => [[6, 'flat-s', 'long'], [1, '', '']]), times(6, () => [[4, 'flat-s', '']])))]);
+  const G = A.ranges.find(g => g.id === 'short'); assert.deepStrictEqual([G.n, G.misses, G.short], [14, 8, 6]);
+  const f = A.findings.find(x => x.k === 'shortpace'); assert.ok(f); assert.strictEqual(f.sev, 2); assert.match(f.text, /6 of 8 missed putts from 3–8 ft never reached the hole/);
+});
