@@ -122,6 +122,9 @@
     start.misses = ST.length - stMade; if (start.status === 'poor' && stLine.length * 2 < start.misses) { start.status = 'fair'; start.pace = true; }
     var lr = stL + stR; start.lean = lr >= 3 && Math.max(stL, stR) / lr >= CFG.LEAN ? (stL > stR ? 'left' : 'right') : '';
     R.start = start;
+    // v332 (Scott: Lakehouse showed 100% with misses): the headline tile is every putt from 3–5 ft – any break, read entered or not
+    var A35 = P.filter(function (p) { return inR(p, CFG.SHORT_LO, CFG.SHORT_HI); }), a35m = A35.filter(function (p) { return p.made; }).length;
+    R.made35 = { n: A35.length, made: a35m, pct: pct(a35m, A35.length) };
 
     // 3. breaking putts, 3–15 ft: why they miss
     var BK = withRd.filter(function (p) { return (p.brk === 'l' || p.brk === 'r') && inR(p, CFG.LINE_LO, CFG.LINE_HI); });
@@ -426,7 +429,7 @@
       // headline + tiles
       h += '<div class="frostcard bzcard puahead" id="puahead"><p class="puaeye">Where your putting strokes go</p><h3 class="puat">' + esc(R.head.title) + '</h3><p class="puasub">' + esc(R.head.sub) + '</p>' +
         '<div class="puatiles"><span><b class="' + (R.sgRound < -0.3 ? 'bad' : '') + '">' + sg(R.sgRound) + '</b><small>SG / round</small></span><span><b>' + R.puttsRound.toFixed(1) + '</b><small>Putts / round</small></span>' +
-        '<span><b>' + pc(R.start.short35.pct != null && R.start.short35.n >= 4 ? R.start.short35.pct : (R.bands[0] || {}).madePct) + '</b><small>' + (R.start.short35.n >= 4 ? 'Straight 3–5 ft' : 'Made under 5 ft') + '</small></span><span><b>' + R.threeRound.toFixed(1) + '</b><small>3-putts / round</small></span></div></div>';
+        '<span><b>' + (R.made35.n ? pc(R.made35.pct) : '–') + '</b><small>Made 3–5 ft (' + R.made35.made + '/' + R.made35.n + ')</small></span><span><b>' + R.threeRound.toFixed(1) + '</b><small>3-putts / round</small></span></div></div>';
       // findings
       var F = R.findings;
       if (F.length) h += '<div class="frostcard bzcard" id="puafind"><h3 class="bzh">What it means</h3>' + F.map(function (f) {
