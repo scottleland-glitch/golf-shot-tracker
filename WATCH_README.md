@@ -69,6 +69,17 @@ With no round in play, the watch home screen has **Practice drills**:
 - **Distance left starts from the club** (Scott): the Digital Crown distance after a shot starts at the distance it was hit from minus the club's carry in My Bag (330 yd par 4, Driver 250 → 80; 230 yd, 4 hybrid 200 → 30; past the pin counts as the distance past). No club or no carry → the old 150 / 100 / 30 starting points; on the green it is still 10 ft. `Rules.predictLeft`.
 - Tests: `node tests/watch-core.test.js` (and the Swift vectors it writes). The Swift screens were not compiled here – the Codemagic build is the compile check.
 
+### Putting tempo – beta (v326, `watch-tempo` branch)
+
+Off until **Settings › Beta › Putting tempo** is switched on on the iPhone (per phone; only in the watch build). Off = the watch works exactly as before.
+
+- **Tempo trainer** (watch home screen with no round, or Practice): *Find your pace* (10 normal strokes, no buzzes) → *train* (a get-ready buzz – one strong buzz or three quick taps – then the pause, then tap · tap · firm tap: start back, top, strike, at 2:1 from your own pace) → *fade* (taps every other stroke, then none) → results and **Save** (to Settings › Putting tempo on the phone). Pause 0.5–2 s and rest 3–12 s are steppers. After each stroke: a success buzz when it was on the beat (2:1 ± 0.2, started within 0.15 s of the first tap), a click when not. The trainer keeps a Golf workout running for the sensors (`tempo:<id>`, `store.tempoKey`).
+- **Buzz timing test:** every buzz records how late it fired against its plan (ms) – shown on the results and on the phone ("buzz timing ±6 ms (worst 14)"). It measures the watch's timers, not the motor.
+- **Rounds:** with the ball on the green the sensors run; when a putt's finish is tapped, the last real stroke since the ball got there goes with the shot (`tp` on the event → `row.tp = { b, f, r, sz, src, n }` on the phone). Nothing is shown on the watch during a round (Rules of Golf 4.3a – no tempo aids in a round); the trainer can't open in a round.
+- **Detection** (`TempoDetect.swift`, the same steps as `native/tempo-core.js`): rotation from the lead wrist (CMBatchedSensorManager 200 Hz + 800 Hz acceleration on watchOS 10+, else CMMotionManager 100 Hz). A stroke = 0.4 s still at address, the back lobe, the top, the forward lobe, 0.25 s still after. back = start → top; fwd = top → the strike (a jolt in the accelerometer), else the fastest point of the forward swing (`src: peak`). The putt = the last stroke with a strike, else the last stroke – practice strokes have no strike and walking away has no stillness before it. Shared cases: `tests/fixtures/tempo-vectors.json` (written by `node --test tests/tempo.test.js`, checked by `native/watch/tests/main.swift`).
+- **Not compiled here** (no Swift toolchain): the first Codemagic build of the `watch-tempo` branch is the compile check. `NSMotionUsageDescription` is in the watch Info.plist. Still to check on a wrist: the buzz feel and timing, stroke detection against a real putter sensor, and the phone's *Putts with tempo* count after a round.
+- Next build: the Tempo card on the Putting page and tempo in the cause checks.
+
 ## Your one-time steps (about 15 minutes, in a browser)
 
 The watch app is a second "app" inside StrokeWise, so Apple needs a second ID and a second signing profile for it.

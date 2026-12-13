@@ -214,5 +214,23 @@ do {
     if !bad.isEmpty { fails += 1; print("FAIL drills: " + bad.joined(separator: "; ")) } else { print("drills: practice decodes (with defaults), an odd one is ignored, a drill event encodes") }
 }
 
+// v326: putting tempo – the same strokes as native/tempo-core.js from the same samples (tests/fixtures/tempo-vectors.json, made by tests/tempo.test.js)
+do {
+    struct TV: Decodable { var name: String; var gyro: [[Double]]; var acc: [[Double]]; var strokes: [TempoStroke]; var pick: Int }
+    let tp = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "tests/fixtures/tempo-vectors.json"
+    let tv = try JSONDecoder().decode([TV].self, from: Data(contentsOf: URL(fileURLWithPath: tp)))
+    let ms = { (r: [Double]) in MotionSample(t: r[0], x: r[1], y: r[2], z: r[3]) }
+    for c in tv {
+        let got = TempoDetect.detect(gyro: c.gyro.map(ms), acc: c.acc.map(ms))
+        var bad: [String] = []
+        if got.count != c.strokes.count { bad.append("strokes \(got.count) != \(c.strokes.count)") }
+        for (g, e) in zip(got, c.strokes) {
+            if abs(g.back - e.back) > 0.002 || abs(g.fwd - e.fwd) > 0.002 || abs(g.ratio - e.ratio) > 0.011 || abs(g.size - e.size) > 0.11 || g.src != e.src { bad.append("\(g) != \(e)") }
+        }
+        if let p = TempoDetect.pick(got), c.pick >= 0, c.pick < c.strokes.count, abs(p.start - c.strokes[c.pick].start) > 0.002 { bad.append("pick") }
+        if !bad.isEmpty { fails += 1; print("FAIL tempo \(c.name): " + bad.joined(separator: "; ")) }
+    }
+    print("tempo: \(tv.count) cases")
+}
 print("swift rules: \(vectors.count) scenarios, \(steps) steps, \(fails) failures; state decode, event encode, disk round-trip ok")
 exit(fails == 0 ? 0 : 1)

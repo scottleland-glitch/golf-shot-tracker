@@ -40,7 +40,11 @@ final class WatchStore: ObservableObject {
     /// Shots waiting to reach the phone (the "round ended" note is not a shot).
     var pendingCount: Int { snapshot.pending.filter { $0.event.type != "end" && !WatchStore.offRound($0.event.type) }.count }
     /// v312: events that belong to no round (a drill, the practice timer, a test step): kept until the phone acks them.
-    static func offRound(_ type: String) -> Bool { type == "drill" || type == "ptimer" || type == "sgt" }
+    static func offRound(_ type: String) -> Bool { type == "drill" || type == "ptimer" || type == "sgt" || type == "tempo" }
+    /// v326: Settings › Putting tempo (beta) on the phone.
+    var tempoOn: Bool { snapshot.state?.tempo == true }
+    /// v326: the trainer is open (keeps a workout running for the sensors).
+    @Published var tempoKey: String? = nil
     /// v281: drills scored here that the phone hasn't logged yet.
     var drillsWaiting: Int { snapshot.pending.filter { $0.event.type == "drill" }.count }
     /// v281: the drills the phone sent (nil = the practice plan is off on the phone, or nothing has arrived yet).
@@ -149,6 +153,7 @@ final class WatchStore: ObservableObject {
     /// v312: the timer or the test in play on this watch – what the app opens by itself and keeps a workout for. A round wins.
     var activityKey: String? {
         if roundOnWatch { return nil }
+        if let k = tempoKey { return k }   // v326: the tempo trainer
         if let t = timer, timerActive, !snapshot.ended.contains("pt:" + t.id) { return "pt:" + t.id }
         if let g = test, testCurrent != nil, PTimer.nowMs() - g.u < 6 * 3600 * 1000 { return "sgt:" + g.id }
         return nil
@@ -166,6 +171,35 @@ final class WatchStore: ObservableObject {
         var m = snapshot.state.map { RoundModel(state: $0) } ?? RoundModel()
         for p in snapshot.pending where p.event.roundId == m.roundId && !WatchStore.offRound(p.event.type) { _ = m.apply(p.event) }
         model = m
+        tempoRoundCheck()
+    }
+    /// v326: during a round with tempo on, the sensors run while the ball is on the green (from arriving there to the hole's last putt).
+    func tempoRoundCheck() {
+        var onGreen = false
+        if tempoOn, roundOnWatch, !model.roundOver {
+            let h = model.hole(model.currentHole)
+            onGreen = !h.done && h.rows.count >= 2 && Rules.lieOf(h.rows, h.rows.count - 1) == "green"
+        }
+        TempoEngine.shared.setRoundCapture(onGreen)
+    }
+    /// v326: the tempo trainer opens (a Golf workout keeps the app and the sensors running) or closes.
+    func tempoTrainer(_ open: Bool) {
+        if open {
+            guard !roundOnWatch, tempoKey == nil else { return }
+            tempoKey = "tempo:" + String(Int(Date().timeIntervalSince1970))
+            evaluateWorkout()
+        } else {
+            TempoTrainer.shared.stop()
+            tempoKey = nil
+            evaluateWorkout()
+        }
+    }
+    /// v326: a trainer session to the phone (it keeps it under Settings › Putting tempo).
+    func logTempo(_ json: String) {
+        snapshot.seq += 1
+        let ev = WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: Date().timeIntervalSince1970 * 1000, roundId: "", type: "tempo", hole: 0,
+                            day: WatchStore.today(), tp: json)
+        queueDrill(ev)
     }
     private func commit() {
         persistence.save(snapshot)   // immediately, on every change
@@ -212,10 +246,10 @@ final class WatchStore: ObservableObject {
     // MARK: from the golfer
 
     func makeEvent(_ type: String, hole: Int, k: Int? = nil, fin: String? = nil, dir: String? = nil, dist: Int? = nil,
-                   hz: String? = nil, edit: Bool = false, pin: String? = nil, club: String? = nil, rd: String? = nil) -> WatchEvent {
+                   hz: String? = nil, edit: Bool = false, pin: String? = nil, club: String? = nil, rd: String? = nil, tp: String? = nil) -> WatchEvent {
         snapshot.seq += 1
         return WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: Date().timeIntervalSince1970 * 1000, roundId: model.roundId,
-                          type: type, hole: hole, k: k, fin: fin, dir: dir, dist: dist, hz: hz, drop: nil, edit: edit ? true : nil, pin: pin, club: club, rd: rd)
+                          type: type, hole: hole, k: k, fin: fin, dir: dir, dist: dist, hz: hz, drop: nil, edit: edit ? true : nil, pin: pin, club: club, rd: rd, tp: tp)
     }
 
     /// A confirmed shot (or edit, delete, undo): kept on disk first, shown at once, then sent.
@@ -322,7 +356,7 @@ final class WatchStore: ObservableObject {
             if snapshot.state == nil { endWorkout(markEnded: false); return }   // nothing ever arrived: don't leave a workout running for no round
         }
         // v312: a timer's / test's workout runs while it is in play; it ends when it is finished, ended here or gone
-        if let wr = snapshot.workoutRound, wr.hasPrefix("pt:") || wr.hasPrefix("sgt:") || wr.hasPrefix("sess:") {
+        if let wr = snapshot.workoutRound, wr.hasPrefix("pt:") || wr.hasPrefix("sgt:") || wr.hasPrefix("sess:") || wr.hasPrefix("tempo:") {
             let live = activityKey == wr
             if w.isActive && !live { endWorkout(markEnded: false); return }
             if live && !w.isActive && exitPhase == nil { w.recover(); return }

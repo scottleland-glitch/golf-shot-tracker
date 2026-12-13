@@ -30,6 +30,8 @@
 	<array>
 		<string>workout-processing</string>
 	</array>
+	<key>NSMotionUsageDescription</key>
+	<string>Strokewise uses your wrist's motion to measure your putting tempo (Putting tempo beta, turned on in Settings on your iPhone).</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Strokewise reads your heart rate and activity during a round so the Golf workout it records is complete.</string>
 	<key>NSHealthUpdateUsageDescription</key>

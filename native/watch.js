@@ -79,7 +79,7 @@
     }, function (e) { launchBusy = false; log('watch app launch failed: ' + (e && e.message || e)); });
   }
   function push(force) {
-    var r = currentRound(), st = Core.buildState(r, loadAcks(), { clubs: app() && app().clubs ? app().clubs() : [] });
+    var r = currentRound(), st = Core.buildState(r, loadAcks(), { clubs: app() && app().clubs ? app().clubs() : [], tempo: !!(app() && app().tempoOn && app().tempoOn()) });
     try { var pr = app() && app().practice ? app().practice() : null; if (pr) st.practice = pr; } catch (e) { log('practice for the watch failed: ' + (e && e.message || e)); } // v281: drills
     try { var A0 = app(); if (A0 && A0.ptimer) { var tm = A0.ptimer(); if (tm) st.ptimer = tm; } if (A0 && A0.sgt) { var tg0 = A0.sgt(); if (tg0) st.sgt = tg0; } } catch (e) { log('timer / test for the watch failed: ' + (e && e.message || e)); } // v312
     var body = JSON.stringify(st), same = JSON.stringify(Object.assign({}, st, { ts: 0 }));
@@ -105,6 +105,11 @@
         if (dr.retry) { later[it.qid] = 1; return; } // stays in the phone's queue for next time
         log(dr.ok ? 'drill from the watch: ' + e.drill + ' ' + e.score : 'drill from the watch refused: ' + (dr.reason || ''));
         acks = Core.pushAck(acks, e.id, dr.ok, dr.reason); return;
+      }
+      if (e.type === 'tempo') { // v326: a tempo trainer session from the watch (Putting tempo beta)
+        var tr; try { tr = A && A.tempoIn ? A.tempoIn(e) : { ok: false, retry: true }; } catch (x) { tr = { ok: false, reason: 'bad' }; }
+        if (tr.retry) { later[it.qid] = 1; return; }
+        log('tempo session from the watch: ' + (tr.ok ? 'saved' : 'refused ' + (tr.reason || ''))); acks = Core.pushAck(acks, e.id, tr.ok, tr.reason); return;
       }
       if (e.type === 'ptimer' || e.type === 'sgt') { // v312: the practice timer / a test step from the watch (no round needed)
         var pr2; try { pr2 = !A ? { ok: false, retry: true } : e.type === 'ptimer' ? A.ptimerIn(JSON.parse(e.pt || 'null')) : A.sgtIn(e); } catch (x) { pr2 = { ok: false, reason: 'bad' }; }

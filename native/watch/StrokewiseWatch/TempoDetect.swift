@@ -1,0 +1,159 @@
+// StrokeWise watch – v326 (Scott, watch-tempo branch): putting tempo from the wrist's motion. Foundation only, so it runs in the Linux
+// checks (native/watch/tests/main.swift reads tests/fixtures/tempo-vectors.json). A line-by-line copy of native/tempo-core.js – change both.
+//
+// A stroke = still at address (0.4 s+), a back lobe (the wrist turns one way), the top (it turns the other way), a forward lobe,
+// then still again (holding the finish). back = start → top; fwd = top → the strike (a jolt in the accelerometer), or the fastest
+// point of the forward swing when there is no clear strike. ratio = back / fwd (tour putting tempo is about 2:1). size = the wrist's
+// turn on the way back, in degrees. On the course the putt is the last stroke with a strike (else the last stroke) before the finish
+// is tapped – practice strokes have no strike, and walking away has no stillness before it.
+import Foundation
+
+struct MotionSample: Equatable {
+    var t: Double
+    var x: Double
+    var y: Double
+    var z: Double
+    var mag: Double { (x * x + y * y + z * z).squareRoot() }
+}
+
+struct TempoStroke: Codable, Equatable {
+    var start: Double
+    var top: Double
+    var hit: Double
+    var finish: Double
+    var back: Double
+    var fwd: Double
+    var ratio: Double
+    var size: Double
+    var src: String      // impact | peak
+    var pre: Double
+}
+
+enum TempoDetect {
+    static let ON = 0.10, STILL = 0.05, PRE_STILL = 0.4, GAP = 0.25, POST_STILL = 0.25, FLOOR = 0.025, SMOOTH = 0.025
+    static let BACK_MIN = 0.20, BACK_MAX = 1.6, FWD_MIN = 0.12, FWD_MAX = 1.2, FWD_AREA = 0.7, START_FRAC = 0.03
+    static let IMP_MIN_G = 0.08, IMP_X = 4.0, RATIO_MIN = 0.8, RATIO_MAX = 5.0
+
+    static func smooth(_ S: [MotionSample]) -> [MotionSample] {
+        var out: [MotionSample] = []; out.reserveCapacity(S.count)
+        var j0 = 0, sx = 0.0, sy = 0.0, sz = 0.0
+        for i in 0..<S.count {
+            sx += S[i].x; sy += S[i].y; sz += S[i].z
+            while S[i].t - S[j0].t > SMOOTH { sx -= S[j0].x; sy -= S[j0].y; sz -= S[j0].z; j0 += 1 }
+            let n = Double(i - j0 + 1)
+            out.append(MotionSample(t: (S[i].t + S[j0].t) / 2, x: sx / n, y: sy / n, z: sz / n))
+        }
+        return out
+    }
+    /// The main turning axis of S[a...b]: the largest eigenvector of Σ ω ωᵀ (power iteration).
+    static func axis(_ S: [MotionSample], _ a: Int, _ b: Int) -> [Double] {
+        var m = [Double](repeating: 0, count: 9)
+        for i in a...b { let v = [S[i].x, S[i].y, S[i].z]; for r in 0..<3 { for c in 0..<3 { m[r * 3 + c] += v[r] * v[c] } } }
+        var u = [1.0, 1.0, 1.0]
+        for _ in 0..<30 {
+            var nu = [0.0, 0.0, 0.0]
+            for r in 0..<3 { for c in 0..<3 { nu[r] += m[r * 3 + c] * u[c] } }
+            let l = (nu[0] * nu[0] + nu[1] * nu[1] + nu[2] * nu[2]).squareRoot()
+            if l == 0 { return [1, 0, 0] }
+            u = [nu[0] / l, nu[1] / l, nu[2] / l]
+        }
+        return u
+    }
+    /// Moving stretches (index pairs); open = still moving when the samples end.
+    static func segments(_ S: [MotionSample]) -> [(a: Int, b: Int, open: Bool)] {
+        var seg: [(a: Int, b: Int, open: Bool)] = [], a = -1, lastOn = -1
+        for i in 0..<S.count {
+            let on = S[i].mag > ON
+            if on { if a < 0 { a = i }; lastOn = i }
+            else if a >= 0 && S[i].mag < STILL && S[i].t - S[lastOn].t > GAP { seg.append((a, lastOn, false)); a = -1 }
+        }
+        if a >= 0 { seg.append((a, lastOn, true)) }
+        return seg
+    }
+    static func stillAfter(_ S: [MotionSample], _ b: Int) -> Double? {
+        var i = b + 1
+        while i < S.count { if S[i].mag > ON { return S[i].t - S[b].t }; i += 1 }
+        let left = S[S.count - 1].t - S[b].t
+        return left >= POST_STILL ? left : nil
+    }
+    static func stillBefore(_ S: [MotionSample], _ a: Int) -> Double {
+        var i = a - 1
+        while i >= 0 && S[i].mag < ON { i -= 1 }
+        return S[a].t - (i >= 0 ? S[i].t : S[0].t)
+    }
+
+    /// All strokes in the samples, oldest first. acc: user acceleration (g) for the strike – empty = none.
+    static func detect(gyro: [MotionSample], acc: [MotionSample]) -> [TempoStroke] {
+        guard gyro.count >= 10 else { return [] }
+        let S = smooth(gyro)
+        var out: [TempoStroke] = []
+        for g in segments(S) {
+            if g.open { continue }
+            var a = g.a
+            let b = g.b
+            while a > 0 && S[a - 1].mag > FLOOR { a -= 1 }
+            let pre = stillBefore(S, a)
+            guard pre >= PRE_STILL, let post = stillAfter(S, b), post >= POST_STILL else { continue }
+            let u = axis(S, a, b)
+            var p: [Double] = (a...b).map { S[$0].x * u[0] + S[$0].y * u[1] + S[$0].z * u[2] }
+            let head = Array(p.prefix(5))
+            if p[0] < 0 || abs(head.min() ?? 0) > abs(head.max() ?? 0) { p = p.map { -$0 } }
+            var top = -1, peakB = 0.0, iPeakB = 0
+            for k in 0..<p.count {
+                if p[k] > peakB { peakB = p[k]; iPeakB = k }
+                if p[k] < -STILL && peakB > ON { top = k; break }
+            }
+            guard top >= 1 else { continue }
+            var z = top
+            while z > 0 && p[z] < 0 { z -= 1 }
+            let den = p[z] - p[z + 1]
+            let tTop = S[a + z].t + (S[a + z + 1].t - S[a + z].t) * (p[z] / (den == 0 ? 1 : den))
+            var st = iPeakB
+            while st > 0 && p[st - 1] > Swift.max(peakB * START_FRAC, FLOOR) { st -= 1 }
+            let tStart = S[a + st].t
+            var backArea = 0.0
+            var j = st
+            while j < z { backArea += p[j] * (S[a + j + 1].t - S[a + j].t); j += 1 }
+            var end = top, peakF = 0.0, iPeakF = top, fwdArea = 0.0
+            while end < p.count - 1 && p[end] < STILL {
+                if -p[end] > peakF { peakF = -p[end]; iPeakF = end }
+                fwdArea += -p[end] * (S[a + end + 1].t - S[a + end].t)
+                end += 1
+            }
+            let tFinish = S[a + end].t, back = tTop - tStart
+            if back < BACK_MIN || back > BACK_MAX || fwdArea < FWD_AREA * backArea { continue }
+            var tImp: Double? = nil
+            if acc.count > 1 {
+                var J: [(t: Double, j: Double)] = []
+                for n in 1..<acc.count {
+                    let x = acc[n]
+                    if x.t < tTop + 0.05 || x.t > tFinish { continue }
+                    let w = acc[n - 1]
+                    J.append((x.t, ((x.x - w.x) * (x.x - w.x) + (x.y - w.y) * (x.y - w.y) + (x.z - w.z) * (x.z - w.z)).squareRoot()))
+                }
+                if J.count > 4 {
+                    let sorted = J.map { $0.j }.sorted()
+                    let med = sorted[sorted.count / 2]
+                    var best = J[0]
+                    for o in J where o.j > best.j { best = o }
+                    if best.j >= IMP_MIN_G && best.j >= IMP_X * med { tImp = best.t }
+                }
+            }
+            let tHit = tImp ?? S[a + iPeakF].t
+            let fwd = tHit - tTop
+            if fwd < FWD_MIN || fwd > FWD_MAX { continue }
+            let ratio = back / fwd
+            if ratio < RATIO_MIN || ratio > RATIO_MAX { continue }
+            out.append(TempoStroke(start: r3(tStart), top: r3(tTop), hit: r3(tHit), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
+                                   size: (backArea * 180 / Double.pi * 10).rounded() / 10, src: tImp != nil ? "impact" : "peak", pre: r2(pre)))
+        }
+        return out
+    }
+    /// The putt: the last stroke with a strike that finished before `before`, else the last stroke.
+    static func pick(_ strokes: [TempoStroke], before: Double? = nil) -> TempoStroke? {
+        let L = strokes.filter { before == nil || $0.finish <= before! }
+        return L.last(where: { $0.src == "impact" }) ?? L.last
+    }
+    static func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+    static func r3(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
+}
