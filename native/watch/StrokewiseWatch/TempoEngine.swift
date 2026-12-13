@@ -64,6 +64,12 @@ final class TempoEngine: ObservableObject {
     /// v329: the whole stroke, high fidelity (on the queue).
     private func hifiNow(_ s: TempoStroke) -> TempoDetect.HiFi? { TempoDetect.hifi(gyro: gyro.filter { $0.t >= s.start - 1.0 && $0.t <= s.finish + 1.0 }, stroke: s) }
     func hifiOf(_ s: TempoStroke) -> TempoDetect.HiFi? { var h: TempoDetect.HiFi? = nil; q.sync { h = self.hifiNow(s) }; return h }
+    /// v334 (Validate): the accelerometer jolt around a stroke, from the samples still kept.
+    func joltOf(_ s: TempoStroke) -> TempoDetect.Jolt? {
+        var r: TempoDetect.Jolt? = nil
+        q.sync { r = TempoDetect.jolt(acc: self.acc.filter { $0.t >= s.start - 0.5 && $0.t <= s.finish + 0.5 }, stroke: s) }
+        return r
+    }
     /// v327: a stroke's curve from the samples still kept (for Validate).
     func traceOf(_ s: TempoStroke) -> [Int]? {
         var tr: [Int]? = nil
@@ -210,6 +216,7 @@ final class TempoTrainer: ObservableObject {
             if let b = self.liveBeat, ph == "train" || ph == "fade" { o["beat"] = b }
             if taps { o["late"] = TempoDetect.r3(s.start - started) }   // takeaway vs the first tap (+ = late)
             if let h = TempoEngine.shared.hifiOf(s) { o["hf"] = ["hz": h.hz, "s": h.s, "i": h.i] }
+            if ph == "validate", let jt = TempoEngine.shared.joltOf(s) { o["jt"] = ["hz": jt.hz, "j": jt.j, "i": jt.i, "thr": jt.thr, "pk": jt.pk] }   // v334: the raw jolt, Validate only
             self.liveBeat = nil
             if let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) { WatchStore.shared.sendTempoStroke(j) }
         }
@@ -235,7 +242,7 @@ final class TempoTrainer: ObservableObject {
             if let tr = v.tr { o["tr"] = tr }
             return o
         }
-        let o: [String: Any] = ["kind": "validate", "day": WatchStore.today(), "wall": vStartWall, "strokes": L]
+        let o: [String: Any] = ["kind": "validate", "sess": sessionId, "day": WatchStore.today(), "wall": vStartWall, "strokes": L]   // v334: sess ties it to its live strokes (raw data)
         guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return nil }
         return s
     }

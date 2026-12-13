@@ -150,3 +150,7 @@ Tested (on Linux, in this repo):
 ## v329 – live strokes and high-fidelity traces
 - `TempoTrainer.live()` sends each stroke as `tstroke` {sess, n, ph, tap, tb, tf, b, f, r, beat, late, hf} the moment it is detected (sendMessage when the phone is reachable, else queued).
 - `hf` = {hz: 200, s: rotation rate in centi-rad/s (smoothed 10 ms), i: [start, top, strike, finish]}, padded 0.15 s, at most 1200 points. JS `hifi()` and Swift `hifi()` are line-by-line copies; tests/tempolive.test.js checks the JS side.
+
+## v334 – raw data in Validate
+- Validate strokes also carry `jt` in their live `tstroke` message: the accelerometer jolt around the stroke (start − 0.15 s → finish + 0.15 s) at 400 a second in thousandths of a g, `i` = start / top / strike / finish slots, `thr` = the spike detect() needs, `pk` = the biggest jolt after the top. JS `jolt()` and Swift `jolt()` are line-by-line copies; tests/tempolive.test.js checks the JS side. Rounds don't send it.
+- The validate session JSON now has `sess`, so the phone can join it to its live strokes.

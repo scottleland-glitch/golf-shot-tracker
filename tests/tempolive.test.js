@@ -21,3 +21,26 @@ test('prescribed keeps your backstroke, times the forward stroke to the target',
   assert.ok(M.ratio < 1.2); assert.match(L.verdict(M, 0.6, 0.3), /slow to the ball/);
   const quick = L.measures(stroke(0.9, 0.3, 6).hf); assert.match(L.verdict(quick, 0.9, 0.45), /quick to the ball/);
 });
+
+// v334 (Scott, Validate): the raw accelerometer jolt around each stroke, so the impact spike can be timed against video
+const V = require('../tempoval.js');
+test('jolt: the impact spike sits at the strike and clears the threshold; no ball → no spike', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], dur: 4.5, seed: 3 }), s = T.detect(d.gyro, d.acc)[0], jt = T.jolt(d.acc, s);
+  assert.strictEqual(s.src, 'impact'); assert.strictEqual(jt.hz, 400);
+  assert.ok(Math.abs(jt.pk - jt.i[2]) <= 1, 'biggest jolt = the strike slot'); assert.ok(jt.j[jt.pk] >= jt.thr, 'spike over the threshold');
+  assert.ok(Math.abs((jt.i[1] - jt.i[0]) / 400 - s.back) < 0.006 && Math.abs((jt.i[2] - jt.i[1]) / 400 - s.fwd) < 0.006);
+  assert.ok(JSON.stringify(jt).length < 6000, 'small enough to send live');
+  const d2 = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5, seed: 4 }), s2 = T.detect(d2.gyro, d2.acc)[0], j2 = T.jolt(d2.acc, s2);
+  assert.strictEqual(s2.src, 'peak'); assert.ok(j2.j[j2.pk] < j2.thr, 'no spike over the threshold without a ball');
+});
+test('Validate page: raw strokes matched by order, times from takeaway, raw CSV with the marks', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], dur: 4.5, seed: 3 }), s = T.detect(d.gyro, d.acc)[0];
+  const raw = { sess: 'ts1', n: 1, ph: 'validate', src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s) };
+  const sess = { sess: 'ts1', strokes: [{ t: 0, b: s.back, f: s.fwd, r: s.ratio, src: s.src }] };
+  const R = V.rawOf(sess, [raw, { sess: 'other', n: 1, ph: 'validate' }, { sess: 'ts1', n: 2, ph: 'train' }]);
+  assert.strictEqual(R.length, 1); const J = V.joltInfo(R[0]);
+  assert.ok(Math.abs(J.top - s.back) < 0.006 && Math.abs(J.hit - (s.back + s.fwd)) < 0.006 && Math.abs(J.pk - J.hit) < 0.006);
+  const csv = V.rawCsv(sess, R).split('\n'); assert.strictEqual(csv[0], 'stroke,t_ms,turn_rad_s,jolt_g,mark');
+  assert.ok(csv.some((l) => /,start$/.test(l)) && csv.some((l) => /impact \(jolt\) \+ biggest jolt$/.test(l)), 'marks in the CSV');
+  assert.match(V.strokeSVG(R[0], { back: 0.6, fwd: 0.31 }), /class="tvm v"/);
+});
