@@ -34,7 +34,7 @@
   };
   // the test's areas → plan areas, and shots a round of each (if your rounds can't say)
   var TEST_CAT = { putting: ['lag', 'short'], chipping: ['chip'], bunker: ['bunker'], wedge: ['wedges'] }, PER_ROUND = { lag: 14, short: 16, chip: 5, bunker: 1.5, wedges: 6 };
-  var TEST_NOTE = { lag: 'lag', speed: 'lag', brk: 'short', short: 'short', wedge: 'wedges', flop: 'chip' };
+  var TEST_NOTE = { lag: 'lag', speed: 'lag', short: 'short', /* v325: no 'brk' – the test's breaking-putt (read) note stays on the test */ wedge: 'wedges', flop: 'chip' };
   var TREND_K = { drive: 'drive', irons: 'irons', wedges: 'wedges', chip: 'chip', bunker: 'bunker', lag: 'putt', short: 'putt' };
   var SHARPEN = { lag: 1.5, short: 1.5, chip: 1.3, wedges: 1.3, bunker: 1.1, drive: 0.6, irons: 0.7 };
   var GROUPS = [['putt', 'Putting', ['lag', 'short']], ['short', 'Short game', ['chip', 'bunker']], ['wedge', 'Wedges', ['wedges']], ['full', 'Full swing', ['drive', 'irons']]];
@@ -155,10 +155,7 @@
     detect(ent(M, function (x) { if ((x.s.end || {}).lie === 'holed' || brk(x)) return null; return has(x.s.dir, 'left') ? 0 : has(x.s.dir, 'right') ? 1 : null; }),
       { k: 'short', noun: 'short putts', rnoun: 'short putts', words: ['missed left', 'missed right'], min: 6, focus: function (s) { return 'Short putts – start line (missing ' + LR[s] + ')'; },
         why: function (s, x, n) { return x + ' of ' + n + ' missed straight putts went ' + LR[s]; }, fam: function (s) { return 'short:' + LR[s]; } });
-    detect(ent(M.filter(brk), function (x) { if ((x.s.end || {}).lie === 'holed') return null; var br = brk(x), lf = has(x.s.dir, 'left'), rt = has(x.s.dir, 'right');
-      return (br === 'r' && lf) || (br === 'l' && rt) ? 0 : lf || rt ? 1 : null; }),
-      { k: 'short', noun: 'short putts', rnoun: 'breaking putts', words: ['missed high', 'missed low'], min: 5, bonus: 0.05, focus: function (s) { return s ? 'Reading break – missing low' : 'Reading break – missing high'; },
-        why: function (s, x, n) { return x + ' of ' + n + ' missed breaking putts were on the ' + (s ? 'low' : 'high') + ' side' + (s ? ' – play more break' : ' – firmer, or less break'); }, fam: function (s) { return 'short:' + (s ? 'low' : 'high'); } });
+    // v325 (Scott): no green-reading items in the plan – breaking putts missed high / low (v202) are shown on the Putting page only
     return F;
   }
 
@@ -215,6 +212,32 @@
     return { share: share, groups: G };
   }
 
+  // v325 (Scott): the Putting analysis (putting.js) feeds the plan – short putts dying short, start line, and the likely cause of bad
+  // speed (not scaling the stroke, over-correcting for slope, pressure, green-speed calibration, strike / tempo). Green reading is
+  // left out on purpose. A finding replaces the area's round finding only when it is surer (the same rule as push in roundFindings) –
+  // except that a likely speed cause also replaces the plain lag symptom ("finishing short / long"): it says why.
+  var PUTT_CAUSE = {
+    scaling: ['lag', 'Speed – scale the stroke to the distance', 'lag:scale'],
+    overread: ['lag', 'Uphill / downhill speed – too much correction', 'lag:slope'],
+    pressure: ['lag', 'Speed under pressure', 'lag:pressure'],
+    greens: ['lag', 'Speed – calibrate to the greens before you play', 'lag:greens'],
+    consistency: ['lag', 'Speed – centred strike and steady tempo', 'lag:strike'] };
+  function puttFindings(ctx, F, now) {
+    var PT = ctx.PUTT || (typeof PUTT !== 'undefined' ? PUTT : null); if (!PT || !ctx.SG) return;
+    var rs = (ctx.rounds || []).filter(function (r) { var t = Date.parse(r.date); return !r.scoreOnly && !isNaN(t) && t <= now + DAY && (now - t) / DAY <= CFG.findDays; });
+    if (!rs.length) return;
+    var R; try { R = PT.analyse(PT.collect(rs, ctx.SG, ctx.bl), ctx.SG, ctx.bl, { ladder: ctx.ladder || null }); } catch (e) { return; }
+    var src = 'the Putting analysis (' + rs.length + ' round' + (rs.length === 1 ? '' : 's') + ')';
+    var put = function (k, focus, why, x, n, fm) { var o = { k: k, focus: focus, why: why, conf: conf(x, n), src: 'rounds', fam: fm, source: src };
+      if (!F[k] || F[k].conf < o.conf) F[k] = o; };
+    var G = (R.ranges || [])[0];
+    if (G && G.misses >= 4 && G.shortPct >= 50) put('short', 'Short putts – pace past the hole', G.short + ' of ' + G.misses + ' missed putts from 3–8 ft never reached the hole', G.shortPct / 100, G.misses, 'short:short');
+    var st = R.start; if (st && st.status === 'poor') put('short', 'Short putts – start line', 'Straight 3–8 footers: ' + st.made + ' of ' + st.n + ' made (benchmark ' + Math.round(st.benchPct) + '%)', 0.7, st.n, 'short:line');
+    (R.causes && R.causes.list || []).forEach(function (c) { var m = PUTT_CAUSE[c.k]; if (!m || c.conf !== 'likely') return;
+      // a likely cause beats the plain symptom in the same area ("finishing short" → why it finishes short)
+      var cur = F[m[0]], o = { k: m[0], focus: m[1], why: c.ev[0].replace(/\.$/, ''), conf: conf(0.6 + 0.05 * c.ev.length, R.causes.n), src: 'rounds', fam: m[2], source: src };
+      if (!cur || cur.conf < o.conf || /^lag:(short|long)$/.test(cur.fam || '')) { if (cur) o.conf = Math.max(o.conf, cur.conf); F[m[0]] = o; } });
+  }
   function build(ctx) {
     var now = ctx.now || Date.now(), A = areaNeeds(ctx.rounds || [], ctx.SG, ctx.MYGAME, ctx.bl, now), logs = (ctx.logs || []).filter(function (e) { return e && e.min > 0 && Date.parse(e.date) <= now + DAY; });
     var keys = ctx.MYGAME.SPOKES.map(function (s) { return s.k; }), test = ctx.test, tAge = test ? (now - Date.parse(test.date)) / DAY : Infinity;
@@ -226,6 +249,7 @@
       a.value = (1 - BS.share) * (a.value || 0) + BS.share * BS.sg[k]; a.lost = Math.max(0, -a.value); a.fromBase = BS.share; });
     // 2. cause – rounds, then the test's notes; agreeing on the same fault = surer
     var F = roundFindings(A);
+    puttFindings(ctx, F, now); // v325: the Putting page's findings (not green reading – Scott)
     if (test && tw > 0) (test.coach || []).forEach(function (n) { var k = TEST_NOTE[n.k]; if (!k) return; var f = fam(k, n.text), cur = F[k];
       var tsrc = 'your skill test (' + dstr(Date.parse(test.date)) + ')';
       if (cur && cur.fam && cur.fam.split(':')[1] === f.split(':')[1]) { cur.conf = Math.min(1, cur.conf + 0.25); cur.why += ' – and your test agrees'; cur.src = 'both'; if (cur.source && cur.source.indexOf('skill test') < 0) cur.source += ' and ' + tsrc; }

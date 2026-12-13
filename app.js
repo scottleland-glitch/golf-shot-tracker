@@ -104,6 +104,15 @@
     plan: function (A) { return setupPlan(A); }, finish: function (A) { return setupFinish(A); }, update: function (A, step) { setupUpdate(A, step); },
     cancel: function () { view.screen = 'archive'; render(); }, coach: function () { setupCoach(); }, done: function () { setupDone(); } });
   // v245 Sim dispersion screens (dispersion-ui.js). tourFt: how far from the pin (ft) the player's tournament approaches from about yd (±5, fairway or tee) finished
+  // v325 (Scott): Putting analysis – My Game › Putting (putting.js)
+  var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
+    bench: function (who) { return myBench(who); }, rounds: function (who) { return finishedRoundsOf(who); }, render: function () { render(); },
+    period: function (who) { var R = mgRoundsIn(who); return { html: mgPeriodHTML(who, R.per), name: R.per.name, rounds: R.list }; }, // v325: My Game's time frame
+    ladder: function (who) { // the newest short game test with all three speed ladders (flat / uphill / downhill), for the cause checks
+      var T = sgTestsOf(who).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+      for (var i = 0; i < T.length; i++) { var sp = null; try { sp = SGTEST.score(T[i], SG, myBench(who)).skills.speed; } catch (e) {}
+        var o = {}; ((sp && sp.bySlope) || []).forEach(function (x) { o[x.k] = x.n; }); if (o.flat != null && o.up != null && o.down != null) { o.date = T[i].date; return o; } }
+      return null; } });
   var DISPUI = DISP.ui({ SG: SG, view: view, sessions: simSessions, saveSessions: saveSimSessions, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
     replay: function (rid, hi) { dspReplay(rid, hi); }, // v277 (Scott): tap a ball on Dispersion › Rounds / Pin location → ▶ Replay this hole
     baselineOf: function (who) { return myBench(who); }, render: function () { render(); }, toast: function (m) { toast(m); }, readOnly: function () { return !!CO.view; }, rounds: function (who) { return finishedRoundsOf(who); }, // v246; v247 rounds for actual dispersion: a coach viewing an athlete can't add or delete
@@ -264,6 +273,7 @@
     else if (view.screen === 'session') el.innerHTML = sessionPageHTML(); // v282: the session runs on its own page
     else if (view.screen === 'trends') el.innerHTML = trendsHTML(); // v194
     else if (view.screen === 'sgtest') el.innerHTML = SGTUI.html(); // v166
+    else if (view.screen === 'putting') el.innerHTML = PUTTUI.html(); // v325 putting analysis
     else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
     else if (view.screen === 'profile') { view.screen = 'archive'; el.innerHTML = archiveHTML(); } // v102: old Profile → Settings
     else if (view.screen === 'wedges') el.innerHTML = wedgesHTML();
@@ -2488,7 +2498,7 @@
   function mgPickHTML(who, P) {
     var rows = mgPickRows(who), G = stEvents(rows), pk = view.mgPick || {}, n = rows.filter(function (p) { return pk[p.id]; }).length;
     if (!view.mgPickOpen) return '<div class="mgpicksum" id="mgpicksum"><span>' + esc(P.name) + '</span><button class="txt" data-act="mgpickopen" id="mgpickchange">Change</button></div>';
-    var h = '<div class="stpickbox mgpickbox glass" id="mgpickbox"><p class="stnote">Tap one round for its own spider chart' + (G.length ? ', or a tournament for its rounds together' : '') + '. Tick more to add them.</p>';
+    var h = '<div class="stpickbox mgpickbox glass" id="mgpickbox"><p class="stnote">Tap one round' + (view.screen === 'putting' ? '' : ' for its own spider chart') + (G.length ? ', or a tournament for its rounds together' : '') + '. Tick more to add them.</p>';
     if (G.length) h += '<div class="stevents" id="mgevents">' + G.map(function (g) { var on = g.ids.length === n && g.ids.every(function (id) { return pk[id]; });
       return '<button class="stevent' + (on ? ' sel' : '') + '" data-act="mgpickev" data-v="' + esc(g.ids.join(',')) + '" aria-pressed="' + on + '"><b>' + esc(g.course) + '</b><span>' + esc(g.when) + ' · ' + g.ids.length + ' rounds · ' + g.holes + ' holes</span></button>'; }).join('') + '</div>';
     h += '<div class="strounds stpicklist mgpicklist" id="mgpicklist" role="group" aria-label="Choose rounds">' + rows.slice().reverse().map(function (p) { var on = !!pk[p.id];
@@ -2497,6 +2507,20 @@
       '<div class="mgpickfoot"><span>' + esc(P.name) + '</span><button class="primary" data-act="mgpickdone" id="mgpickdone">Done</button></div></div>';
     return h;
   }
+  // v325: the My Game time frame (period · last 1–4 rounds · Choose) – also on the Putting page, same choice on both
+  function mgPeriodHTML(who, P) {
+    return '<div class="stseg mgseg" id="mgperiod" role="group" aria-label="Time frame">' + MYGAME.PERIODS.map(function (x) {
+      var on = x.id === P.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="' + x.id + '" aria-pressed="' + on + '">' + x.name.replace('Last ', '') + '</button>'; }).join('') + '</div>' +
+      // v176 (Scott): or the last 2, 3 or 4 rounds – e.g. just a tournament
+      '<div class="stseg mgseg mgrseg" id="mgrounds" role="group" aria-label="Last rounds"><span>Last rounds</span>' + MYGAME.ROUND_COUNTS.map(function (n) { var on = P.id === 'r' + n;
+        return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="r' + n + '" aria-pressed="' + on + '">' + n + '</button>'; }).join('') +
+      '<button class="mgchoose' + (P.id === 'pick' ? ' sel' : '') + '" data-act="mgperiod" data-v="pick" id="mgchoose" aria-pressed="' + (P.id === 'pick') + '">Choose</button></div>' + // v288
+      (P.id === 'pick' ? mgPickHTML(who, P) : '');
+  }
+  function mgPer(who, list) { var pid = view.mgPeriod || '3m', per = /^r\d$/.test(pid) ? MYGAME.roundPeriod(+pid.slice(1), list) : MYGAME.period(pid);
+    if (pid === 'pick') per = MYGAME.pickPeriod(mgPickOf(list), list, mgPickName(list)); return per; }
+  function mgRoundsIn(who) { var list = finishedRoundsOf(who), per = mgPer(who, list), W = MYGAME.windows(per);
+    return { per: per, list: list.filter(function (r) { var t = Date.parse(r.date); return !isNaN(t) && t >= W.cur[0] && t < W.cur[1] && (!per.ids || per.ids[r.id]); }) }; }
   function mgData(who, periodId) {
     var list = finishedRoundsOf(who), newest = list.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
     var bl = myBench(who); // v177: the player's benchmark (was: this page's pick, else the newest round's)
@@ -2650,14 +2674,8 @@
       '<label class="mgbl">My benchmark ' + blSelect('mgbl', D.baseline) + '</label>' + (bset ? '' : '<button class="primary" data-act="mgblok" data-v="' + esc(D.baseline) + '" id="mgblok">Use ' + esc(blName(D.baseline)) + '</button>') +
       '<p class="help muted mgblhelp">Used everywhere: new rounds, My Game, the short game test and the reports.</p></div>';
     if (!bset) h += blCard; // v194: red at the top until it's set, then down at the bottom
-    h += quickRowHTML('mgqrow', [['tests', 'sgtlast', 'Tests'], ['trends', 'gotrends', 'Trends'], ['disp', 'dspopen', 'Dispersion']]); // v198; v245 Dispersion
-    h += '<div class="stseg mgseg" id="mgperiod" role="group" aria-label="Time frame">' + MYGAME.PERIODS.map(function (x) {
-      var on = x.id === P.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="' + x.id + '" aria-pressed="' + on + '">' + x.name.replace('Last ', '') + '</button>'; }).join('') + '</div>' +
-      // v176 (Scott): or the last 2, 3 or 4 rounds – e.g. just a tournament
-      '<div class="stseg mgseg mgrseg" id="mgrounds" role="group" aria-label="Last rounds"><span>Last rounds</span>' + MYGAME.ROUND_COUNTS.map(function (n) { var on = P.id === 'r' + n;
-        return '<button class="' + (on ? 'sel' : '') + '" data-act="mgperiod" data-v="r' + n + '" aria-pressed="' + on + '">' + n + '</button>'; }).join('') +
-      '<button class="mgchoose' + (P.id === 'pick' ? ' sel' : '') + '" data-act="mgperiod" data-v="pick" id="mgchoose" aria-pressed="' + (P.id === 'pick') + '">Choose</button></div>' + // v288
-      (P.id === 'pick' ? mgPickHTML(who, P) : '');
+    h += quickRowHTML('mgqrow', [['tests', 'sgtlast', 'Tests'], ['trends', 'gotrends', 'Trends'], ['disp', 'dspopen', 'Dispersion'], ['putt', 'puaopen', 'Putting']]); // v198; v245 Dispersion; v325 Putting
+    h += mgPeriodHTML(who, P); // v325: shared with the Putting page
     h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : ''); // v183: opened from the + menu
     var T = D.cur.tiles, Q = D.prev && D.prev.tiles;
     var tile = function (id, label, v, pv, f, better) {
@@ -2825,6 +2843,7 @@
     practice: '<circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9v4l3 2M10 3h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
     disp: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.2"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><circle cx="14.5" cy="11" r="1.6" fill="currentColor"/><circle cx="11.5" cy="14.5" r="1.6" fill="currentColor"/>', // v245
     trends: '<path d="M4 18l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 6h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    putt: '<ellipse cx="12" cy="18" rx="8" ry="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 18V4l6 2.6-6 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>', // v325
     stats: '<path d="M5 19V12M10 19V7M15 19v-5M20 19V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     plan: '<rect x="5" y="4" width="14" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
     report: '<path d="M7 3h7l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 3v4h4M9.5 12h5M9.5 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
@@ -7550,6 +7569,7 @@
     if (act === 'waclose' || act === 'wago') { var wwho = mgWho(); waMark(wwho, planData(wwho)); view.waForce = false; if (act === 'wago') { view.prLog = null; view.screen = 'ptimer'; window.scrollTo(0, 0); } /* v312: the practice timer */ render(); return; } // v221
     if (act === 'prmore') { view.prMore = view.prMore === v ? null : v; render(); return; }
     if (CO.view && act === 'home') { exitAthlete(); view.screen = 'athletes'; render(); window.scrollTo(0, 0); return; } // an athlete's ‹ Home → back to the list
+    if (/^pua/.test(act)) { PUTTUI.act(act, v); return; } // v325 putting analysis
     if (/^dsp/.test(act)) { DISPUI.act(act, v, b); return; } // v245 sim dispersion
     if (act === 'theme') { THEME.set(v); toast(v === 'dark' ? 'Dark' : v === 'auto' ? 'Matches your iPhone' : 'Light'); return; } // v314
     if (/^pt(open|leave|area|focus|pause|resume|end|endno|save|discard)$/.test(act)) { PTUI.act(act, v); return; } // v312 practice timer
