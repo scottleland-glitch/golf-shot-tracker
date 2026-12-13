@@ -60,7 +60,7 @@ test('putt speed: long misses that keep finishing short', () => {
   const f = I.checks(S, SG, 'pga', 'PGA Tour').find((x) => x.id === 'puttspeed');
   assert.ok(f, 'found');
   assert.match(f.text, /^\d+ of \d+ missed putts from 15 ft and over finished short\.$/);
-  assert.match(f.drill, /18 in past/);
+  assert.match(f.drill, /18 in long/);
   const mixed = copy('m'); let flip = 0;
   mixed.holes.forEach((h) => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k - 1].loc === 'green' && h.rows[k - 1].dist >= 15) h.rows[k].dir = flip++ % 2 ? 'short' : 'long'; });
   assert.ok(!I.checks(SG.summarize(mixed, 'pga'), SG, 'pga', 'PGA Tour').some((x) => x.id === 'puttspeed'), 'an even split is not a pattern');

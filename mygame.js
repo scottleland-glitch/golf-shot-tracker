@@ -384,7 +384,7 @@
     var pc = function (v) { return Math.round(v * 100) + '%'; }, headline, lede;
     if (gap.lostShare - gap.timeShare >= 0.15) { headline = 'Practice more ' + gap.name.toLowerCase();
       lede = gap.name + vb(gap, ' is ', ' are ') + pc(gap.lostShare) + ' of your lost strokes but ' + pc(gap.timeShare) + ' of your practice.'; }
-    else { headline = 'Your practice matches your game'; lede = 'Time on each skill is close to where your strokes go.'; }
+    else { headline = 'Your practice matches your game'; lede = 'Time on each skill is close to where you lose strokes.'; }
     return { rows: rows, gap: gap, headline: headline, lede: lede };
   }
   // The practice a round takeaway's "Work on next" points to: { spoke, focus }.

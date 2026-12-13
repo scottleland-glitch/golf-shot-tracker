@@ -137,7 +137,7 @@
     // chipping: leaving it short or running it past (v233: holed or finished inside 3 ft = a good chip, not counted)
     detect(ent(recent('chip'), function (x) { return good(x.s) ? null : has(x.s.dir, 'short') ? 0 : has(x.s.dir, 'long') ? 1 : null; }),
       { k: 'chip', noun: 'chips', rnoun: 'chips', words: ['short', 'long'], min: 5, focus: function (s) { return 'Chips finishing ' + SL[s]; },
-        why: function (s, x, n) { return x + ' of ' + n + ' chips finished ' + (s ? 'past' : 'short of') + ' the hole'; }, fam: function (s) { return 'chip:' + SL[s]; } });
+        why: function (s, x, n) { return x + ' of ' + n + ' chips finished ' + (s ? 'long of' : 'short of') + ' the hole'; }, fam: function (s) { return 'chip:' + SL[s]; } });
     // bunker: still in the sand
     var B = recent('bunker'), stay = B.filter(function (x) { return (x.s.end || {}).lie === 'bunker'; }).length;
     if (B.length >= 4 && stay >= 2 && stay / B.length >= 0.25) push('bunker', 'Getting out first time', stay + ' of ' + B.length + ' bunker shots stayed in the sand', 0.6 + stay / B.length * 0.4, B.length + 4, 'bunker:in the sand', { source: srcText('bunker shots', ent(B, function () { return null; })) });
@@ -231,7 +231,7 @@
     var put = function (k, focus, why, x, n, fm) { var o = { k: k, focus: focus, why: why, conf: conf(x, n), src: 'rounds', fam: fm, source: src };
       if (!F[k] || F[k].conf < o.conf) F[k] = o; };
     var G = (R.ranges || [])[0];
-    if (G && G.misses >= 4 && G.shortPct >= 50) put('short', 'Short putts – pace past the hole', G.short + ' of ' + G.misses + ' missed putts from 3–8 ft never reached the hole', G.shortPct / 100, G.misses, 'short:short');
+    if (G && G.misses >= 4 && G.shortPct >= 50) put('short', 'Short putts – finish them long', G.short + ' of ' + G.misses + ' missed putts from 3–8 ft never reached the hole', G.shortPct / 100, G.misses, 'short:short');
     var st = R.start; if (st && st.status === 'poor') put('short', 'Short putts – start line', 'Straight 3–8 footers: ' + st.made + ' of ' + st.n + ' made (benchmark ' + Math.round(st.benchPct) + '%)', 0.7, st.n, 'short:line');
     (R.causes && R.causes.list || []).forEach(function (c) { var m = PUTT_CAUSE[c.k]; if (!m || c.conf !== 'likely') return;
       // a likely cause beats the plain symptom in the same area ("finishing short" → why it finishes short)

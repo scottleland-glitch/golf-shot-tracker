@@ -102,7 +102,7 @@ test('not scaling: past from 8–15 ft, short from 25 ft+, and downhill long / u
     times(5, () => [[20, 'down-s', 'long'], [6, '', '']]), times(5, () => [[20, 'up-s', 'short'], [6, '', '']]));
   const A = runO([round('j', holes)]);
   const c = A.causes.list.find(x => x.k === 'scaling'); assert.ok(c, 'scaling named'); assert.strictEqual(c.conf, 'likely');
-  assert.match(c.ev[0], /ft past; from 25 ft\+ they finish .* ft short/); assert.match(c.ev[1], /one stroke size/);
+  assert.match(c.ev[0], /ft long; from 25 ft\+ they finish .* ft short/); assert.match(c.ev[1], /one stroke size/);
   assert.ok(!A.causes.list.some(x => x.k === 'consistency'), 'a pattern is not "scatter"');
 });
 
@@ -154,10 +154,10 @@ test('plan: "not scaling the stroke" becomes a lag item with a speed drill', () 
   assert.strictEqual(DR.catsFor(it)[0], 'speed');
 });
 
-test('plan: 3–8 ft putts dying short → "Short putts – pace past the hole" (not start line); the new green-reading finding never becomes an item', () => {
+test('plan: 3–8 ft putts dying short → "Short putts – finish them long" (not start line); the new green-reading finding never becomes an item', () => {
   const holes = [].concat(times(7, () => [[5, 'flat-s', 'short'], [1, '', '']]), times(2, () => [[6, 'flat-s', 'long'], [1, '', '']]), times(9, () => [[4, 'flat-s', '']]));
   const P = planOf([round('pk', holes)]), L = fItems(P);
-  const it = L.find(x => x.k === 'short'); assert.ok(it); assert.strictEqual(it.focus, 'Short putts – pace past the hole');
+  const it = L.find(x => x.k === 'short'); assert.ok(it); assert.strictEqual(it.focus, 'Short putts – finish them long');
   assert.ok(!L.some(x => /green reading/i.test(x.focus)));
 });
 

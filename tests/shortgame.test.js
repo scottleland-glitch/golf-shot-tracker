@@ -101,7 +101,7 @@ test('v168 short putts: Long (more than 18 in past) and Short misses count as sp
   const t = T.validTests([{ id: 'c', date: '2026-11-01T00:00:00Z', shots: { compass: miss } }])[0];
   const S = T.score(t, SG, 'pga'), I = T.interpret(S, T.compare(S, []));
   const c = I.coach.find((x) => /speed misses/.test(x.text)); assert.ok(c, JSON.stringify(I.coach));
-  assert.match(c.text, /^4 of 5 short-putt speed misses were long – more than 18 in past the hole\.$/); assert.match(c.ask, /dying the ball/);
+  assert.match(c.text, /^4 of 5 short-putt speed misses were more than 18 in long\.$/); assert.match(c.ask, /dying the ball/);
   assert.deepStrictEqual(T.validEntry(T.STATION.compass, { made: false, miss: 'long' }), { made: false, miss: 'long' }, 'breaking putts can be long too');
 });
 

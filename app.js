@@ -1786,19 +1786,19 @@
     var cats = [
       ['driver', 'Driver', function () { return stBox(D) + sgT('ott') + pctT('fir'); }, [['OTT', function (p) { return p.sg.ott; }], ['FW', function (p) { return p.fir; }, 'pct']]],
       ['approach', 'Approach', function () { if (abSel) return abSeg() + abT(abSel);
-        return abSeg() + sgT('app') + brk('apbrk', 'Where approach strokes go', function (p) { return p.sg.app; }, 'ab', ST_AB) + abProx() + pctT('gir') + stTrend('prox', D, function (p) { return p.prox; }, { title: 'Approach proximity', short: 'Proximity', color: '#2e9d4f', ft: true, unit: 'approaches',
+        return abSeg() + sgT('app') + brk('apbrk', 'Where approach strokes are gained and lost', function (p) { return p.sg.app; }, 'ab', ST_AB) + abProx() + pctT('gir') + stTrend('prox', D, function (p) { return p.prox; }, { title: 'Approach proximity', short: 'Proximity', color: '#2e9d4f', ft: true, unit: 'approaches',
           help: 'Average distance from the hole after the regulation approach from 40–200 yd, every shot (misses too) – the same shots as the Proximity page’s All button. Lower is better.',
           avg: function (L) { var n = 0, t = 0; L.forEach(function (p) { if (p.prox != null) { n += p.proxN; t += p.prox * p.proxN; } }); return n ? t / n : null; }, nOf: function (p) { return p.proxN; } }); },
         [['APP', function (p) { return p.sg.app; }], ['GIR', function (p) { return p.gir; }, 'pct']]],
       ['putting', 'Putting', function () { var pc = ['#7c4dcc', '#9466e0', '#6a3fb5', '#5a2f9e'], hp = ' Strokes gained on those holes, added up per round (every putt on the hole counts). The four distance graphs add up to the Putting total.';
-        return sgT('putt') + brk('ptbrk', 'Where putting strokes go', function (p) { return p.sg.putt; }, 'putt', SG.FP_BANDS) + SG.FP_BANDS.map(function (b, i) { return bT('pt' + b.id, 'putt', b.id, '1st putt ' + b.name.replace(/^Under/, 'under').replace(/^Over/, 'over'), b.name, pc[i], 'Holes whose first putt was ' + b.name.toLowerCase() + '.' + hp + ' ' + ST_2ND_HELP, 'putts', { helpIn: true, nExtra: stSecond(D, b.id) }); }).join('') +
+        return sgT('putt') + brk('ptbrk', 'Where putting strokes are gained and lost', function (p) { return p.sg.putt; }, 'putt', SG.FP_BANDS) + SG.FP_BANDS.map(function (b, i) { return bT('pt' + b.id, 'putt', b.id, '1st putt ' + b.name.replace(/^Under/, 'under').replace(/^Over/, 'over'), b.name, pc[i], 'Holes whose first putt was ' + b.name.toLowerCase() + '.' + hp + ' ' + ST_2ND_HELP, 'putts', { helpIn: true, nExtra: stSecond(D, b.id) }); }).join('') +
           stTrend('ptmade5', D, function (p) { var b = p.b.putt.u5; return b.n ? 100 * b.made / b.n : null; }, { title: '1st putts made under 5 ft', short: 'Made under 5 ft', color: '#7c4dcc', pct: true, unit: 'putts',
             help: 'Of the first putts that started under 5 ft, the share holed.', avg: function (L) { var n = 0, m = 0; L.forEach(function (p) { n += p.b.putt.u5.n; m += p.b.putt.u5.made; }); return n ? 100 * m / n : null; }, nOf: function (p) { return p.b.putt.u5.n; } }) +
           stPmissSub(D); },
         [['PUTT', function (p) { return p.sg.putt; }]]],
       ['chipping', 'Chipping', function () { var lc = { sand: '#d4a017', rough: '#3f8f3a', fairway: '#6cbf43' }, dc = ['#f0a040', '#e8871e', '#c96a0e'],
           hc = ' Strokes gained on these shots, added up per round. The Around the green shots: off the green from ' + SG.SHORT_MAX_YD + ' yd and in – the same shots as the ARG total (greenside bunker shots are in Bunker).';
-        return sgT('arg') + brk('chbrk', 'Where chipping strokes go', function (p) { return p.sg.arg; }, 'chipDist', SG.CHIP_BANDS) + '<p class="stgrp">By lie</p>' + SG.CHIP_LIES.map(function (L) { return bT('ch' + L.id, 'chipLie', L.id, 'From the ' + L.name.toLowerCase(), L.name, lc[L.id], L.name + (L.id === 'rough' ? ' (incl. deep rough)' : '') + '.' + hc, 'shots'); }).join('') +
+        return sgT('arg') + brk('chbrk', 'Where chipping strokes are gained and lost', function (p) { return p.sg.arg; }, 'chipDist', SG.CHIP_BANDS) + '<p class="stgrp">By lie</p>' + SG.CHIP_LIES.map(function (L) { return bT('ch' + L.id, 'chipLie', L.id, 'From the ' + L.name.toLowerCase(), L.name, lc[L.id], L.name + (L.id === 'rough' ? ' (incl. deep rough)' : '') + '.' + hc, 'shots'); }).join('') +
           '<p class="stgrp">By distance</p>' + SG.CHIP_BANDS.map(function (b, i) { return bT('ch' + b.id, 'chipDist', b.id, b.name.replace(/^0/, 'Up to ').replace('Up to –', 'Up to '), b.name, dc[i], (i ? 'Over ' + b.lo + ' up to ' + b.hi + ' yd' : '10 yd and in') + ', any lie.' + hc, 'shots'); }).join(''); },
         [['ARG', function (p) { return p.sg.arg; }]]],
       // v157 Bunker: greenside bunker shots (50 yd and in) – strokes gained, sand saves, how close they finished
@@ -5859,10 +5859,10 @@
     if (!rows.some(function (x) { return x.n; })) return '';
     var T = p.sg.putt, mx = Math.max.apply(null, rows.map(function (x) { return Math.abs(x.v || 0); }).concat([0.01])), worst = rows.filter(function (x) { return x.v < -0.005; }).sort(function (a, b) { return a.v - b.v; })[0];
     var W = 358, rh = 28, L = 80, R = 52, bw = W - L - R, H = rows.length * rh + 6;
-    var svg = '<svg class="stchart stbrksvg" id="rsptbrkchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Where putting strokes go">' + rows.map(function (x, i) { var y = 3 + i * rh, w = Math.max(x.v ? 3 : 0, Math.round(Math.abs(x.v || 0) / mx * bw));
+    var svg = '<svg class="stchart stbrksvg" id="rsptbrkchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Where putting strokes are gained and lost">' + rows.map(function (x, i) { var y = 3 + i * rh, w = Math.max(x.v ? 3 : 0, Math.round(Math.abs(x.v || 0) / mx * bw));
       return '<g class="stbrow" data-k="' + esc(x.name) + '"><text class="stbl" x="0" y="' + (y + 17) + '">' + esc(x.name) + '</text><rect class="stbbg" x="' + L + '" y="' + (y + 5) + '" width="' + bw + '" height="14" rx="7"/>' +
         '<rect class="stbbar ' + (x.v < 0 ? 'neg' : 'pos') + '" x="' + L + '" y="' + (y + 5) + '" width="' + w + '" height="14" rx="7"/><text class="stbv" x="' + W + '" y="' + (y + 17) + '" text-anchor="end">' + fmtSG(x.v || 0) + '</text></g>'; }).join('') + '</svg>';
-    return '<div class="rspm" id="rspm"><div class="stcard stgraph stbrk" id="st-rsptbrk"><div class="sth"><span>Where putting strokes go</span><span class="stv">Total <em>' + fmtSG(T) + '</em></span></div>' + svg +
+    return '<div class="rspm" id="rspm"><div class="stcard stgraph stbrk" id="st-rsptbrk"><div class="sth"><span>Where putting strokes are gained and lost</span><span class="stv">Total <em>' + fmtSG(T) + '</em></span></div>' + svg +
       '<p class="stnote">Strokes gained (+) or lost (-) this round, by 1st putt distance. The bars add up to the putting total' + (worst ? '. Biggest leak: ' + esc(worst.name) + ' (' + fmtSG(worst.v) + ').' : '.') + '</p></div></div>';
   }
   // v242: a score-only round's card – score, to par, putts and greens (from the putts), and the scorecard. Tap a hole to change it.
@@ -6778,7 +6778,7 @@
     var gaps = CMP_CATS.map(function (c) { var b = cmpAvg(C.best, function (x) { return x.S.cats[c[0]].sg; }), w = cmpAvg(C.worst, function (x) { return x.S.cats[c[0]].sg; }); return { id: c[0], name: c[1], b: b, w: w, d: w - b }; });
     var low = gaps.slice().sort(function (x, y) { return x.d - y.d; })[0], diff = cmpAvg(C.worst, function (x) { return x.S.strokes; }) - cmpAvg(C.best, function (x) { return x.S.strokes; });
     var lead = Math.round(diff) > 0 ? 'Worst rounds average <b>' + Math.round(diff) + ' more stroke' + (Math.round(diff) === 1 ? '' : 's') + '</b>.' + (low.d < -0.05 ? ' Biggest loss: <b>' + low.name + '</b>.' : '') : 'Best and worst rounds score about the same.';
-    return '<div class="frostcard cmpsum"><h3 class="cmph">Where the strokes go <small class="cmppr">per round</small>' + tipBtn('cmpcats', 'i', 'About these numbers') + '</h3>' +
+    return '<div class="frostcard cmpsum"><h3 class="cmph">Where strokes are gained and lost <small class="cmppr">per round</small>' + tipBtn('cmpcats', 'i', 'About these numbers') + '</h3>' +
       tipText('cmpcats', 'Strokes gained per round vs PGA Tour, worst rounds minus best rounds. Minus (red) = strokes your worst rounds lose there; the biggest is outlined. Small numbers: best · worst on their own.') +
       '<p class="cmplead" id="cmplead">' + lead + '</p><div class="cmpqv" id="cmpqv">' + gaps.map(function (g) {
         return '<div class="qv' + (g === low && g.d < -0.05 ? ' big' : '') + '" data-q="' + g.id + '"><span class="qvl">' + g.name + '</span><b class="' + sgCls(g.d) + '">' + fmtSG(g.d) + '</b><small>' + fmtSG(g.b) + ' · ' + fmtSG(g.w) + '</small></div>'; }).join('') + '</div></div>';
@@ -6998,7 +6998,7 @@
   // v117: one colour rule on every putt map – made = black (line runs into the hole), missed = red (line to where it finished).
   // Where a miss finished (short / long / left / right) is still counted in the cells below the map; it is no longer a colour.
   var PM_MADE = '#111', PM_MISS = '#d0312d';
-  var PMN = { short: 'Short', long: 'Long (over 3 ft past)', left: 'Left', right: 'Right', nearlong: 'Just long (within 3 ft)', nodir: 'No direction entered' };
+  var PMN = { short: 'Short', long: 'Long (over 3 ft)', left: 'Left', right: 'Right', nearlong: 'Just long (within 3 ft)', nodir: 'No direction entered' };
   // map buttons: the two 1st-putt groups (10 ft and in), lag putts (1st putts over 10 ft), all putts
   var PM_EXTRA = [{ id: 'lag', name: 'Over 10 ft' }]; // v137: the v117 "All putts" map was removed (Scott: too confusing)
   function pmissTile(S) {
@@ -7071,7 +7071,7 @@
   }
   function pmissCells(st) {
     var pc = function (k) { return st.misses ? Math.round(st.pct[k]) + '%' : '–'; };
-    return '<div class="stat-grid pmcells" id="pmcells">' + stat('Left', pc('left')) + stat('Right', pc('right')) + stat('Short', pc('short')) + stat('Long (> 3 ft past)', pc('long')) +
+    return '<div class="stat-grid pmcells" id="pmcells">' + stat('Left', pc('left')) + stat('Right', pc('right')) + stat('Short', pc('short')) + stat('Long (> 3 ft)', pc('long')) +
       stat('1st putts made', st.made + '/' + st.attempts) + stat('Just long ≤ 3 ft / no dir.', st.counts.nearlong + ' / ' + st.counts.nodir) + '</div>';
   }
   function pmissLegend(g) {
@@ -7098,7 +7098,7 @@
     else show = '1st putts from <b id="pmsel">' + G.name + '</b>: <b>' + D.stats.made + '/' + D.stats.attempts + '</b> made' + pctx(D.stats.made, D.stats.attempts);
     var out = btns + head + '<p class="mapsum pmshow" id="pmshow">Map shows ' + show + '</p>';
     return out + pmissSVG(L, g) + (g === 'lag' ? '' : pmissCells(D.stats)) + pmissLegend(g) + lagBox(D.lag, all, D.rounds) +
-      '<p class="help muted">Black lines = putts that went in, curving into the hole. Red lines run from one common start (below the hole) to where the putt finished, placed around the hole by the direction and distance of the next putt: short = below the hole, long = above, left/right to the sides. Short = finished short (incl. short left/right). Long = finished long and more than 3 ft past the hole. Long left/right within 3 ft count as Left/Right; straight long within 3 ft = "just long" (good speed, not counted as Long). Percentages are of misses. Only the 1st putt on each hole counts, from 10 ft and in (10 ft included) – groups: under 6 ft and 6–10 ft. Over 10 ft = lag putts (1st putts from further away – good = inside 3 ft). All putts = every putt of the round.</p>';
+      '<p class="help muted">Black lines = putts that went in, curving into the hole. Red lines run from one common start (below the hole) to where the putt finished, placed around the hole by the direction and distance of the next putt: short = below the hole, long = above, left/right to the sides. Short = finished short (incl. short left/right). Long = finished more than 3 ft long. Long left/right within 3 ft count as Left/Right; straight long within 3 ft = "just long" (good speed, not counted as Long). Percentages are of misses. Only the 1st putt on each hole counts, from 10 ft and in (10 ft included) – groups: under 6 ft and 6–10 ft. Over 10 ft = lag putts (1st putts from further away – good = inside 3 ft). All putts = every putt of the round.</p>';
   }
   function clubTile() {
     var n = clubShots(false).length, c = {}; clubShots(false).forEach(function (x) { c[x.club] = 1; });
