@@ -97,15 +97,35 @@ test('pressure: fine in practice rounds, 5 ft+ off in tournaments, ladder fine �
   assert.ok(c, 'pressure named'); assert.strictEqual(c.conf, 'likely'); assert.match(c.ev[0], /in tournaments vs/);
 });
 
-test('tempo: misses scatter short and long → tempo; a steady 25% short from every distance → stroke length', () => {
-  const sc = times(14, i => [[10 + i * 2, 'flat-s', i % 2 ? 'long' : 'short'], [Math.round((10 + i * 2) * 0.45), '', '']]);
-  // scatter is only checked once a speed pattern shows up – here downhill putts running long
-  const sc2 = sc.concat(times(5, () => [[20, 'down-s', 'long'], [9, '', '']]));
-  const T2 = runO([round('g2', sc2)]); assert.ok(T2.causes.list.some(x => x.k === 'tempo'), 'tempo named');
-  const st = times(14, i => [[10 + i * 2, 'flat-s', 'short'], [Math.round((10 + i * 2) * 0.25), '', '']]);
-  const L = runO([round('h', st)]);
-  const c = L.causes.list.find(x => x.k === 'length'); assert.ok(c, 'stroke length named'); assert.strictEqual(c.conf, 'likely'); assert.match(c.ev[0], /\d+% of their length short \(\d+ of \d+ misses\)/); assert.match(c.ev[1], /steady offset/);
-  assert.ok(!L.causes.list.some(x => x.k === 'tempo'));
+test('not scaling: past from 8–15 ft, short from 25 ft+, and downhill long / uphill short → "Not scaling the stroke", likely', () => {
+  const holes = [].concat(times(6, i => [[10 + (i % 3), 'flat-s', 'long'], [3, '', '']]), times(6, i => [[30 + i, 'flat-s', 'short'], [7, '', '']]),
+    times(5, () => [[20, 'down-s', 'long'], [6, '', '']]), times(5, () => [[20, 'up-s', 'short'], [6, '', '']]));
+  const A = runO([round('j', holes)]);
+  const c = A.causes.list.find(x => x.k === 'scaling'); assert.ok(c, 'scaling named'); assert.strictEqual(c.conf, 'likely');
+  assert.match(c.ev[0], /ft past; from 25 ft\+ they finish .* ft short/); assert.match(c.ev[1], /one stroke size/);
+  assert.ok(!A.causes.list.some(x => x.k === 'consistency'), 'a pattern is not "scatter"');
+});
+
+test('green speed: short at one course, long at another, steady short overall → green-speed calibration', () => {
+  const short = times(8, i => [[16 + i, 'flat-s', 'short'], [Math.round((16 + i) * 0.3), '', '']]), long = times(6, i => [[16 + i, 'flat-s', 'long'], [2, '', '']]);
+  const A = runO([Object.assign(round('k1', short), { course: 'Lakeridge' }), Object.assign(round('k2', long), { course: 'Hidden Valley' })]);
+  assert.strictEqual(A.lag.lean, 'short');
+  const c = A.causes.list.find(x => x.k === 'greens'); assert.ok(c, 'green speed named');
+  assert.match(c.ev[0], /Short at Lakeridge .* at Hidden Valley/);
+});
+
+test('green speed: worst on holes 1–3, settles after', () => {
+  const holes = times(18, i => i < 3 ? [[20, 'down-s', 'long'], [11, '', '']] : [[20, 'down-s', i % 2 ? 'long' : 'short'], [3, '', '']]);
+  const A = runO([round('l', holes), round('l2', holes)]);
+  const c = A.causes.list.find(x => x.k === 'greens'); assert.ok(c); assert.match(c.ev.join(' '), /Holes 1–3 miss by/);
+});
+
+test('consistency: misses scatter short and long with no lean → strike or tempo', () => {
+  const sc = times(14, i => [[10 + i * 2, 'flat-s', i % 2 ? 'long' : 'short'], [Math.round((10 + i * 2) * 0.45), '', '']])
+    .concat(times(5, i => [[20, 'down-s', i % 2 ? 'long' : 'short'], [9, '', '']]), times(5, () => [[20, 'up-s', 'long'], [8, '', '']]));
+  const A = runO([round('m', sc)]);
+  const c = A.causes.list.find(x => x.k === 'consistency'); assert.ok(c, 'consistency named'); assert.match(c.name, /strike or tempo/);
+  assert.match(c.ev[1], /short and .* long – both ways/);
 });
 
 test('a speed problem with nothing to separate the causes says so and names the test', () => {

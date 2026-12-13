@@ -50,7 +50,7 @@
           out.putts.push({ rid: rd.id, date: rd.date, hole: hi + 1, n: k + 1, of: P.length, ft: num(r.start.dist), made: made,
             endFt: made ? 0 : r.end.lie === 'green' ? num(r.end.dist) : num(r.end.dist) * 3, dir: made ? '' : normDir(SG, r.dir),
             slope: parts[0] || '', brk: parts[1] || '', sg: num(r.sg),
-            play: rd.play === 'tournament' || rd.play === 'practice' ? rd.play : '', back: hi >= 9, forPar: before + 1 - num((rd.holes[hi] || {}).par || 4) });
+            play: rd.play === 'tournament' || rd.play === 'practice' ? rd.play : '', back: hi >= 9, course: String(rd.course || ''), forPar: before + 1 - num((rd.holes[hi] || {}).par || 4) });
         });
       });
       if (any) out.rounds++;
@@ -156,10 +156,12 @@
   }
 
   // ---- why the speed is off: each possible cause is checked against the evidence that would tell it apart ----
-  // pressure (worse when it counts), tempo (scatter both ways), stroke length (the same miss every time), over-reading slope.
+  // over-reading slope, pressure (worse when it counts), not scaling the stroke (long on short putts, short on long ones),
+  // green-speed calibration (the miss changes by course or settles after the first holes), consistency (scatter both ways – strike or tempo).
   // A cause is "likely" with 2+ pieces of evidence, "possible" with 1. Nothing is named without evidence; when nothing
   // separates the causes the card says so and names the test that would.
-  var CAUSE = { TOUR_FT: 1, TOUR_X: 1.25, MIN_SIDE: 6, MAKE_PTS: 15, MIN_MAKE: 8, SPREAD: 0.3, BIAS: 0.12, SAME_SIDE: 0.65, TWO_SIDE: 0.3, MIN_N: 10, LADDER_GAP: 2 };
+  var CAUSE = { TOUR_FT: 1, TOUR_X: 1.25, MIN_SIDE: 6, MAKE_PTS: 15, MIN_MAKE: 8, SPREAD: 0.3, BIAS: 0.12, SAME_SIDE: 0.65, TWO_SIDE: 0.3, MIN_N: 10, LADDER_GAP: 2,
+    SCALE: 0.08, MIN_BAND: 4, MIN_COURSE: 5, COURSE_GAP: 0.2 }; // SCALE / BIAS / gaps: share of the putt's length (0.08 = 8 %)
   function cap1(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
   function mean(L) { return L.length ? L.reduce(function (t, x) { return t + x; }, 0) / L.length : null; }
   function sd(L) { var m = mean(L); return L.length > 1 ? Math.sqrt(L.reduce(function (t, x) { return t + (x - m) * (x - m); }, 0) / (L.length - 1)) : null; }
@@ -180,7 +182,7 @@
       if (lad && !ladLeak) ev.push('Your speed ladder is even on every slope (' + lad.flat + ' / ' + lad.up + ' / ' + lad.down + ' balls) – the stroke can do it; the adjustment is too big.');
       add('overread', 'Over-reading the slope', ev, 'Read the slope, then pick a "plays-like" distance (downhill 20 ft plays like 15) and make that stroke – no extra hit or hold-back on top.'); }
 
-    // 2. pressure: speed worse in tournaments, on the back nine, or short putts missed more in tournaments; the test is fine
+    // 2. pressure: speed worse in tournaments (overall or on one slope), or short putts missed more in tournaments; the test is fine
     var T = SP.filter(function (x) { return x.p.play === 'tournament'; }), O = SP.filter(function (x) { return x.p.play !== 'tournament'; }), pev = [];
     if (T.length >= CAUSE.MIN_SIDE && O.length >= CAUSE.MIN_SIDE) {
       // overall, and on each slope on its own – nerves often show only where the speed is hard (e.g. downhill), and easy flat putts hide it
@@ -192,30 +194,42 @@
     var sh = function (L) { var S = L.filter(function (p) { return p.ft >= CFG.START_LO && p.ft <= CFG.START_HI; }); return { n: S.length, pct: pct(S.filter(function (p) { return p.made; }).length, S.length) }; };
     var tS = sh(P.filter(function (p) { return p.play === 'tournament'; })), oS = sh(P.filter(function (p) { return p.play !== 'tournament'; }));
     if (tS.n >= CAUSE.MIN_MAKE && oS.n >= CAUSE.MIN_MAKE && oS.pct - tS.pct >= CAUSE.MAKE_PTS) pev.push('3–8 footers: ' + pc(tS.pct) + ' made in tournaments vs ' + pc(oS.pct) + ' otherwise.');
-    var F9 = SP.filter(function (x) { return !x.p.back; }), B9 = SP.filter(function (x) { return x.p.back; });
-    if (F9.length >= CAUSE.MIN_N && B9.length >= CAUSE.MIN_N) { var fa = absMean(F9), ba = absMean(B9); if (ba - fa >= CAUSE.TOUR_FT && ba >= fa * CAUSE.TOUR_X) pev.push('Back nine misses average ' + f1(ba) + ' ft vs ' + f1(fa) + ' ft on the front.'); }
     if (pev.length && lad && !ladLeak) pev.push('Your last speed ladder was fine on every slope – the skill is there in practice.');
     if (pev.length && lad && ladLeak) out.notes.push('Your speed ladder shows the leak too, so it isn’t only pressure.');
     add('pressure', 'Pressure / confidence', pev, 'Practise speed with something on it: a ladder that must finish past the hole and inside 3 ft, start over on a miss. Same routine and same look at the hole before every putt.');
 
-    // 3. tempo: misses scatter both ways, a big spread with little lean
-    var rel = SP.map(function (x) { return x.rel; }), m = mean(rel), s = sd(rel), miss = SP.filter(function (x) { return x.k !== 'holed'; });
-    var nLong = miss.filter(function (x) { return x.e > 0; }).length, nShort = miss.filter(function (x) { return x.e < 0; }).length, nm = nLong + nShort, tev = [];
-    if (SP.length >= CAUSE.MIN_N && s != null) {
-      if (s >= CAUSE.SPREAD && Math.abs(m) < s * 0.5) tev.push('Finishes are all over – the typical miss is ' + Math.round(s * 100) + '% of the putt’s length, with no steady lean.');
-      if (nm >= 6 && nLong / nm >= CAUSE.TWO_SIDE && nShort / nm >= CAUSE.TWO_SIDE && tev.length) tev.push(nShort + ' short and ' + nLong + ' long – both ways, not one.');
-      if (tev.length && lad && lad.flat < Math.max(lad.up, lad.down)) tev.push('The flat speed ladder ran out early too (' + lad.flat + ' balls).');
-    }
-    add('tempo', 'Tempo', tev, 'Metronome drill: back on one click, through on the next (try 75–80 bpm). Keep the same rhythm for every length – only the length of the stroke changes.');
 
-    // 4. stroke length: the same miss, the same way, at every distance
-    var lev = [];
-    if (SP.length >= CAUSE.MIN_N && m != null && Math.abs(m) >= CAUSE.BIAS && Math.abs(m) >= (s || 0) * 0.6 && nm >= 6 && Math.max(nLong, nShort) / nm >= CAUSE.SAME_SIDE) {
-      var way = m < 0 ? 'short' : 'past'; lev.push('Putts from ' + CFG.SPEED_FT + ' ft+ finish about ' + Math.round(Math.abs(m) * 100) + '% of their length ' + way + ' (' + (m < 0 ? nShort : nLong) + ' of ' + nm + ' misses).');
-      var mid = SP.filter(function (x) { return x.p.ft < 20; }).map(function (x) { return x.rel; }), lng = SP.filter(function (x) { return x.p.ft >= 20; }).map(function (x) { return x.rel; });
-      if (mid.length >= 4 && lng.length >= 4 && mean(mid) * m > 0 && mean(lng) * m > 0) lev.push('The same from ' + CFG.SPEED_FT + '–20 ft and from 20 ft+ – a steady offset, not nerves.');
+    // 3. not scaling the stroke: long on the shorter putts, short on the longer ones – the stroke drifts toward one size
+    var band = function (lo, hi) { var B = SP.filter(function (x) { return x.p.ft >= lo && x.p.ft < hi; }); return { lo: lo, hi: hi, n: B.length, rel: mean(B.map(function (x) { return x.rel; })), ft: mean(B.map(function (x) { return x.e; })) }; };
+    var bands = [band(CFG.SPEED_FT, 15), band(15, 25), band(25, 999)].filter(function (b) { return b.n >= CAUSE.MIN_BAND; }), sev = [];
+    if (bands.length >= 2) { var nearB = bands[0], farB = bands[bands.length - 1];
+      if (nearB.rel >= CAUSE.SCALE && farB.rel <= -CAUSE.SCALE) sev.push('From ' + nearB.lo + '–' + nearB.hi + ' ft putts finish ' + f1(nearB.ft) + ' ft past; from ' + farB.lo + (farB.hi > 100 ? ' ft+' : '–' + farB.hi + ' ft') + ' they finish ' + f1(farB.ft) + ' ft short.'); }
+    if (sev.length && R.sameSpeed) sev.push('The same on slopes: downhill runs past and uphill comes up short – one stroke size for every putt.');
+    if (sev.length && lad && lad.flat <= Math.min(lad.up, lad.down)) sev.push('Your flat speed ladder ran out early (' + lad.flat + ' balls) – each ball has to go a little further than the last.');
+    add('scaling', 'Not scaling the stroke', sev, 'Speed ladder and "eyes on the hole" reps: putt to 10, 20, 30 and 40 ft in random order, looking at the target as you stroke – let the eyes set the length.');
+
+    // 4. green-speed calibration: the miss changes by course, or it is worst on the first holes and settles later
+    var cev = [], byC = {};
+    SP.forEach(function (x) { var c = x.p.course || ''; if (!c) return; (byC[c] = byC[c] || []).push(x.rel); });
+    var CS = Object.keys(byC).filter(function (c) { return byC[c].length >= CAUSE.MIN_COURSE; }).map(function (c) { return { c: c, rel: mean(byC[c]), n: byC[c].length }; }).sort(function (a, c) { return a.rel - c.rel; });
+    if (CS.length >= 2) { var lo = CS[0], hi = CS[CS.length - 1];
+      if (hi.rel - lo.rel >= CAUSE.COURSE_GAP && (lo.rel <= -CAUSE.BIAS || hi.rel >= CAUSE.BIAS)) cev.push('Short at ' + lo.c + ' (' + Math.round(Math.abs(lo.rel) * 100) + '% of the length' + (lo.rel < 0 ? ' short' : ' past') + '), ' + (hi.rel >= 0 ? 'long' : 'less short') + ' at ' + hi.c + ' (' + Math.round(Math.abs(hi.rel) * 100) + '%' + (hi.rel >= 0 ? ' past' : ' short') + ').'); }
+    var E3 = SP.filter(function (x) { return x.p.hole <= 3; }), RS = SP.filter(function (x) { return E3.indexOf(x) < 0; });
+    if (E3.length >= CAUSE.MIN_BAND && RS.length >= CAUSE.MIN_N) { var ea = mean(E3.map(function (x) { return Math.abs(x.rel); })), ra = mean(RS.map(function (x) { return Math.abs(x.rel); }));
+      if (ea - ra >= 0.08 && ea >= ra * 1.3) cev.push('Holes 1–3 miss by ' + Math.round(ea * 100) + '% of the length vs ' + Math.round(ra * 100) + '% after – the speed settles once you have played a few greens.'); }
+    var rel = SP.map(function (x) { return x.rel; }), m = mean(rel), s = sd(rel), miss = SP.filter(function (x) { return x.k !== 'holed'; });
+    var nLong = miss.filter(function (x) { return x.e > 0; }).length, nShort = miss.filter(function (x) { return x.e < 0; }).length, nm = nLong + nShort;
+    if (cev.length && SP.length >= CAUSE.MIN_N && Math.abs(m) >= CAUSE.BIAS && nm >= 6 && Math.max(nLong, nShort) / nm >= CAUSE.SAME_SIDE) cev.push('Overall a steady ' + Math.round(Math.abs(m) * 100) + '% ' + (m < 0 ? 'short' : 'past') + ' – the stroke is fine, the greens are a different speed from the ones you practise on.');
+    add('greens', 'Green-speed calibration', cev, 'Before every round: lag 3 balls to the fringe from 30 and 50 ft on the practice green and adjust until they stop there. Note each course’s speed.');
+
+    // 5. consistency – strike or tempo: misses scatter both ways, a big spread with little lean (rounds can't tell the two apart)
+    var tev = [];
+    if (SP.length >= CAUSE.MIN_N && s != null && s >= CAUSE.SPREAD && Math.abs(m) < s * 0.5 && !sev.length) {
+      tev.push('Finishes are all over – the typical miss is ' + Math.round(s * 100) + '% of the putt’s length, with no steady lean.');
+      if (nm >= 6 && nLong / nm >= CAUSE.TWO_SIDE && nShort / nm >= CAUSE.TWO_SIDE) tev.push(nShort + ' short and ' + nLong + ' long – both ways, at every distance.');
+      if (lad && lad.flat < Math.max(lad.up, lad.down)) tev.push('The flat speed ladder ran out early too (' + lad.flat + ' balls).');
     }
-    add('length', 'Stroke length', lev, 'Stroke-length ladder: mark backstroke lengths (one putter-head, two, three) and learn how far each rolls on your greens; on the course pick the length, then trust it.');
+    add('consistency', 'Consistency – strike or tempo', tev, 'Strike: a gate just wider than the putter head (or face tape) – centred contact keeps the speed you chose. Tempo: back on one metronome click, through on the next. Rounds can’t tell the two apart yet.');
 
     out.list.sort(function (a, c) { return (c.conf === 'likely') - (a.conf === 'likely') || c.ev.length - a.ev.length; });
     if (!out.list.some(function (c) { return c.conf === 'likely'; }))
@@ -335,7 +349,7 @@
         slopeSVG(R.speed) + (R.sameSpeed ? '<p class="puaverd poor">Downhill runs past and uphill comes up short – same stroke for every slope.</p>' : '') + '</div>';
       // why the speed is off
       var K = R.causes;
-      if (K.problem) h += '<div class="frostcard bzcard" id="puawhy"><h3 class="bzh">Why the speed is off ' + tip('why', 'How causes are checked') + '</h3>' + tipBody('why', 'Each possible cause leaves its own mark. Pressure: worse in tournaments or on the back nine, fine on the test. Tempo: misses scatter both short and long. Stroke length: the same miss, the same way, from every distance. Over-reading: downhill short and uphill long. <b>Likely</b> = two or more signs agree; <b>possible</b> = one.') +
+      if (K.problem) h += '<div class="frostcard bzcard" id="puawhy"><h3 class="bzh">Why the speed is off ' + tip('why', 'How causes are checked') + '</h3>' + tipBody('why', 'Each possible cause leaves its own mark. Over-reading: downhill short and uphill long. Pressure: worse in tournaments, fine on the test. Not scaling: long on shorter putts, short on longer ones. Green speed: the miss changes by course, or is worst on the first holes. Consistency: misses scatter both ways (strike or tempo – rounds can’t tell which). <b>Likely</b> = two or more signs agree; <b>possible</b> = one.') +
         K.list.map(function (c) { return '<div class="puac ' + c.conf + '" data-k="' + c.k + '"><b>' + esc(c.name) + ' <em>' + (c.conf === 'likely' ? 'Likely' : 'Possible') + '</em></b><ul>' + c.ev.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul><p><span>Try:</span> ' + esc(c.fix) + '</p></div>'; }).join('') +
         (K.unclear ? '<p class="puaverd few">' + esc(K.unclear) + '</p>' : '') + K.notes.map(function (n) { return '<p class="muted puanote">' + esc(n) + '</p>'; }).join('') + '</div>';
       // lag
