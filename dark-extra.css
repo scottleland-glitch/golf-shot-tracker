@@ -2,7 +2,7 @@
 html.dark .frostpage::before, html.dark .roundpage::before { background: #262624 !important; filter: none !important; }
 html.dark:has(.frostpage) { background: #262624; }
 /* frosted cards: a step lighter than the page, a hairline edge (like the Claude app) */
-html.dark .frost, html.dark .frostcard, html.dark .frostbtn, html.dark .frostchip, html.dark .frostnote, html.dark .card { border-color: rgba(255, 255, 255, .08); }
+html.dark .frost, html.dark .frostcard, html.dark .frostbtn, html.dark .frostchip, html.dark .frostnote, html.dark .card { border-color: rgba(255, 255, 255, .22); } /* v335: edges easier to see */
 /* the Home photo: a little dimmer so white text and cards sit on it */
 html.dark .home-bg { filter: brightness(.72); }
 /* switches: the knob stays white, like iOS */
@@ -11,8 +11,8 @@ html.dark body .sw i { background: #f3f1ea; }
 html.dark .setpage, html.dark:has(.setpage), html.dark body:has(.setpage) { background: #262624; color: #f3f1ea; }
 html.dark .setpage .sgrp, html.dark .setpage .setcard { background: #302f2c; }
 html.dark .setpage .srow + .srow, html.dark .setpage .srow + input + .srow, html.dark .setpage input + .srow { border-top-color: #3d3c38; }
-html.dark .setpage .sseg { background: #3a3936; } html.dark .setpage .sseg button { color: #a8a59b; } html.dark .setpage .sseg button.on { background: #55534e; color: #f3f1ea; }
-html.dark .setpage .setback { color: #3fbf63; } html.dark .setpage .srv, html.dark .setpage .shead, html.dark .setpage .srl small { color: #a8a59b; } html.dark .setpage .src { color: #6d6a63; }
+html.dark .setpage .sseg { background: #3a3936; } html.dark .setpage .sseg button { color: #cfccc4; } html.dark .setpage .sseg button.on { background: #55534e; color: #f3f1ea; }
+html.dark .setpage .setback { color: #3fbf63; } html.dark .setpage .srv, html.dark .setpage .shead, html.dark .setpage .srl small { color: #c4c1b8; } html.dark .setpage .src { color: #8f8c84; }
 html.dark .setpage .srow:active:not(.sctl) { background: rgba(255, 255, 255, .05); }
 html.dark body .setpage .settop.topbar { background: none; }
 /* v317: Round stats strokes gained bars – a visible track and centre line, readable greens on charcoal */
@@ -34,3 +34,5 @@ html.dark body .gapb em.lost { color: #ff8a7a !important; }
 html.dark body .gapar.up { color: #6ff09a !important; } html.dark body .gapar.down { color: #ff8a7a !important; } html.dark body .gapar.flat, html.dark body .gapar.none { color: #c9c7c1 !important; }
 html.dark body .gaprow { border-top-color: rgba(255, 255, 255, .1) !important; }
 html.dark .tlpage { background: #0d1210; color: #e8efe9; }
+/* v335 (Scott): Dispersion – distances with too few shots still dimmed, but readable */
+html.dark .dsppage .dspyd.few { opacity: .8; }

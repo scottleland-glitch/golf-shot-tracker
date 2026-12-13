@@ -218,7 +218,8 @@
 // v332: Putting tile – every 3–5 ft putt (was straight ones only).
 // v333: Putting headline says where strokes are lost.
 // v334: Validate – raw stroke trace (turn speed + accelerometer jolt), impact spike, video impact vs jolt, raw CSV.
-const CACHE = 'golf-sg-v334';
+// v335: Dark theme clean-up (Scott) – button and pill borders easier to see, text brighter everywhere.
+const CACHE = 'golf-sg-v335';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
