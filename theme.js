@@ -32,15 +32,16 @@
     if (role === 'raise') role = !sat && l >= 0.5 ? 'raise' : 'bg'; // a selected chip / tab: a white pill on light → a lighter pill on dark
     if (role === 'raise') return hsl2rgb(WARM_H, WARM_S, 0.3 + (1 - l) * 0.1);
     if (!sat) { // greys (made warm, like the Claude app)
-      var nl = role === 'text' ? (l < 0.62 ? 0.93 - l * 0.55 : l)
-        : role === 'border' ? (l >= 0.5 ? 0.27 + (1 - l) * 0.15 : 0.62)
+      var nl = role === 'text' ? (l < 0.62 ? 0.97 - l * 0.45 : l) // v335 (Scott): brighter text
+        : role === 'border' ? (l >= 0.5 ? 0.52 + (1 - l) * 0.15 : 0.7) // v335: borders a step lighter so buttons and pills show their edge
         : (l >= 0.5 ? 0.145 + (1 - l) * 0.35 : 0.36 + (0.5 - l) * 0.1);
       return hsl2rgb(WARM_H, WARM_S, clamp(nl, 0, 1));
     }
+    if (role === 'text' && s < 0.5 && l < 0.4) return hsl2rgb(WARM_H, WARM_S, clamp(0.97 - l * 0.45, 0, 1)); // v335: slate / navy text (headings, labels) → bright warm white, not a dim blue-grey
     var red = (h <= 20 || h >= 330) && s >= 0.35;
     if (red && (role === 'text' || role === 'border')) return hsl2rgb(8, 0.85, 0.72); // v315 (Scott): reds → a soft coral that reads on charcoal
-    if (role === 'text' && l < 0.62) return hsl2rgb(h, Math.min(s, 0.7), clamp(0.67 + (0.45 - l) * 0.1, 0.64, 0.74));
-    if (role === 'text' || role === 'border') { if (l < 0.5) return hsl2rgb(h, Math.min(s, 0.7), clamp(0.67 + (0.45 - l) * 0.1, 0.64, 0.74)); return c; }
+    if (role === 'text' && l < 0.62) return hsl2rgb(h, Math.min(s, 0.7), clamp(0.74 + (0.45 - l) * 0.1, 0.72, 0.8)); // v335: brighter coloured text
+    if (role === 'text' || role === 'border') { if (l < 0.5) return hsl2rgb(h, Math.min(s, 0.6), clamp(0.72 + (0.45 - l) * 0.1, 0.68, 0.8)); return c; }
     if (l > 0.6) return hsl2rgb(h, Math.min(s, 0.35), 0.17 + (1 - l) * 0.3); // a pale / light tint behind something → a dark tint
     return c; // a strong colour (brand green, red buttons) stays
   }
@@ -60,6 +61,7 @@
         c = [+n[0], +n[1], +n[2]]; if (n.length > 3) a = /%$/.test(n[3]) ? parseFloat(n[3]) / 100 : +n[3]; }
       if (c.some(isNaN)) return m;
       var d = mapRGB(c, role);
+      if (a != null && role === 'border' && a > 0) a = clamp(a * 3.5, 0.45, 1); // v335: faint (see-through) edges made visible on charcoal
       return a == null ? hex(d) : 'rgba(' + d[0] + ', ' + d[1] + ', ' + d[2] + ', ' + (+a.toFixed(3)) + ')';
     });
     memo[k] = out; return out;
