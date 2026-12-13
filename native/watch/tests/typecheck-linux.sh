@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 W=native/watch/StrokewiseWatch; S=native/watch/tests/shims; OUT=$(mktemp -d)
-for m in Combine SwiftUI WatchConnectivity HealthKit WatchKit Capacitor; do
+for m in Combine SwiftUI WatchConnectivity HealthKit WatchKit Capacitor CoreMotion; do
   swiftc -emit-module -emit-module-path "$OUT/$m.swiftmodule" -module-name "$m" -parse-as-library -I "$OUT" "$S/$m.swift" -o /dev/null
 done
 swiftc -typecheck -I "$OUT" $W/*.swift

@@ -16,9 +16,9 @@ struct RootView: View {
         }
         // v312: a practice timer or a short game test started on the phone opens its screen by itself (as a round opens its hole screen)
         .onChange(of: store.activityKey) { key in
-            if let k = key { nav.home(); nav.push(k.hasPrefix("pt:") ? .ptimer : .test) }
+            if let k = key, !k.hasPrefix("tempo:") { nav.home(); nav.push(k.hasPrefix("pt:") ? .ptimer : .test) }   // v326: the trainer is opened by hand
         }
-        .onAppear { if let k = store.activityKey, nav.path.isEmpty { nav.push(k.hasPrefix("pt:") ? .ptimer : .test) } }
+        .onAppear { if let k = store.activityKey, nav.path.isEmpty, !k.hasPrefix("tempo:") { nav.push(k.hasPrefix("pt:") ? .ptimer : .test) } }
     }
 
     private var stack: some View {
@@ -53,6 +53,7 @@ struct RootView: View {
                     case .ptFinish: PTFinishScreen()
                     case .test: TestScreen()
                     case .testProgress: TestProgressScreen()
+                    case .tempo: TempoScreen()
                     }
                 }
         }

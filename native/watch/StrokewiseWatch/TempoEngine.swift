@@ -1,0 +1,254 @@
+// StrokeWise watch – v326 (Scott, watch-tempo branch): the motion sensors for putting tempo, and the haptic tempo trainer.
+// Only when "Putting tempo (beta)" is on in the iPhone's Settings (PhoneState.tempo).
+//
+// TempoEngine reads the wrist's rotation (gyro) and acceleration while it is needed – the trainer, or a round with the ball on the green –
+// and finds strokes in the last few seconds with TempoDetect. watchOS 10+: CMBatchedSensorManager (200 Hz rotation, 800 Hz acceleration,
+// during the Golf workout); older: CMMotionManager at 100 Hz.
+// Rounds: nothing is shown on the watch (the Rules of Golf, 4.3a: no tempo aids during a round). The putt's numbers only go with the shot
+// to the phone, for looking at after the round. The trainer runs only with no round in play.
+import Foundation
+import CoreMotion
+import WatchKit
+import Combine
+
+final class TempoEngine: ObservableObject {
+    static let shared = TempoEngine()
+    @Published private(set) var running = false
+    @Published private(set) var lastStroke: TempoStroke? = nil
+    var onStroke: ((TempoStroke) -> Void)? = nil
+
+    private let q = DispatchQueue(label: "strokewise.tempo", qos: .userInitiated)
+    private var gyro: [MotionSample] = []
+    private var acc: [MotionSample] = []
+    private var seen: [TempoStroke] = []          // every stroke found while running (deduplicated by start)
+    private var mm: CMMotionManager? = nil
+    private var tasks: [Task<Void, Never>] = []
+    private var timer: DispatchSourceTimer? = nil
+    private var users: Set<String> = []           // "trainer", "round"
+    private var armedAt: Double = 0                // round: strokes from here on can be the putt
+    static let KEEP = 25.0                         // seconds of samples kept
+    static let WINDOW = 12.0                       // seconds looked at on each pass
+
+    static func now() -> Double { ProcessInfo.processInfo.systemUptime }
+
+    // MARK: who needs the sensors
+
+    func need(_ who: String, _ on: Bool) {
+        let was = !users.isEmpty
+        if on { users.insert(who) } else { users.remove(who) }
+        if !was && !users.isEmpty { start() }
+        if was && users.isEmpty { stop() }
+    }
+    /// Round: the ball is on the green (true) or not. Arms the putt capture when it gets there.
+    func setRoundCapture(_ onGreen: Bool) {
+        if onGreen && !users.contains("round") { armedAt = TempoEngine.now() }
+        need("round", onGreen)
+    }
+    /// Round: the finish of a putt was tapped – its numbers as JSON for the shot event (nil = no stroke found). Re-arms for the next putt.
+    func takePutt() -> String? {
+        let t = TempoEngine.now(), from = armedAt
+        armedAt = t
+        var found: TempoStroke? = nil
+        q.sync {
+            self.scan()
+            found = TempoDetect.pick(self.seen.filter { $0.start >= from }, before: t)
+        }
+        guard let s = found else { return nil }
+        let o: [String: Any] = ["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "n": seenCount(from: from, to: t)]
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) else { return nil }
+        return j
+    }
+    private func seenCount(from: Double, to: Double) -> Int { seen.filter { $0.start >= from && $0.finish <= to }.count }
+
+    // MARK: sensors
+
+    private func start() {
+        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll() }
+        if #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported {
+            let bsm = CMBatchedSensorManager()
+            tasks.append(Task { [weak self] in
+                do {
+                    for try await batch in bsm.deviceMotionUpdates() {
+                        let S = batch.map { MotionSample(t: $0.timestamp, x: $0.rotationRate.x, y: $0.rotationRate.y, z: $0.rotationRate.z) }
+                        self?.q.async { self?.gyro.append(contentsOf: S) }
+                    }
+                } catch { self?.fallback() }
+            })
+            if CMBatchedSensorManager.isAccelerometerSupported {
+                tasks.append(Task { [weak self] in
+                    do {
+                        for try await batch in bsm.accelerometerUpdates() {
+                            let A = batch.map { MotionSample(t: $0.timestamp, x: $0.acceleration.x, y: $0.acceleration.y, z: $0.acceleration.z) }
+                            self?.q.async { self?.acc.append(contentsOf: A) }
+                        }
+                    } catch {}
+                })
+            }
+        } else {
+            fallback()
+        }
+        let tm = DispatchSource.makeTimerSource(queue: q)
+        tm.schedule(deadline: .now() + 0.5, repeating: 0.5)
+        tm.setEventHandler { [weak self] in self?.scan() }
+        tm.resume()
+        timer = tm
+        DispatchQueue.main.async { self.running = true }
+    }
+    /// 100 Hz device motion (older watches, or the batched stream failed): rotation + user acceleration.
+    private func fallback() {
+        guard mm == nil else { return }
+        let m = CMMotionManager()
+        guard m.isDeviceMotionAvailable else { return }
+        m.deviceMotionUpdateInterval = 1.0 / 100
+        let oq = OperationQueue(); oq.maxConcurrentOperationCount = 1
+        m.startDeviceMotionUpdates(to: oq) { [weak self] dm, _ in
+            guard let dm = dm else { return }
+            let g = MotionSample(t: dm.timestamp, x: dm.rotationRate.x, y: dm.rotationRate.y, z: dm.rotationRate.z)
+            let a = MotionSample(t: dm.timestamp, x: dm.userAcceleration.x, y: dm.userAcceleration.y, z: dm.userAcceleration.z)
+            self?.q.async { self?.gyro.append(g); self?.acc.append(a) }
+        }
+        mm = m
+    }
+    private func stop() {
+        tasks.forEach { $0.cancel() }; tasks.removeAll()
+        mm?.stopDeviceMotionUpdates(); mm = nil
+        timer?.cancel(); timer = nil
+        DispatchQueue.main.async { self.running = false }
+    }
+
+    /// On the queue: drop old samples, find strokes in the last WINDOW seconds, report new ones.
+    private func scan() {
+        guard let tEnd = gyro.last?.t else { return }
+        if let i = gyro.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { gyro.removeFirst(i) }
+        if let i = acc.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { acc.removeFirst(i) }
+        let G = gyro.filter { $0.t >= tEnd - TempoEngine.WINDOW }, A = acc.filter { $0.t >= tEnd - TempoEngine.WINDOW }
+        for s in TempoDetect.detect(gyro: G, acc: A) where !seen.contains(where: { abs($0.start - s.start) < 0.05 }) {
+            seen.append(s)
+            if seen.count > 200 { seen.removeFirst(seen.count - 200) }
+            DispatchQueue.main.async { self.lastStroke = s; self.onStroke?(s) }
+        }
+    }
+}
+
+// MARK: - the haptic tempo trainer
+
+/// Find your pace (10 strokes, no buzzes) → train with taps (get-ready buzz, a pause, then back · top · strike) → fade out (taps every
+/// other stroke, then none) → results. Each stroke: its ratio and whether it was on the beat (within ±0.2 of the target, started
+/// within 0.15 s of the first tap). The timers' own accuracy (the planned vs the actual moment each buzz fired) is kept too.
+final class TempoTrainer: ObservableObject {
+    static let shared = TempoTrainer()
+    enum Phase: String { case setup, pace, train, fade, done }
+    struct Hit: Codable, Equatable { var ph: String; var b: Double; var f: Double; var r: Double; var sz: Double; var src: String; var beat: Bool; var tapped: Bool }
+
+    @Published var phase: Phase = .setup
+    @Published var pause: Double = 1.0            // s after the get-ready buzz
+    @Published var rest: Double = 6.0             // s between strokes
+    @Published var cue: Int = 0                   // get-ready buzz: 0 = one strong buzz, 1 = three quick taps
+    @Published private(set) var pace: [TempoStroke] = []
+    @Published private(set) var hits: [Hit] = []
+    @Published private(set) var cycle = 0         // strokes asked for so far (train + fade)
+    @Published private(set) var lit = 0           // 0 none, 1 get-ready, 2 back, 3 top, 4 strike – for the dots on screen
+    @Published private(set) var tapsNow = true
+    private(set) var target = (back: 0.64, fwd: 0.32)
+    private var jitter: [Double] = []             // ms, actual − planned, every buzz
+    private var cycleStart: Double = 0, backAt: Double = 0
+    private var gen = 0                           // bumps on stop, so old timers do nothing
+    static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
+
+    var totalStrokes: Int { TempoTrainer.TRAIN + TempoTrainer.FADE_HALF + TempoTrainer.FADE_OFF }
+    var paceAvg: Double? { pace.isEmpty ? nil : pace.map { $0.back + $0.fwd }.reduce(0, +) / Double(pace.count) }
+    var jitterText: String {
+        guard !jitter.isEmpty else { return "" }
+        let a = jitter.map { abs($0) }, m = a.reduce(0, +) / Double(a.count)
+        return String(format: "buzz timing ±%.0f ms (worst %.0f)", m, a.max() ?? 0)
+    }
+    var jitterMs: (avg: Double, max: Double)? {
+        guard !jitter.isEmpty else { return nil }
+        let a = jitter.map { abs($0) }
+        return (a.reduce(0, +) / Double(a.count), a.max() ?? 0)
+    }
+
+    func begin() {
+        gen += 1; pace = []; hits = []; cycle = 0; jitter = []; lit = 0; phase = .pace
+        let g = gen
+        TempoEngine.shared.onStroke = { [weak self] s in self?.got(s, g) }
+        TempoEngine.shared.need("trainer", true)
+    }
+    func skipPace() { startTraining() }
+    func stop() {
+        gen += 1; lit = 0
+        TempoEngine.shared.onStroke = nil
+        TempoEngine.shared.need("trainer", false)
+        if phase != .done { phase = hits.isEmpty ? .setup : .done }
+    }
+    func reset() { stop(); phase = .setup; pace = []; hits = [] }
+
+    private func got(_ s: TempoStroke, _ g: Int) {
+        guard g == gen else { return }
+        switch phase {
+        case .pace:
+            pace.append(s)
+            if pace.count >= TempoTrainer.PACE_N { startTraining() }
+        case .train, .fade:
+            let beat = abs(s.ratio - 2.0) <= 0.2 && (!tapsNow || abs(s.start - backAt) <= 0.15)
+            hits.append(Hit(ph: phase.rawValue, b: s.back, f: s.fwd, r: s.ratio, sz: s.size, src: s.src, beat: beat, tapped: tapsNow))
+            WKInterfaceDevice.current().play(beat ? .success : .click)   // quick feedback: on the beat or not
+        default: break
+        }
+    }
+    private func startTraining() {
+        let total = Swift.min(1.6, Swift.max(0.6, paceAvg ?? 0.96))    // their own pace, at 2:1
+        target = (total * 2 / 3, total / 3)
+        phase = .train; cycle = 0
+        nextCycle(gen)
+    }
+    private func nextCycle(_ g: Int) {
+        guard g == gen, phase == .train || phase == .fade else { return }
+        if cycle >= totalStrokes { finish(); return }
+        let n = cycle
+        if n >= TempoTrainer.TRAIN { phase = .fade }
+        tapsNow = n < TempoTrainer.TRAIN || (n < TempoTrainer.TRAIN + TempoTrainer.FADE_HALF && (n - TempoTrainer.TRAIN) % 2 == 0)
+        cycle += 1
+        let t0 = TempoEngine.now() + 0.05
+        cycleStart = t0; backAt = t0 + pause
+        fire(at: t0, g) { [weak self] in self?.lit = 1; self?.getReady() }
+        if tapsNow {
+            fire(at: backAt, g) { [weak self] in self?.lit = 2; WKInterfaceDevice.current().play(.click) }
+            fire(at: backAt + target.back, g) { [weak self] in self?.lit = 3; WKInterfaceDevice.current().play(.click) }
+            fire(at: backAt + target.back + target.fwd, g) { [weak self] in self?.lit = 4; WKInterfaceDevice.current().play(.start) }
+        }
+        fire(at: backAt + target.back + target.fwd + rest, g) { [weak self] in self?.lit = 0; self?.nextCycle(g) }
+    }
+    private func getReady() {
+        let d = WKInterfaceDevice.current()
+        if cue == 0 { d.play(.notification) }
+        else {   // three quick taps run together
+            d.play(.click)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { d.play(.click) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { d.play(.click) }
+        }
+    }
+    /// Run `f` on the main queue at uptime `t`, and remember how late (or early) it ran.
+    private func fire(at t: Double, _ g: Int, _ f: @escaping () -> Void) {
+        let delay = Swift.max(0, t - TempoEngine.now())
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self = self, g == self.gen else { return }
+            self.jitter.append((TempoEngine.now() - t) * 1000)
+            f()
+        }
+    }
+    private func finish() {
+        gen += 1; lit = 0; phase = .done
+        TempoEngine.shared.onStroke = nil
+        TempoEngine.shared.need("trainer", false)
+    }
+    /// The session for the phone (event "tempo").
+    func summaryJSON() -> String? {
+        var o: [String: Any] = ["day": WatchStore.today(), "tb": target.back, "tf": target.fwd, "pause": pause, "rest": rest, "cue": cue,
+                                "pace": pace.map { ["b": $0.back, "f": $0.fwd, "r": $0.ratio, "sz": $0.size, "src": $0.src] },
+                                "hits": hits.map { ["ph": $0.ph, "b": $0.b, "f": $0.f, "r": $0.r, "sz": $0.sz, "src": $0.src, "beat": $0.beat, "tap": $0.tapped] }]
+        if let j = jitterMs { o["jit"] = ["avg": (j.avg * 10).rounded() / 10, "max": (j.max * 10).rounded() / 10, "n": jitter.count] }
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return nil }
+        return s
+    }
+}

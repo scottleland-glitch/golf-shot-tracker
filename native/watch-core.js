@@ -87,6 +87,15 @@
   // v289 (Scott): the read of the putt (stroke k) picked on the watch – Uphill / Flat / Downhill, then the break. Same value as the phone's pad (row.rd).
   var RD = /^(up|flat|down)-[lsr]$/;
   function readOf(rows, k, ev) { if (typeof ev.rd === 'string' && RD.test(ev.rd) && SGx().lieOf(rows, k) === 'green') rows[k].rd = ev.rd; }
+  // v326 (watch-tempo branch): the putt's tempo from the watch's motion – { b: back s, f: to the strike s, r: ratio, sz: wrist turn °, src: impact|peak, n: strokes seen }.
+  // Kept on the row of the putt (row.tp) only when stroke k is from the green and the numbers make sense. Nothing on the phone shows it yet.
+  function tempoOf(rows, k, ev) {
+    if (typeof ev.tp !== 'string' || ev.tp.length > 400 || SGx().lieOf(rows, k) !== 'green') return;
+    var o; try { o = JSON.parse(ev.tp); } catch (e) { return; }
+    var b = Number(o && o.b), f = Number(o && o.f), r = Number(o && o.r), sz = Number(o && o.sz);
+    if (!(b > 0.1 && b < 2 && f > 0.05 && f < 1.5 && r > 0.5 && r < 6)) return;
+    rows[k].tp = { b: Math.round(b * 1000) / 1000, f: Math.round(f * 1000) / 1000, r: Math.round(r * 100) / 100, sz: sz >= 0 && sz < 180 ? Math.round(sz * 10) / 10 : null, src: o.src === 'impact' ? 'impact' : 'peak', n: Math.max(0, Math.min(50, Math.round(Number(o.n) || 0))) };
+  }
   function clubOf(row, ev) { if (typeof ev.club === 'string' && ev.club.length <= 24) setClub(row, ev.club.trim()); } // v253: the club picked on the watch (for stroke k)
   function applyShot(h, ev) {
     var SG = SGx(), rows = h.rows, k = ev.k, fin = ev.fin;
@@ -97,11 +106,11 @@
     var dist = num(ev.dist); if (dist !== dist) return 'bad'; // NaN
     if (fin === 'in') {
       if (k > 0 && !rows[k].loc) return 'bad';
-      clubOf(rows[k], ev); readOf(rows, k, ev);
+      clubOf(rows[k], ev); readOf(rows, k, ev); tempoOf(rows, k, ev);
       if (dist != null && blank(rows[k].dist)) rows[k].dist = dist;
       finish(h, k, 'in'); return '';
     }
-    clubOf(rows[k], ev); readOf(rows, k, ev);
+    clubOf(rows[k], ev); readOf(rows, k, ev); tempoOf(rows, k, ev);
     finish(h, k, fin, ev.drop);
     if (ev.pin && !SG.normPin(h.pin) && SG.normPin(ev.pin)) h.pin = SG.normPin(ev.pin); // v233: "Where's the pin?" on the watch (only when the hole has none)
     var nx = rows[k + 1];
@@ -204,7 +213,7 @@
   /** The compact picture of the round the watch shows. acks = [{ id, ok, why }]. */
   function buildState(round, acks, extra) {
     var SG = SGx(); extra = extra || {};
-    if (!round || !round.holes) return { v: VERSION, ts: Date.now(), roundId: null, acks: (acks || []).slice(-ACK_SENT) };
+    if (!round || !round.holes) return { v: VERSION, ts: Date.now(), roundId: null, acks: (acks || []).slice(-ACK_SENT), tempo: extra.tempo ? true : undefined }; // v326: the trainer works with no round
     var cur = firstOpenHole(round), holes = [], done = 0, strokes = 0, par = 0;
     round.holes.forEach(function (h, i) {
       var a = SG.analyzeHole(h);
@@ -213,7 +222,7 @@
     });
     return { v: VERSION, ts: Date.now(), roundId: round.id, course: round.course || '', tee: round.tee || '', player: round.player || '',
       upd: Date.parse(round.updated || round.date) || 0, over: done >= 18, hole: cur, pars: round.holes.map(function (h) { return h.par || 4; }), holes: holes, holesDone: done, strokesDone: strokes, parDone: par,
-      acks: (acks || []).slice(-ACK_SENT), clubs: clubsOut(extra.clubs) };
+      acks: (acks || []).slice(-ACK_SENT), clubs: clubsOut(extra.clubs), tempo: extra.tempo ? true : undefined };
   }
   function pushAck(acks, id, ok, why) { acks = (acks || []).filter(function (a) { return a.id !== id; }); acks.push(ok ? { id: id, ok: 1 } : { id: id, ok: 0, why: why || '' }); return acks.slice(-ACK_MAX); }
   function knows(acks, id) { return (acks || []).some(function (a) { return a.id === id; }); }

@@ -15,6 +15,7 @@ struct ShotDraft: Hashable {
     var pin: String? = nil        // v233: picked on "Where's the pin?" (approach onto the green)
     var club: String? = nil       // v253: the club of this stroke (nil = leave it, "" = no club)
     var rd: String? = nil         // v289: the read of this putt – "up" after the slope, "up-l" after the break (nil = skipped)
+    var tp: String? = nil         // v326: the putt's tempo (JSON), taken when its finish is tapped – sent with the shot, never shown
 }
 
 /// v289 (Scott): the read of a putt, asked as two quick questions after the result is tapped – Uphill / Flat / Downhill, then the break.
@@ -87,6 +88,7 @@ enum Route: Hashable {
     case ptFinish                       // v312: save it to Practice
     case test                           // v312: the short game test, step by step
     case testProgress                   // v312: its stations as bars
+    case tempo                          // v326: the haptic tempo trainer (Putting tempo beta)
 }
 
 final class Nav: ObservableObject {
@@ -124,7 +126,7 @@ extension ShotDraft {
     func makeEvent(_ store: WatchStore) -> WatchEvent {
         if mode == "set" { return store.makeEvent("setdist", hole: hole, k: k, dist: dist, edit: edit) }
         return store.makeEvent("shot", hole: hole, k: k, fin: fin, dir: dir, dist: dist, hz: hz, edit: edit, pin: pin, club: club,
-                               rd: rd.flatMap { Rules.validRead($0) ? $0 : nil })
+                               rd: rd.flatMap { Rules.validRead($0) ? $0 : nil }, tp: tp)
     }
 }
 
@@ -133,6 +135,8 @@ func pickLie(_ fin: String, draft: ShotDraft, store: WatchStore, nav: Nav) {
     var d = draft
     d.fin = fin
     d.rd = nil
+    // v326: a putt's finish tapped – the last real stroke since the ball got to the green (practice strokes and walking are left out)
+    if !d.edit, d.tp == nil, store.tempoOn, Rules.lieOf(store.model.hole(d.hole).rows, d.k) == "green" { d.tp = TempoEngine.shared.takePutt() }
     if ReadAsk.wanted(d, store) {
         nav.push(.readSlope(d))            // v289: a putt – the read first (two taps or Skip), then on as usual
     } else {

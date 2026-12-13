@@ -15,6 +15,15 @@ struct PracticeScreen: View {
                     Banner(text: "\(store.drillsWaiting) drill\(store.drillsWaiting == 1 ? "" : "s") waiting",
                            detail: store.reachable ? "Sending to your phone…" : "They log when your phone is back.")
                 }
+                if store.tempoOn && !store.roundOnWatch {   // v326: Putting tempo (beta) – the haptic trainer
+                    Button { nav.push(.tempo) } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("BETA").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.amber)
+                            Text("Tempo trainer").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                            Text("Haptic beat for your putting stroke").font(.system(size: 11)).foregroundColor(.secondary)
+                        }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 4)
+                    }.buttonStyle(TileStyle())
+                }
                 if let p = store.practice {
                     let today = p.today.filter { p.drill($0.id) != nil }
                     if !today.isEmpty {

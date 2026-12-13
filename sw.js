@@ -210,7 +210,8 @@
 // v323: the subscription screen opened from Settings with free rounds left says how many are left (not "5 free rounds used").
 // v324: the iPhone purchase is tied to the app's window so Apple's purchase sheet shows (it came back "cancelled" with no sheet).
 // v325: Putting analysis (putting.js) – My Game › Putting: where putting strokes go and why (read vs start line vs speed, uphill / downhill).
-const CACHE = 'golf-sg-v325';
+// v326 (watch-tempo branch): Putting tempo beta – Settings switch; watch trainer + putt tempo in rounds.
+const CACHE = 'golf-sg-v326';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

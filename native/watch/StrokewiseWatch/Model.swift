@@ -92,6 +92,7 @@ struct PhoneState: Codable, Equatable {
     var practice: PracticeInfo? = nil   // v281: drills for the Practice screens (nil = the practice plan is off on the phone)
     var ptimer: PTimer? = nil           // v312: the practice timer (also a finished one, so the watch sees it end)
     var sgt: SgtInfo? = nil             // v312: the short game test that is open on the phone, as steps
+    var tempo: Bool? = nil              // v326: Settings › Putting tempo (beta) is on on the phone
 }
 
 // MARK: v312 (Scott) – the practice timer: one clock per area, a session clock. The same state as the phone's ptimer.js; the newer (u) wins.
@@ -423,4 +424,6 @@ struct WatchEvent: Codable, Equatable, Identifiable {
     var step: Int? = nil
     var val: SgtVal? = nil
     var skip: String? = nil
+    // v326: putting tempo (beta). shot: the putt's stroke as JSON ({b, f, r, sz, src, n}); type "tempo": a trainer session as JSON
+    var tp: String? = nil
 }
