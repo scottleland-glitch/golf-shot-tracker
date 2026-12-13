@@ -71,7 +71,7 @@ With no round in play, the watch home screen has **Practice drills**:
 
 ### Putting tempo – beta (v326, `watch-tempo` branch)
 
-Off until **Settings › Putting tempo · beta** is switched on on the iPhone (per phone; only in the watch build). Off = the watch works exactly as before.
+Off until **Settings › Beta › Putting tempo** is switched on on the iPhone (per phone; only in the watch build). Off = the watch works exactly as before.
 
 - **Tempo trainer** (watch home screen with no round, or Practice): *Find your pace* (10 normal strokes, no buzzes) → *train* (a get-ready buzz – one strong buzz or three quick taps – then the pause, then tap · tap · firm tap: start back, top, strike, at 2:1 from your own pace) → *fade* (taps every other stroke, then none) → results and **Save** (to Settings › Putting tempo on the phone). Pause 0.5–2 s and rest 3–12 s are steppers. After each stroke: a success buzz when it was on the beat (2:1 ± 0.2, started within 0.15 s of the first tap), a click when not. The trainer keeps a Golf workout running for the sensors (`tempo:<id>`, `store.tempoKey`).
 - **Buzz timing test:** every buzz records how late it fired against its plan (ms) – shown on the results and on the phone ("buzz timing ±6 ms (worst 14)"). It measures the watch's timers, not the motor.

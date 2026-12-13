@@ -3992,8 +3992,8 @@
   function tempoLog() { try { var a = JSON.parse(localStorage.getItem(TEMPO_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function tempoPutts() { var n = 0; savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp) n++; }); }); }); return n; }
   function tempoSetHTML() {
-    var on = tempoOn(), L = tempoLog(), last = L[L.length - 1], rows = [setCtl('Putting tempo · beta', setSw('settempo', 'settempo', on, 'Putting tempo beta'),
-      { sub: on ? 'Tempo trainer on the watch; putts’ tempo saved in rounds' : 'Off – the watch works as before', id: 'settemporow' })];
+    var on = tempoOn(), L = tempoLog(), last = L[L.length - 1], rows = [setCtl('Putting tempo', setSw('settempo', 'settempo', on, 'Putting tempo beta'),
+      { sub: on ? 'Apple Watch: tempo trainer, and each putt’s tempo saved in rounds' : 'Apple Watch putting tempo – being tested', id: 'settemporow' })];
     if (on) {
       var avg = function (H) { return H.length ? (H.reduce(function (t, x) { return t + x.r; }, 0) / H.length).toFixed(1) + ':1' : '–'; };
       if (last) { var H = last.hits || [], tap = H.filter(function (x) { return x.tap; }), off = H.filter(function (x) { return !x.tap; }), beat = H.filter(function (x) { return x.beat; }).length;
@@ -4001,7 +4001,7 @@
           (last.jit ? ' · buzz timing ±' + last.jit.avg + ' ms (worst ' + last.jit.max + ')' : '') })); }
       rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds, for the Tempo card (next build)' }));
     }
-    return setGrp('Putting tempo', rows, 'settempo-grp');
+    return setGrp('Beta', rows, 'settempo-grp'); // features being tried out – each its own switch, off by default; off = the app as normal
   }
   function setGrp(head, rows, id) { rows = rows.filter(Boolean); return rows.length ? (head ? '<p class="shead">' + head + '</p>' : '') + '<div class="sgrp"' + (id ? ' id="' + id + '"' : '') + '>' + rows.join('') + '</div>' : ''; }
   function archiveHTML() {
