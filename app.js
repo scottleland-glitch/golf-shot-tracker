@@ -4021,7 +4021,7 @@
         rows.push(setRow('Last trainer session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: H.length + ' strokes · ' + beat + ' on the beat · with taps ' + avg(tap) + ' · without ' + avg(off) +
           (last.jit ? ' · buzz timing ±' + last.jit.avg + ' ms (worst ' + last.jit.max + ')' : '') })); }
       VS.slice(-5).reverse().forEach(function (x, i) { var n = (x.strokes || []).length; rows.push(setRow('Validation · ' + esc(x.day || ''), n + ' stroke' + (n === 1 ? '' : 's'), 'tvopen', { v: x.id, id: 'settv' + i, sub: i ? '' : 'Compare with video, or share as a spreadsheet' })); });
-      rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds, for the Tempo card (next build)' }));
+      rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Tempo' }));
     }
     return setGrp('Beta', rows, 'settempo-grp'); // features being tried out – each its own switch, off by default; off = the app as normal
   }
