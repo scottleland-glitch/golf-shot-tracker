@@ -365,13 +365,13 @@
     }
     // speed by slope: one row per slope, each putt a dot on short ← hole → past (±10 ft), the average a bar
     function slopeSVG(G) {
-      var SP = G.rows, W = 340, rowH = 38, top = 18, H = top + rowH * SP.length + 16, x0 = 82, x1 = W - 10, M = G.axis, X = function (v) { return x0 + (Math.max(-M, Math.min(M, v)) + M) / (2 * M) * (x1 - x0); };
+      var SP = G.rows, W = 340, rowH = 38, top = 18, H = top + rowH * SP.length + 16, x0 = 96, x1 = W - 10, M = G.axis, X = function (v) { return x0 + (Math.max(-M, Math.min(M, v)) + M) / (2 * M) * (x1 - x0); };
       var h = '<svg class="puaslope" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Where putts from ' + esc(G.name) + ' finished, by slope">';
       h += '<rect x="' + X(G.zone[0]).toFixed(1) + '" y="' + top + '" width="' + (X(G.zone[1]) - X(G.zone[0])).toFixed(1) + '" height="' + rowH * SP.length + '" class="puazone"/>';
       [-M, -M / 2, 0, M / 2, M].forEach(function (v) { h += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + top + '" y2="' + (top + rowH * SP.length) + '" class="' + (v ? 'puagrid' : 'puahole') + '"/><text x="' + X(v) + '" y="' + (H - 3) + '" class="puatick">' + (v ? Math.abs(v) + ' ft' : 'hole') + '</text>'; });
       h += '<text x="' + x0 + '" y="11" class="puaend">← short</text><text x="' + x1 + '" y="11" class="puaend r">past →</text>';
       SP.forEach(function (o, i) { var cy = top + rowH * i + rowH / 2;
-        h += '<text x="4" y="' + (cy - 2) + '" class="puarl">' + esc(o.name) + '</text><text x="4" y="' + (cy + 11) + '" class="puarn' + (o.issue === 'long' || o.issue === 'short' ? ' bad' : '') + '">' + (!o.n ? 'no putts' : o.avg >= G.zone[0] && o.avg <= G.zone[1] ? 'in the zone' : f1(o.avg) + ' ft ' + (o.avg > 0 ? 'past' : 'short')) + '</text>';
+        h += '<text x="4" y="' + (cy - 2) + '" class="puarl">' + esc(o.name) + '<tspan class="puarc" dx="4">n=' + o.n + '</tspan></text><text x="4" y="' + (cy + 11) + '" class="puarn' + (o.issue === 'long' || o.issue === 'short' ? ' bad' : '') + '">' + (!o.n ? 'no putts' : o.avg >= G.zone[0] && o.avg <= G.zone[1] ? 'in the zone' : f1(o.avg) + ' ft ' + (o.avg > 0 ? 'past' : 'short')) + '</text>';
         o.pts.forEach(function (p, j) { var inz = p.signed >= G.zone[0] && p.signed <= G.zone[1], jy = cy + ((j * 7) % 5 - 2) * 3;
           h += '<circle cx="' + X(p.signed).toFixed(1) + '" cy="' + jy + '" r="3.2" class="puadot ' + (p.made ? 'made' : p.side ? 'side' : inz ? 'inz' : p.signed < 0 ? 'short' : 'hot') + '"/>'; });
         if (o.n) h += '<line x1="' + X(o.avg).toFixed(1) + '" x2="' + X(o.avg).toFixed(1) + '" y1="' + (cy - 13) + '" y2="' + (cy + 13) + '" class="puaavg ' + (o.issue === 'long' || o.issue === 'short' ? 'bad' : '') + '"/>'; });

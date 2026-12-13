@@ -4394,3 +4394,4 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .puapage .puakey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 4px; font-size: 11.5px; color: #5b6874; }
 .puapage .puakey span { white-space: nowrap; } .puapage .puakey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 .puapage .puakey i.made { background: #146c3a; } .puapage .puakey i.side { background: #fff; border: 1.6px solid #1f9d55; box-sizing: border-box; } .puapage .puakey i.inz { background: #1f9d55; opacity: .7; }
+.puapage .puarc { font-size: 10px; font-weight: 500; fill: #7a8794; } /* v331: n= beside each slope */

@@ -8934,6 +8934,9 @@ html.dark .puapage .puakey i.side {
 html.dark .puapage .puakey i.inz {
   background: #1f9d55;
 }
+html.dark .puapage .puarc {
+  fill: #53514b;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
