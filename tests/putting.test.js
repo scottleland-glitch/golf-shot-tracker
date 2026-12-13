@@ -170,6 +170,6 @@ test('v331: speed range counts – holed, missed beside the hole, and putts the 
     [[10, '', '']],
     [[10, 'up-s', ''], [3, 'up-s', '']]])]);
   const G = A.ranges.filter((g) => g.id === 'make')[0];
-  assert.strictEqual(G.holed, 2); assert.strictEqual(G.side, 1); assert.strictEqual(G.noRead, 1); assert.strictEqual(G.noDir, 1);
-  assert.strictEqual(G.n, 4, 'on the chart: 2 holed + beside + long');
+  assert.strictEqual(G.holed, 3); assert.strictEqual(G.side, 1); assert.strictEqual(G.noDir, 1); assert.strictEqual(G.rows[3].name, 'No slope'); assert.strictEqual(G.rows[3].n, 1);
+  assert.strictEqual(G.n, 5, 'on the chart: 3 holed (one with no slope) + beside + long');
 });
