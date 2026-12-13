@@ -85,14 +85,14 @@
     function shapeLib() { return shapeOf(env.goodCurves()); }
     function f2(x) { return x == null ? '–' : x.toFixed(2); }
     function chart(id, H, series, opts) {
-      var W = 600, x0 = 30, x1 = W - 10, top = 12, bot = H - 22, n = 0, mn = 0, mx = 0;
+      var W = opts.W || 600, x0 = 30, x1 = W - 10, top = 12, bot = H - 22, n = 0, mn = 0, mx = 0;
       series.forEach(function (s) { n = Math.max(n, s.v.length); s.v.forEach(function (x) { mn = Math.min(mn, x); mx = Math.max(mx, x); }); });
       if (opts.floor0) mn = 0; var pad = (mx - mn) * 0.08 || 1; mx += pad; if (!opts.floor0) mn -= pad;
       var X = function (i) { return x0 + i / Math.max(1, n - 1) * (x1 - x0); }, Y = function (v) { return top + (mx - v) / (mx - mn) * (bot - top); };
       var h = '<svg class="tlchart" id="' + id + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(opts.label) + '">' +
         '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(0) + '" y2="' + Y(0) + '" class="tl0"/>';
       (opts.marks || []).forEach(function (m) { h += '<line x1="' + X(m.i) + '" x2="' + X(m.i) + '" y1="' + top + '" y2="' + bot + '" class="tlmark ' + (m.cls || '') + '"/>' + (m.t ? '<text x="' + X(m.i) + '" y="' + (H - 6) + '" class="tlmt ' + (m.cls || '') + '">' + esc(m.t) + '</text>' : ''); });
-      if (opts.fill) { var D = series[opts.fill].v, up = 'M' + X(0) + ' ' + Y(0), dn = up;
+      if (opts.fill != null) { var D = series[opts.fill].v, up = 'M' + X(0) + ' ' + Y(0), dn = up;
         D.forEach(function (x, i) { up += ' L' + X(i).toFixed(1) + ' ' + Y(Math.max(0, x)).toFixed(1); dn += ' L' + X(i).toFixed(1) + ' ' + Y(Math.min(0, x)).toFixed(1); });
         h += '<path d="' + up + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlfast"/><path d="' + dn + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlslow"/>'; }
       series.forEach(function (s) { h += '<path d="' + s.v.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); }).join(' ') + '" class="' + s.cls + '" vector-effect="non-scaling-stroke"/>'; });
@@ -103,6 +103,9 @@
       var h = '<div class="tlpage" id="tlpage"><div class="tltop"><button class="tlback" data-act="tlback" id="tlback">‹ Practice</button><b>Tempo practice</b>' +
         '<span class="tldelay">Show after ' + [0, 1, 2].map(function (d) { return '<button class="' + (s.delay === d ? 'on' : '') + '" data-act="tldelay" data-v="' + d + '">+' + d + ' s</button>'; }).join('') + '</span></div>';
       if (!last) return h + '<div class="tlempty"><p><b>Start the tempo trainer on your watch.</b></p><p>Each stroke shows up here a moment after you make it. To see it on a TV: Control Center › Screen Mirroring.</p></div></div>';
+      // fit all three charts on one screen: in landscape (a phone on its side, or mirrored to a TV) each chart gets a third of the height
+      var land = typeof window !== 'undefined' && window.innerWidth > window.innerHeight, cw = land ? window.innerWidth * 0.66 - 40 : (typeof window !== 'undefined' ? window.innerWidth - 28 : 360);
+      var ch = land ? Math.max(70, (window.innerHeight - 70) / 3 - 20) : 0, WW = function (H) { return land ? Math.round(H * cw / ch) : 600; };
       var hf = last.hf, M = measures(hf), tb = last.tb || M.back, tf = last.tf || M.back / 2, sh = shapeLib(), P = prescribed(hf, tb, tf, sh);
       var v = vel(hf), st = hf.i[0], n = Math.max(v.length - st, P.v.length), A = [], Pv = [], dif = [], pathA = [], pathP = [], pa = 0, pp = 0, dt = 1 / hf.hz;
       for (var i = 0; i < n; i++) { var a = st + i < v.length ? v[st + i] : 0, p = i < P.v.length ? P.v[i] : 0; A.push(Math.abs(a)); Pv.push(Math.abs(p)); dif.push(Math.abs(a) - Math.abs(p)); pa += a * dt; pp += p * dt; pathA.push(pa * 180 / Math.PI); pathP.push(pp * 180 / Math.PI); }
@@ -111,25 +114,26 @@
       var ph = { pace: 'Finding your pace', train: 'Taps on', fade: last.tap ? 'Fading – taps' : 'Fading – no taps', validate: 'Validate' }[last.ph] || '';
       var ok = function (d, tol) { return Math.abs(d) <= tol; };
       h += '<div class="tlgrid"><div class="tlcharts">' +
-        '<p class="tll">Stroke path</p>' + chart('tlpath', 170, ghosts.concat([{ v: pathP, cls: 'tlpre' }, { v: pathA, cls: 'tlact' }]), { label: 'Stroke path', marks: marks }) +
-        '<p class="tll">Speed</p>' + chart('tlspeed', 150, [{ v: Pv, cls: 'tlpre' }, { v: A, cls: 'tlact' }], { label: 'Speed', marks: marks, floor0: true }) +
-        '<p class="tll">Speed difference <span>(yours − prescribed)</span></p>' + chart('tldiff', 120, [{ v: dif, cls: 'tldif' }], { label: 'Speed difference', marks: marks, fill: 0 }) +
+        '<p class="tll">Stroke path</p>' + chart('tlpath', 170, ghosts.concat([{ v: pathP, cls: 'tlpre' }, { v: pathA, cls: 'tlact' }]), { label: 'Stroke path', marks: marks, W: WW(170) }) +
+        '<p class="tll">Speed</p>' + chart('tlspeed', 170, [{ v: Pv, cls: 'tlpre' }, { v: A, cls: 'tlact' }], { label: 'Speed', marks: marks, floor0: true, W: WW(170) }) +
+        '<p class="tll">Speed difference <span>(yours − prescribed)</span></p>' + chart('tldiff', 170, [{ v: dif, cls: 'tldif' }], { label: 'Speed difference', marks: marks, fill: 0, W: WW(170) }) +
         '</div><div class="tlnums">' +
         '<p class="tlmeta">' + esc(ph) + ' · stroke ' + last.n + '</p>' +
-        '<p class="tlbig ' + (last.beat === false ? 'off' : last.beat ? 'on' : '') + '">' + f2(M.ratio).replace(/0$/, '') + '<span>:1</span></p><p class="tlsm">target 2:1</p>' +
+        '<p class="tlbig ' + (last.beat === false ? 'off' : last.beat ? 'on' : '') + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span>:1</span></p><p class="tlsm">target 2:1</p>' +
         '<p class="tlrow">Back <b class="' + (ok(M.back - tb, 0.04) ? 'g' : 'a') + '">' + f2(M.back) + ' s</b> <small>target ' + f2(tb) + '</small></p>' +
         '<p class="tlrow">Through <b class="' + (ok(M.fwd - tf, 0.03) ? 'g' : 'a') + '">' + f2(M.fwd) + ' s</b> <small>target ' + f2(tf) + '</small></p>' +
         '<p class="tlrow">Peak ratio <b class="' + (M.peakRatio >= 1.8 && M.peakRatio <= 3 ? 'g' : 'a') + '">' + (M.peakRatio ? M.peakRatio.toFixed(1) + '×' : '–') + '</b> <small>2–2.5×</small></p>' +
         '<p class="tlrow">Peak vs strike <b class="' + (M.peakVsHit >= -15 ? 'g' : 'a') + '">' + (M.peakVsHit >= 0 ? '+' : '−') + Math.abs(Math.round(M.peakVsHit)) + ' ms</b></p>' +
         (last.late != null ? '<p class="tlrow">Takeaway <b class="' + (ok(last.late, 0.08) ? 'g' : 'a') + '">' + (last.late >= 0 ? '+' : '−') + Math.abs(Math.round(last.late * 1000)) + ' ms</b> <small>vs the first tap</small></p>' : '') +
         '<p class="tlverd">' + esc(verdict(M, tb, tf)) + '</p>' +
-        '<p class="tlsm">' + (sh && !sh.model ? 'Prescribed = your own stroke (' + sh.n + ' good strokes) at the target timing.' : 'Prescribed = a model stroke until there are good strokes of yours to learn from.') + '</p>' +
-        '<p class="tlkey"><span class="k pre"></span>prescribed <span class="k act"></span>yours <span class="k slow"></span>slower <span class="k fast"></span>faster</p>' +
+        '<p class="tlsm">' + (sh && !sh.model ? 'Prescribed = your own stroke (' + sh.n + ' good stroke' + (sh.n === 1 ? '' : 's') + ') at the target timing.' : 'Prescribed = a model stroke until there are good strokes of yours to learn from.') + '</p>' +
+        '<p class="tlkey"><span><i class="k pre"></i>prescribed</span><span><i class="k act"></i>yours</span><span><i class="k slow"></i>slower</span><span><i class="k fast"></i>faster</span></p>' +
         '</div></div></div>';
       return h;
     }
     // a new stroke from the watch: show it after the chosen delay (a moment after it lands, so you can look up)
     function arrived(id) { var s = S(); clearTimeout(s.timer); s.timer = setTimeout(function () { s.shown = id; if (view.screen === 'tempolive') env.render(); }, s.delay * 1000); }
+    if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (view.screen === 'tempolive') env.render(); }); // turning the phone redraws to fit
     function act(a, val) {
       var s = S();
       if (a === 'tlopen') { s.shown = null; view.screen = 'tempolive'; env.render(); window.scrollTo(0, 0); return true; }

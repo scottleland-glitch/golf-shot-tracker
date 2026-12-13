@@ -1391,3 +1391,10 @@ Open from the **+** menu → **Stats** (New round · Rounds · Stats · My Bag �
 ## Stats: strokes lost by distance that add up (v130)
 - The Putting graphs by first-putt distance and the Chipping graphs by lie / distance now plot strokes gained ADDED UP per round (a round with none in a group = 0), not the per-hole / per-shot average, so the distance groups add up to the PUTT / ARG total.
 - New card at the top of Putting ("Where putting strokes go") and Chipping ("Where chipping strokes go"): one bar per distance group (average per round), the total, and the biggest leak. It is an SVG (`.stbrk`), so it is also printed in the Stats PDF. Tests: `tests/stats-cats-focused.js` (bands add up to PUTT / ARG per round and on average), `tests/stats-pdf-focused.js`.
+
+### v329 (Beta) – Tempo practice live view
+- Practice › **Tempo** card (when Settings › Beta › Putting tempo is on): **Live view ›** plus on-the-beat % per trainer session, with taps vs without.
+- **Live view** (`tempolive.js`): every stroke from the watch's tempo trainer appears a moment later (Show after +0 / +1 / +2 s) – stroke path, speed (the two humps) and speed difference, your stroke (orange) over the prescribed one (dashed white), last strokes as faint ghosts. Prescribed = your own good strokes (ratio 1.7–2.4) stretched to the target timing; until you have some, a model stroke. Dark in both themes and fills the screen, so it mirrors to a TV.
+- The watch now sends a 200 Hz trace for each stroke (`hifi()` in tempo-core.js / TempoDetect.swift), live during trainer sessions (`tstroke` messages) and saved with round putts (`tp.hf`).
+- A finished trainer session is logged to Practice (Lag putting · Tempo · minutes).
+- Includes v328 (keep your backstroke, forward = half of it).

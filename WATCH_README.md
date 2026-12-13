@@ -146,3 +146,7 @@ Tested (on Linux, in this repo):
 - The generated Xcode project has been inspected, not opened in Xcode.
 - Code signing, the embedded-watch-app check, and a Codemagic build of this merged `main` workflow have not been run in this repo (watch-app branch builds have been).
 - Behaviour on a real watch was later used by Scott on TestFlight (watch-app branch), including finishing a round from the phone. Crown feel and edge cases can still be rechecked on a merged build.
+
+## v329 – live strokes and high-fidelity traces
+- `TempoTrainer.live()` sends each stroke as `tstroke` {sess, n, ph, tap, tb, tf, b, f, r, beat, late, hf} the moment it is detected (sendMessage when the phone is reachable, else queued).
+- `hf` = {hz: 200, s: rotation rate in centi-rad/s (smoothed 10 ms), i: [start, top, strike, finish]}, padded 0.15 s, at most 1200 points. JS `hifi()` and Swift `hifi()` are line-by-line copies; tests/tempolive.test.js checks the JS side.
