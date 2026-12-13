@@ -4251,3 +4251,47 @@ html body .sthole .sth2:has(.livebtn) .shcourse { flex: 0 1 auto !important; max
 html body .sthole .sth2 .shmenu { margin-left: auto !important; }
 /* v321: the same card in Light – the red bar a touch stronger */
 html body .gl { background: #e5533f; } html body .gp { background: #2f6fd6; }
+
+/* ---------- v325 Putting analysis (putting.js) – My Game › Putting ---------- */
+html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; font-size: 12.5px; padding: 4px 2px; } html body #mgqrow .qbtn svg { width: 21px; height: 21px; }
+.puapage .puahead { padding: 12px 12px 10px; }
+.puapage .puaeye { margin: 0; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: #5b6874; }
+.puapage .puat { margin: 3px 0 2px; font-size: 19px; font-weight: 600; color: #1f2d38; line-height: 1.25; }
+.puapage .puasub { margin: 0 0 10px; font-size: 13.5px; color: #45525e; }
+.puapage .puatiles { display: flex; gap: 6px; }
+.puapage .puatiles span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 7px 2px 6px; border-radius: 12px; background: rgba(255, 255, 255, .6); border: 1px solid rgba(23, 48, 31, .08); }
+.puapage .puatiles b { font-size: 19px; font-weight: 500; color: #1f2d38; font-variant-numeric: tabular-nums; }
+.puapage .puatiles b.bad, .puapage .puav.bad { color: #c2452f; }
+.puapage .puatiles small { font-size: 10.5px; color: #5b6874; text-align: center; white-space: nowrap; }
+.puapage .puaf { padding: 8px 0 7px; border-top: 1px solid rgba(23, 48, 31, .08); }
+.puapage .puaf:first-of-type { border-top: 0; padding-top: 2px; }
+.puapage .puaf b { display: block; font-size: 14.5px; font-weight: 600; color: #1f2d38; }
+.puapage .puaf.sev2 b { color: #b23a26; } .puapage .puaf.sev0 b { color: #187a42; }
+.puapage .puaf p { margin: 3px 0 2px; font-size: 13px; line-height: 1.4; color: #3c4954; }
+.puapage .puaf small { font-size: 12px; font-weight: 600; color: #1f73c9; }
+.puapage .puagrp { margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: #5b6874; }
+.puapage .puabr { display: grid; grid-template-columns: 74px 1fr 44px 26px; align-items: center; gap: 6px; padding: 3px 0; }
+.puapage .puabr b { font-size: 12.5px; font-weight: 500; color: #1f2d38; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.puapage .puabr.none { opacity: .45; }
+.puapage .puabr .cvtd { grid-area: auto; }
+.puapage .puav { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; color: #1f2d38; }
+.puapage .puabr small { font-size: 11px; color: #7a8692; text-align: right; }
+.puapage .puanum { margin: 2px 0 6px; font-size: 13px; color: #2c3a45; }
+.puapage .puastack { display: flex; height: 22px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.puapage .puastack i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 11.5px; font-weight: 600; color: #fff; min-width: 18px; }
+.puapage .ps-line { background: #3b7dd8; } .puapage .ps-firm { background: #9aa7b3; } .puapage .ps-hot { background: #d0604f; } .puapage .ps-short { background: #e0a43a; }
+.puapage .puakey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 2px; font-size: 11.5px; color: #4a5866; }
+.puapage .puakey span { display: inline-flex; align-items: center; gap: 5px; } .puapage .puakey u { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.puapage .puaverd { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #3c4954; }
+.puapage .puaverd.good { color: #187a42; } .puapage .puaverd.poor { color: #b23a26; } .puapage .puaverd.fair { color: #9a6a12; } .puapage .puaverd.few { font-weight: 400; color: #6d7a86; }
+.puapage .puanote, .puapage .puacov { font-size: 12px; margin: 6px 2px; }
+.puapage .puacov.low { color: #9a6a12; }
+.puapage .puai { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid rgba(23, 48, 31, .25); background: rgba(255, 255, 255, .7); font: italic 600 12px Georgia, serif; color: #4a5866; box-shadow: none; }
+.puapage .puatipb { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .65); font-size: 12.5px; line-height: 1.4; color: #3c4954; }
+.puapage .puaslope { width: 100%; height: auto; display: block; }
+.puapage .puazone { fill: rgba(31, 157, 85, .18); }
+.puapage .puagrid { stroke: rgba(23, 48, 31, .12); stroke-width: 1; } .puapage .puahole { stroke: #1d2a24; stroke-width: 1.6; }
+.puapage .puatick { font-size: 9.5px; fill: #6d7a86; text-anchor: middle; } .puapage .puaend { font-size: 10px; fill: #6d7a86; } .puapage .puaend.r { text-anchor: end; }
+.puapage .puarl { font-size: 12px; font-weight: 600; fill: #1f2d38; } .puapage .puarn { font-size: 10.5px; fill: #5b6874; }
+.puapage .puadot { fill: #3b7dd8; fill-opacity: .7; } .puapage .puadot.hot { fill: #d0604f; } .puapage .puadot.short { fill: #e0a43a; } .puapage .puadot.made { fill: #1f9d55; }
+.puapage .puaavg { stroke: #1f2d38; stroke-width: 3; stroke-linecap: round; } .puapage .puaavg.bad { stroke: #c2452f; }
