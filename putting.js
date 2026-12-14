@@ -323,8 +323,22 @@
     var L = R.lag;
     if (L.n >= 5 && (L.in3Pct < 50 || L.threePct >= 12 || L.lean)) F.push({ k: 'lag', sev: L.perRound < -0.3 || L.threePct >= 15 ? 2 : 1, title: 'Lag putting' + (L.lean ? ': leaving them ' + L.lean : ''), focus: L.lean === 'long' ? 'Lag speed – finishing long' : L.lean === 'short' ? 'Lag speed – finishing short' : 'Lag putting', cost: L.perRound,
       text: 'From 20 ft+: ' + pc(L.in3Pct) + ' finish inside 3 ft, ' + pc(L.threePct) + ' 3-putt' + (L.leave != null ? ', average leave ' + f1(L.leave) + ' ft' : '') + (L.lean ? '; ' + (L.lean === 'short' ? L.short : L.long) + ' of ' + (L.short + L.long) + ' misses ' + (L.lean === 'short' ? 'short' : 'long') : '') + '.' + cost(L.perRound) });
+    // v337 (Scott): always one thing going well, in green – the best true one, never invented
+    if (!F.some(function (f) { return !f.sev; })) { var gd = good(R); if (gd) F.push(gd); }
     // same weight: a specific cause (the read, start line, a slope) before lag in general – it is usually why the lag putts suffer
     return F.sort(function (a, b2) { return b2.sev - a.sev || (a.k === 'lag') - (b2.k === 'lag') || (a.cost || 0) - (b2.cost || 0); });
+  }
+  /** v337: the strongest true positive – 3–5 ft makes, a range that gains strokes, lag putting, a slope holding its own; else the range closest to the benchmark. */
+  function good(R) {
+    var C = [], M = R.made35, L = R.lag, lc = function (x) { return String(x).toLowerCase(); };
+    if (M && M.n >= 5 && M.pct >= 75) C.push({ w: M.pct, f: { k: 'good-35', sev: 0, title: '3–5 footers are dropping', cost: null, text: pc(M.pct) + ' of putts from 3–5 ft found the hole (' + M.made + ' of ' + M.n + '). Keep up the start line work.' } });
+    R.bands.filter(function (b) { return b.n >= 3 && b.perRound > 0.05; }).forEach(function (b) { C.push({ w: 80 + 100 * b.perRound, f: { k: 'good-band', sev: 0, title: 'Gaining from ' + lc(b.name), cost: null, text: 'You gain ' + f1(b.perRound) + ' strokes a round from ' + lc(b.name) + ' (' + b.n + ' putts) against the benchmark.' } }); });
+    if (L && L.n >= 5 && L.threePct != null && L.threePct <= 6) C.push({ w: 70, f: { k: 'good-lag', sev: 0, title: 'Few 3-putts from long range', cost: null, text: 'From 20 ft+, ' + L.three + ' of ' + L.n + ' first putts became 3-putts (' + pc(L.threePct) + ').' } });
+    else if (L && L.n >= 5 && L.in3Pct >= 60) C.push({ w: 65, f: { k: 'good-lag', sev: 0, title: 'Lag putts finish close', cost: null, text: pc(L.in3Pct) + ' of first putts from 20 ft+ finished inside 3 ft (' + L.in3 + ' of ' + L.n + ').' } });
+    R.slopes.filter(function (o) { return o.n >= 4 && o.perRound >= -0.02; }).forEach(function (o) { C.push({ w: 50, f: { k: 'good-slope', sev: 0, title: o.name + ' putts are holding their own', cost: null, text: o.name + ' putts (' + o.n + ') are level with the benchmark or better.' } }); });
+    if (C.length) return C.sort(function (a, b) { return b.w - a.w; })[0].f;
+    var best = R.bands.filter(function (b) { return b.n >= 3; }).sort(function (a, b) { return b.perRound - a.perRound; })[0];
+    return best ? { k: 'good-best', sev: 0, title: 'Strongest range: ' + lc(best.name), cost: null, text: best.name + ' is your best range – ' + (best.perRound >= -0.05 ? 'level with' : f1(best.perRound) + ' a round behind') + ' the benchmark. Build from there.' } : null;
   }
   function isLine2(c) { return c === 'read' || c === 'start' || c === 'read-or-start'; }
   function headline(R) {

@@ -178,3 +178,9 @@ test('v332: the 3–5 ft tile counts every putt from 3–5 ft, not just straight
   const A = run([round('b', [[[4, 'flat-s', '']], [[4, 'up-l', 'left'], [1, 'up-l', '']], [[5, '', 'short'], [1, '', '']], [[3, '', '']]])]);
   assert.deepStrictEqual([A.made35.made, A.made35.n], [2, 4]); assert.strictEqual(A.start.short35.n, 1, 'straight-only figure unchanged');
 });
+
+test('v337: there is always one thing going well – and only a true one', () => {
+  const A = run([round('g', [[[4, 'flat-s', '']], [[3, 'up-l', '']], [[5, 'down-r', '']], [[4, 'flat-l', '']], [[3, 'flat-s', 'left'], [1, 'flat-s', '']], [[12, 'up-s', 'short'], [2, 'up-s', 'short'], [1, 'up-s', '']]])]);
+  const pos = A.findings.filter((f) => f.sev === 0);
+  assert.strictEqual(pos.length, 1, 'one positive'); assert.strictEqual(pos[0].k, 'good-35'); assert.match(pos[0].text, /^80% of putts from 3–5 ft found the hole \(4 of 5\)/);
+});
