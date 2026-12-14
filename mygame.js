@@ -271,7 +271,7 @@
   var PRAC_SPLIT = { drive: 0.12, irons: 0.14, wedges: 0.14, chip: 0.14, bunker: 0.06, lag: 0.18, short: 0.22 }; // v157: Bunker split off chipping
   function practiceBench(bl) { var b = PRAC_BENCH[bl] || PRAC_BENCH.pga; return { id: PRAC_BENCH[bl] ? bl : 'pga', h: b.h, who: b.who,
     spokes: SPOKES.map(function (s) { return { k: s.k, wk: b.h * 60 * PRAC_SPLIT[s.k] }; }) }; }
-  // v307 (Scott): how the typical week splits across skills – what they said they practise at setup (typ.split, minutes per skill),
+  // v307 (Scott): how the typical week splits across skills – what they said they practice at setup (typ.split, minutes per skill),
   // else like the benchmark group's practice. → shares in SPOKES order, adding up to 1
   function typSplit(typ, B, tot) { var S = typ && typ.split, t = S ? SPOKES.reduce(function (x, s) { return x + (S[s.k] > 0 ? S[s.k] : 0); }, 0) : 0;
     return SPOKES.map(function (s, i) { return t > 0 ? (S[s.k] > 0 ? S[s.k] : 0) / t : B.spokes[i].wk / tot; }); }
@@ -282,7 +282,7 @@
     var V = validPractice(logs);
     V.forEach(function (e) { var te = Date.parse(e.date); if (!(te <= t + DAY / 2)) return;
       var d = Math.max(0, Math.round((t - te) / DAY)); by[e.spoke] += e.min * a * Math.exp(-d / tau); });
-    // v210 (Scott): "your typical week" is how much you practised before the app knew – it counts in full up to the day you entered it
+    // v210 (Scott): "your typical week" is how much you practiced before the app knew – it counts in full up to the day you entered it
     // (less anything you'd already logged then, so nothing counts twice), then hands over to real logs over 4 weeks, split across
     // skills like your benchmark group's practice.
     if (typ && typ.weekMin > 0) {
@@ -530,8 +530,8 @@
     var rr = function (v) { var w = Math.floor(v + 1e-9), h = v - w >= 0.5 - 1e-9; return (w || !h ? w : '') + (h ? '½' : ''); };
     out.course12 = C; out.practice12 = Pr; out.rounds12 = R;
     out.ratio = C > 0 ? Pr / C : null;
-    out.headline = !C && !Pr ? 'Nothing played or practised in the last 12 weeks' : !Pr ? 'No practice logged in the last 12 weeks' : !C ? hh(Pr) + ' h of practice and no rounds in the last 12 weeks'
-      : (out.ratio >= 0.95 && out.ratio <= 1.05 ? 'You practise about as much as you play' : (Math.round(out.ratio * 10) / 10).toFixed(1) + ' h of practice for every hour on the course');
+    out.headline = !C && !Pr ? 'Nothing played or practiced in the last 12 weeks' : !Pr ? 'No practice logged in the last 12 weeks' : !C ? hh(Pr) + ' h of practice and no rounds in the last 12 weeks'
+      : (out.ratio >= 0.95 && out.ratio <= 1.05 ? 'You practice about as much as you play' : (Math.round(out.ratio * 10) / 10).toFixed(1) + ' h of practice for every hour on the course');
     out.lede = 'Last 12 weeks: ' + hh(C) + ' h on the course (' + rr(R) + ' round' + (R > 0 && R <= 1 ? '' : 's') + ') and ' + hh(Pr) + ' h of practice.' +
       (withB ? ' ' + cap(B.who) + ' spend about ' + hh(Bh) + ' h in tournament rounds over those weeks.' : '');
     out.weekText = function (w) { var d = new Date(w.start), lbl = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -544,7 +544,7 @@
   function playWeeksSVG(S, sel) {
     var cw = PW.cw, W = S.weeks.length * cw + 8, sc = (PW.B0 - PW.top) / S.max, f = function (v) { return v.toFixed(1); }, y = function (v) { return PW.B0 - v * sc; };
     var step = S.max > 24 ? 10 : S.max > 10 ? 5 : 2, o = '<svg class="plweeks" id="plweeks" width="' + W + '" height="' + PW.H + '" viewBox="0 0 ' + W + ' ' + PW.H + '" role="img" aria-label="' +
-      esc('Hours a week on the course and practising, ' + S.weeks.length + ' weeks') + '">';
+      esc('Hours a week on the course and practicing, ' + S.weeks.length + ' weeks') + '">';
     for (var g = step; g <= S.max + 1e-9; g += step) o += '<line x1="0" x2="' + W + '" y1="' + f(y(g)) + '" y2="' + f(y(g)) + '" class="plgrid"/>';
     var LAY = [['tournament', 'pltour'], ['practice', 'plprac'], ['untagged', 'plunt']], bw = 11, pw = 7;
     S.weeks.forEach(function (w, i) {

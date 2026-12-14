@@ -9034,6 +9034,21 @@ html.dark .tvpage .tvsess i {
 html.dark .tvpage .tvnew {
   color: #97ebbb;
 }
+html.dark .puapage .puahsub {
+  color: #cbcac6;
+}
+html.dark .puapage .puabig span {
+  color: #cbcac6;
+}
+html.dark .puapage .puasec {
+  border-top: 1px solid rgba(182, 180, 175, 0.45);
+}
+html.dark .puapage .puarowl span {
+  color: #cbcac6;
+}
+html.dark .puapage .puarowl small {
+  color: #cbcac6;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

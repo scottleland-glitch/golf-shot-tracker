@@ -116,7 +116,7 @@ test('practice level builds slowly, fades, and is measured against the benchmark
   assert.ok(one.wk > 7 && one.wk < 8, '45 min ≈ 7.5 min a week of level: ' + one.wk); assert.ok(one.frac < 0.05);
   // D1 wedge target = 20 h × 14%
   assert.strictEqual(Math.round(one.target), 168);
-  // practising at the target every day for 3 months gets close (~88%); 6 weeks ~63%
+  // practicing at the target every day for 3 months gets close (~88%); 6 weeks ~63%
   const steady = (days) => Array.from({ length: days }, (_, i) => ({ id: 'w' + i, date: ld(i), spoke: 'wedges', min: 168 / 7 }));
   const f90 = M.practiceLevel(steady(90), at, M.TAU, 'd1w').spokes.find((s) => s.k === 'wedges').frac;
   const f42 = M.practiceLevel(steady(42), at, M.TAU, 'd1w').spokes.find((s) => s.k === 'wedges').frac;
@@ -201,7 +201,7 @@ test('v184 weekly play + practice: rounds as hours (18 holes = 5 h), Monday week
   assert.deepStrictEqual([prev.untagged, prev.prac], [5, 1], 'Sun 8 Nov belongs to the week before');
   assert.strictEqual(S.headline, '0.2 h of practice for every hour on the course'); assert.strictEqual(S.lede, 'Last 12 weeks: 12½ h on the course (2½ rounds) and 2½ h of practice.');
   assert.match(S.weekText(wk), /^This week: 7½ h on the course \(1½ rounds\) · 1½ h practice\.$/);
-  assert.strictEqual(M.playWeeksBuild([], [], SG, { now }).weeks.length, 16, 'at least 16 weeks'); assert.strictEqual(M.playWeeksBuild([], [], SG, { now }).headline, 'Nothing played or practised in the last 12 weeks');
+  assert.strictEqual(M.playWeeksBuild([], [], SG, { now }).weeks.length, 16, 'at least 16 weeks'); assert.strictEqual(M.playWeeksBuild([], [], SG, { now }).headline, 'Nothing played or practiced in the last 12 weeks');
   const B = M.playWeeksBuild([], [], SG, { now, baseline: 'd1w', bench: true }); assert.ok(B.weeks.some((w) => w.bench > 0)); assert.match(B.lede, /D1 college women spend about/);
 });
 

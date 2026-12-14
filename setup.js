@@ -76,7 +76,7 @@
         var a = S().ans, ed = S().mode === 'edit';
         return top('Your practice today', 'Be honest – this is where you start, not a target. Your plan and Trends measure from here.') +
           stepper('susess', a.sessions, String(a.sessions), 'Sessions a week', '') + stepper('suhrs', a.hours, hrs(a.hours), 'Hours a week', 'all practice together') +
-          '<p class="sulbl">What do you practise now?</p><div class="suchips" role="group" aria-label="What you practise">' + BL.PRACTICE.map(function (p) {
+          '<p class="sulbl">What do you practice now?</p><div class="suchips" role="group" aria-label="What you practice">' + BL.PRACTICE.map(function (p) {
             var on = a.areas.indexOf(p.k) >= 0; return '<button class="suchip' + (on ? ' on' : '') + '" data-act="suarea" data-v="' + p.k + '" id="suarea' + p.k + '" aria-pressed="' + on + '"><i aria-hidden="true">' + p.icon + '</i>' + esc(p.name) + '</button>'; }).join('') + '</div>' +
           (a.hours > 0 && !a.areas.length ? '<p class="sunote">Pick at least one – or leave it and we\'ll assume a typical mix.</p>' : '') + foot(true, ed ? 'Save' : 'Continue');
       },

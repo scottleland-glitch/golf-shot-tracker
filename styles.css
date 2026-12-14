@@ -4429,3 +4429,9 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tvpage .tvsess span { flex: 1; min-width: 0; } .tvpage .tvsess b { display: block; font-size: 14.5px; font-weight: 600; } .tvpage .tvsess small { display: block; font-size: 12px; color: #5b6874; margin-top: 2px; }
 .tvpage .tvsess i { font-style: normal; color: #9aa7b3; font-size: 18px; }
 .tvpage .tvnew { color: #187a42; font-weight: 600; font-size: 12px; } /* v336: found by today’s rule */
+/* v337 (Scott): Breaking putts – subtitle by the title, made first, then the misses set apart */
+.puapage .puahsub { font-family: var(--sans, inherit); font-size: 13px; font-weight: 500; color: #5b6874; margin-left: 4px; letter-spacing: 0; }
+.puapage .puabig { font-size: 17px; } .puapage .puabig span { font-size: 14px; font-weight: 500; color: #5b6874; }
+.puapage .puasec { border-top: 1px solid rgba(0, 0, 0, .12); margin-top: 12px; padding-top: 4px; }
+.puapage .puarowl { margin: 6px 0 4px; font-size: 14px; } .puapage .puarowl span { display: inline-block; min-width: 42px; color: #5b6874; font-weight: 600; }
+.puapage .puarowl small { color: #5b6874; font-size: 12px; }

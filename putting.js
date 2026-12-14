@@ -229,7 +229,7 @@
     if (tS.n >= CAUSE.MIN_MAKE && oS.n >= CAUSE.MIN_MAKE && oS.pct - tS.pct >= CAUSE.MAKE_PTS) pev.push('3–8 footers: ' + pc(tS.pct) + ' made in tournaments vs ' + pc(oS.pct) + ' otherwise.');
     if (pev.length && lad && !ladLeak) pev.push('Your last speed ladder was fine on every slope – the skill is there in practice.');
     if (pev.length && lad && ladLeak) out.notes.push('Your speed ladder shows the leak too, so it isn’t only pressure.');
-    add('pressure', 'Pressure / confidence', pev, 'Practise speed with something on it: a ladder that must finish long and inside 3 ft, start over on a miss. Same routine and same look at the hole before every putt.');
+    add('pressure', 'Pressure / confidence', pev, 'Practice speed with something on it: a ladder that must finish long and inside 3 ft, start over on a miss. Same routine and same look at the hole before every putt.');
 
 
     // 3. not scaling the stroke: long on the shorter putts, short on the longer ones – the stroke drifts toward one size
@@ -251,7 +251,7 @@
       if (ea - ra >= 0.08 && ea >= ra * 1.3) cev.push('Holes 1–3 miss by ' + Math.round(ea * 100) + '% of the length vs ' + Math.round(ra * 100) + '% after – the speed settles once you have played a few greens.'); }
     var rel = SP.map(function (x) { return x.rel; }), m = mean(rel), s = sd(rel), miss = SP.filter(function (x) { return x.k !== 'holed'; });
     var nLong = miss.filter(function (x) { return x.e > 0; }).length, nShort = miss.filter(function (x) { return x.e < 0; }).length, nm = nLong + nShort;
-    if (cev.length && SP.length >= CAUSE.MIN_N && Math.abs(m) >= CAUSE.BIAS && nm >= 6 && Math.max(nLong, nShort) / nm >= CAUSE.SAME_SIDE) cev.push('Overall a steady ' + Math.round(Math.abs(m) * 100) + '% ' + (m < 0 ? 'short' : 'long') + ' – the stroke is fine, the greens are a different speed from the ones you practise on.');
+    if (cev.length && SP.length >= CAUSE.MIN_N && Math.abs(m) >= CAUSE.BIAS && nm >= 6 && Math.max(nLong, nShort) / nm >= CAUSE.SAME_SIDE) cev.push('Overall a steady ' + Math.round(Math.abs(m) * 100) + '% ' + (m < 0 ? 'short' : 'long') + ' – the stroke is fine, the greens are a different speed from the ones you practice on.');
     add('greens', 'Green-speed calibration', cev, 'Before every round: lag 3 balls to the fringe from 30 and 50 ft on the practice green and adjust until they stop there. Note each course’s speed.');
 
     // 5. consistency – strike or tempo: misses scatter both ways, a big spread with little lean (rounds can't tell the two apart)
@@ -433,18 +433,23 @@
       // findings
       var F = R.findings;
       if (F.length) h += '<div class="frostcard bzcard" id="puafind"><h3 class="bzh">What it means</h3>' + F.map(function (f) {
-        return '<div class="puaf sev' + f.sev + '" data-k="' + f.k + '"><b>' + (f.sev ? '● ' : '✓ ') + esc(f.title) + '</b><p>' + esc(f.text) + '</p>' + (f.focus && f.sev ? '<small>Practise: ' + esc(f.focus) + '</small>' : '') + '</div>'; }).join('') + '</div>';
+        return '<div class="puaf sev' + f.sev + '" data-k="' + f.k + '"><b>' + (f.sev ? '● ' : '✓ ') + esc(f.title) + '</b><p>' + esc(f.text) + '</p>' + (f.focus && f.sev ? '<small>Practice: ' + esc(f.focus) + '</small>' : '') + '</div>'; }).join('') + '</div>';
       // where strokes go
       var max = Math.max(1, Math.max.apply(null, R.bands.concat(R.types, R.slopes).map(function (r) { return Math.abs(r.perRound || 0); })));
       h += '<div class="frostcard bzcard" id="puawhere"><h3 class="bzh">Strokes a round ' + tip('where', 'About these bars') + '</h3>' + tipBody('where', 'Strokes gained a round against ' + esc(d.blName) + ', from where each putt started. Left of the line = lost. The number on the right is how many putts. Straight / breaking and the slopes only count putts with the read entered.') +
         '<p class="puagrp">By distance</p>' + bars(R.bands, max) + '<p class="puagrp">By break</p>' + bars(R.types, max) + '<p class="puagrp">By slope</p>' + bars(R.slopes, max) + '</div>';
       // breaking putts
       var B = R.breaking, st = R.start;
-      h += '<div class="frostcard bzcard" id="puabrk"><h3 class="bzh">Breaking putts ' + tip('brk', 'How misses are read') + '</h3><p class="puacap">Putts from 3 to 15 ft that break left or right.</p>' + tipBody('brk', 'A miss that stopped no more than 18 in long (or right beside the hole) had the pace right – it was the line. 3 ft or more long, or short, is speed. If your straight putts go in, a line miss on a breaking putt is the read; if straight putts miss too, it is more likely start line.') +
-        (B.n ? '<p class="puanum">' + B.made + ' of ' + B.n + ' made (' + pc(B.madePct) + ', ' + esc(d.blName) + ' ' + pc(B.benchPct) + ')' + (B.counts.line && (B.hl.high + B.hl.low) ? ' · line misses ' + B.hl.high + ' high / ' + B.hl.low + ' low' : '') + '</p>' + stack(B.counts) +
-          (B.counts.nodir ? '<p class="muted puanote">' + B.counts.nodir + ' miss' + (B.counts.nodir === 1 ? '' : 'es') + ' with no direction entered left out.</p>' : '') : '<p class="muted">No breaking putts from 3–15 ft with the read entered yet.</p>') +
-        '<p class="puagrp">Start line check · straight putts from 3 to 8 ft</p>' + (st.n ? '<p class="puanum">' + st.made + ' of ' + st.n + ' made (' + pc(st.madePct) + ', ' + esc(d.blName) + ' ' + pc(st.benchPct) + ')' + (st.lineMiss ? ' · line misses ' + st.left + ' left / ' + st.right + ' right' : '') + '</p>' +
-          '<p class="puaverd ' + st.status + '">' + ({ good: 'Start line is good – breaking line misses point to the read.', fair: 'A little under the benchmark – the start line may be part of it.', poor: 'Straight putts miss too – work on start line before blaming the read.', few: 'A few more straight putts with the read entered will make this call (' + CFG.MIN_STRAIGHT + ' needed).' })[st.status] + '</p>' : '<p class="muted">No straight putts from 3–8 ft with the read entered yet.</p>') + '</div>';
+      h += '<div class="frostcard bzcard" id="puabrk"><h3 class="bzh">Breaking putts <span class="puahsub">3–15 ft, breaking left or right</span> ' + tip('brk', 'How misses are read') + '</h3>' + tipBody('brk', 'A miss that stopped no more than 18 in long (or right beside the hole) had the pace right – it was the line. 3 ft or more long, or short, is speed. If your straight putts go in, a line miss on a breaking putt is the read; if straight putts miss too, it is more likely start line.') +
+        // v337 (Scott): made first, then a clear break and the misses on their own – line (high / low) and the pace bar
+        (B.n ? '<p class="puanum puabig">' + B.made + ' of ' + B.n + ' made <span>(' + pc(B.madePct) + ', ' + esc(d.blName) + ' ' + pc(B.benchPct) + ')</span></p>' +
+          (B.n - B.made ? '<div class="puasec"><p class="puagrp">The ' + (B.n - B.made) + ' miss' + (B.n - B.made === 1 ? '' : 'es') + '</p>' +
+            (B.counts.line && (B.hl.high + B.hl.low) ? '<p class="puarowl"><span>Line</span><b>' + B.hl.high + ' high · ' + B.hl.low + ' low</b> <small>(misses with the pace right)</small></p>' : '') +
+            '<p class="puarowl"><span>Pace</span></p>' + stack(B.counts) +
+            (B.counts.nodir ? '<p class="muted puanote">' + B.counts.nodir + ' miss' + (B.counts.nodir === 1 ? '' : 'es') + ' with no direction entered left out.</p>' : '') + '</div>' : '')
+          : '<p class="muted">No breaking putts from 3–15 ft with the read entered yet.</p>') +
+        '<div class="puasec"><p class="puagrp">Start line check · straight putts from 3 to 8 ft</p>' + (st.n ? '<p class="puanum">' + st.made + ' of ' + st.n + ' made (' + pc(st.madePct) + ', ' + esc(d.blName) + ' ' + pc(st.benchPct) + ')' + (st.lineMiss ? ' · line misses ' + st.left + ' left / ' + st.right + ' right' : '') + '</p>' +
+          '<p class="puaverd ' + st.status + '">' + ({ good: 'Start line is good – breaking line misses point to the read.', fair: 'A little under the benchmark – the start line may be part of it.', poor: 'Straight putts miss too – work on start line before blaming the read.', few: 'A few more straight putts with the read entered will make this call (' + CFG.MIN_STRAIGHT + ' needed).' })[st.status] + '</p>' : '<p class="muted">No straight putts from 3–8 ft with the read entered yet.</p>') + '</div></div>'; // v337: closes the start line section
       // speed by slope
       h += '<div class="frostcard bzcard" id="puaspeed"><h3 class="bzh">Speed by slope ' + tip('speed', 'About this chart') + '</h3>' + tipBody('speed', 'Each dot is a putt: where it stopped – short of the hole to the left, long to the right (beyond the edge sits on the edge). The green zone is a good finish for that range: from 8–15 ft you are trying to hole it, so just long; from 30 ft+ you are trying to two-putt, so within 3 ft either side is good. The tick is the average.') +
         (function () { var G = R.ranges.filter(function (g) { return g.id === S().band; })[0] || R.ranges.filter(function (g) { return g.n; })[0] || R.ranges[0]; S().band = G.id;

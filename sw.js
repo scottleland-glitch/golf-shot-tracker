@@ -189,7 +189,7 @@
 // v305: first-run setup (setup.js) – welcome, optional Sign in with Apple, handicap, how you track, practice today, My Bag, your plan, the Building your profile ring;
 //   a dated baseline (baseline.js) that Trends and the plan start from; Settings › Your baseline and Account (Delete account revokes the Apple token).
 // v306: the tour explains round entry in three pages (Starting a round, Each shot, On the green) with pictures of the step-by-step entry; iPhone app: location / photos messages set with plutil (Find courses near me works again).
-// v307: My Game's spider starts from the setup baseline (a dashed gold "starting point" that fades by round 6); the practice spider's typical week splits like what they said they practise and opens on 30 days when this week is empty; coaches see an athlete's baseline in Trends, the plan and My Game.
+// v307: My Game's spider starts from the setup baseline (a dashed gold "starting point" that fades by round 6); the practice spider's typical week splits like what they said they practice and opens on 30 days when this week is empty; coaches see an athlete's baseline in Trends, the plan and My Game.
 // v308: Delete account works in the iPhone app – the Apple revoke sends the app's bundle ID (Apple refused the code as client_id mismatch); if Apple still refuses, the account is deleted anyway.
 // v309: the subscription (iPhone app, off until STROKEWISE_PAYWALL=1) – 5 free full rounds (9 or 18 holes, finished), then $2.99 a month (StoreKit 2); Settings › Subscription.
 // v310: Tests – after "What is this test?" to the end, Start the test goes straight in (no second intro).
@@ -220,7 +220,8 @@
 // v334: Validate – raw stroke trace (turn speed + accelerometer jolt), impact spike, video impact vs jolt, raw CSV.
 // v335: Dark theme clean-up (Scott) – button and pill borders easier to see, text brighter everywhere.
 // v336: strike rule 0.04 g and 6× the noise (was 0.08 / 4×); old validation strokes re-checked.
-const CACHE = 'golf-sg-v336';
+// v337: Breaking putts card – made first, the misses set apart; 'practice' spelling everywhere.
+const CACHE = 'golf-sg-v337';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

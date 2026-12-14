@@ -13,10 +13,10 @@ Static files only: no backend, no build step. Data is stored on the phone (local
 - Also: strokes gained a round by distance (the Stats bands), straight vs breaking, uphill / flat / downhill; lag (first putts 20 ft+: inside 3 ft, 3-putts, average leave, short / past); how many putts have the read entered.
 - **Why the speed is off** (only when a speed pattern shows: a slope, lag leaning one way, or breaking misses on speed). Each cause is checked against the marks that tell it apart, using putts from 8 ft+ (errors as a share of the putt's length): **over-reading the slope** (downhill short and uphill long, flat fine – also flagged as *Over-adjusting for slope*); **pressure / confidence** (misses 1 ft+ and 25 %+ bigger in tournaments than other rounds, overall or on one slope, or 3–8 footers 15 points worse in tournaments); **not scaling the stroke** (8 %+ past from 8–15 ft and 8 %+ short from the longest band – 15–25 / 25+ ft – plus *same speed uphill and downhill*); **green-speed calibration** (the miss differs by 20 %+ between courses with 5+ putts each, or holes 1–3 miss 30 % more than the rest; a steady overall lean then adds a sign); **consistency – strike or tempo** (scatter of 30 %+ both short and long with no lean; rounds can't tell strike from tempo – the watch will). The newest short game test with all three speed ladders adds evidence. 2+ signs = **Likely**, 1 = **Possible**; nothing is named without a sign, and when nothing is likely the card says so and names the test that would tell. Each cause has a *Try:* drill. (v325 first had *tempo* and *stroke length*: scatter is more often strike than tempo, and a steady offset is more often the greens than the stroke.)
 - **Practice plan** (plan.js `puttFindings`): the plan reads the same analysis over the last 120 days – *Short putts – pace past the hole* (half or more of the 3–8 ft misses short), *Short putts – start line* (straight 3–8 footers 12+ points under the benchmark with line misses at least half of them – mostly-short misses are pace, not line) and each **likely** speed cause as a Lag item: *Speed – scale the stroke to the distance*, *Uphill / downhill speed – too much correction*, *Speed under pressure*, *Speed – calibrate to the greens before you play*, *Speed – centred strike and steady tempo* (all pick speed drills first). A likely cause replaces the plain "Lag speed – finishing short / long" item – it says why. No green reading in the plan at all (Scott): the new *green reading* finding isn't sent, and the older v202 *Reading break – missing high / low* item and the short game test's breaking-putt note are gone from the plan too – both still show on the Putting page and the test. The High-side apex drill stays in the drill library.
-- Findings are ordered by how much they matter; a specific cause (read, start line, a slope) comes before lag in general. Each says what to practise. Tests: tests/putting.test.js, tests/putting-focused.js.
+- Findings are ordered by how much they matter; a specific cause (read, start line, a slope) comes before lag in general. Each says what to practice. Tests: tests/putting.test.js, tests/putting-focused.js.
 
 ## First-run setup + baseline profile (v305)
-- A new phone opens on a setup flow (setup.js) in the watch look – black, grey buttons, watch green for what's picked: **Welcome** (with *I coach athletes*) → **Sign in** (optional; *Continue with Apple*, Google only ever alongside Apple – not wired yet, so not shown) → **About you** (name, handicap index with **+** for plus handicaps, or *No handicap / not sure* with an optional usual 18-hole score; *Have a coach code?*) → **How you track** → **Your practice today** (sessions and hours a week; Range, Putting, Chipping, Bunker, Wedges) → **My Bag** (carry for each club, optional total, ✕ to skip a club, *Skip for now*) → **Your practice plan** (Every shot + improve only: the week by group and the first three things to practise) → **Building your profile** (a ring that fills with the %, ticking off what it does) → Home, then the short tour.
+- A new phone opens on a setup flow (setup.js) in the watch look – black, grey buttons, watch green for what's picked: **Welcome** (with *I coach athletes*) → **Sign in** (optional; *Continue with Apple*, Google only ever alongside Apple – not wired yet, so not shown) → **About you** (name, handicap index with **+** for plus handicaps, or *No handicap / not sure* with an optional usual 18-hole score; *Have a coach code?*) → **How you track** → **Your practice today** (sessions and hours a week; Range, Putting, Chipping, Bunker, Wedges) → **My Bag** (carry for each club, optional total, ✕ to skip a club, *Skip for now*) → **Your practice plan** (Every shot + improve only: the week by group and the first three things to practice) → **Building your profile** (a ring that fills with the %, ticking off what it does) → Home, then the short tour.
 - **Baseline** (baseline.js): the answers are saved as a dated record per player (`golfsg.baseline.v1`: `first`, `cur`, `hist`). The first one is kept for good; Settings › **Your baseline** › Handicap / Practice / My Bag adds a new dated record, and *Since your first baseline* shows what changed.
 - From a handicap: usual score ≈ 72 + h + 2 + 0.1h; strokes lost to scratch ≈ 1.1 × h plus the benchmark's edge over scratch (PGA 5, LPGA 4, D1 men 2.5, D1 women 2, scratch 0), split by area like Broadie's studies (driving 24%, irons 28%, wedges 12%, chipping 12%, bunker 5%, lag 11%, short putts 8%). Not sure + a usual score → h ≈ (score − 74) / 1.1.
 - **Trends start on day one**: the baseline is a diamond at its date and counts as 3 rounds, fading with each round (2.5 after one, 1.5 after three, gone after six), so the first round can't swing a line on its own. The practice "normal week" starts from the baseline's hours by area and hands over to logged practice over 4 weeks. Short game tests blend in as before.
@@ -83,7 +83,7 @@ Static files only: no backend, no build step. Data is stored on the phone (local
 ## Three ways to track, and a first-run tour (v242)
 - After "I play", a new player picks **Score only** (score + optional putts per hole, kept for history), **Every shot – strokes gained**, or **Every shot + improve** (strokes gained plus tests and the weekly practice plan). Change it any time in Settings → Track.
 - Score only: a simple hole screen (− / + score, putts 0–4+, Save · next hole, Finish after 9), a scorecard with putts and greens, and a Stats page with average, best, putts and greens. Greens in regulation come from score − putts ≤ par − 2. Score-only rounds stay out of strokes gained, My Game and the practice plan.
-- The tour shows once after setup and from Help → Take the tour: entering a round (phone and watch), your rounds, and – by setup – stats, reviewing a round, strokes gained and how the improvement loop works (find → confirm → practise → adjust each Monday). Pictures are in tour/ (made by dev/tour-shots.js); the watch page is drawn until real watch screenshots replace it.
+- The tour shows once after setup and from Help → Take the tour: entering a round (phone and watch), your rounds, and – by setup – stats, reviewing a round, strokes gained and how the improvement loop works (find → confirm → practice → adjust each Monday). Pictures are in tour/ (made by dev/tour-shots.js); the watch page is drawn until real watch screenshots replace it.
 
 ## Coach sharing sends sooner (v241)
 
@@ -159,7 +159,7 @@ The forecast is now a single dashed line running 3 weeks past today (a week beyo
 
 ## Practice by the week, and practice by the day (v216)
 
-- **What to practise next** now follows this week. Each area has a weekly target. Areas still short of it go to the top, the furthest behind first; areas that have met it drop off. Half of last week's shortfall carries over. Any practice you log counts, whether or not you started it from the list, and an area you practised today moves down for the rest of the day.
+- **What to practice next** now follows this week. Each area has a weekly target. Areas still short of it go to the top, the furthest behind first; areas that have met it drop off. Half of last week's shortfall carries over. Any practice you log counts, whether or not you started it from the list, and an area you practiced today moves down for the rest of the day.
 - **This week:** tap a day on the chart to see that day's practice as a short recap – area, minutes, kind and how it went.
 - **Recent practice:** one line per day (date, total, areas). Tap to open it; each entry has **Edit** (date, minutes, kind, how it went) and **×** (asks before deleting). "Show earlier days" adds more.
 
@@ -168,7 +168,7 @@ The forecast is now a single dashed line running 3 weeks past today (a week beyo
 Two switches replace the single Practice plan on/off – asked when a new player is added, and in Settings and at the bottom of the Practice page:
 
 - **Log practice** – the practice log, My Practice charts, the week card, practice comparisons and practice in Trends. Off = just stats (as v209).
-- **Practice recommendations** – the Practice next list, Start a session, weekly targets, tournament sharpening and practice advice ("Practice more irons", "a little practice there would help"). Needs Log practice; off = see everything you practise and how it compares, with no advice.
+- **Practice recommendations** – the Practice next list, Start a session, weekly targets, tournament sharpening and practice advice ("Practice more irons", "a little practice there would help"). Needs Log practice; off = see everything you practice and how it compares, with no advice.
 
 Stored per player as 'full' (both on), 'log' (logging only) or 'stats' (neither).
 
@@ -215,7 +215,7 @@ Each page shows the same dashed benchmark ring (your benchmark group's week), so
 
 ## Practice level starts from your typical week (v210)
 
-The My Practice level (the radar on My Game) is a 6-week rolling average, so a few logged sessions used to read as a tiny level even for someone who practises a lot. It now starts from "your typical week":
+The My Practice level (the radar on My Game) is a 6-week rolling average, so a few logged sessions used to read as a tiny level even for someone who practices a lot. It now starts from "your typical week":
 
 - Your typical week counts as your practice up to the day you entered it (less anything you'd already logged in the 8 weeks before, so nothing counts twice).
 - From that day it hands over to your real logs over 4 weeks – the same as the practice plan's time budget.
@@ -295,7 +295,7 @@ The practice plan now balances the week across four groups – Putting, Short ga
   finishing short / long or missing left / right, chips short / long, bunker shots staying in, lag speed (and downhill / uphill
   speed), short putts' start line, breaking putts missed on the high / low side (needs the putt's read, v202) – and the test's
   notes. A lean needs 65 %+ of enough shots; rounds and test agreeing add "– and your test agrees". No pattern: "About 2.7
-  strokes a round lost here", or "Not practised in 12 days – a little keeps it sharp".
+  strokes a round lost here", or "Not practiced in 12 days – a little keeps it sharp".
 - **Momentum and feel:** slipping in Trends ×1.3, an area that responds to practice ×1.1, two "off" sessions ×1.1; "great" every
   time on plain reps → "try a game or pressure version".
 - **Coach homework** stays at the top – one item per lesson with its areas – for 4 weeks after a big change, 2 after a fine-tune.
@@ -377,7 +377,7 @@ The practice plan now balances the week across four groups – Putting, Short ga
   stock**: every week adds that week's practice and the stock fades with a half-life of 2, 4 or 8 weeks. Strokes follow
   log(1 + stock), so the first hours are worth more than the next (diminishing returns). Last month's practice still counts
   (remanence / residual effect), and skill builds and fades at its own pace (hysteresis). **Effective hours** weight how you
-  practised (path dependence): spread over 2 / 3+ days ×1.0 / ×1.05 vs one day ×0.9 (spacing), Game / pressure ×1.15, Mixed ×1,
+  practiced (path dependence): spread over 2 / 3+ days ×1.0 / ×1.05 vs one day ×0.9 (spacing), Game / pressure ×1.15, Mixed ×1,
   Reps ×0.85 (contextual interference). These weights are cautious starting values, not measured ones.
 - **The better model wins.** Each model forecasts every past week from the weeks before it; the stock model (at the half-life that
   did best) is used only if it beat the v194 model – otherwise nothing changes. The card says "practice keeps working ~N wk".
