@@ -43,6 +43,16 @@
     L.forEach(function (x) { if (x.n >= 1) out[x.n - 1] = x; });
     return out;
   }
+  // v336 (Scott): the strike rule now on the watch – 0.04 g and 6× the stroke's usual jolt after the top (was 0.08 g and 4×).
+  // Strokes saved under the old rule are checked again here with the new one, from their raw jolt (slots of 2.5 ms, so a close estimate).
+  var RULE = { MIN_G: 0.04, X: 6 };
+  function recheck(r) {
+    var jt = r && r.jt; if (!jt || !Array.isArray(jt.j)) return null;
+    var a = Math.min(jt.j.length - 1, jt.i[1] + Math.round(0.05 * jt.hz)), b = Math.min(jt.j.length - 1, jt.i[3]), L = [];
+    for (var k = a; k <= b; k++) L.push(jt.j[k]); L.sort(function (m1, m2) { return m1 - m2; });
+    var med = L.length ? L[Math.floor(L.length / 2)] : 0, thr = Math.max(RULE.MIN_G * 1000, RULE.X * med);
+    return { thr: thr / 1000, found: (jt.j[jt.pk] || 0) >= thr, old: Math.abs(jt.thr - thr) > 5 };
+  }
   /** One stroke's times from its jolt trace (seconds from the putter starting back): top, strike, the biggest jolt after the top, and its size. */
   function joltInfo(r) {
     var jt = r && r.jt; if (!jt || !Array.isArray(jt.j) || !Array.isArray(jt.i) || jt.i.length !== 4) return null;
@@ -83,7 +93,8 @@
     var Y2 = function (v) { return top2 + H2 - v / jm * (H2 - 4); }, bars = '';
     jt.j.forEach(function (v, k) { if (v > 0) bars += 'M' + X((k - jt.i[0]) / jt.hz).toFixed(1) + ' ' + (top2 + H2) + 'V' + Y2(v).toFixed(1); });
     h += '<line class="tv0" x1="' + x0 + '" x2="' + x1 + '" y1="' + (top2 + H2) + '" y2="' + (top2 + H2) + '"/><path class="tvjolt" d="' + bars + '"/>' +
-      '<line class="tvthr" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y2(jt.thr) + '" y2="' + Y2(jt.thr) + '"/><text class="tvlab" x="2" y="' + (top2 + 10) + '">Jolt</text><text class="tvlab thr" x="' + (x1 - 2) + '" y="' + (Y2(jt.thr) - 3) + '" text-anchor="end">needs ' + (jt.thr / 1000).toFixed(2) + ' g</text>';
+      (function () { var RC = recheck(r), t = RC ? RC.thr * 1000 : jt.thr; return '<line class="tvthr" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y2(t) + '" y2="' + Y2(t) + '"/><text class="tvlab thr" x="' + (x1 - 2) + '" y="' + (Y2(t) - 3) + '" text-anchor="end">needs ' + (t / 1000).toFixed(2) + ' g</text>'; })() + // v336: today's rule
+      '<text class="tvlab" x="2" y="' + (top2 + 10) + '">Jolt</text>';
     var pkx = X((jt.pk - jt.i[0]) / jt.hz); h += '<circle class="tvpk" cx="' + pkx.toFixed(1) + '" cy="' + Y2(jt.j[jt.pk]).toFixed(1) + '" r="3.2"/>';
     var mark = function (t, cls, lab, y) { var x = X(t).toFixed(1); return '<line class="tvm ' + cls + '" x1="' + x + '" x2="' + x + '" y1="2" y2="' + (top2 + H2) + '"/><text class="tvml ' + cls + '" x="' + x + '" y="' + y + '" text-anchor="middle">' + lab + '</text>'; };
     h += mark(0, 'w', 'start', H - 4) + mark((jt.i[1] - jt.i[0]) / jt.hz, 'w', 'top', H - 4) + mark((jt.i[2] - jt.i[0]) / jt.hz, 'w', 'impact', H - 4);
@@ -129,11 +140,12 @@
       if (s.url && s.marks.length) match(W, s.marks.map(function (m) { var k = s.slow; return { start: m.start / k, back: (m.top - m.start) / k, fwd: (m.hit - m.top) / k, ratio: (m.top - m.start) / (m.hit - m.top) }; })).forEach(function (p) { VP[p.wi] = p.v; });
       h += '<div class="setcard"><table class="tvtab"><thead><tr><th>#</th><th>Time</th><th>Back</th><th>Fwd</th><th>Ratio</th><th>Strike</th>' + (nRaw ? '<th></th>' : '') + '</tr></thead><tbody>' +
         W.map(function (w, i) { var r = RAW[i], open = s.open === i;
-          var row = '<tr' + (r && r.jt ? ' class="tvrowx" data-act="tvst" data-v="' + i + '"' : '') + '><td>' + (i + 1) + '</td><td>' + w.t.toFixed(1) + ' s</td><td>' + w.b.toFixed(2) + '</td><td>' + w.f.toFixed(2) + '</td><td>' + w.r.toFixed(2) + '</td><td>' + (w.src === 'impact' ? '✓' : '–') + '</td>' + (nRaw ? '<td class="tvchev">' + (r && r.jt ? (open ? '▾' : '›') : '') + '</td>' : '') + '</tr>';
+          var row = '<tr' + (r && r.jt ? ' class="tvrowx" data-act="tvst" data-v="' + i + '"' : '') + '><td>' + (i + 1) + '</td><td>' + w.t.toFixed(1) + ' s</td><td>' + w.b.toFixed(2) + '</td><td>' + w.f.toFixed(2) + '</td><td>' + w.r.toFixed(2) + '</td><td>' + (w.src === 'impact' ? '✓' : (r && recheck(r) && recheck(r).found ? '<span class="tvnew" title="Found with today’s rule">✓ new</span>' : '–')) + '</td>' + (nRaw ? '<td class="tvchev">' + (r && r.jt ? (open ? '▾' : '›') : '') + '</td>' : '') + '</tr>';
           if (open && r && r.jt) { var J = joltInfo(r), v = VP[i], fr = function (sec) { return Math.round(sec * (s.fps || 240)); };
             row += '<tr class="tvdet"><td colspan="7">' + strokeSVG(r, v) +
               '<p class="tvnums">Takeaway 0 ms · top ' + Math.round(J.top * 1000) + ' ms · impact ' + Math.round(J.hit * 1000) + ' ms <span class="muted">(' + (r.src === 'impact' ? 'the jolt' : 'no jolt big enough – the fastest point') + ')</span></p>' +
-              '<p class="tvnums">Biggest jolt after the top: <b>' + J.pkG.toFixed(2) + ' g at ' + Math.round(J.pk * 1000) + ' ms</b> · needs ' + J.thr.toFixed(2) + ' g</p>' +
+              (function () { var RC = recheck(r); return '<p class="tvnums">Biggest jolt after the top: <b>' + J.pkG.toFixed(2) + ' g at ' + Math.round(J.pk * 1000) + ' ms</b> · needs ' + (RC ? RC.thr : J.thr).toFixed(2) + ' g' +
+                (RC && RC.old ? ' <span class="muted">(recorded with the old rule: ' + J.thr.toFixed(2) + ' g' + (r.src !== 'impact' && RC.found ? ' – today’s rule finds this spike' : '') + ')</span>' : '') + '</p>'; })() +
               (function () { var Pk = peaks(r); return Pk && Pk.ratio ? '<p class="tvnums">Peak speed: forward ' + Pk.ratio.toFixed(1) + '× the backstroke' + (Pk.vsJolt != null ? ' · fastest point ' + Math.abs(Math.round(Pk.vsJolt)) + ' ms ' + (Pk.vsJolt >= 0 ? 'after' : 'before') + ' the jolt' : '') + '</p>' : ''; })() +
               '<p class="tvnums muted">At ' + (s.fps || 240) + ' fps: takeaway → top ' + fr(J.top) + ' frames, top → impact ' + fr(J.hit - J.top) + ', takeaway → jolt ' + fr(J.pk) + '.</p>' +
               (v ? '<p class="tvnums">Video: back ' + Math.round(v.back * 1000) + ' ms, forward ' + Math.round(v.fwd * 1000) + ' ms · <b>video impact vs jolt ' + ((J.pk - (v.back + v.fwd)) >= 0 ? '+' : '') + Math.round((J.pk - (v.back + v.fwd)) * 1000) + ' ms</b></p>' : '') +
@@ -229,6 +241,6 @@
     return { html: html, listHTML: listHTML, mount: mount, act: act };
   }
 
-  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui, rawOf: rawOf, joltInfo: joltInfo, rawCsv: rawCsv, strokeSVG: strokeSVG, peaks: peaks, LABELS: LABELS, labelLine: labelLine, byLabel: byLabel };
+  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui, rawOf: rawOf, joltInfo: joltInfo, rawCsv: rawCsv, strokeSVG: strokeSVG, peaks: peaks, RULE: RULE, recheck: recheck, LABELS: LABELS, labelLine: labelLine, byLabel: byLabel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOVAL = api;
 })(this);

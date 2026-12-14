@@ -32,7 +32,7 @@ struct TempoStroke: Codable, Equatable {
 enum TempoDetect {
     static let ON = 0.10, STILL = 0.05, PRE_STILL = 0.4, GAP = 0.25, POST_STILL = 0.25, FLOOR = 0.025, SMOOTH = 0.025
     static let BACK_MIN = 0.20, BACK_MAX = 1.6, FWD_MIN = 0.12, FWD_MAX = 1.2, FWD_AREA = 0.7, START_FRAC = 0.03
-    static let IMP_MIN_G = 0.08, IMP_X = 4.0, RATIO_MIN = 0.8, RATIO_MAX = 5.0
+    static let IMP_MIN_G = 0.04, IMP_X = 6.0, RATIO_MIN = 0.8, RATIO_MAX = 5.0   // v336: was 0.08 / 4 – a clean 0.07 g 3-footer was missed
 
     static func smooth(_ S: [MotionSample]) -> [MotionSample] {
         var out: [MotionSample] = []; out.reserveCapacity(S.count)
