@@ -31,7 +31,9 @@
   // speed by distance range (Scott): each range has its own job and its own "good" finish. Pros leave about half their
   // 40-footers short on purpose – from long range a two-putt is the goal, so short is fine inside the zone.
   var RANGES = [
-    { id: 'short', name: '3–8 ft', lo: 3, hi: 8, goal: 'Get it to the hole – short never goes in', zoneTxt: 'long, up to 18 in', zone: [0, 1.5], axis: 4 },
+    // v342 (Scott, after the Michigan State coach: be great at 3 ft and at lagging): tap-in range on its own; 3.5 splits whole-foot entries 0–3 | 4–8
+    { id: 'tap', name: '0–3 ft', lo: 0, hi: 3.5, goal: 'Hole it – firm, into the back of the cup', zoneTxt: 'long, up to 12 in', zone: [0, 1], axis: 3 },
+    { id: 'short', name: '4–8 ft', lo: 3.5, hi: 8, goal: 'Get it to the hole – short never goes in', zoneTxt: 'long, up to 18 in', zone: [0, 1.5], axis: 4 },
     { id: 'make', name: '8–15 ft', lo: 8, hi: 15, goal: 'Give it a real chance', zoneTxt: 'long, up to 2 ft', zone: [0, 2], axis: 8 },
     { id: 'mid', name: '15–30 ft', lo: 15, hi: 30, goal: 'Give it a chance without a 3-putt', zoneTxt: '1 ft short to 2 ft long', zone: [-1, 2], axis: 10 },
     { id: 'lag', name: '30 ft+', lo: 30, hi: 1e9, goal: 'Two-putt', zoneTxt: 'within 3 ft, short or long', zone: [-3, 3], axis: 12 }];
@@ -154,7 +156,7 @@
       var hasSlope = function (p) { return SLOPES.some(function (sl) { return sl.id === p.slope; }); };
       // v331 (Scott): a fourth row for putts with no slope entered (older rounds), so every putt is on the chart
       var all = [], rows = SLOPES.concat([{ id: 'none', name: 'No slope' }]).map(function (sl) {
-        var L = P.filter(function (p) { return (sl.id === 'none' ? !hasSlope(p) : p.slope === sl.id) && p.ft >= g.lo && p.ft < g.hi; }).map(function (p) { var q = pace(p); return { ft: p.ft, k: q.k, signed: q.signed, made: p.made, side: !p.made && q.signed === 0 }; })
+        var L = P.filter(function (p) { return (sl.id === 'none' ? !hasSlope(p) : p.slope === sl.id) && p.ft >= g.lo && p.ft < g.hi; }).map(function (p) { var q = pace(p); return { ft: p.ft, k: q.k, signed: q.signed, made: p.made, side: !p.made && q.signed === 0, t3: p.n === 1 && p.of >= 3 }; })
           .filter(function (x) { return x.signed != null; });
         all = all.concat(L);
         var avg = L.length ? L.reduce(function (t, x) { return t + x.signed; }, 0) / L.length : null;
@@ -163,8 +165,11 @@
       if (!rows[3].n) rows.pop(); // no row when every putt has its slope
       var inZ = all.filter(function (x) { return x.signed >= g.zone[0] && x.signed <= g.zone[1]; }).length;
       var miss = all.filter(function (x) { return !x.made; }), shortN = miss.filter(function (x) { return x.signed < 0; }).length;
+      // v342 (Scott): the misses split by where they finished, and how many of each became a 3-putt (first putt of a hole that took 3+)
+      var t3 = function (L) { return L.filter(function (x) { return x.t3; }).length; }, mS = miss.filter(function (x) { return x.signed < 0; }), mH = miss.filter(function (x) { return x.side; }), mL = miss.filter(function (x) { return x.signed > 0; });
+      var split = { short: mS.length, high: mH.length, long: mL.length, t3: t3(miss), t3Short: t3(mS), t3High: t3(mH), t3Long: t3(mL) };
       return { id: g.id, name: g.name, goal: g.goal, zoneTxt: g.zoneTxt, zone: g.zone, axis: g.axis, rows: rows, n: all.length, inZone: inZ, inPct: pct(inZ, all.length),
-        misses: miss.length, short: shortN, shortPct: pct(shortN, miss.length), holed: all.filter(function (x) { return x.made; }).length, side: miss.filter(function (x) { return x.side; }).length,
+        misses: miss.length, short: shortN, shortPct: pct(shortN, miss.length), holed: all.filter(function (x) { return x.made; }).length, side: miss.filter(function (x) { return x.side; }).length, split: split,
         // v331 (Scott: "total seems off"): putts in this range the chart can't place – no slope entered, or a miss with no direction
         noDir: P.filter(function (p) { return p.ft >= g.lo && p.ft < g.hi && pace(p).signed == null; }).length };
     });
@@ -309,9 +314,9 @@
     if (s.status === 'poor' || (s.status === 'fair' && s.lean)) F.push({ k: 'start', sev: s.status === 'poor' ? 2 : 1, title: 'Start line on straight putts', cost: null, focus: 'Short putts – start line',
       text: 'Straight 3–8 footers: ' + s.made + ' of ' + s.n + ' made (' + pc(s.madePct) + ', benchmark ' + pc(s.benchPct) + ').' + (s.lean ? ' Line misses go ' + s.lean + ' (' + (s.lean === 'left' ? s.left : s.right) + ' of ' + (s.left + s.right) + ') – check aim and face at impact.' : '') });
     else if (s.status === 'good') F.push({ k: 'start', sev: 0, title: 'Start line is solid', cost: null, text: 'Straight 3–8 footers: ' + s.made + ' of ' + s.n + ' made (' + pc(s.madePct) + ', benchmark ' + pc(s.benchPct) + ')' + (s.short35.n >= 4 ? '; 3–5 ft: ' + s.short35.made + ' of ' + s.short35.n : '') + '.' });
-    var SR = R.ranges[0];
+    var SR = R.ranges.filter(function (g) { return g.id === 'short'; })[0];
     if (SR.misses >= 4 && SR.shortPct >= 50) F.push({ k: 'shortpace', sev: SR.shortPct >= 65 ? 2 : 1, title: 'Short putts dying short', focus: 'Short putts – finish them long', cost: null,
-      text: SR.short + ' of ' + SR.misses + ' missed putts from 3–8 ft never reached the hole. A putt that stops short has no chance; one that rolls 12–18 in long could still fall in.' });
+      text: SR.short + ' of ' + SR.misses + ' missed putts from ' + SR.name + ' never reached the hole. A putt that stops short has no chance; one that rolls 12–18 in long could still fall in.' });
     var up = R.speed[0], dn = R.speed[2];
     if (R.sameSpeed) F.push({ k: 'slope', sev: 2, title: 'Same speed uphill and downhill', focus: 'Uphill / downhill speed', cost: null,
       text: 'Downhill putts finish ' + f1(dn.avg) + ' ft long on average, uphill ones ' + f1(up.avg) + ' ft short. You hit them the same – the stroke isn’t changing for the slope.' });
@@ -469,8 +474,17 @@
         (function () { var G = R.ranges.filter(function (g) { return g.id === S().band; })[0] || R.ranges.filter(function (g) { return g.n; })[0] || R.ranges[0]; S().band = G.id;
           return '<div class="bzseg puaband" id="puaband" role="group" aria-label="Distance">' + R.ranges.map(function (g) { var on = g.id === G.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="puaband" data-v="' + g.id + '" aria-pressed="' + on + '">' + g.name + '<small>n=' + g.n + '</small></button>'; }).join('') + '</div>' + // v331 (Scott): how many putts in each range
             '<p class="puacap"><b>' + esc(G.goal) + '.</b> Green zone: ' + esc(G.zoneTxt) + '.</p>' + slopeSVG(G) +
-            (G.n ? '<p class="puakey"><span><i class="made"></i>holed</span><span><i class="side"></i>missed beside the hole</span><span><i class="inz"></i>missed, in the zone</span></p>' + // v331 (Scott): dots on the hole line were holed or beside it – say which
-              '<p class="puanum puain">' + G.n + ' putt' + (G.n === 1 ? '' : 's') + ' · ' + G.holed + ' holed · in the zone ' + G.inZone + ' (' + pc(G.inPct) + ')' + (G.side ? ', ' + G.side + ' of them beside the hole' : '') + (G.id !== 'lag' && G.misses ? ' · <span class="' + (G.shortPct >= 50 ? 'bad' : '') + '">short of the hole: ' + G.short + ' of ' + G.misses + ' misses</span>' : '') + '</p>' : '<p class="muted">No putts from ' + esc(G.name) + ' yet.</p>') +
+            (G.n ? '<p class="puakey"><span><i class="made"></i>holed</span><span><i class="side"></i>missed hole high</span><span><i class="inz"></i>missed, in the zone</span></p>' + // v331; v342 hole high
+              // v342 (Scott): one line per count; the misses split short / hole high / long, each with its 3-putts
+              (function () { var X = G.split, n3 = function (v, b) { return '<span class="r' + (v ? ' bad' : ' mut') + (b ? ' b' : '') + '">' + v + '</span>'; };
+                return '<div class="puasum" role="table" aria-label="Putts from ' + esc(G.name) + '"><span class="b">' + G.n + ' putt' + (G.n === 1 ? '' : 's') + '</span><span class="r mut">putts</span><span class="r mut">3-putts</span>' +
+                  '<span>• Holed</span><span class="r b">' + G.holed + '</span><span></span>' +
+                  '<span>• Missed</span><span class="r b">' + G.misses + '</span>' + n3(X.t3, 1) +
+                  '<span class="sub">– short</span><span class="r">' + X.short + '</span>' + n3(X.t3Short) +
+                  '<span class="sub">– hole high</span><span class="r">' + X.high + '</span>' + n3(X.t3High) +
+                  '<span class="sub">– long</span><span class="r">' + X.long + '</span>' + n3(X.t3Long) +
+                  '<span>• In the zone</span><span class="r b">' + G.inZone + '</span><span class="r mut">(' + pc(G.inPct) + ')</span></div>' +
+                  '<p class="muted puanote">3-putts: first putts from this range that took 3 or more to hole out.</p>'; })() : '<p class="muted">No putts from ' + esc(G.name) + ' yet.</p>') +
             (G.noDir ? '<p class="muted puanote">Not on the chart: ' + G.noDir + ' miss' + (G.noDir === 1 ? '' : 'es') + ' with no direction entered.</p>' : '') + // v331
             (G.rows[0].issue === 'short' && G.rows[2].issue === 'long' ? '<p class="puaverd poor">From ' + esc(G.name) + ', downhill runs long and uphill comes up short – the same stroke for every slope.</p>'
               : G.rows[0].issue === 'long' && G.rows[2].issue === 'short' ? '<p class="puaverd poor">From ' + esc(G.name) + ', downhill comes up short and uphill runs long – too much correction for the slope.</p>' : ''); })() + '</div>';

@@ -230,8 +230,8 @@
     var src = 'the Putting analysis (' + rs.length + ' round' + (rs.length === 1 ? '' : 's') + ')';
     var put = function (k, focus, why, x, n, fm) { var o = { k: k, focus: focus, why: why, conf: conf(x, n), src: 'rounds', fam: fm, source: src };
       if (!F[k] || F[k].conf < o.conf) F[k] = o; };
-    var G = (R.ranges || [])[0];
-    if (G && G.misses >= 4 && G.shortPct >= 50) put('short', 'Short putts – finish them long', G.short + ' of ' + G.misses + ' missed putts from 3–8 ft never reached the hole', G.shortPct / 100, G.misses, 'short:short');
+    var G = (R.ranges || []).filter(function (g) { return g.id === 'short'; })[0];
+    if (G && G.misses >= 4 && G.shortPct >= 50) put('short', 'Short putts – finish them long', G.short + ' of ' + G.misses + ' missed putts from ' + G.name + ' never reached the hole', G.shortPct / 100, G.misses, 'short:short');
     var st = R.start; if (st && st.status === 'poor') put('short', 'Short putts – start line', 'Straight 3–8 footers: ' + st.made + ' of ' + st.n + ' made (benchmark ' + Math.round(st.benchPct) + '%)', 0.7, st.n, 'short:line');
     (R.causes && R.causes.list || []).forEach(function (c) { var m = PUTT_CAUSE[c.k]; if (!m || c.conf !== 'likely') return;
       // a likely cause beats the plain symptom in the same area ("finishing short" → why it finishes short)

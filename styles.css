@@ -4310,6 +4310,10 @@ html body #mgqrow .qbtn { flex-direction: column; gap: 2px; min-height: 52px; fo
 .puapage .puadot.inz { fill: #1f9d55; } .puapage .puarn.bad { fill: #c2452f; }
 .puapage .puain { margin-top: 4px; }
 .puapage .puain .bad { color: #c2452f; font-weight: 600; }
+/* v342 (Scott): speed summary – one line per count, misses split short / hole high / long with their 3-putts */
+.puapage .puasum { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; row-gap: 5px; column-gap: 6px; margin: 8px 0 4px; padding-top: 8px; border-top: 1px solid rgba(0,0,0,.08); font-size: 13.5px; color: #2c3a45; align-items: baseline; }
+.puapage .puasum .r { text-align: right; } .puapage .puasum .b { font-weight: 600; } .puapage .puasum .sub { padding-left: 16px; color: #5b6874; }
+.puapage .puasum .mut { color: #7a8794; font-size: 12px; } .puapage .puasum .bad { color: #c2452f; }
 .puapage .puaper { margin: 0 0 6px; }
 .puapage .puaper .mgseg, .puapage .puaper .stseg { margin-bottom: 6px; }
 .puapage .puatour { margin: 0 0 10px; }

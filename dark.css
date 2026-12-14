@@ -8839,6 +8839,19 @@ html.dark .puapage .puarn.bad {
 html.dark .puapage .puain .bad {
   color: #f48b7b;
 }
+html.dark .puapage .puasum {
+  border-top: 1px solid rgba(182, 180, 175, 0.45);
+  color: #e0dfdc;
+}
+html.dark .puapage .puasum .sub {
+  color: #cbcac6;
+}
+html.dark .puapage .puasum .mut {
+  color: #bebcb7;
+}
+html.dark .puapage .puasum .bad {
+  color: #f48b7b;
+}
 html.dark .puapage .puabeta {
   background: rgba(239, 159, 39, 0.2);
   color: #eccd95;
