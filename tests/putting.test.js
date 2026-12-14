@@ -138,7 +138,7 @@ test('a speed problem with nothing to separate the causes says so and names the 
 test('3–8 ft putts that die short: counted per range and flagged', () => {
   const A = run([round('n', [].concat(times(6, () => [[5, 'flat-s', 'short'], [1, '', '']]), times(2, () => [[6, 'flat-s', 'long'], [1, '', '']]), times(6, () => [[4, 'flat-s', '']])))]);
   const G = A.ranges.find(g => g.id === 'short'); assert.deepStrictEqual([G.n, G.misses, G.short], [14, 8, 6]);
-  const f = A.findings.find(x => x.k === 'shortpace'); assert.ok(f); assert.strictEqual(f.sev, 2); assert.match(f.text, /6 of 8 missed putts from 3–8 ft never reached the hole/);
+  const f = A.findings.find(x => x.k === 'shortpace'); assert.ok(f); assert.strictEqual(f.sev, 2); assert.match(f.text, /6 of 8 missed putts from 4–8 ft never reached the hole/);
 });
 
 // ---- v325: the practice plan uses the Putting findings (not green reading) ----
@@ -183,4 +183,19 @@ test('v337: there is always one thing going well – and only a true one', () =>
   const A = run([round('g', [[[4, 'flat-s', '']], [[3, 'up-l', '']], [[5, 'down-r', '']], [[4, 'flat-l', '']], [[3, 'flat-s', 'left'], [1, 'flat-s', '']], [[12, 'up-s', 'short'], [2, 'up-s', 'short'], [1, 'up-s', '']]])]);
   const pos = A.findings.filter((f) => f.sev === 0);
   assert.strictEqual(pos.length, 1, 'one positive'); assert.strictEqual(pos[0].k, 'good-35'); assert.match(pos[0].text, /^80% of putts from 3–5 ft found the hole \(4 of 5\)/);
+});
+
+test('v342: 0–3 ft range of its own; misses split short / hole high / long with the 3-putts each led to', () => {
+  const A = run([round('c', [
+    [[20, 'flat-s', 'short'], [5, 'flat-s', 'long'], [1, 'flat-s', '']], // 3-putt from a short miss
+    [[20, 'up-s', 'long'], [4, 'up-s', 'short'], [2, 'up-s', '']],       // 3-putt from a long miss
+    [[20, 'down-s', 'left'], [1, 'down-s', '']],                         // hole high, 2-putt
+    [[20, 'flat-s', 'short'], [2, 'flat-s', '']],                        // short, 2-putt
+    [[20, 'flat-s', '']], [[3, 'flat-s', '']], [[2, 'flat-s', '']]])]);
+  assert.deepStrictEqual(A.ranges.map((g) => g.name), ['0–3 ft', '4–8 ft', '8–15 ft', '15–30 ft', '30 ft+']);
+  const tap = A.ranges.find((g) => g.id === 'tap'); assert.strictEqual(tap.n, 6, 'the 3 ft and 2 ft first putts and the four short second and third putts');
+  const G = A.ranges.find((g) => g.id === 'mid');
+  assert.deepStrictEqual(G.split, { short: 2, high: 1, long: 1, t3: 2, t3Short: 1, t3High: 0, t3Long: 1 });
+  assert.strictEqual(G.misses, G.split.short + G.split.high + G.split.long);
+  const S = A.ranges.find((g) => g.id === 'short'); assert.strictEqual(S.split.t3, 0, 'a second putt is never counted as the 3-putt');
 });
