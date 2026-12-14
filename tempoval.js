@@ -49,6 +49,15 @@
     var at = function (k) { return (k - jt.i[0]) / jt.hz; };
     return { top: at(jt.i[1]), hit: at(jt.i[2]), finish: at(jt.i[3]), pk: at(jt.pk), pkG: (jt.j[jt.pk] || 0) / 1000, thr: jt.thr / 1000, src: r.src };
   }
+  /** v335: the speed humps – forward peak ÷ back peak, and when the forward stroke was fastest vs the jolt (ms; + = after the jolt). */
+  function peaks(r) {
+    var hf = r && r.hf; if (!hf || !Array.isArray(hf.s) || !Array.isArray(hf.i)) return null;
+    var pb = 0, pf = 0, kf = hf.i[1], k;
+    for (k = hf.i[0]; k <= hf.i[1] && k < hf.s.length; k++) pb = Math.max(pb, Math.abs(hf.s[k]));
+    for (k = hf.i[1]; k <= hf.i[3] && k < hf.s.length; k++) if (Math.abs(hf.s[k]) > pf) { pf = Math.abs(hf.s[k]); kf = k; }
+    var tf = (kf - hf.i[0]) / hf.hz, J = joltInfo(r);
+    return { ratio: pb ? pf / pb : null, vsJolt: J ? (tf - J.pk) * 1000 : null };
+  }
   /** Raw CSV: one row per 2.5 ms slot – time from takeaway, turn speed (rad/s, back = plus), jolt (g), and the watch's marks. */
   function rawCsv(sess, raw) {
     var L = ['stroke,t_ms,turn_rad_s,jolt_g,mark'];
@@ -61,13 +70,16 @@
   }
   /** The stroke picture: turn speed on top, jolt below with the spike threshold, the watch's marks (grey) and the video's (orange, lined up at takeaway). */
   function strokeSVG(r, vid) {
-    var jt = r.jt, hf = r.hf, W = 340, x0 = 30, x1 = W - 8, H1 = 88, H2 = 74, gap = 14, H = H1 + gap + H2 + 18;
+    var jt = r.jt, hf = r.hf, W = 340, x0 = 30, x1 = W - 8, H1 = 88, HS = 70, H2 = 74, gap = 14, hasS = !!(hf && Array.isArray(hf.s) && hf.s.length > 3), H = H1 + gap + (hasS ? HS + gap : 0) + H2 + 18;
     var tA = -jt.i[0] / jt.hz, tB = (jt.j.length - 1 - jt.i[0]) / jt.hz, X = function (t) { return x0 + (t - tA) / (tB - tA) * (x1 - x0); };
     var h = '<svg class="tvsvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Stroke trace: turn speed and accelerometer jolt">';
     if (hf && Array.isArray(hf.s) && hf.s.length > 3) { var mx = 1; hf.s.forEach(function (v) { mx = Math.max(mx, Math.abs(v)); });
       var Y1 = function (v) { return H1 / 2 - v / mx * (H1 / 2 - 4); }, pts = hf.s.map(function (v, k) { return X((k - hf.i[0]) / hf.hz).toFixed(1) + ',' + Y1(v).toFixed(1); }).join(' ');
       h += '<line class="tv0" x1="' + x0 + '" x2="' + x1 + '" y1="' + Y1(0) + '" y2="' + Y1(0) + '"/><polyline class="tvturn" points="' + pts + '"/><text class="tvlab" x="2" y="10">Turn</text><text class="tvlab" x="2" y="22">back +</text>'; }
-    var top2 = H1 + gap, jm = Math.max(jt.thr * 1.6, 1); jt.j.forEach(function (v) { jm = Math.max(jm, v); });
+    if (hasS) { var topS = H1 + gap, mxs = 1; hf.s.forEach(function (v) { mxs = Math.max(mxs, Math.abs(v)); }); // v335 (Scott): speed – both humps up from zero
+      var YS = function (v) { return topS + HS - Math.abs(v) / mxs * (HS - 4); }, sp = hf.s.map(function (v, k) { return X((k - hf.i[0]) / hf.hz).toFixed(1) + ',' + YS(v).toFixed(1); }).join(' ');
+      h += '<line class="tv0" x1="' + x0 + '" x2="' + x1 + '" y1="' + (topS + HS) + '" y2="' + (topS + HS) + '"/><polyline class="tvturn" points="' + sp + '"/><text class="tvlab" x="2" y="' + (topS + 10) + '">Speed</text>'; }
+    var top2 = H1 + gap + (hasS ? HS + gap : 0), jm = Math.max(jt.thr * 1.6, 1); jt.j.forEach(function (v) { jm = Math.max(jm, v); });
     var Y2 = function (v) { return top2 + H2 - v / jm * (H2 - 4); }, bars = '';
     jt.j.forEach(function (v, k) { if (v > 0) bars += 'M' + X((k - jt.i[0]) / jt.hz).toFixed(1) + ' ' + (top2 + H2) + 'V' + Y2(v).toFixed(1); });
     h += '<line class="tv0" x1="' + x0 + '" x2="' + x1 + '" y1="' + (top2 + H2) + '" y2="' + (top2 + H2) + '"/><path class="tvjolt" d="' + bars + '"/>' +
@@ -79,6 +91,23 @@
     return h + '</svg>';
   }
 
+  // ---------- v335 (Scott): labels on each session, and results by label ----------
+  var LABELS = [
+    { k: 'dist', name: 'Distance', opts: ['3 ft', '6 ft', '10 ft', '15 ft', '25 ft', '40 ft', 'Mixed'] },
+    { k: 'wrist', name: 'Wrist', opts: ['Left', 'Right'] },
+    { k: 'pos', name: 'Watch', opts: ['Top of wrist', 'Underside', 'Up the forearm'] },
+    { k: 'grip', name: 'Grip', opts: ['Conventional', 'Cross-handed', 'Claw', 'Arm-lock', 'Saw'] },
+    { k: 'putter', name: 'Putter', free: true }, { k: 'who', name: 'Player', free: true }, { k: 'note', name: 'Note', free: true }];
+  function labelLine(X) { var L = X.lab || {}; return LABELS.filter(function (d) { return d.k !== 'note' && L[d.k]; }).map(function (d) { return L[d.k]; }).join(' · '); }
+  function stats(X) { var W = X.strokes || []; return { n: W.length, jolt: W.filter(function (w) { return w.src === 'impact'; }).length, v: X.vres || null }; }
+  /** Sessions grouped by one label: sessions, strokes, jolt found, video pass, video impact vs jolt. Unlabelled sessions last, as "Not set". */
+  function byLabel(list, k) {
+    var G = {}, order = [];
+    list.forEach(function (X) { var v = (X.lab || {})[k] || 'Not set', S2 = stats(X); if (!G[v]) { G[v] = { name: v, sess: 0, n: 0, jolt: 0, vn: 0, vok: 0, dj: [] }; order.push(v); }
+      var g = G[v]; g.sess++; g.n += S2.n; g.jolt += S2.jolt; if (S2.v) { g.vn += S2.v.n; g.vok += S2.v.ok; if (S2.v.dj != null) g.dj.push([S2.v.dj, S2.v.dn || 1]); } });
+    return order.filter(function (v) { return v !== 'Not set'; }).concat(G['Not set'] ? ['Not set'] : []).map(function (v) { var g = G[v], w = 0, t = 0; g.dj.forEach(function (x) { t += x[0] * x[1]; w += x[1]; }); g.djAvg = w ? t / w : null; return g; });
+  }
+
   function ui(env) {
     var view = env.view, esc = env.esc;
     function S() { if (!view.tv) view.tv = { id: null, fps: 240, slow: 1, marks: [], cur: null, url: null }; return view.tv; }
@@ -86,10 +115,15 @@
     function f3(v) { return (Math.round(v * 1000) / 1000).toFixed(3); }
     function html() {
       var s = S(), X = sess();
-      var h = '<div class="setpage tvpage" id="tvpage"><div class="settop topbar"><button class="setback" data-act="tvback" id="tvback">‹ Settings</button></div><h1 class="settitle">Validation</h1>';
+      var h = '<div class="setpage tvpage" id="tvpage"><div class="settop topbar"><button class="setback" data-act="tvback" id="tvback">‹ Sessions</button></div><h1 class="settitle">Validation</h1>';
       if (!X) return h + '<p class="muted">This session is gone.</p></div>';
       var W = X.strokes || [];
-      h += '<p class="tvsub">' + esc(X.day || '') + ' · ' + W.length + ' stroke' + (W.length === 1 ? '' : 's') + ' from the watch</p>';
+      h += '<p class="tvsub">' + esc(X.day || '') + ' · ' + W.length + ' stroke' + (W.length === 1 ? '' : 's') + ' from the watch' + (labelLine(X) ? ' · ' + esc(labelLine(X)) : '') + '</p>';
+      var LB = X.lab || {}; // v335: what this test was – chips for the fixed choices, a box for putter / player / note
+      h += '<p class="shead">This test</p><div class="setcard tvlabs">' + LABELS.map(function (d) {
+        if (d.free) return '<label class="tvlrow"><span>' + d.name + '</span><input class="tvin" data-k="' + d.k + '" value="' + esc(LB[d.k] || '') + '" placeholder="' + ({ putter: 'Spider X', who: 'Scott', note: 'Practice green, firm' })[d.k] + '" maxlength="40"></label>';
+        return '<div class="tvlrow"><span>' + d.name + '</span><div class="tvchips">' + d.opts.map(function (o) { var on = LB[d.k] === o;
+          return '<button class="' + (on ? 'on' : '') + '" data-act="tvlab" data-v="' + d.k + '|' + esc(o) + '" aria-pressed="' + on + '">' + esc(o) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>';
       // v334: the raw data (if the watch sent it) – tap a stroke to see its trace; video marks lined up at takeaway once compared
       var RAW = rawOf(X, env.live ? env.live() : []), nRaw = RAW.filter(Boolean).length, VP = {};
       if (s.url && s.marks.length) match(W, s.marks.map(function (m) { var k = s.slow; return { start: m.start / k, back: (m.top - m.start) / k, fwd: (m.hit - m.top) / k, ratio: (m.top - m.start) / (m.hit - m.top) }; })).forEach(function (p) { VP[p.wi] = p.v; });
@@ -100,6 +134,7 @@
             row += '<tr class="tvdet"><td colspan="7">' + strokeSVG(r, v) +
               '<p class="tvnums">Takeaway 0 ms · top ' + Math.round(J.top * 1000) + ' ms · impact ' + Math.round(J.hit * 1000) + ' ms <span class="muted">(' + (r.src === 'impact' ? 'the jolt' : 'no jolt big enough – the fastest point') + ')</span></p>' +
               '<p class="tvnums">Biggest jolt after the top: <b>' + J.pkG.toFixed(2) + ' g at ' + Math.round(J.pk * 1000) + ' ms</b> · needs ' + J.thr.toFixed(2) + ' g</p>' +
+              (function () { var Pk = peaks(r); return Pk && Pk.ratio ? '<p class="tvnums">Peak speed: forward ' + Pk.ratio.toFixed(1) + '× the backstroke' + (Pk.vsJolt != null ? ' · fastest point ' + Math.abs(Math.round(Pk.vsJolt)) + ' ms ' + (Pk.vsJolt >= 0 ? 'after' : 'before') + ' the jolt' : '') + '</p>' : ''; })() +
               '<p class="tvnums muted">At ' + (s.fps || 240) + ' fps: takeaway → top ' + fr(J.top) + ' frames, top → impact ' + fr(J.hit - J.top) + ', takeaway → jolt ' + fr(J.pk) + '.</p>' +
               (v ? '<p class="tvnums">Video: back ' + Math.round(v.back * 1000) + ' ms, forward ' + Math.round(v.fwd * 1000) + ' ms · <b>video impact vs jolt ' + ((J.pk - (v.back + v.fwd)) >= 0 ? '+' : '') + Math.round((J.pk - (v.back + v.fwd)) * 1000) + ' ms</b></p>' : '') +
               '</td></tr>'; }
@@ -127,6 +162,8 @@
             var ob = Math.abs(p.w.b - p.v.back) * 1000 <= PASS.MS, of = Math.abs(p.w.f - p.v.fwd) * 1000 <= PASS.MS, or = Math.abs(p.w.r - p.v.ratio) <= PASS.RATIO;
             var cell = function (w, v, ok, ms) { var dd = w - v; return '<td class="' + (ok ? 'ok' : 'bad') + '">' + (ms ? (dd >= 0 ? '+' : '') + Math.round(dd * 1000) + ' ms' : (dd >= 0 ? '+' : '') + dd.toFixed(2)) + '</td>'; };
             return '<tr><td>' + (p.wi + 1) + '</td>' + cell(p.w.b, p.v.back, ob, true) + cell(p.w.f, p.v.fwd, of, true) + cell(p.w.r, p.v.ratio, or, false) + '<td>' + (ob && of && or ? '✓' : '✗') + '</td></tr>'; }).join('') + '</tbody></table>';
+          if (Sm) { var Dj = P.map(function (p) { var J = joltInfo(RAW[p.wi]); return J ? (J.pk - (p.v.back + p.v.fwd)) * 1000 : null; }).filter(function (x) { return x != null; }), vr = { n: Sm.n, ok: Sm.ok, biasB: Math.round(Sm.biasB), biasF: Math.round(Sm.biasF), dn: Dj.length, dj: Dj.length ? Math.round(Dj.reduce(function (t, x) { return t + x; }, 0) / Dj.length) : null };
+            if (JSON.stringify(vr) !== JSON.stringify(X.vres || null) && env.save) { X.vres = vr; env.save(X); } } // v335: kept with the session for the results by label
           if (Sm) h += '<p class="tvres ' + (Sm.pass ? 'good' : 'bad') + '">' + (Sm.pass ? 'Pass' : 'Not yet') + ': ' + Sm.ok + ' of ' + Sm.n + ' within ±' + PASS.MS + ' ms and ±' + PASS.RATIO + '.</p>' +
             '<p class="muted tvnote">Watch vs video on average: back ' + (Sm.biasB >= 0 ? '+' : '') + Math.round(Sm.biasB) + ' ms, forward ' + (Sm.biasF >= 0 ? '+' : '') + Math.round(Sm.biasF) + ' ms, ratio ' + (Sm.biasR >= 0 ? '+' : '') + Sm.biasR.toFixed(2) +
             ' · worst ' + Math.round(Sm.maxB) + ' / ' + Math.round(Sm.maxF) + ' ms · strike found on ' + Sm.strikes + ' of ' + Sm.n + '.</p>' +
@@ -135,9 +172,26 @@
               return '<p class="tvres2">Video impact vs the jolt spike: ' + (m >= 0 ? '+' : '') + Math.round(m) + ' ms on average, worst ' + Math.round(w) + ' ms (' + D.length + ' putt' + (D.length === 1 ? '' : 's') + '). Tap a stroke above to see each one.</p>'; })();
         } else h += '<p class="muted tvnote">For each putt: step to the frame where the putter starts back → Mark, to the top → Mark, to impact → Mark.</p>';
       }
+      h += '<button class="tvdel' + (s.del === X.id ? ' sure' : '') + '" data-act="tvdel" id="tvdel">' + (s.del === X.id ? 'Tap again to delete this session' : 'Delete this session') + '</button>';
       return h + '</div></div>';
     }
+    // v335: every validation session, newest first, and the results grouped by one label
+    function listHTML() {
+      var s = S(), L = env.log().slice().reverse(), g = s.by || 'wrist', d0 = LABELS.filter(function (d) { return d.k === g; })[0];
+      var h = '<div class="setpage tvpage" id="tvlist"><div class="settop topbar"><button class="setback" data-act="tvback" id="tvback">‹ Settings</button></div><h1 class="settitle">Validation sessions</h1>';
+      if (!L.length) return h + '<p class="muted tvnote">None yet. On the watch: Strokewise › Practice › Tempo trainer › Validate · no buzzes.</p></div>';
+      h += '<p class="shead">Results by</p><div class="setcard"><div class="tvchips tvby">' + LABELS.filter(function (d) { return d.k !== 'note'; }).map(function (d) { return '<button class="' + (g === d.k ? 'on' : '') + '" data-act="tvby" data-v="' + d.k + '">' + d.name + '</button>'; }).join('') + '</div>' +
+        '<table class="tvtab tvsum"><thead><tr><th>' + d0.name + '</th><th>Strokes</th><th>Jolt</th><th>Video pass</th><th>Video vs jolt</th></tr></thead><tbody>' +
+        byLabel(L, g).map(function (x) { return '<tr><td>' + esc(x.name) + ' <small>(' + x.sess + ')</small></td><td>' + x.n + '</td><td>' + (x.n ? Math.round(100 * x.jolt / x.n) + '%' : '–') + '</td><td>' + (x.vn ? x.vok + '/' + x.vn : '–') + '</td><td>' + (x.djAvg != null ? (x.djAvg >= 0 ? '+' : '') + Math.round(x.djAvg) + ' ms' : '–') + '</td></tr>'; }).join('') +
+        '</tbody></table><p class="muted tvnote">Sessions in brackets. Jolt = strokes where impact came from the accelerometer spike. Video pass = within ±' + PASS.MS + ' ms and ±' + PASS.RATIO + ', from sessions compared with a video.</p></div>';
+      h += '<p class="shead">Sessions</p><div class="setcard tvsl">' + L.map(function (X, i) { var S2 = stats(X);
+        return '<button class="tvsess" data-act="tvopen" data-v="' + esc(X.id) + '" id="tvl' + i + '"><span><b>' + esc(X.day || '') + (labelLine(X) ? ' · ' + esc(labelLine(X)) : '') + '</b><small>' + S2.n + ' stroke' + (S2.n === 1 ? '' : 's') + ' · jolt on ' + S2.jolt +
+          (S2.v ? ' · video ' + S2.v.ok + '/' + S2.v.n + ' pass' : '') + '</small></span><i>›</i></button>'; }).join('') + '</div>' +
+        '<button class="tvdel' + (s.clear ? ' sure' : '') + '" data-act="tvclear" id="tvclear">' + (s.clear ? 'Tap again to delete all ' + L.length + ' sessions' : 'Clear all validation data') + '</button>';
+      return h + '</div>';
+    }
     function mount() {
+      Array.prototype.forEach.call(document.querySelectorAll('.tvin'), function (el) { el.onchange = function () { var X = sess(); if (!X || !env.save) return; X.lab = X.lab || {}; var v = String(el.value || '').trim().slice(0, 40); if (v) X.lab[el.getAttribute('data-k')] = v; else delete X.lab[el.getAttribute('data-k')]; env.save(X); setTimeout(function () { env.render(); }, 0); }; }); // after the blur, not during it
       var s = S(), f = document.getElementById('tvfile'), v = document.getElementById('tvv'), t = document.getElementById('tvtime');
       if (f) f.onchange = function () { var file = f.files && f.files[0]; if (!file) return; if (s.url) try { URL.revokeObjectURL(s.url); } catch (e) {} s.url = URL.createObjectURL(file); s.marks = []; s.cur = null; s.at = 0; env.render(); };
       if (v) { v.addEventListener('loadedmetadata', function () { if (s.at) v.currentTime = s.at; });
@@ -145,8 +199,8 @@
     }
     function act(a, val) {
       var s = S(), v = document.getElementById('tvv');
-      if (a === 'tvopen') { s.id = val; s.marks = []; s.cur = null; s.open = null; view.screen = 'tempoval'; env.render(); window.scrollTo(0, 0); return true; }
-      if (a === 'tvback') { view.screen = 'archive'; env.render(); return true; }
+      if (a === 'tvopen') { s.id = val; s.marks = []; s.cur = null; s.open = null; s.del = null; view.screen = 'tempoval'; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'tvback') { s.del = null; s.clear = false; view.screen = view.screen === 'tempoval' ? 'tempovals' : 'archive'; env.render(); return true; } // v335: a session → the list → Settings
       if (a === 'tvfps') { s.fps = +val; env.render(); return true; }
       if (a === 'tvslow') { s.slow = +val; env.render(); return true; }
       if (a === 'tvstep') { if (v) { v.pause(); v.currentTime = Math.max(0, Math.min(v.duration || 1e9, v.currentTime + (+val) / s.fps)); } return true; }
@@ -156,6 +210,11 @@
         else if (val === 'hit' && s.cur && s.cur.top != null && now > s.cur.top) { s.cur.hit = now; s.marks.push(s.cur); s.cur = null; }
         else { env.toast('Step forward first – each mark comes after the one before'); return true; }
         env.render(); return true; }
+      if (a === 'tvlist') { s.clear = false; s.del = null; view.screen = 'tempovals'; env.render(); window.scrollTo(0, 0); return true; } // v335
+      if (a === 'tvby') { s.by = val; env.render(); return true; }
+      if (a === 'tvlab') { var X3 = sess(); if (!X3 || !env.save) return true; var kv = String(val).split('|'); X3.lab = X3.lab || {}; if (X3.lab[kv[0]] === kv[1]) delete X3.lab[kv[0]]; else X3.lab[kv[0]] = kv[1]; env.save(X3); env.render(); return true; }
+      if (a === 'tvdel') { var X4 = sess(); if (!X4) return true; if (s.del !== X4.id) { s.del = X4.id; env.render(); return true; } s.del = null; env.del(X4.id); view.screen = 'tempovals'; env.render(); env.toast('Session deleted'); return true; }
+      if (a === 'tvclear') { if (!s.clear) { s.clear = true; env.render(); return true; } s.clear = false; env.clear(); env.render(); env.toast('Validation data cleared'); return true; }
       if (a === 'tvst') { s.open = s.open === +val ? null : +val; env.render(); return true; } // v334
       if (a === 'tvraw') { var X2 = sess(); if (!X2) return true; shareCsv(rawCsv(X2, rawOf(X2, env.live ? env.live() : [])), 'Strokewise-tempo-raw-' + (X2.day || 'session') + '.csv'); return true; }
       if (a === 'tvundo') { if (s.cur) s.cur = null; else s.marks.pop(); env.render(); return true; }
@@ -167,9 +226,9 @@
         if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(function () {}); return; } } catch (e) {}
       var u = URL.createObjectURL(new Blob([text], { type: 'text/csv' })), el = document.createElement('a'); el.href = u; el.download = name; document.body.appendChild(el); el.click(); el.remove();
     }
-    return { html: html, mount: mount, act: act };
+    return { html: html, listHTML: listHTML, mount: mount, act: act };
   }
 
-  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui, rawOf: rawOf, joltInfo: joltInfo, rawCsv: rawCsv, strokeSVG: strokeSVG };
+  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui, rawOf: rawOf, joltInfo: joltInfo, rawCsv: rawCsv, strokeSVG: strokeSVG, peaks: peaks, LABELS: LABELS, labelLine: labelLine, byLabel: byLabel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOVAL = api;
 })(this);

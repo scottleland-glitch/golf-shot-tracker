@@ -111,7 +111,11 @@
   function tGoodCurves() { var L = tStrokes().map(function (x) { return x.hf; }); savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp && w.tp.hf && w.tp.src === 'impact') L.push(w.tp.hf); }); }); }); return L.filter(Boolean).slice(-150); }
   var TLUI = TEMPOLIVE.ui({ view: view, esc: esc, render: function () { render(); }, strokes: tStrokes, goodCurves: tGoodCurves });
   // v327 (Beta): comparing the watch's tempo with video (tempoval.js)
-  var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); }, live: function () { return tStrokes(); } }); // v334: live = the raw strokes
+  var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); }, live: function () { return tStrokes(); }, // v334: live = the raw strokes
+    save: function (X) { var L = tempoLog(); L.forEach(function (x, i) { if (x.id === X.id) L[i] = X; }); saveTempoLog(L); }, // v335: labels, video results
+    del: function (id) { var X = tempoLog().filter(function (x) { return x.id === id; })[0]; saveTempoLog(tempoLog().filter(function (x) { return x.id !== id; }));
+      if (X && X.sess) try { localStorage.setItem(TSK, JSON.stringify(tStrokes().filter(function (x) { return x.sess !== X.sess || x.ph !== 'validate'; }))); } catch (e) {} },
+    clear: function () { saveTempoLog(tempoLog().filter(function (x) { return x.kind !== 'validate'; })); try { localStorage.setItem(TSK, JSON.stringify(tStrokes().filter(function (x) { return x.ph !== 'validate'; }))); } catch (e) {} } });
   var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, tempoOn: function () { return typeof tempoOn === 'function' && tempoOn(); }, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
     bench: function (who) { return myBench(who); }, rounds: function (who) { return finishedRoundsOf(who); }, render: function () { render(); },
     period: function (who) { var R = mgRoundsIn(who); return { html: mgPeriodHTML(who, R.per), name: R.per.name, rounds: R.list }; }, // v325: My Game's time frame
@@ -282,6 +286,7 @@
     else if (view.screen === 'sgtest') el.innerHTML = SGTUI.html(); // v166
     else if (view.screen === 'putting') el.innerHTML = PUTTUI.html(); // v325 putting analysis
     else if (view.screen === 'tempoval') el.innerHTML = TVUI.html(); // v327 (Beta) tempo vs video
+    else if (view.screen === 'tempovals') el.innerHTML = TVUI.listHTML(); // v335 every validation session
     else if (view.screen === 'tempolive') el.innerHTML = TLUI.html(); // v329 (Beta) tempo practice, live
     else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
     else if (view.screen === 'profile') { view.screen = 'archive'; el.innerHTML = archiveHTML(); } // v102: old Profile → Settings
@@ -310,7 +315,7 @@
     var pb = rbOn || view.prLog || view.mv || view.sess || view.screen === 'session' || view.screen === 'ptimer' || (view.screen === 'sgtest' && SGTUI.full()) ? '' : pageBarHTML() || tabBarHTML(); /* v198: the Rounds move bar too */ /* v195: the log sheet has its own Save / Cancel */ if (pb) document.body.insertAdjacentHTML('beforeend', pb);
     document.body.classList.toggle('hastab', !!(pb && pb.indexOf('id="tabbar"') >= 0)); hcStart(); /* v200: the Home card's rotation */ wkStart(); /* v206 */ coDecorate(); coSearch(); coSheets(); prSheets(); tourSheet(); /* v212, v216 */
     document.body.classList.toggle('hasrbar', rbOn || !!pb);
-    if (view.screen === 'tempoval') TVUI.mount(); // v327
+    if (view.screen === 'tempoval' || view.screen === 'tempovals') TVUI.mount(); // v327
     if (view.screen === 'disp') DISPUI.mount(); // v245: draw the dispersion picture (and run its animation)
   }
   // v123: on the round-page map sheets, long legend sentences without a symbol ("Rings = feet from the hole…") move under the legend as a note, which infoize() puts behind ⓘ
@@ -2091,9 +2096,18 @@
       '<button type="button" class="bkno" data-act="bksnooze" id="bksnooze">Not now</button></div></div>';
   }
   function backupDone() { localStorage.setItem(BK, new Date().toISOString()); try { localStorage.removeItem(BKSNOOZE); } catch (e) {} var nO = ownRounds().filter(function (x) { return !SG.roundEmpty(x); }).length; view.notice = { text: 'Backup ready: ' + nO + ' round' + (nO === 1 ? '' : 's') + ' for ' + playerName() + ' saved.' }; if (view.screen === 'home' || view.screen === 'archive') render(); }
+  // v335: putting tempo (beta) in the backup – trainer + validation sessions and the validation strokes' raw data
+  function withTempo(B) { var L = tempoLog(), R = tStrokes().filter(function (x) { return x.ph === 'validate'; }); if (L.length || R.length) B.tempo = { log: L, raw: R }; return B; }
+  function restoreTempo(T, parts) {
+    if (!T || typeof T !== 'object') return; var L = tempoLog(), have = {}, add = 0; L.forEach(function (x) { have[x.id] = 1; });
+    (Array.isArray(T.log) ? T.log : []).forEach(function (x) { if (x && x.id && !have[x.id] && (Array.isArray(x.hits) || Array.isArray(x.strokes))) { L.push(x); have[x.id] = 1; add++; } });
+    if (add) { L.sort(function (a, b) { return (a.t || 0) - (b.t || 0); }); saveTempoLog(L); parts.push(add + ' tempo session' + (add === 1 ? '' : 's')); }
+    var R = tStrokes(), hr = {}; R.forEach(function (x) { hr[x.id] = 1; }); (Array.isArray(T.raw) ? T.raw : []).forEach(function (x) { if (x && x.id && !hr[x.id]) { R.push(x); hr[x.id] = 1; } });
+    try { localStorage.setItem(TSK, JSON.stringify(R.slice(-400))); } catch (e) {}
+  }
   function backupRounds() {
     if (!playerName()) { askName('Enter your player name first – it goes in the backup file name.'); return; }
-    var name = 'golf-rounds-' + SG.slug(playerName()) + '-' + localDay(new Date()) + '.json', json = JSON.stringify(SG.makeBackup(rounds.filter(function (x) { return !SG.roundEmpty(x); }), null, playerName(), courses(), bagForBackup(), wedgesForBackup(), practice(), sgTests(), simSessions()), null, 1), file;
+    var name = 'golf-rounds-' + SG.slug(playerName()) + '-' + localDay(new Date()) + '.json', json = JSON.stringify(withTempo(SG.makeBackup(rounds.filter(function (x) { return !SG.roundEmpty(x); }), null, playerName(), courses(), bagForBackup(), wedgesForBackup(), practice(), sgTests(), simSessions())), null, 1), file;
     try { file = new File([json], name, { type: 'application/json' }); } catch (e) { file = null; }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file] }).then(backupDone).catch(function (e) {
@@ -2112,9 +2126,10 @@
     if (bp) P.rounds.forEach(function (r) { if (!r.player) r.player = bp; }); // label rounds with the backup's player
     P.rounds.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
     view.restore = { rounds: P.rounds, sel: {}, player: bp, courses: P.courses || [], bag: P.bag || null, wedges: P.wedges || null,
-      practice: (P.practice || []).slice(), sgtests: P.sgtests || [], sim: P.sim || [] }; view.preview = null; view.screen = 'restorepick'; render(); window.scrollTo(0, 0);
+      practice: (P.practice || []).slice(), sgtests: P.sgtests || [], sim: P.sim || [], tempo: (function () { try { return (JSON.parse(text) || {}).tempo || null; } catch (e) { return null; } })() }; view.preview = null; view.screen = 'restorepick'; render(); window.scrollTo(0, 0);
   }
   function restorePractice(R, parts) {
+    restoreTempo(R.tempo, parts); // v335
     if (R.sim && R.sim.length) { var DM = DISP.mergeSessions(simSessions(), R.sim); if (DM.added) { localStorage.setItem(SIMK, JSON.stringify(DM.sessions)); parts.push(DM.added + ' sim session' + (DM.added === 1 ? '' : 's')); } } // v245
     if (R.sgtests && R.sgtests.length) { var TM = SGTEST.mergeTests(sgTests(), R.sgtests); if (TM.added) { localStorage.setItem(SGK, JSON.stringify(TM.tests)); parts.push(TM.added + ' short game test' + (TM.added === 1 ? '' : 's')); } } // v166
     if (!R.practice || !R.practice.length) return; var PM = MYGAME.mergePractice(practice(), R.practice); if (PM.added) { localStorage.setItem(PRK, JSON.stringify(PM.practice)); parts.push(PM.added + ' practice entr' + (PM.added === 1 ? 'y' : 'ies')); } } // v142
@@ -4001,6 +4016,9 @@
   var TEMPO_ON = 'golfsg.tempo.v1', TEMPO_LOG = 'golfsg.tempolog.v1';
   function tempoOn() { try { return localStorage.getItem(TEMPO_ON) === '1'; } catch (e) { return false; } }
   function tempoLog() { try { var a = JSON.parse(localStorage.getItem(TEMPO_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  // v335: kept separately – the newest 40 trainer sessions and the newest 100 validation sessions (validation no longer pushed out by practice)
+  function saveTempoLog(L) { var V = L.filter(function (x) { return x.kind === 'validate'; }).slice(-100), T = L.filter(function (x) { return x.kind !== 'validate'; }).slice(-40);
+    var keep = {}; V.concat(T).forEach(function (x) { keep[x.id] = 1; }); try { localStorage.setItem(TEMPO_LOG, JSON.stringify(L.filter(function (x) { return keep[x.id]; }))); } catch (e) {} }
   function tempoPutts() { var n = 0; savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp) n++; }); }); }); return n; }
   // v329 (Beta): the Practice page's Tempo card – open the live view; on the beat with taps vs without, session by session (without is what counts)
   function tempoPracHTML() {
@@ -4020,7 +4038,7 @@
       if (last) { var H = last.hits || [], tap = H.filter(function (x) { return x.tap; }), off = H.filter(function (x) { return !x.tap; }), beat = H.filter(function (x) { return x.beat; }).length;
         rows.push(setRow('Last trainer session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: H.length + ' strokes · ' + beat + ' on the beat · with taps ' + avg(tap) + ' · without ' + avg(off) +
           (last.jit ? ' · buzz timing ±' + last.jit.avg + ' ms (worst ' + last.jit.max + ')' : '') })); }
-      VS.slice(-5).reverse().forEach(function (x, i) { var n = (x.strokes || []).length; rows.push(setRow('Validation · ' + esc(x.day || ''), n + ' stroke' + (n === 1 ? '' : 's'), 'tvopen', { v: x.id, id: 'settv' + i, sub: i ? '' : 'Compare with video, or share as a spreadsheet' })); });
+      if (VS.length) rows.push(setRow('Validation sessions', String(VS.length), 'tvlist', { id: 'settvlist', sub: 'Latest ' + esc(VS[VS.length - 1].day || '') + (TEMPOVAL.labelLine(VS[VS.length - 1]) ? ' · ' + esc(TEMPOVAL.labelLine(VS[VS.length - 1])) : '') + ' · labels, results by label, compare with video' })); // v335
       if (!VS.length) rows.push(setRow('Validation', '', '', { noChev: true, id: 'settvnone', sub: 'Starts on the watch: Strokewise › Practice › Tempo trainer › Validate · no buzzes. Saved sessions show here to compare with video.' })); // v330
       rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Tempo' }));
     }
@@ -8255,8 +8273,9 @@
     tempoIn: function (e) {
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
       if (!o || !(Array.isArray(o.hits) || (o.kind === 'validate' && Array.isArray(o.strokes)))) return { ok: false, reason: 'bad' };
-      var L = tempoLog().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); o.player = playerName(); L.push(o);
-      try { localStorage.setItem(TEMPO_LOG, JSON.stringify(L.slice(-40))); } catch (x) {}
+      var L = tempoLog().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); o.player = playerName();
+      if (o.kind === 'validate' && !o.lab) { var pv = L.filter(function (x) { return x.kind === 'validate' && x.lab; }).pop(); if (pv) { o.lab = JSON.parse(JSON.stringify(pv.lab)); delete o.lab.note; } } // v335: the last test's labels to start from
+      L.push(o); saveTempoLog(L);
       if (o.kind !== 'validate') { // v329: a trainer session counts as putting practice (Lag putting area, focus "Tempo")
         var who = playerName(), pid = 'pr-t-' + String(e.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), pl = practice();
         if (who && !pl.some(function (x) { return x.id === pid; })) { var dy = /^\d{4}-\d{2}-\d{2}$/.test(o.day || '') ? o.day : localDayISO();

@@ -44,3 +44,14 @@ test('Validate page: raw strokes matched by order, times from takeaway, raw CSV 
   assert.ok(csv.some((l) => /,start$/.test(l)) && csv.some((l) => /impact \(jolt\) \+ biggest jolt$/.test(l)), 'marks in the CSV');
   assert.match(V.strokeSVG(R[0], { back: 0.6, fwd: 0.31 }), /class="tvm v"/);
 });
+
+test('v335: results by label, peak speed, label line', () => {
+  const L = [{ id: 'a', lab: { wrist: 'Left', grip: 'Claw' }, strokes: [{ src: 'impact' }, { src: 'peak' }], vres: { n: 2, ok: 2, dj: 4, dn: 2 } },
+    { id: 'b', lab: { wrist: 'Right' }, strokes: [{ src: 'impact' }, { src: 'impact' }] }, { id: 'c', strokes: [{ src: 'peak' }] }];
+  const G = V.byLabel(L, 'wrist');
+  assert.deepStrictEqual(G.map((g) => [g.name, g.n, g.jolt]), [['Left', 2, 1], ['Right', 2, 2], ['Not set', 1, 0]]);
+  assert.strictEqual(G[0].vok, 2); assert.strictEqual(G[0].djAvg, 4); assert.strictEqual(V.labelLine(L[0]), 'Left · Claw');
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], dur: 4.5, seed: 3 }), s = T.detect(d.gyro, d.acc)[0];
+  const P = V.peaks({ src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s) });
+  assert.ok(P.ratio > 1.3, 'forward peak taller ' + P.ratio); assert.ok(Math.abs(P.vsJolt) < 40, 'fastest point near the jolt ' + P.vsJolt);
+});
