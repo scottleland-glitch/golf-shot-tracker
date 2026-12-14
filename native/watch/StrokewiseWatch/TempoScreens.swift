@@ -44,6 +44,15 @@ struct TempoScreen: View {
                 Button("3 taps") { tr.cue = 1; WKInterfaceDevice.current().play(.click) }
                     .buttonStyle(TileStyle(fill: tr.cue == 1 ? Theme.green : Theme.tile, small: true))
             }
+            Text("Taps").font(.footnote).foregroundColor(.secondary)   // v340: stronger taps – tap one to feel it
+            HStack(spacing: 4) {
+                Button("Light") { tr.strength = 0; tr.tap(last: false) }
+                    .buttonStyle(TileStyle(fill: tr.strength == 0 ? Theme.green : Theme.tile, small: true))
+                Button("Strong") { tr.strength = 1; tr.tap(last: false) }
+                    .buttonStyle(TileStyle(fill: tr.strength == 1 ? Theme.green : Theme.tile, small: true))
+                Button("Max") { tr.strength = 2; tr.tap(last: false) }
+                    .buttonStyle(TileStyle(fill: tr.strength == 2 ? Theme.green : Theme.tile, small: true))
+            }
             BigButton(title: "Start") { saved = false; tr.begin() }
             Button("Validate · no buzzes") { tr.beginValidate() }.buttonStyle(TileStyle(small: true))   // v327: compare with video / a sensor
         }
