@@ -446,7 +446,7 @@
         '<span><b>' + (R.made35.n ? pc(R.made35.pct) : '–') + '</b><small>Made 3–5 ft (' + R.made35.made + '/' + R.made35.n + ')</small></span><span><b>' + R.threeRound.toFixed(1) + '</b><small>3-putts / round</small></span></div></div>';
       // findings
       var F = R.findings;
-      if (F.length) h += '<div class="frostcard bzcard" id="puafind"><h3 class="bzh">What it means</h3>' + F.map(function (f) {
+      if (F.length) h += '<div class="frostcard bzcard" id="puafind"><h3 class="bzh">Key findings</h3>' + F.map(function (f) {
         return '<div class="puaf sev' + f.sev + '" data-k="' + f.k + '"><b>' + (f.sev ? '● ' : '✓ ') + esc(f.title) + '</b><p>' + esc(f.text) + '</p>' + (f.focus && f.sev ? '<small>Practice: ' + esc(f.focus) + '</small>' : '') + '</div>'; }).join('') + '</div>';
       // where strokes go
       var max = Math.max(1, Math.max.apply(null, R.bands.concat(R.types, R.slopes).map(function (r) { return Math.abs(r.perRound || 0); })));
