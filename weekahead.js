@@ -35,7 +35,7 @@
     else if (!cand) head = 'No big gaps – keep it balanced';
     else { var r = cand.r; head = r.name + (/(s|\+)$/.test(r.name) ? ' cost' : ' costs') + ' you ' + f1(r.lost) + ' a round' +
       (!any ? '' : r.week === 0 ? ' – and got no practice this month' : r.week / tot < 0.15 ? ' – and only ' + (MY.hm ? MY.hm(r.week) : r.week + ' min') + ' a week of practice' : ' – and you\'re on it'); }
-    return { rows: rows, head: head, rounds: lost.rounds, practised: any };
+    return { rows: rows, head: head, rounds: lost.rounds, practiced: any };
   }
 
   // ---- Your week ahead ----

@@ -54,7 +54,7 @@ const FF = require('./fakefirebase.js'), ROOT = path.join(__dirname, '..');
     if (await p.$('#prcard')) { await p.waitForTimeout(300); const pv = await p.evaluate(() => { const c = document.getElementById('prpages'); return Math.round(c.scrollLeft / c.clientWidth); });
       assert.strictEqual(pv, 1, 'opens on the last 30 days (filled from the typical week), not an empty This week');
       const sp = await p.evaluate(() => [].map.call(document.querySelectorAll('#prpages .prpage')[1].querySelectorAll('text.plv'), (t) => t.textContent));
-      assert.ok(sp.filter((t) => t !== '–').length >= 4, 'the typical week fills the skills they practise: ' + sp.join(' ')); await p.evaluate(() => document.getElementById('prcard').scrollIntoView()); await shot('10c-practice-start'); }
+      assert.ok(sp.filter((t) => t !== '–').length >= 4, 'the typical week fills the skills they practice: ' + sp.join(' ')); await p.evaluate(() => document.getElementById('prcard').scrollIntoView()); await shot('10c-practice-start'); }
     ok('My Game: the spider starts from the baseline; My Practice opens filled from the typical week');
     await p.evaluate(() => { const b = document.querySelector('[data-act="trends"], [data-act="gotrends"], #mgtrends'); if (b) b.click(); }); await p.waitForSelector('#trendspage', { timeout: 5000 });
     assert.ok(await p.$('.trbase0'), 'the baseline diamond'); assert.ok(!(await p.$('.trearly, .trnone')), 'no "needs rounds" cards'); await shot('11-trends'); ok('Trends: every card has a line from day one');

@@ -9,7 +9,7 @@
 // practice and the stock fades with a half-life (2, 4 or 8 weeks – whichever fits you best), so last month's work still
 // counts (remanence / residual effect) and skill builds and fades at its own pace (hysteresis). Strokes follow
 // log(1 + stock), so the first hours are worth more than the next (diminishing returns, the power law of practice).
-// Effective hours weight HOW you practised (path dependence): spread over more days counts a little more (spacing effect),
+// Effective hours weight HOW you practiced (path dependence): spread over more days counts a little more (spacing effect),
 // Game / pressure practice a little more and plain Reps a little less (contextual interference). A lesson marked as a big
 // change (new grip, posture…) discounts the old stock in those areas and expects a dip then recovery (a gamma-shaped curve,
 // deepest ~2 weeks in, mostly gone by 8). How a session felt is a third, weak signal: it is only used once your feel has
@@ -115,7 +115,7 @@
     var normY = mean(y), sdY = sd(y) || 0, sy = smooth(y), sx = smooth(x), normX = first >= 0 ? mean(x.slice(first)) : 0;
     // v218: the solid line is your form week by week (the same weighting the dashed line starts from)
     var fy = y.map(function (_, i) { var seen = false; for (var j = 0; j <= i; j++) if (y[j] != null) seen = true; return seen ? ewmaR(y, wt, i) : null; });
-    var out = { fy: fy, weeks: n, dataWeeks: have, rounds: cnt, weighted: E, need: CFG.minRounds, practised: first >= 0, ok: false, normY: normY, normX: normX, sdY: sdY, sy: sy, sx: sx, lessons: opt.lessons || [], dips: [] };
+    var out = { fy: fy, weeks: n, dataWeeks: have, rounds: cnt, weighted: E, need: CFG.minRounds, practiced: first >= 0, ok: false, normY: normY, normX: normX, sdY: sdY, sy: sy, sx: sx, lessons: opt.lessons || [], dips: [] };
     // v305: the setup baseline counts as a few rounds (opt.prior, fading as real rounds come in), so Trends start on day one
     out.prior = opt.prior || 0; if (cnt + out.prior < CFG.minRounds) { out.reason = 'not enough rounds'; return out; }
     var form = opt.form != null ? opt.form : ewmaR(y, wt, last), test = opt.test || null,

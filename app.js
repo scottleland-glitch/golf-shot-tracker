@@ -487,7 +487,7 @@
     return y + 30;
   }
   // v165 Round takeaway = the verdict page: where the strokes went, is that normal for you, is anything slipping,
-  // what to practise and what to ask a coach. One bar per area: grey band = your normal range, dot = this round.
+  // what to practice and what to ask a coach. One bar per area: grey band = your normal range, dot = this round.
   var PDF_TONE = { bad: { dot: [192, 68, 47], bg: [250, 228, 223], tx: [140, 45, 30] }, warn: { dot: [40, 40, 40], bg: [250, 238, 214], tx: [125, 85, 10] },
     good: { dot: [31, 122, 68], bg: [223, 240, 229], tx: [22, 92, 50] }, none: { dot: [40, 40, 40], bg: [236, 239, 236], tx: [85, 90, 85] } };
   function pdfTakeawayPage(doc, H, r) {
@@ -2959,7 +2959,7 @@
       P.push({ img: 'mygame', h: 'Strokes gained & My Game', t: 'Every shot is compared with what a tour player averages from the same spot. My Game shows where you lose the most; Stats has the detail.' });
     }
     if (full) {
-      P.push({ img: 'improve', wide: true, h: 'How you improve', steps: ['Find – your rounds show where strokes are lost', 'Confirm – a short test checks it’s a real gap', 'Practise – your plan puts your time where it’s lost', 'Adjust – every Monday the plan follows your latest rounds'] });
+      P.push({ img: 'improve', wide: true, h: 'How you improve', steps: ['Find – your rounds show where strokes are lost', 'Confirm – a short test checks it’s a real gap', 'Practice – your plan puts your time where it’s lost', 'Adjust – every Monday the plan follows your latest rounds'] });
       P.push({ img: 'practice', h: 'Your practice plan', t: 'Practice shows this week\'s targets and what to work on. Trends puts each part of your game next to your practice time, like the putting chart before this.' });
     }
     return P;
@@ -3002,7 +3002,7 @@
   function typAll() { if (typeof CO !== 'undefined' && CO && CO.ctx) { var o1 = {}; if (CO.ctx.profile && CO.ctx.profile.typical) o1[String(CO.ctx.name).toLowerCase()] = CO.ctx.profile.typical; return o1; } try { return JSON.parse(localStorage.getItem(TYP_KEY) || '{}') || {}; } catch (e) { return {}; } }
   // v307 (Scott): the player's setup baseline – on a coach's phone, the athlete's (from their synced profile)
   function baselineRec(who) { if (typeof CO !== 'undefined' && CO && CO.view) { var P = CO.ctx && CO.ctx.profile; return P && P.baseline && P.baseline.cur || null; } return BASELINE.current(localStorage, who); }
-  // v307: what they practise (from the baseline) as minutes a week per skill, so the practice spider's typical week has their shape
+  // v307: what they practice (from the baseline) as minutes a week per skill, so the practice spider's typical week has their shape
   function typSplit(rec) { var m = rec ? BASELINE.practiceMin(rec) : null; return m && Object.keys(m).some(function (k) { return m[k] > 0; }) ? m : null; }
   function typicalOf(who) { return typAll()[String(who || '').toLowerCase()] || null; }
   function setTypical(who, t) { if (typeof roGuard === 'function' && roGuard()) return; var T = typAll(); T[String(who || '').toLowerCase()] = t; try { localStorage.setItem(TYP_KEY, JSON.stringify(T)); } catch (e) {} }
@@ -3762,7 +3762,7 @@
       '<details class="prhow" id="prhow"' + (full ? ' open' : '') + '><summary>How these work</summary><p>This week is real minutes, Monday to today. The 30-day and 3-month pages are your average a week. The grey shape is the period before, so you can see what changed.</p>' +
       '<p>Before you entered your typical week, it fills in the 30-day and 3-month pages (less anything you’d already logged), so a new start doesn’t look empty. This week is your real logs only.</p>' +
       '<p>On a tournament day your practice fills at your own average from the two weeks before, skill by skill, so a tournament week doesn’t read as a drop. Here it shows striped; the other charts just carry on at that pace with a dot for each tournament day. Strokes lost vs practice time uses only your own practice.</p>' +
-      '<p>The dashed ring is what ' + esc(bw) + ' practise in a week, about ' + LT.level.bench.h + ' h, split 40% full swing and 60% short game and putting. The average club golfer practises about ' + LT.clubH + ' h a week.</p></details>';
+      '<p>The dashed ring is what ' + esc(bw) + ' practice in a week, about ' + LT.level.bench.h + ' h, split 40% full swing and 60% short game and putting. The average club golfer practices about ' + LT.clubH + ' h a week.</p></details>';
     o += '</div>';
     if (part === 'spider') return o; if (part === 'rest') o = '';
     var V = MYGAME.practiceVsGame(D.cur, PB.cur);

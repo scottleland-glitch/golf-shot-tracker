@@ -11,7 +11,7 @@
  * 4. FEEDBACK – "off" sessions keep an area in; "great" every time on plain reps → try a game / pressure version.
  * 5. COACH – lesson homework stays at the top: ~4 weeks after a big change, ~2 after a fine-tune.
  * TIME – the budget is your average week over the last 30 days. Each area gets a share by need; every day it's needed and
- *    not practised its OWED time builds (recent days count more); logging practice pays it off and it drops down. Missed
+ *    not practiced its OWED time builds (recent days count more); logging practice pays it off and it drops down. Missed
  *    for a week → it climbs to the top. Extra time is a small credit (at most a week of that area's share). One long session
  *    counts a little less than the same time spread out. Practice changes the order, not the problems – a need stays until
  *    rounds or the next test show it's better.
@@ -315,7 +315,7 @@
       if (!a.why) a.source = a.lost >= 0.15 ? rsrc : ld == null || ld >= 10 ? 'From your practice log' : a.notes.length ? 'From Trends' : '';
       if (!a.why && a.recNeed === 1 && a.lost < 0.15) { a.source = rsrc; a.why = 'Fine on average – but not in your last round'; }
       if (!a.why) a.why = a.lost >= 0.15 ? 'About ' + (Math.round(a.lost * 10) / 10).toFixed(1) + ' strokes a round lost here' + (a.notes.length ? ' – ' + a.notes.join(', ') : '') :
-        ld == null ? 'Not practised yet – a little keeps it sharp' : ld >= 10 ? 'Not practised in ' + ld + ' days – a little keeps it sharp' : a.notes.length ? cap(a.notes.join(', ')) : '';
+        ld == null ? 'Not practiced yet – a little keeps it sharp' : ld >= 10 ? 'Not practiced in ' + ld + ' days – a little keeps it sharp' : a.notes.length ? cap(a.notes.join(', ')) : '';
       return { k: k, name: a.name, focus: c ? 'Coach: ' + (c.what || 'lesson') + (c.coach ? ' (' + c.coach + ')' : '') : a.focus, why: c ? 'Lesson homework from ' + new Date(Date.parse(c.date)).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (c.change === 'big' ? ' – a big change takes reps' : '') + (a.focus !== GENERIC[k] ? '. The numbers: ' + a.focus.toLowerCase() : '') : a.why,
         source: c ? 'From your lesson log' : a.source || '', rec: c ? null : a.rec || null,
         fam: c ? '' : a.fam || '', sub: a.sub || '', // v280: for the drill

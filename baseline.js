@@ -1,6 +1,6 @@
 /* baseline.js – v305 (Scott): the player's starting baseline, from the first-run setup.
  * A baseline is a dated record of what the player told us: handicap (or "not sure" + an optional usual score), the practice they do
- * today (sessions and hours a week, and what they practise) and My Bag carries. The first one is kept for good (to compare with);
+ * today (sessions and hours a week, and what they practice) and My Bag carries. The first one is kept for good (to compare with);
  * every update adds a new dated record and becomes the current one.
  *
  * Why: Trends and the practice plan used to start empty – nothing until 3 rounds, and then one bad round could swing everything.
@@ -25,7 +25,7 @@
   var SHARE = { drive: 0.24, irons: 0.28, wedges: 0.12, chip: 0.12, bunker: 0.05, lag: 0.11, short: 0.08 };
   // Trends areas → spokes
   var TREND_AREAS = { drive: ['drive'], irons: ['irons'], wedges: ['wedges'], chip: ['chip'], bunker: ['bunker'], putt: ['lag', 'short'] };
-  // what they practise today → spokes (and how a typical week splits between the areas they picked)
+  // what they practice today → spokes (and how a typical week splits between the areas they picked)
   var PRACTICE = [
     { k: 'range', name: 'Range', icon: '🏌️', w: 1.5, spokes: { drive: 0.4, irons: 0.6 } },
     { k: 'putt', name: 'Putting', icon: '⛳', w: 1, spokes: { lag: 0.45, short: 0.55 } },
@@ -111,7 +111,7 @@
     var P = rec.practice || {}, areas = PRACTICE.filter(function (p) { return (P.areas || []).indexOf(p.k) >= 0; }).map(function (p) { return p.name; });
     return [['Handicap', rec.hcp != null ? hcpText(rec.hcp) : rec.score != null ? 'Not sure · shoots about ' + rec.score : 'Not sure'],
       ['Practice', P.hours > 0 ? (P.sessions ? P.sessions + ' session' + (P.sessions === 1 ? '' : 's') + ', ' : '') + (P.hours % 1 ? P.hours.toFixed(1) : P.hours) + ' h a week' : 'None yet'],
-      ['Practises', areas.length ? areas.join(', ') : '—'], ['My Bag', rec.bag.length ? rec.bag.length + ' club' + (rec.bag.length === 1 ? '' : 's') + ' with carries' : 'Not set']];
+      ['Practices', areas.length ? areas.join(', ') : '—'], ['My Bag', rec.bag.length ? rec.bag.length + ' club' + (rec.bag.length === 1 ? '' : 's') + ' with carries' : 'Not set']];
   }
   // first vs current, the lines that changed
   function compare(a, b) {

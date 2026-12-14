@@ -154,7 +154,7 @@
   }
 
 
-  // ---------- v165 the verdict: is this normal for you, is it slipping, what to practise, what to ask a coach ----------
+  // ---------- v165 the verdict: is this normal for you, is it slipping, what to practice, what to ask a coach ----------
   // Everything is in strokes for a round of this length (per-hole strokes gained x the holes finished), so rounds of
   // 9 and 18 holes compare fairly. vals = the golfer's other rounds, newest first.
   var RANGE_MIN = 8, RECENT = 5, EARLIER_MIN = 5, TREND_MIN = 0.4, POOL = 5;
@@ -211,9 +211,9 @@
     return out.sort(function (x, y) { return y.lost - x.lost; });
   }
   var SHARE = { 1: [100], 2: [60, 40], 3: [50, 30, 20] };
-  var AREA_DRILL = { tee: 'Hit drivers at a narrow target on the range and track where the misses go.', approach: 'Practise your most common approach distances and track how close you finish.',
+  var AREA_DRILL = { tee: 'Hit drivers at a narrow target on the range and track where the misses go.', approach: 'Practice your most common approach distances and track how close you finish.',
     short: 'Spend half your practice time within 30 yd of the green.', bunker: 'Spend 15 minutes of every practice in a greenside bunker: first get out every time, then land it on a towel.',
-    putting: 'Practise lag putts from 20-40 ft and 4-8 footers in equal measure.' };
+    putting: 'Practice lag putts from 20-40 ft and 4-8 footers in equal measure.' };
   // S = this round's summary, hist = summaries of the other rounds (newest first), areas / F = build()'s areas and checks.
   function verdict(S, hist, areas, F, SG, bl, blName, P) {
     var rows = areas.map(function (a) {
@@ -287,8 +287,8 @@
     if (worst && worst.delta <= -0.5) {
       focus = pick(worst.k) || { area: worst.k, id: 'area', title: cap(worst.word), lost: Math.max(0, -worst.delta),
         text: (worst.mine ? 'You lost ' + r1(worst.delta) + ' more strokes ' + worst.in + ' than you usually do' : 'You lost ' + r1(worst.delta) + ' strokes ' + worst.in + ' against the ' + blName + ' average') + ', over ' + plural(worst.n, 'shot') + '.',
-        drill: { tee: 'Hit drivers at a narrow target on the range and track where the misses go.', approach: 'Practise your most common approach distances and track how close you finish.',
-          short: 'Spend half your practice time within 30 yd of the green.', bunker: 'Spend 15 minutes of every practice in a greenside bunker: first get out every time, then land it on a towel.', putting: 'Practise lag putts from 20–40 ft and 4–8 footers in equal measure.' }[worst.k] };
+        drill: { tee: 'Hit drivers at a narrow target on the range and track where the misses go.', approach: 'Practice your most common approach distances and track how close you finish.',
+          short: 'Spend half your practice time within 30 yd of the green.', bunker: 'Spend 15 minutes of every practice in a greenside bunker: first get out every time, then land it on a towel.', putting: 'Practice lag putts from 20–40 ft and 4–8 footers in equal measure.' }[worst.k] };
     } else {
       focus = ok.slice().sort(function (x, y) { return y.lost - x.lost; })[0] || null;
       if (focus && focus.lost < 0.8) focus = null;

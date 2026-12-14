@@ -336,7 +336,7 @@
         slide(4, 'What it tells you', 'The leaks,<br>in plain words', '<div class="sgtipanel sgtiread"><p class="sgtitag bad">Slipping</p><p><b>Lag putts</b> – worse two tests in a row. 5 of 6 misses finished short.</p></div>' +
           '<div class="sgtipanel sgtiread"><p class="sgtitag bad">Below your benchmark</p><p><b>Bunker</b> – long bunker shots finish 24 ft away; the benchmark is 15.</p></div>' +
           '<div class="sgtipanel sgtiread"><p class="sgtitag good">Working</p><p><b>Chipping</b> is up on last month. Keep the drill going.</p></div>' +
-          '<p class="sgtibig sm">Each one comes with a drill to practise and a note for your coach.</p>') +
+          '<p class="sgtibig sm">Each one comes with a drill to practice and a note for your coach.</p>') +
         '</div><div class="sgtifoot"><div class="sgtidots" id="sgtidots" aria-hidden="true">' + [0, 1, 2, 3, 4].map(function (k) { return '<i' + (k === 0 ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
         '<button class="sgtinext" data-act="sgtintronext" id="sgtintronext">Next ›</button></div></div>';
       return o;

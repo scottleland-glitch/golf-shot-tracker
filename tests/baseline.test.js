@@ -78,10 +78,10 @@ test('My Game spider: the baseline is a starting-point shape that fades by round
   assert.doesNotMatch(M.radarSVG(empty.cur, null, {}), /rstart/, 'nothing without a baseline');
 });
 
-test('practice spider: the typical week splits like what they said they practise', () => {
+test('practice spider: the typical week splits like what they said they practice', () => {
   const split = BL.practiceMin(rec8()), now = NOW, typ = { weekMin: 240, set: new Date(now).toISOString().slice(0, 10), split };
   const W = M.practiceWindows([], { bl: 'scm', typical: typ, now }), m30 = W[1].cur;
-  assert.ok(m30.wk > 225 && m30.wk <= 240, '30 days filled at the typical week (up to today)'); assert.ok(m30.spokes.find((s) => s.k === 'bunker').wk < 0.01 && m30.spokes.find((s) => s.k === 'wedges').wk < 0.01, 'nothing in skills they don\'t practise');
+  assert.ok(m30.wk > 225 && m30.wk <= 240, '30 days filled at the typical week (up to today)'); assert.ok(m30.spokes.find((s) => s.k === 'bunker').wk < 0.01 && m30.spokes.find((s) => s.k === 'wedges').wk < 0.01, 'nothing in skills they don\'t practice');
   assert.ok(m30.spokes.find((s) => s.k === 'chip').wk > 10);
   const even = M.practiceWindows([], { bl: 'scm', typical: { weekMin: 240, set: typ.set }, now })[1].cur;
   assert.ok(even.spokes.find((s) => s.k === 'bunker').wk > 0, 'no split saved (older typical weeks) → benchmark split as before');
