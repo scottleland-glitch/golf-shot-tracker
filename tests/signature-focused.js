@@ -7,11 +7,11 @@ kinds.forEach(([o, seed], i) => { const { s, d } = one(o, seed); raw.push({ id: 
 const dq = T.synth({ strokes: [], dur: 4, seed: 7 }); dq.acc.forEach((a) => { if (Math.abs(a.t - 2) < 0.0015) a.x += 0.3; }); const ps = { start: 1.6, top: 1.8, hit: 2, finish: 2.3 };
 raw.push({ id: 'j1', sess: 'tsS', ph: 'validate', kind: 'reject', rn: 1, why: 'jolt with no stroke', at: 30, dur: 0.7, hf: T.hifi(dq.gyro, ps), jt: T.jolt(dq.acc, ps), pl: T.plane(dq.gyro, ps) });
 (async () => {
-  const srv = spawn('python3', ['-m', 'http.server', '8996', '--bind', '127.0.0.1'], { cwd: require('path').join(__dirname, '..'), stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 1200));
+  const srv = spawn('python3', ['-m', 'http.server', '8994', '--bind', '127.0.0.1'], { cwd: require('path').join(__dirname, '..'), stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 1200));
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }), errs = [];
   const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); page.on('pageerror', (e) => errs.push(String(e)));
   await page.addInitScript(() => { window.STROKEWISE_WATCH = { panel: () => '', push: () => Promise.resolve(), changed() {}, drain: () => Promise.resolve(), process: () => Promise.resolve() }; });
-  await page.goto('http://127.0.0.1:8996/');
+  await page.goto('http://127.0.0.1:8994/');
   await page.evaluate(() => { localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.tempo.v1', '1'); });
   await page.reload(); await page.waitForTimeout(300);
   await page.evaluate(([list, raw]) => { raw.forEach((o) => window.STROKEWISE_APP.tempoStrokeIn({ id: o.id, t: Date.now(), tp: JSON.stringify(o) }));
