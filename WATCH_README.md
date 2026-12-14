@@ -157,3 +157,9 @@ Tested (on Linux, in this repo):
 
 ## v336 – strike rule
 - A jolt counts as the strike at 0.04 g and 6× the stroke's usual jolt after the top (was 0.08 g and 4×). Scott's 3-footers: a clean 0.07 g spike on a quiet trace was missed. Same constants in tempo-core.js and TempoDetect.swift. The phone re-checks older validation strokes with the new rule from their raw jolt ("✓ new").
+
+## v339 – the filter stress test (Validate)
+- `detect(gyro, acc, onReject)`: an optional callback gets (start, end, why) for every finished movement the checks throw out (not still before / after, one direction only, backstroke too short / long, forward smaller than back, forward too short / long, tempo ratio out of range). Same in Swift (`onReject:` defaults to nil, so rounds and the trainer are unchanged).
+- `plane(gyro, stroke)`: share of the turning around the main axis (0–1). Sent with each Validate stroke as `pl`.
+- In Validate the engine also finds jolts over the strike rule with no stroke or movement within 0.3 s (a bump, a tap) and sends each thrown-out movement / lone jolt as a `tstroke` with `kind: "reject"`, `why`, `at` (s since Validate began), and its `hf` / `jt` / `pl`. Strokes now carry `at` too.
+- The phone scores each with the putt signature (tempoval.js `signature()`): still, one plane, back-then-through, smooth humps, forward peak range, size, impact spike, spike late in the forward rise, spike dies within 30 ms → Putt / Practice stroke / Not a putt.

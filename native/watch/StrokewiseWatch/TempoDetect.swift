@@ -83,17 +83,19 @@ enum TempoDetect {
     }
 
     /// All strokes in the samples, oldest first. acc: user acceleration (g) for the strike – empty = none.
-    static func detect(gyro: [MotionSample], acc: [MotionSample]) -> [TempoStroke] {
+    /// onReject (v339, Validate): (start, end, why) for each finished movement thrown out. Same as detect() in tempo-core.js.
+    static func detect(gyro: [MotionSample], acc: [MotionSample], onReject: ((Double, Double, String) -> Void)? = nil) -> [TempoStroke] {
         guard gyro.count >= 10 else { return [] }
         let S = smooth(gyro)
         var out: [TempoStroke] = []
+        func R(_ a: Int, _ b: Int, _ why: String) { onReject?(r3(S[a].t), r3(S[b].t), why) }
         for g in segments(S) {
             if g.open { continue }
             var a = g.a
             let b = g.b
             while a > 0 && S[a - 1].mag > FLOOR { a -= 1 }
             let pre = stillBefore(S, a)
-            guard pre >= PRE_STILL, let post = stillAfter(S, b), post >= POST_STILL else { continue }
+            guard pre >= PRE_STILL, let post = stillAfter(S, b), post >= POST_STILL else { R(a, b, pre < PRE_STILL ? "not still before" : "not still after"); continue }
             let u = axis(S, a, b)
             var p: [Double] = (a...b).map { S[$0].x * u[0] + S[$0].y * u[1] + S[$0].z * u[2] }
             let head = Array(p.prefix(5))
@@ -103,7 +105,7 @@ enum TempoDetect {
                 if p[k] > peakB { peakB = p[k]; iPeakB = k }
                 if p[k] < -STILL && peakB > ON { top = k; break }
             }
-            guard top >= 1 else { continue }
+            guard top >= 1 else { R(a, b, "one direction only"); continue }
             var z = top
             while z > 0 && p[z] < 0 { z -= 1 }
             let den = p[z] - p[z + 1]
@@ -121,7 +123,7 @@ enum TempoDetect {
                 end += 1
             }
             let tFinish = S[a + end].t, back = tTop - tStart
-            if back < BACK_MIN || back > BACK_MAX || fwdArea < FWD_AREA * backArea { continue }
+            if back < BACK_MIN || back > BACK_MAX || fwdArea < FWD_AREA * backArea { R(a, b, back < BACK_MIN ? "backstroke too short" : back > BACK_MAX ? "backstroke too long" : "forward smaller than back"); continue }
             var tImp: Double? = nil
             if acc.count > 1 {
                 var J: [(t: Double, j: Double)] = []
@@ -141,9 +143,9 @@ enum TempoDetect {
             }
             let tHit = tImp ?? S[a + iPeakF].t
             let fwd = tHit - tTop
-            if fwd < FWD_MIN || fwd > FWD_MAX { continue }
+            if fwd < FWD_MIN || fwd > FWD_MAX { R(a, b, fwd < FWD_MIN ? "forward too short" : "forward too long"); continue }
             let ratio = back / fwd
-            if ratio < RATIO_MIN || ratio > RATIO_MAX { continue }
+            if ratio < RATIO_MIN || ratio > RATIO_MAX { R(a, b, "tempo ratio out of range"); continue }
             out.append(TempoStroke(start: r3(tStart), top: r3(tTop), hit: r3(tHit), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
                                    size: (backArea * 180 / Double.pi * 10).rounded() / 10, src: tImp != nil ? "impact" : "peak", pre: r2(pre)))
         }
@@ -255,6 +257,19 @@ enum TempoDetect {
         var pk = a
         if a <= b { for k in a...b where out[k] > out[pk] { pk = k } }
         return Jolt(hz: Int(JT_HZ), j: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)], thr: Int((thr * 1000).rounded()), pk: pk)
+    }
+    /// v339: how much of the turning (start → finish) is around the stroke's main axis, 0–1. Same as plane() in tempo-core.js.
+    static func plane(gyro: [MotionSample], stroke s: TempoStroke) -> Double? {
+        guard gyro.count >= 10 else { return nil }
+        let S = smooth(gyro)
+        var a = 0, b = S.count - 1
+        while a < S.count - 1 && S[a].t < s.start { a += 1 }
+        while b > 0 && S[b].t > s.finish { b -= 1 }
+        guard b > a else { return nil }
+        let u = axis(S, a, b)
+        var on = 0.0, all = 0.0
+        for i in a...b { let d = S[i].x * u[0] + S[i].y * u[1] + S[i].z * u[2]; on += d * d; all += S[i].x * S[i].x + S[i].y * S[i].y + S[i].z * S[i].z }
+        return all > 0 ? r2(on / all) : nil
     }
     static func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
     static func r3(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }

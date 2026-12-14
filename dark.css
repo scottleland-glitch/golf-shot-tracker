@@ -9049,6 +9049,53 @@ html.dark .puapage .puarowl span {
 html.dark .puapage .puarowl small {
   color: #cbcac6;
 }
+html.dark .tvpage .tvverd.vp b {
+  color: #97ebbb;
+}
+html.dark .tvpage .tvverd.vr b {
+  color: #8ebceb;
+}
+html.dark .tvpage .tvverd.vn b {
+  color: #f48b7b;
+}
+html.dark .tvpage .tvchk li.ok i {
+  color: #97ebbb;
+}
+html.dark .tvpage .tvchk li.no i {
+  color: #f48b7b;
+}
+html.dark .tvpage .tvchk li.na i {
+  color: #aba9a2;
+}
+html.dark .tvpage .tvchk small {
+  color: #cbcac6;
+}
+html.dark .tvpage .tvfv.vp {
+  color: #97ebbb;
+}
+html.dark .tvpage .tvfv.vr {
+  color: #8ebceb;
+}
+html.dark .tvpage .tvfv.vn {
+  color: #f48b7b;
+}
+html.dark .tvpage .tvwrong {
+  color: #f48b7b;
+}
+html.dark .tvpage .tvright {
+  color: #97ebbb;
+}
+html.dark .tvpage .tvtruth button.on {
+  background: #1f73c9;
+  border-color: #8db7e2;
+  color: #ffffff;
+}
+html.dark .tvpage .tvft td.ok {
+  color: #97ebbb;
+}
+html.dark .tvpage .tvft td.bad {
+  color: #f48b7b;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

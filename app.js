@@ -108,8 +108,8 @@
   // v329 (Beta): Tempo practice – every stroke from the watch, live (tempolive.js)
   var TSK = 'golfsg.tstrokes.v1';
   function tStrokes() { try { var a = JSON.parse(localStorage.getItem(TSK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-  function tGoodCurves() { var L = tStrokes().map(function (x) { return x.hf; }); savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp && w.tp.hf && w.tp.src === 'impact') L.push(w.tp.hf); }); }); }); return L.filter(Boolean).slice(-150); }
-  var TLUI = TEMPOLIVE.ui({ view: view, esc: esc, render: function () { render(); }, strokes: tStrokes, goodCurves: tGoodCurves });
+  function tGoodCurves() { var L = tStrokes().filter(function (x) { return x.kind !== 'reject'; }).map(function (x) { return x.hf; }); savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp && w.tp.hf && w.tp.src === 'impact') L.push(w.tp.hf); }); }); }); return L.filter(Boolean).slice(-150); }
+  var TLUI = TEMPOLIVE.ui({ view: view, esc: esc, render: function () { render(); }, strokes: function () { return tStrokes().filter(function (x) { return x.kind !== 'reject'; }); }, goodCurves: tGoodCurves }); // v339: not the thrown-out movements
   // v327 (Beta): comparing the watch's tempo with video (tempoval.js)
   var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); }, live: function () { return tStrokes(); }, // v334: live = the raw strokes
     save: function (X) { var L = tempoLog(); L.forEach(function (x, i) { if (x.id === X.id) L[i] = X; }); saveTempoLog(L); }, // v335: labels, video results
@@ -8263,11 +8263,12 @@
     // v329: one practice stroke from the watch, live – kept (newest 200) and shown on Tempo practice after the chosen delay
     tempoStrokeIn: function (e) {
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
-      if (!o || !(o.b > 0) || !(o.f > 0)) return { ok: false, reason: 'bad' };
+      if (!o || (o.kind === 'reject' ? !(o.ph === 'validate' && o.at != null && o.why) : !(o.b > 0) || !(o.f > 0))) return { ok: false, reason: 'bad' }; // v339: Validate also sends what it threw out
       var jt = o.jt; if (jt && !(Array.isArray(jt.j) && jt.j.length >= 10 && jt.j.length <= 2400 && Array.isArray(jt.i) && jt.i.length === 4 && jt.i.every(function (x) { return x >= 0 && x < jt.j.length; }) && jt.pk >= 0 && jt.pk < jt.j.length && jt.thr > 0)) o.jt = null; // v334: Validate's raw jolt
       var h = o.hf; if (!(h && Array.isArray(h.s) && h.s.length >= 20 && h.s.length <= 1200 && Array.isArray(h.i) && h.i.length === 4 && h.i.every(function (x) { return x >= 0 && x < h.s.length; }))) o.hf = null;
       var L = tStrokes().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); L.push(o);
-      try { localStorage.setItem(TSK, JSON.stringify(L.slice(-200))); } catch (x) { try { localStorage.setItem(TSK, JSON.stringify(L.slice(-60))); } catch (x2) {} }
+      var keepT = function (L2, nS, nR) { var Sx = L2.filter(function (x) { return x.kind !== 'reject'; }).slice(-nS), Rx = L2.filter(function (x) { return x.kind === 'reject'; }).slice(-nR), k = {}; Sx.concat(Rx).forEach(function (x) { k[x.id] = 1; }); return L2.filter(function (x) { return k[x.id]; }); }; // v339: thrown-out movements kept apart (newest 150) so they never push strokes out
+      try { localStorage.setItem(TSK, JSON.stringify(keepT(L, 250, 150))); } catch (x) { try { localStorage.setItem(TSK, JSON.stringify(keepT(L, 60, 30))); } catch (x2) {} }
       if (view.screen === 'tempolive') TLUI.arrived(e.id); return { ok: true };
     },
     tempoIn: function (e) {

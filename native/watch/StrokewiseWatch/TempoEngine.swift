@@ -16,6 +16,9 @@ final class TempoEngine: ObservableObject {
     @Published private(set) var running = false
     @Published private(set) var lastStroke: TempoStroke? = nil
     var onStroke: ((TempoStroke) -> Void)? = nil
+    /// v339 (Validate stress test): each movement the stroke checks throw out, and each jolt with no stroke around it – (span, why).
+    var onReject: ((TempoStroke, String) -> Void)? = nil
+    private var rejSeen: [Double] = []
 
     private let q = DispatchQueue(label: "strokewise.tempo", qos: .userInitiated)
     private var gyro: [MotionSample] = []
@@ -76,6 +79,34 @@ final class TempoEngine: ObservableObject {
         q.sync { tr = TempoDetect.trace(gyro: self.gyro.filter { $0.t >= s.hit - 2.5 && $0.t <= s.hit + 1.5 }, stroke: s) }
         return tr
     }
+    /// v339: thrown-out movements (each once), then jolts over the strike rule with no stroke or movement around them (a bump, a tap).
+    private func scanRejects(_ rej: [(Double, Double, String)], _ A: [MotionSample], _ tEnd: Double) {
+        let fresh = { (t: Double) -> Bool in !self.rejSeen.contains(where: { abs($0 - t) < 0.3 }) }
+        for r in rej where fresh(r.0) {
+            rejSeen.append(r.0)
+            let p = TempoStroke(start: r.0, top: (r.0 + r.1) / 2, hit: r.1, finish: r.1, back: 0, fwd: 0, ratio: 0, size: 0, src: "none", pre: 0)
+            DispatchQueue.main.async { self.onReject?(p, r.2) }
+        }
+        guard A.count > 10 else { return }
+        var J: [(t: Double, j: Double)] = []
+        for n in 1..<A.count {
+            let x = A[n], w = A[n - 1]
+            J.append((x.t, ((x.x - w.x) * (x.x - w.x) + (x.y - w.y) * (x.y - w.y) + (x.z - w.z) * (x.z - w.z)).squareRoot()))
+        }
+        let sorted = J.map { $0.j }.sorted()
+        let thr = Swift.max(TempoDetect.IMP_MIN_G, TempoDetect.IMP_X * sorted[sorted.count / 2])
+        let busy = { (t: Double) -> Bool in
+            self.seen.contains(where: { t >= $0.start - 0.3 && t <= $0.finish + 0.3 }) || rej.contains(where: { t >= $0.0 - 0.3 && t <= $0.1 + 0.3 })
+        }
+        for o in J where o.j >= thr && o.t < tEnd - 2.0 && fresh(o.t) && !busy(o.t) {
+            rejSeen.append(o.t)
+            let p = TempoStroke(start: o.t - 0.4, top: o.t - 0.2, hit: o.t, finish: o.t + 0.3, back: 0, fwd: 0, ratio: 0, size: 0, src: "none", pre: 0)
+            DispatchQueue.main.async { self.onReject?(p, "jolt with no stroke") }
+        }
+        if rejSeen.count > 300 { rejSeen.removeFirst(rejSeen.count - 300) }
+    }
+    /// v339: the plane check for a stroke, from the samples still kept.
+    func planeOf(_ s: TempoStroke) -> Double? { var r: Double? = nil; q.sync { r = TempoDetect.plane(gyro: self.gyro.filter { $0.t >= s.start - 0.5 && $0.t <= s.finish + 0.5 }, stroke: s) }; return r }
     private func seenCount(from: Double, to: Double) -> Int { seen.filter { $0.start >= from && $0.finish <= to }.count }
 
     // MARK: sensors
@@ -140,11 +171,14 @@ final class TempoEngine: ObservableObject {
         if let i = gyro.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { gyro.removeFirst(i) }
         if let i = acc.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { acc.removeFirst(i) }
         let G = gyro.filter { $0.t >= tEnd - TempoEngine.WINDOW }, A = acc.filter { $0.t >= tEnd - TempoEngine.WINDOW }
-        for s in TempoDetect.detect(gyro: G, acc: A) where !seen.contains(where: { abs($0.start - s.start) < 0.05 }) {
+        var rej: [(Double, Double, String)] = []
+        let found = onReject == nil ? TempoDetect.detect(gyro: G, acc: A) : TempoDetect.detect(gyro: G, acc: A, onReject: { a, b, why in rej.append((a, b, why)) })
+        for s in found where !seen.contains(where: { abs($0.start - s.start) < 0.05 }) {
             seen.append(s)
             if seen.count > 200 { seen.removeFirst(seen.count - 200) }
             DispatchQueue.main.async { self.lastStroke = s; self.onStroke?(s) }
         }
+        if onReject != nil { scanRejects(rej, A, tEnd) }
     }
 }
 
@@ -177,6 +211,8 @@ final class TempoTrainer: ObservableObject {
     @Published private(set) var vals: [VStroke] = []
     @Published var validateSaved = false
     private var vStartWall: Double = 0
+    private var vStartUp: Double = 0   // v339: uptime when Validate began
+    private var rejN = 0
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
     var totalStrokes: Int { TempoTrainer.TRAIN + TempoTrainer.FADE_HALF + TempoTrainer.FADE_OFF }
@@ -197,6 +233,7 @@ final class TempoTrainer: ObservableObject {
         gen += 1; pace = []; hits = []; cycle = 0; jitter = []; lit = 0; phase = .pace
         let g = gen
         TempoEngine.shared.onStroke = { [weak self] s in self?.got(s, g) }
+        TempoEngine.shared.onReject = nil   // v339: only Validate looks at what was thrown out
         TempoEngine.shared.need("trainer", true)
     }
     func skipPace() { startTraining() }
@@ -217,6 +254,7 @@ final class TempoTrainer: ObservableObject {
             if taps { o["late"] = TempoDetect.r3(s.start - started) }   // takeaway vs the first tap (+ = late)
             if let h = TempoEngine.shared.hifiOf(s) { o["hf"] = ["hz": h.hz, "s": h.s, "i": h.i] }
             if ph == "validate", let jt = TempoEngine.shared.joltOf(s) { o["jt"] = ["hz": jt.hz, "j": jt.j, "i": jt.i, "thr": jt.thr, "pk": jt.pk] }   // v334: the raw jolt, Validate only
+            if ph == "validate" { if let pl = TempoEngine.shared.planeOf(s) { o["pl"] = pl }; o["at"] = TempoDetect.r2(s.start - self.vStartUp) }   // v339: plane, and when (s since Validate began)
             self.liveBeat = nil
             if let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) { WatchStore.shared.sendTempoStroke(j) }
         }
@@ -226,7 +264,12 @@ final class TempoTrainer: ObservableObject {
         newSession()
         gen += 1; vals = []; hits = []; pace = []; validateSaved = false; lit = 0; phase = .validate
         vStartWall = Date().timeIntervalSince1970
+        vStartUp = TempoEngine.now(); rejN = 0
         let g = gen
+        TempoEngine.shared.onReject = { [weak self] s, why in   // v339: the stress test – what the checks threw out
+            guard let self = self, g == self.gen, self.phase == .validate else { return }
+            self.sendReject(s, why)
+        }
         TempoEngine.shared.onStroke = { [weak self] s in
             guard let self = self, g == self.gen, self.phase == .validate else { return }
             self.vals.append(VStroke(s: s, tr: TempoEngine.shared.traceOf(s)))
@@ -246,9 +289,20 @@ final class TempoTrainer: ObservableObject {
         guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return nil }
         return s
     }
+    /// v339 (Validate): one thrown-out movement or lone jolt to the phone, with its traces – kind "reject", its reason, and when.
+    private func sendReject(_ s: TempoStroke, _ why: String) {
+        guard !sessionId.isEmpty else { return }
+        rejN += 1
+        var o: [String: Any] = ["sess": sessionId, "ph": "validate", "kind": "reject", "rn": rejN, "why": why, "at": TempoDetect.r2(s.start - vStartUp), "dur": TempoDetect.r2(s.finish - s.start)]
+        if let h = TempoEngine.shared.hifiOf(s) { o["hf"] = ["hz": h.hz, "s": h.s, "i": h.i] }
+        if let jt = TempoEngine.shared.joltOf(s) { o["jt"] = ["hz": jt.hz, "j": jt.j, "i": jt.i, "thr": jt.thr, "pk": jt.pk] }
+        if let pl = TempoEngine.shared.planeOf(s) { o["pl"] = pl }
+        if let d = try? JSONSerialization.data(withJSONObject: o), let j = String(data: d, encoding: .utf8) { WatchStore.shared.sendTempoStroke(j) }
+    }
     func stop() {
         gen += 1; lit = 0
         TempoEngine.shared.onStroke = nil
+        TempoEngine.shared.onReject = nil   // v339
         TempoEngine.shared.need("trainer", false)
         if phase == .validate { return }   // stays on its list until Save / Done
         if phase != .done { phase = hits.isEmpty ? .setup : .done }
@@ -315,6 +369,7 @@ final class TempoTrainer: ObservableObject {
     private func finish() {
         gen += 1; lit = 0; phase = .done
         TempoEngine.shared.onStroke = nil
+        TempoEngine.shared.onReject = nil   // v339
         TempoEngine.shared.need("trainer", false)
     }
     /// The session for the phone (event "tempo").
