@@ -64,3 +64,38 @@ test('v336: the strike rule – 0.04 g and 6× the noise; a 0.07 g spike on a qu
   assert.ok(!V.recheck(stroke(30)).found, '0.03 g is not a strike');
   for (let seed = 1; seed <= 6; seed++) { const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5, seed }), s = T.detect(d.gyro, d.acc)[0]; if (s) assert.strictEqual(s.src, 'peak', 'no ball stays "fastest point" (seed ' + seed + ')'); }
 });
+
+// v339 (Scott): the putt signature, stress-tested – real putts (good or bad tempo) pass, practice strokes are practice, bumps and taps are not putts
+function rawStroke(o, seed) {
+  const d = T.synth({ strokes: [Object.assign({ t0: 1.5, deg: 10 }, o)], dur: 4.5, seed }), s = T.detect(d.gyro, d.acc)[0];
+  return s && { src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s), pl: T.plane(d.gyro, s) };
+}
+test('signature: a putt passes, bad tempo still passes, no ball = practice stroke', () => {
+  const good = V.signature(rawStroke({ back: 0.6, fwd: 0.3 }, 3), null); assert.strictEqual(good.verdict, 'Putt', JSON.stringify(good.checks));
+  const one = V.signature(rawStroke({ back: 0.55, fwd: 0.5 }, 5), null); assert.strictEqual(one.verdict, 'Putt', '1:1 still a putt ' + JSON.stringify(one.checks));
+  const prac = V.signature(rawStroke({ back: 0.6, fwd: 0.3, hit: false }, 4), null); assert.strictEqual(prac.verdict, 'Practice stroke', JSON.stringify(prac.checks));
+  assert.ok(good.checks.find((c) => c.k === 'plane').ok, 'one plane');
+});
+test('signature: a tap with no stroke, and a movement the watch threw out, are not putts', () => {
+  const d = T.synth({ strokes: [], dur: 4, seed: 7 }); const t = 2.0; d.acc.forEach((a) => { if (Math.abs(a.t - t) < 0.0015) a.x += 0.3; });
+  const pseudo = { start: t - 0.4, top: t - 0.2, hit: t, finish: t + 0.3 };
+  const tap = V.signature({ src: 'none', hf: T.hifi(d.gyro, pseudo), jt: T.jolt(d.acc, pseudo), pl: T.plane(d.gyro, pseudo) }, 'jolt with no stroke');
+  assert.strictEqual(tap.verdict, 'Not a putt', JSON.stringify(tap.checks));
+  const r = rawStroke({ back: 0.6, fwd: 0.3 }, 3); const walk = V.signature(r, 'not still after'); assert.strictEqual(walk.verdict, 'Not a putt');
+});
+test('detect() reports what it throws out', () => {
+  // the wrist turns one way and stops – a reach, a lift of the putter – no back-and-through
+  const gyro = []; for (let i = 0; i < 400; i++) { const t = i / 100, on = t > 1.5 && t < 2.1; gyro.push({ t, x: on ? 1.2 * Math.sin(Math.PI * (t - 1.5) / 0.6) : 0.002, y: 0.001, z: 0 }); }
+  const why = []; assert.strictEqual(T.detect(gyro, [], (a, b, w) => why.push(w)).length, 0); assert.deepStrictEqual(why, ['one direction only']);
+});
+test('filter test: your labels against the filter', () => {
+  const r = rawStroke({ back: 0.6, fwd: 0.3 }, 3); r.sess = 'x'; r.n = 1; r.ph = 'validate';
+  const FT = V.filterTest([{ sess: 'x', truth: { s0: 'Putt' } }], [r]); assert.deepStrictEqual([FT.right, FT.n, FT.M.Putt.Putt], [1, 1, 1]);
+});
+test('signature: a fast takeaway and a decelerating forward stroke, hit on the falling side – still a putt, flagged as decelerating', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.38, fwd: 0.6, deg: 10, hit: false }], dur: 4.5, seed: 9 });
+  const ti = 1.5 + 0.38 + 0.6 * 1.3; d.acc.forEach((a) => { if (Math.abs(a.t - ti) < 0.0015) a.x += 0.2; }); // impact on the falling side of the forward hump, well past its fastest point
+  const s = T.detect(d.gyro, d.acc)[0]; assert.ok(s, 'the watch keeps it (ratio ' + (0.38 / 0.48).toFixed(2) + ')'); assert.strictEqual(s.src, 'impact');
+  const G = V.signature({ src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s), pl: T.plane(d.gyro, s) }, null);
+  assert.strictEqual(G.verdict, 'Putt', JSON.stringify(G.checks)); assert.match(G.note, /Decelerating into the ball/);
+});

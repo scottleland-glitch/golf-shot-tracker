@@ -4435,3 +4435,14 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .puapage .puasec { border-top: 1px solid rgba(0, 0, 0, .12); margin-top: 12px; padding-top: 4px; }
 .puapage .puarowl { margin: 6px 0 4px; font-size: 14px; } .puapage .puarowl span { display: inline-block; min-width: 42px; color: #5b6874; font-weight: 600; }
 .puapage .puarowl small { color: #5b6874; font-size: 12px; }
+/* v339 (Scott): putt signature checks and the filter stress test */
+.tvpage .tvverd { margin: 6px 2px 2px; font-size: 14px; } .tvpage .tvverd.vp b { color: #187a42; } .tvpage .tvverd.vr b { color: #1f73c9; } .tvpage .tvverd.vn b { color: #b23a26; }
+.tvpage .tvchk { list-style: none; margin: 4px 0 6px; padding: 0; font-size: 13px; }
+.tvpage .tvchk li { padding: 2px 0; } .tvpage .tvchk li i { display: inline-block; width: 18px; font-style: normal; font-weight: 700; }
+.tvpage .tvchk li.ok i { color: #187a42; } .tvpage .tvchk li.no i { color: #b23a26; } .tvpage .tvchk li.na i { color: #9aa7b3; }
+.tvpage .tvchk small { color: #5b6874; font-size: 12px; }
+.tvpage .tvfv { font-size: 12.5px; font-weight: 600; } .tvpage .tvfv.vp { color: #187a42; } .tvpage .tvfv.vr { color: #1f73c9; } .tvpage .tvfv.vn { color: #b23a26; }
+.tvpage .tvwrong { color: #b23a26; } .tvpage .tvright { color: #187a42; font-weight: 400; }
+.tvpage .tvtruth button.on { background: #1f73c9; border-color: #1f73c9; color: #fff; }
+.tvpage .tvft td { text-align: center; } .tvpage .tvft td:first-child { text-align: left; } .tvpage .tvft td.ok { color: #187a42; font-weight: 700; } .tvpage .tvft td.bad { color: #b23a26; font-weight: 700; }
+.tvpage .tvdecel { color: #b5731a; font-weight: 600; } /* v339: coaching note, not a filter */

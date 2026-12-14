@@ -24,7 +24,7 @@
     FWD_AREA: 0.7,   // the forward lobe turns at least 70 % of the back lobe
     START_FRAC: 0.03, // the start: where the back lobe first reaches 3 % of its peak (and is above the noise floor)
     IMP_MIN_G: 0.04, IMP_X: 6, // the strike: a jolt of 0.04 g+ and 6× the stroke's usual jolt (v336, Scott's 3-footers: 0.08 / 4× missed a clean 0.07 g spike)
-    RATIO_MIN: 0.8, RATIO_MAX: 5  // outside this the stroke is thrown out (not a putting stroke)
+    RATIO_MIN: 0.4, RATIO_MAX: 5  // outside this the stroke is thrown out (not a putting stroke). v339: was 0.8 – a fast-back, decelerating putt (0.4 back, 0.8 to impact) is still a putt
   };
   function mag(s) { return Math.sqrt(s.x * s.x + s.y * s.y + s.z * s.z); }
   function smooth(S) {
@@ -60,8 +60,10 @@
   function stillAfter(S, b) { for (var i = b + 1; i < S.length; i++) if (mag(S[i]) > C.ON) return S[i].t - S[b].t; return S[S.length - 1].t - S[b].t >= C.POST_STILL ? S[S.length - 1].t - S[b].t : null; }
   function stillBefore(S, a) { var i = a - 1, t0 = S[a].t; while (i >= 0 && mag(S[i]) < C.ON) i--; return t0 - (i >= 0 ? S[i].t : S[0].t); }
 
-  /** All strokes in the samples, oldest first. acc (optional): user acceleration for the strike. */
-  function detect(gyro, acc) {
+  /** All strokes in the samples, oldest first. acc (optional): user acceleration for the strike. onReject (optional, v339 Validate): (start, end, why) for each
+   *  finished movement thrown out – so a stress test can see what the filters stop. */
+  function detect(gyro, acc, onReject) {
+    var R = function (a, b, why) { if (onReject) onReject(r3(S[a].t), r3(S[b].t), why); };
     if (!gyro || gyro.length < 10) return [];
     var S = smooth(gyro), out = [];
     segments(S).forEach(function (g) {
@@ -69,7 +71,7 @@
       var a = g[0], b = g[1];
       while (a > 0 && mag(S[a - 1]) > C.FLOOR) a--; // back to where the wrist really started to turn
       var pre = stillBefore(S, a), post = stillAfter(S, b);
-      if (pre < C.PRE_STILL || post == null || post < C.POST_STILL) return;
+      if (pre < C.PRE_STILL || post == null || post < C.POST_STILL) return R(a, b, pre < C.PRE_STILL ? 'not still before' : 'not still after');
       var u = axis(S, a, b), p = [];
       for (var i = a; i <= b; i++) p.push(S[i].x * u[0] + S[i].y * u[1] + S[i].z * u[2]);
       if (p[0] < 0 || (Math.abs(Math.min.apply(null, p.slice(0, 5))) > Math.abs(Math.max.apply(null, p.slice(0, 5))))) for (var q = 0; q < p.length; q++) p[q] = -p[q]; // back lobe positive
@@ -77,7 +79,7 @@
       var top = -1, peakB = 0, iPeakB = 0;
       for (var k = 0; k < p.length; k++) { if (p[k] > peakB) { peakB = p[k]; iPeakB = k; }
         if (p[k] < -C.STILL && peakB > C.ON) { top = k; break; } }
-      if (top < 1) return;
+      if (top < 1) return R(a, b, 'one direction only');
       var z = top; while (z > 0 && p[z] < 0) z--; // the zero crossing just before
       var tTop = S[a + z].t + (S[a + z + 1].t - S[a + z].t) * (p[z] / (p[z] - p[z + 1] || 1));
       var st = iPeakB; while (st > 0 && p[st - 1] > Math.max(peakB * C.START_FRAC, C.FLOOR)) st--;
@@ -87,7 +89,7 @@
       var end = top, peakF = 0, iPeakF = top, fwdArea = 0;
       while (end < p.length - 1 && p[end] < C.STILL) { if (-p[end] > peakF) { peakF = -p[end]; iPeakF = end; } fwdArea += -p[end] * (S[a + end + 1].t - S[a + end].t); end++; }
       var tFinish = S[a + end].t, back = tTop - tStart;
-      if (back < C.BACK_MIN || back > C.BACK_MAX || fwdArea < C.FWD_AREA * backArea) return;
+      if (back < C.BACK_MIN || back > C.BACK_MAX || fwdArea < C.FWD_AREA * backArea) return R(a, b, back < C.BACK_MIN ? 'backstroke too short' : back > C.BACK_MAX ? 'backstroke too long' : 'forward smaller than back');
       // the strike: the biggest jolt after the top (before the finish)
       var tImp = null;
       if (acc && acc.length) {
@@ -98,9 +100,9 @@
           if (best.j >= C.IMP_MIN_G && best.j >= C.IMP_X * med) tImp = best.t; }
       }
       var src = tImp != null ? 'impact' : 'peak', tHit = tImp != null ? tImp : S[a + iPeakF].t, fwd = tHit - tTop;
-      if (fwd < C.FWD_MIN || fwd > C.FWD_MAX) return;
+      if (fwd < C.FWD_MIN || fwd > C.FWD_MAX) return R(a, b, fwd < C.FWD_MIN ? 'forward too short' : 'forward too long');
       var ratio = back / fwd;
-      if (ratio < C.RATIO_MIN || ratio > C.RATIO_MAX) return;
+      if (ratio < C.RATIO_MIN || ratio > C.RATIO_MAX) return R(a, b, 'tempo ratio out of range');
       out.push({ start: r3(tStart), top: r3(tTop), hit: r3(tHit), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
         size: Math.round(backArea * 180 / Math.PI * 10) / 10, src: src, pre: r2(pre) });
     });
@@ -209,6 +211,17 @@
     for (k = a; k <= b; k++) if (out[k] > out[pk]) pk = k;
     return { hz: JT.HZ, j: out, i: [ix(s.start), ix(s.top), ix(s.hit), ix(s.finish)], thr: Math.round(thr * 1000), pk: pk };
   }
-  var api = { C: C, TR: TR, HF: HF, JT: JT, detect: detect, pick: pick, synth: synth, trace: trace, hifi: hifi, jolt: jolt };
+  /** v339: how much of the turning (start → finish) is around the stroke's main axis, 0–1. A putt is one plane; walking and gestures are not. */
+  function plane(gyro, s) {
+    if (!gyro || gyro.length < 10 || !s) return null;
+    var S = smooth(gyro), a = 0, b = S.length - 1;
+    while (a < S.length - 1 && S[a].t < s.start) a++;
+    while (b > 0 && S[b].t > s.finish) b--;
+    if (b <= a) return null;
+    var u = axis(S, a, b), on = 0, all = 0;
+    for (var i = a; i <= b; i++) { var d = S[i].x * u[0] + S[i].y * u[1] + S[i].z * u[2]; on += d * d; all += S[i].x * S[i].x + S[i].y * S[i].y + S[i].z * S[i].z; }
+    return all > 0 ? r2(on / all) : null;
+  }
+  var api = { C: C, TR: TR, HF: HF, JT: JT, plane: plane, detect: detect, pick: pick, synth: synth, trace: trace, hifi: hifi, jolt: jolt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPO = api;
 })(this);
