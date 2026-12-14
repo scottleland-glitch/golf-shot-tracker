@@ -99,3 +99,11 @@ test('signature: a fast takeaway and a decelerating forward stroke, hit on the f
   const G = V.signature({ src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s), pl: T.plane(d.gyro, s) }, null);
   assert.strictEqual(G.verdict, 'Putt', JSON.stringify(G.checks)); assert.match(G.note, /Decelerating into the ball/);
 });
+
+test('v341: a tiny wobble the wrong way at takeaway no longer turns the stroke round ("one direction only" on a real putt)', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.7, fwd: 0.35, deg: 9 }], dur: 4.5, seed: 11 });
+  // just before takeaway: a little off-axis movement keeps the wrist "turning" while the stroke axis leans slightly the wrong way – the old rule (first few samples) turned the stroke round
+  d.gyro.forEach((g) => { if (g.t > 1.44 && g.t < 1.53) { g.x = 0.03; if (g.t < 1.505) g.y = -0.015; } });
+  const why = [], s = T.detect(d.gyro, d.acc, (a, b, w) => why.push(w));
+  assert.strictEqual(s.length, 1, 'kept as a stroke – thrown out as: ' + why.join(', ')); assert.ok(s[0].back > 0.5 && s[0].back < 0.9, 'back ' + s[0].back);
+});

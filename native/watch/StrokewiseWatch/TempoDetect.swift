@@ -98,8 +98,9 @@ enum TempoDetect {
             guard pre >= PRE_STILL, let post = stillAfter(S, b), post >= POST_STILL else { R(a, b, pre < PRE_STILL ? "not still before" : "not still after"); continue }
             let u = axis(S, a, b)
             var p: [Double] = (a...b).map { S[$0].x * u[0] + S[$0].y * u[1] + S[$0].z * u[2] }
-            let head = Array(p.prefix(5))
-            if p[0] < 0 || abs(head.min() ?? 0) > abs(head.max() ?? 0) { p = p.map { -$0 } }
+            // back lobe positive – v341: decided by the first clearly moving sample (over ON), not the first few at the noise floor. Same as tempo-core.js.
+            let f0 = p.first(where: { abs($0) > ON }) ?? 0
+            if f0 < 0 { p = p.map { -$0 } }
             var top = -1, peakB = 0.0, iPeakB = 0
             for k in 0..<p.count {
                 if p[k] > peakB { peakB = p[k]; iPeakB = k }

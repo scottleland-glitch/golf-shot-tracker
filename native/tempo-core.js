@@ -74,7 +74,10 @@
       if (pre < C.PRE_STILL || post == null || post < C.POST_STILL) return R(a, b, pre < C.PRE_STILL ? 'not still before' : 'not still after');
       var u = axis(S, a, b), p = [];
       for (var i = a; i <= b; i++) p.push(S[i].x * u[0] + S[i].y * u[1] + S[i].z * u[2]);
-      if (p[0] < 0 || (Math.abs(Math.min.apply(null, p.slice(0, 5))) > Math.abs(Math.max.apply(null, p.slice(0, 5))))) for (var q = 0; q < p.length; q++) p[q] = -p[q]; // back lobe positive
+      // back lobe positive – v341: decided by the first clearly moving sample (over ON), not the first few at the noise floor, where a tiny
+      // forward press or sensor noise could point the wrong way and turn the whole stroke round ("one direction only" on a real putt)
+      var f0 = 0; for (var q0 = 0; q0 < p.length; q0++) if (Math.abs(p[q0]) > C.ON) { f0 = p[q0]; break; }
+      if (f0 < 0) for (var q = 0; q < p.length; q++) p[q] = -p[q];
       // the back lobe: up to the first lasting sign change (the top)
       var top = -1, peakB = 0, iPeakB = 0;
       for (var k = 0; k < p.length; k++) { if (p[k] > peakB) { peakB = p[k]; iPeakB = k; }
