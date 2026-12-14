@@ -24,7 +24,7 @@
     FWD_AREA: 0.7,   // the forward lobe turns at least 70 % of the back lobe
     START_FRAC: 0.03, // the start: where the back lobe first reaches 3 % of its peak (and is above the noise floor)
     IMP_MIN_G: 0.04, IMP_X: 6, // the strike: a jolt of 0.04 g+ and 6× the stroke's usual jolt (v336, Scott's 3-footers: 0.08 / 4× missed a clean 0.07 g spike)
-    RATIO_MIN: 0.8, RATIO_MAX: 5  // outside this the stroke is thrown out (not a putting stroke)
+    RATIO_MIN: 0.4, RATIO_MAX: 5  // outside this the stroke is thrown out (not a putting stroke). v339: was 0.8 – a fast-back, decelerating putt (0.4 back, 0.8 to impact) is still a putt
   };
   function mag(s) { return Math.sqrt(s.x * s.x + s.y * s.y + s.z * s.z); }
   function smooth(S) {

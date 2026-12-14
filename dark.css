@@ -9096,6 +9096,9 @@ html.dark .tvpage .tvft td.ok {
 html.dark .tvpage .tvft td.bad {
   color: #f48b7b;
 }
+html.dark .tvpage .tvdecel {
+  color: #ebc590;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

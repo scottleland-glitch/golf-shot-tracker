@@ -122,7 +122,7 @@
   // ---------- v339 (Scott): the putt signature – what makes a putt look like a putt, checked one by one ----------
   // A putt: still before and after, one plane, a back hump then a forward hump (smooth, one peak each), the forward peak in a putting range,
   // and an impact spike late in the forward hump's rise that dies away fast. Structure is strict; tempo is not (bad tempo must still pass).
-  var SIG = { PLANE: 0.85, FIT: 0.9, PEAK_MIN: 0.8, PEAK_MAX: 5, PLACE_FROM: 0.5, PLACE_AFTER_MS: 40, RING_MS: 30, RING_FRAC: 0.4, SIZE_MIN: 1, SIZE_MAX: 45 };
+  var SIG = { PLANE: 0.85, FIT: 0.9, PEAK_MIN: 0.8, PEAK_MAX: 5, PLACE_FROM: 0.5, DECEL_MS: 20, RING_MS: 30, RING_FRAC: 0.4, SIZE_MIN: 1, SIZE_MAX: 45 };
   var TRUTH = ['Putt', 'Bad-tempo putt', 'Practice stroke', 'Bump or tap', 'Other'];
   function expectOf(t) { return t === 'Putt' || t === 'Bad-tempo putt' ? 'Putt' : t === 'Practice stroke' ? 'Practice stroke' : 'Not a putt'; }
   function rejectsOf(sess, live) { return (live || []).filter(function (x) { return x && x.sess && x.sess === sess.sess && x.kind === 'reject' && x.at != null; }).sort(function (a, b) { return a.at - b.at; }); }
@@ -140,11 +140,11 @@
     var hf = r.hf, jt = r.jt, C = [], add = function (k, name, ok, val) { C.push({ k: k, name: name, ok: ok, val: val || '' }); };
     var still = !why || !/still/.test(why); add('still', 'Still before and after', still, why && /still/.test(why) ? why : '');
     var pl = r.pl != null ? r.pl : null; add('plane', 'One plane (turning around one axis)', pl == null ? null : pl >= SIG.PLANE, pl == null ? 'not measured' : Math.round(pl * 100) + '%');
-    var ok2 = false, fitB = null, fitF = null, pkB = 0, pkF = 0, iTop = -1, iPkF = -1, back = [], fwd = [], dt = hf ? 1 / hf.hz : 0;
+    var ok2 = false, fitB = null, fitF = null, pkB = 0, pkF = 0, iTop = -1, iPkF = -1, iEnd = -1, back = [], fwd = [], dt = hf ? 1 / hf.hz : 0;
     if (hf && Array.isArray(hf.s) && hf.s.length > 10) {
       var S2 = hf.s, i0 = hf.i[0], iB = i0; for (var k = i0; k < S2.length && k <= (why ? S2.length - 1 : hf.i[1]); k++) if (S2[k] > S2[iB]) iB = k;
       for (k = iB; k < S2.length; k++) if (S2[k] < 0) { iTop = k; break; }
-      if (iTop > 0 && S2[iB] > 0) { var e = iTop; while (e < S2.length && S2[e] < 0) e++;
+      if (iTop > 0 && S2[iB] > 0) { var e = iTop; while (e < S2.length && S2[e] < 0) e++; iEnd = e;
         back = S2.slice(i0, iTop).map(function (v) { return Math.max(0, v); }); fwd = S2.slice(iTop, e).map(function (v) { return Math.max(0, -v); });
         if (back.length > 5 && fwd.length > 5) { ok2 = true; fitB = halfSineFit(back); fitF = halfSineFit(fwd);
           back.forEach(function (v) { pkB = Math.max(pkB, v); }); fwd.forEach(function (v, j) { if (v > pkF) { pkF = v; iPkF = iTop + j; } }); } } }
@@ -155,15 +155,18 @@
     var deg = 0; back.forEach(function (v) { deg += v / 100 * dt; }); deg = deg * 180 / Math.PI;
     add('size', 'Stroke size', ok2 ? deg >= SIG.SIZE_MIN && deg <= SIG.SIZE_MAX : false, ok2 ? Math.round(deg * 10) / 10 + '° of wrist turn' : '');
     var RC = recheck(r), spike = !!(RC && RC.found); add('spike', 'Impact spike', spike, jt ? ((jt.j[jt.pk] || 0) / 1000).toFixed(2) + ' g (needs ' + (RC ? RC.thr : jt.thr / 1000).toFixed(2) + ')' : 'no data');
-    var place = null, sharp = null;
-    if (spike && ok2 && iPkF > iTop && jt) { var tS = (jt.pk - jt.i[0]) / jt.hz, tT = (iTop - hf.i[0]) / hf.hz, tP = (iPkF - hf.i[0]) / hf.hz, f = (tS - tT) / (tP - tT || 1);
-      place = f >= SIG.PLACE_FROM && tS <= tP + SIG.PLACE_AFTER_MS / 1000; add('place', 'Spike late in the forward rise', place, Math.round(f * 100) + '% of the rise');
+    // v339 (Scott): the spike anywhere from halfway up the forward hump's rise to the end of the forward hump – a decelerating putt hits on the
+    // falling side, and is still a putt (flagged for coaching, not filtered out)
+    var place = null, sharp = null, note = '';
+    if (spike && ok2 && iPkF > iTop && jt) { var tS = (jt.pk - jt.i[0]) / jt.hz, tT = (iTop - hf.i[0]) / hf.hz, tP = (iPkF - hf.i[0]) / hf.hz, tE = (iEnd - hf.i[0]) / hf.hz, f = (tS - tT) / (tP - tT || 1);
+      place = f >= SIG.PLACE_FROM && tS <= tE + 0.01; add('place', 'Spike in the forward stroke (from halfway up its rise to its end)', place, tS <= tP ? Math.round(f * 100) + '% of the rise' : Math.round((tS - tP) * 1000) + ' ms after the fastest point');
+      if (place && tS - tP > SIG.DECEL_MS / 1000) note = 'Decelerating into the ball: impact came ' + Math.round((tS - tP) * 1000) + ' ms after the fastest point of the forward stroke.';
       var n = Math.round(SIG.RING_MS / 1000 * jt.hz), lo = Infinity; for (var q = jt.pk + 1; q <= Math.min(jt.j.length - 1, jt.pk + n); q++) lo = Math.min(lo, jt.j[q]);
       sharp = lo < SIG.RING_FRAC * jt.j[jt.pk]; add('sharp', 'Spike dies away within ' + SIG.RING_MS + ' ms', sharp, ''); }
-    else { add('place', 'Spike late in the forward rise', spike ? false : null, spike ? 'no forward rise to place it in' : ''); }
+    else { add('place', 'Spike in the forward stroke (from halfway up its rise to its end)', spike ? false : null, spike ? 'no forward stroke to place it in' : ''); }
     var structure = still && pl !== false && (pl == null || pl >= SIG.PLANE) && ok2 && deg >= SIG.SIZE_MIN && deg <= SIG.SIZE_MAX;
     var verdict = structure && spike && place && sharp !== false ? 'Putt' : structure && !spike && smooth && pr >= SIG.PEAK_MIN && pr <= SIG.PEAK_MAX ? 'Practice stroke' : 'Not a putt';
-    return { checks: C, verdict: verdict, cls: verdict === 'Putt' ? 'vp' : verdict === 'Practice stroke' ? 'vr' : 'vn' };
+    return { checks: C, verdict: verdict, note: verdict === 'Putt' ? note : '', cls: verdict === 'Putt' ? 'vp' : verdict === 'Practice stroke' ? 'vr' : 'vn' };
   }
   /** The filter test across sessions: what each thing really was (your label) against what the filter called it. */
   function filterTest(list, live) {
@@ -196,7 +199,7 @@
       var detail = function (r, key, isRej) { var G = signature(r, isRej ? r.why : null), J = joltInfo(r), fr = function (sec) { return Math.round(sec * 240); };
         return '<tr class="tvdet"><td colspan="7">' + (r.jt ? strokeSVG(r, null) : '') +
           '<p class="tvverd ' + G.cls + '">Filter: <b>' + G.verdict + '</b>' + (isRej ? ' <span class="muted">· thrown out by the watch: ' + esc(r.why) + '</span>' : '') + '</p>' +
-          '<ul class="tvchk">' + G.checks.map(function (c) { return '<li class="' + (c.ok == null ? 'na' : c.ok ? 'ok' : 'no') + '"><i>' + (c.ok == null ? '–' : c.ok ? '✓' : '✗') + '</i>' + esc(c.name) + (c.val ? ' <small>' + esc(c.val) + '</small>' : '') + '</li>'; }).join('') + '</ul>' +
+          (G.note ? '<p class="tvnums tvdecel">' + esc(G.note) + '</p>' : '') + '<ul class="tvchk">' + G.checks.map(function (c) { return '<li class="' + (c.ok == null ? 'na' : c.ok ? 'ok' : 'no') + '"><i>' + (c.ok == null ? '–' : c.ok ? '✓' : '✗') + '</i>' + esc(c.name) + (c.val ? ' <small>' + esc(c.val) + '</small>' : '') + '</li>'; }).join('') + '</ul>' +
           (!isRej && J ? '<p class="tvnums muted">Takeaway 0 ms · top ' + Math.round(J.top * 1000) + ' · impact ' + Math.round(J.hit * 1000) + ' ms (' + (r.src === 'impact' ? 'the jolt' : 'the fastest point') + ') · at 240 fps: ' + fr(J.top) + ' / ' + fr(J.hit - J.top) + ' frames.</p>' : '') +
           '<p class="tvlbl">What was it?</p><div class="tvchips tvtruth">' + TRUTH.map(function (o) { var on = TR[key] === o;
             return '<button class="' + (on ? 'on' : '') + '" data-act="tvtruth" data-v="' + key + '|' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></td></tr>'; };

@@ -92,3 +92,10 @@ test('filter test: your labels against the filter', () => {
   const r = rawStroke({ back: 0.6, fwd: 0.3 }, 3); r.sess = 'x'; r.n = 1; r.ph = 'validate';
   const FT = V.filterTest([{ sess: 'x', truth: { s0: 'Putt' } }], [r]); assert.deepStrictEqual([FT.right, FT.n, FT.M.Putt.Putt], [1, 1, 1]);
 });
+test('signature: a fast takeaway and a decelerating forward stroke, hit on the falling side – still a putt, flagged as decelerating', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.38, fwd: 0.6, deg: 10, hit: false }], dur: 4.5, seed: 9 });
+  const ti = 1.5 + 0.38 + 0.6 * 1.3; d.acc.forEach((a) => { if (Math.abs(a.t - ti) < 0.0015) a.x += 0.2; }); // impact on the falling side of the forward hump, well past its fastest point
+  const s = T.detect(d.gyro, d.acc)[0]; assert.ok(s, 'the watch keeps it (ratio ' + (0.38 / 0.48).toFixed(2) + ')'); assert.strictEqual(s.src, 'impact');
+  const G = V.signature({ src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s), pl: T.plane(d.gyro, s) }, null);
+  assert.strictEqual(G.verdict, 'Putt', JSON.stringify(G.checks)); assert.match(G.note, /Decelerating into the ball/);
+});

@@ -4445,3 +4445,4 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tvpage .tvwrong { color: #b23a26; } .tvpage .tvright { color: #187a42; font-weight: 400; }
 .tvpage .tvtruth button.on { background: #1f73c9; border-color: #1f73c9; color: #fff; }
 .tvpage .tvft td { text-align: center; } .tvpage .tvft td:first-child { text-align: left; } .tvpage .tvft td.ok { color: #187a42; font-weight: 700; } .tvpage .tvft td.bad { color: #b23a26; font-weight: 700; }
+.tvpage .tvdecel { color: #b5731a; font-weight: 600; } /* v339: coaching note, not a filter */
