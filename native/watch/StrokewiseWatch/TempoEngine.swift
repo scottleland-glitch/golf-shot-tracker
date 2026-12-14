@@ -197,6 +197,17 @@ final class TempoTrainer: ObservableObject {
     @Published var pause: Double = 1.0            // s after the get-ready buzz
     @Published var rest: Double = 6.0             // s between strokes
     @Published var cue: Int = 0                   // get-ready buzz: 0 = one strong buzz, 1 = three quick taps
+    /// v340 (Scott: the taps are hard to feel): 0 = light (click), 1 = strong (start / stop), 2 = strongest (notification). Kept on the watch.
+    @Published var strength: Int = UserDefaults.standard.integer(forKey: "tempo.strength") { didSet { UserDefaults.standard.set(strength, forKey: "tempo.strength") } }
+    /// One beat tap at the chosen strength; the strike tap (last) is the firmer one of the pair.
+    func tap(last: Bool) {
+        let d = WKInterfaceDevice.current()
+        switch strength {
+        case 1: d.play(last ? .stop : .start)
+        case 2: d.play(.notification)
+        default: d.play(last ? .start : .click)
+        }
+    }
     @Published private(set) var pace: [TempoStroke] = []
     @Published private(set) var hits: [Hit] = []
     @Published private(set) var cycle = 0         // strokes asked for so far (train + fade)
@@ -342,9 +353,9 @@ final class TempoTrainer: ObservableObject {
         cycleStart = t0; backAt = t0 + pause
         fire(at: t0, g) { [weak self] in self?.lit = 1; self?.getReady() }
         if tapsNow {
-            fire(at: backAt, g) { [weak self] in self?.lit = 2; WKInterfaceDevice.current().play(.click) }
-            fire(at: backAt + target.back, g) { [weak self] in self?.lit = 3; WKInterfaceDevice.current().play(.click) }
-            fire(at: backAt + target.back + target.fwd, g) { [weak self] in self?.lit = 4; WKInterfaceDevice.current().play(.start) }
+            fire(at: backAt, g) { [weak self] in self?.lit = 2; self?.tap(last: false) }
+            fire(at: backAt + target.back, g) { [weak self] in self?.lit = 3; self?.tap(last: false) }
+            fire(at: backAt + target.back + target.fwd, g) { [weak self] in self?.lit = 4; self?.tap(last: true) }
         }
         fire(at: backAt + target.back + target.fwd + rest, g) { [weak self] in self?.lit = 0; self?.nextCycle(g) }
     }
@@ -374,7 +385,7 @@ final class TempoTrainer: ObservableObject {
     }
     /// The session for the phone (event "tempo").
     func summaryJSON() -> String? {
-        var o: [String: Any] = ["sess": sessionId, "min": Swift.max(1, Int(((Date().timeIntervalSince1970 - startedWall) / 60).rounded())), "day": WatchStore.today(), "tb": target.back, "tf": target.fwd, "pause": pause, "rest": rest, "cue": cue,
+        var o: [String: Any] = ["sess": sessionId, "min": Swift.max(1, Int(((Date().timeIntervalSince1970 - startedWall) / 60).rounded())), "day": WatchStore.today(), "tb": target.back, "tf": target.fwd, "pause": pause, "str": strength, "rest": rest, "cue": cue,
                                 "pace": pace.map { ["b": $0.back, "f": $0.fwd, "r": $0.ratio, "sz": $0.size, "src": $0.src] },
                                 "hits": hits.map { ["ph": $0.ph, "b": $0.b, "f": $0.f, "r": $0.r, "sz": $0.sz, "src": $0.src, "beat": $0.beat, "tap": $0.tapped] }]
         if let j = jitterMs { o["jit"] = ["avg": (j.avg * 10).rounded() / 10, "max": (j.max * 10).rounded() / 10, "n": jitter.count] }
