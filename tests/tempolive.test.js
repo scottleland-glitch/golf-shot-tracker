@@ -64,3 +64,14 @@ test('v336: the strike rule – 0.04 g and 6× the noise; a 0.07 g spike on a qu
   assert.ok(!V.recheck(stroke(30)).found, '0.03 g is not a strike');
   for (let seed = 1; seed <= 6; seed++) { const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5, seed }), s = T.detect(d.gyro, d.acc)[0]; if (s) assert.strictEqual(s.src, 'peak', 'no ball stays "fastest point" (seed ' + seed + ')'); }
 });
+
+test('v338: video speed measured from the gaps between paired putts; one putt = a guess; a ramp putt is flagged', () => {
+  const W = [0, 10, 20, 30].map((t) => ({ t, b: 0.6, f: 0.3, r: 2 })), k = 7.9;
+  const X = { vp: {} }; [0, 1, 2].forEach((i) => { const s0 = 5 + W[i].t * k; X.vp[i] = { start: s0, top: s0 + 0.6 * k, hit: s0 + 0.9 * k }; });
+  const K = V.stretch(X, W); assert.strictEqual(K.how, 'measured'); assert.ok(Math.abs(K.k - k) < 0.01);
+  const v = V.vidOf(X.vp[1], K.k); assert.ok(Math.abs(v.back - 0.6) < 0.002 && Math.abs(v.fwd - 0.3) < 0.002);
+  const one = { vp: { 0: X.vp[0] } }; assert.deepStrictEqual(V.stretch(one, W), { k: 8, how: 'guess' });
+  X.vp[3] = { start: 5 + 30 * k - 40, top: 0, hit: 1 }; X.vp[3].top = X.vp[3].start + 4; X.vp[3].hit = X.vp[3].start + 6; // a putt in the ramp
+  assert.ok(V.pairsOf(X, W).filter((q) => q.out).map((q) => q.wi).includes(3));
+  assert.deepStrictEqual(V.stretch({ vspeed: 4, vp: {} }, W), { k: 4, how: 'set' });
+});

@@ -9049,6 +9049,21 @@ html.dark .puapage .puarowl span {
 html.dark .puapage .puarowl small {
   color: #cbcac6;
 }
+html.dark .tvpage .tvlbl {
+  color: #cbcac6;
+}
+html.dark .tvpage .tvpick button.done {
+  border-color: #92e4b4;
+  color: #97ebbb;
+}
+html.dark .tvpage .tvpick button.on {
+  background: #1f73c9;
+  border-color: #8db7e2;
+  color: #ffffff;
+}
+html.dark .tvpage .tvout {
+  color: #ebc590;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

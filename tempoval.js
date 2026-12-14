@@ -119,6 +119,25 @@
     return order.filter(function (v) { return v !== 'Not set'; }).concat(G['Not set'] ? ['Not set'] : []).map(function (v) { var g = G[v], w = 0, t = 0; g.dj.forEach(function (x) { t += x[0] * x[1]; w += x[1]; }); g.djAvg = w ? t / w : null; return g; });
   }
 
+  // ---------- v338 (Scott): video marks paired to watch strokes one at a time, and the video's speed measured from the gaps ----------
+  /** The paired strokes, in watch order, each with its local video speed check (out = differs from the others by over 4%). */
+  function pairsOf(X, W) {
+    var L = Object.keys(X.vp || {}).map(Number).filter(function (i) { return W[i] && X.vp[i] && X.vp[i].hit != null; }).sort(function (a, b) { return a - b; }).map(function (i) { return { wi: i, m: X.vp[i], out: false }; });
+    var K = stretch(X, W); if (K.how === 'measured' && L.length >= 3) L.forEach(function (q, j) { var o = L[j ? j - 1 : j + 1], g = W[q.wi].t - W[o.wi].t; if (Math.abs(g) >= 2) { var k = (q.m.start - o.m.start) / g; if (Math.abs(k / K.k - 1) > 0.04) q.out = true; } });
+    return L;
+  }
+  /** Video speed: set by hand, or measured as the median of (video gap ÷ watch gap) between paired putts at least 2 s apart; one putt = a guess (nearest 1 / 2 / 4 / 8×). */
+  function stretch(X, W) {
+    if (X.vspeed && X.vspeed !== 'auto') return { k: +X.vspeed, how: 'set' };
+    var L = Object.keys(X.vp || {}).map(Number).filter(function (i) { return W[i] && X.vp[i] && X.vp[i].hit != null; }).sort(function (a, b) { return a - b; }), R = [];
+    for (var a = 0; a < L.length; a++) for (var b = a + 1; b < L.length; b++) { var g = W[L[b]].t - W[L[a]].t; if (g >= 2) R.push((X.vp[L[b]].start - X.vp[L[a]].start) / g); }
+    if (R.length) { R.sort(function (x, y) { return x - y; }); return { k: R[Math.floor(R.length / 2)], how: 'measured', n: L.length }; }
+    if (L.length === 1) { var m = X.vp[L[0]], w = W[L[0]], r = (m.top - m.start) / w.b, best = [1, 2, 4, 8].sort(function (x, y) { return Math.abs(Math.log(r / x)) - Math.abs(Math.log(r / y)); })[0]; return { k: best, how: 'guess' }; }
+    return { k: null, how: null };
+  }
+  function vidOf(m, k) { k = k || 1; return { start: m.start / k, back: (m.top - m.start) / k, fwd: (m.hit - m.top) / k, ratio: (m.top - m.start) / (m.hit - m.top) }; }
+  function nextFree(X, W, from) { for (var i = 0; i < W.length; i++) { var j = (from + i) % W.length; if (!(X.vp && X.vp[j])) return j; } return from || 0; }
+
   function ui(env) {
     var view = env.view, esc = env.esc;
     function S() { if (!view.tv) view.tv = { id: null, fps: 240, slow: 1, marks: [], cur: null, url: null }; return view.tv; }
@@ -137,7 +156,7 @@
           return '<button class="' + (on ? 'on' : '') + '" data-act="tvlab" data-v="' + d.k + '|' + esc(o) + '" aria-pressed="' + on + '">' + esc(o) + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>';
       // v334: the raw data (if the watch sent it) – tap a stroke to see its trace; video marks lined up at takeaway once compared
       var RAW = rawOf(X, env.live ? env.live() : []), nRaw = RAW.filter(Boolean).length, VP = {};
-      if (s.url && s.marks.length) match(W, s.marks.map(function (m) { var k = s.slow; return { start: m.start / k, back: (m.top - m.start) / k, fwd: (m.hit - m.top) / k, ratio: (m.top - m.start) / (m.hit - m.top) }; })).forEach(function (p) { VP[p.wi] = p.v; });
+      (function () { var Kx = stretch(X, W); if (Kx.k) pairsOf(X, W).forEach(function (q) { VP[q.wi] = vidOf(q.m, Kx.k); }); })(); // v338: the saved pairs
       h += '<div class="setcard"><table class="tvtab"><thead><tr><th>#</th><th>Time</th><th>Back</th><th>Fwd</th><th>Ratio</th><th>Strike</th>' + (nRaw ? '<th></th>' : '') + '</tr></thead><tbody>' +
         W.map(function (w, i) { var r = RAW[i], open = s.open === i;
           var row = '<tr' + (r && r.jt ? ' class="tvrowx" data-act="tvst" data-v="' + i + '"' : '') + '><td>' + (i + 1) + '</td><td>' + w.t.toFixed(1) + ' s</td><td>' + w.b.toFixed(2) + '</td><td>' + w.f.toFixed(2) + '</td><td>' + w.r.toFixed(2) + '</td><td>' + (w.src === 'impact' ? '✓' : (r && recheck(r) && recheck(r).found ? '<span class="tvnew" title="Found with today’s rule">✓ new</span>' : '–')) + '</td>' + (nRaw ? '<td class="tvchev">' + (r && r.jt ? (open ? '▾' : '›') : '') + '</td>' : '') + '</tr>';
@@ -153,37 +172,43 @@
           return row; }).join('') +
         '</tbody></table>' + (nRaw ? '<p class="muted tvnote">Tap a stroke for its raw trace – turn speed and the accelerometer jolt, with the impact spike marked.</p>' : (X.sess ? '<p class="muted tvnote">No raw data from the watch for this session – the phone wasn’t nearby while it was recorded.</p>' : '')) +
         '<button class="glass tvbtn" data-act="tvcsv" id="tvcsv">Share as a spreadsheet (CSV)</button>' + (nRaw ? '<button class="glass tvbtn" data-act="tvraw" id="tvraw">Share raw data (CSV)</button>' : '') + '</div>';
-      // compare with video
+      // compare with video – v338 (Scott): one putt at a time. Pick the watch stroke, mark takeaway / top / impact, it's saved with the
+      // session. Video speed: measured from the gaps between paired putts (the iPhone often hands over the slowed copy of a slow-motion clip).
       h += '<p class="shead">Compare with video</p><div class="setcard tvvid">';
       h += '<label class="glass tvbtn" for="tvfile">' + (s.url ? 'Change video' : 'Open a slow-motion video') + '</label><input type="file" id="tvfile" accept="video/*" hidden>';
+      var VPr = pairsOf(X, W), K = stretch(X, W), nP = VPr.length;
       if (s.url) {
+        if (s.pick == null || s.pick >= W.length) s.pick = nextFree(X, W, 0);
+        var pk = s.pick, wk = W[pk];
         h += '<video id="tvv" src="' + esc(s.url) + '" playsinline muted preload="auto"></video>' +
           '<div class="tvrow"><span>Frame rate</span>' + [240, 120, 60, 30].map(function (f) { return '<button class="' + (s.fps === f ? 'on' : '') + '" data-act="tvfps" data-v="' + f + '">' + f + '</button>'; }).join('') + '</div>' +
-          '<div class="tvrow"><span>Plays</span>' + [[1, 'Real time'], [4, '4× slow'], [8, '8× slow']].map(function (o) { return '<button class="' + (s.slow === o[0] ? 'on' : '') + '" data-act="tvslow" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+          '<div class="tvrow"><span>Video speed</span>' + [['auto', 'Auto'], [1, '1×'], [4, '4×'], [8, '8×']].map(function (o) { var on = String(X.vspeed || 'auto') === String(o[0]); return '<button class="' + (on ? 'on' : '') + '" data-act="tvspeed" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+          '<p class="muted tvnote">' + (K.k ? 'Video speed: ' + K.k.toFixed(2) + '× ' + (K.how === 'measured' ? 'slow – measured from the gaps between ' + K.n + ' paired putts.' : K.how === 'guess' ? 'slow – a first guess from one putt; pair a second putt to measure it.' : '(set by you).') : 'Pair two putts and the app measures the video speed from the gaps between them.') + '</p>' +
+          '<p class="tvlbl">Watch stroke</p><div class="tvchips tvpick">' + W.map(function (w, i) { var done = !!(X.vp && X.vp[i]);
+            return '<button class="' + (i === pk ? 'on' : '') + (done ? ' done' : '') + '" data-act="tvpick" data-v="' + i + '">' + (i + 1) + (done ? ' ✓' : '') + '</button>'; }).join('') + '</div>' +
           '<div class="tvstep"><button data-act="tvstep" data-v="-10">◀◀</button><button data-act="tvstep" data-v="-1">◀</button><b id="tvtime">0.000 s</b><button data-act="tvstep" data-v="1">▶</button><button data-act="tvstep" data-v="10">▶▶</button></div>';
-        var nxt = s.cur ? (s.cur.top == null ? 'top' : 'hit') : 'start';
-        h += '<div class="tvmark"><button class="primary" data-act="tvmark" data-v="' + nxt + '" id="tvmarkbtn">Mark ' + ({ start: 'start (putter moves back)', top: 'top', hit: 'impact' })[nxt] + '</button>' +
-          (s.cur ? '<button class="tvundo" data-act="tvundo">Undo</button>' : (s.marks.length ? '<button class="tvundo" data-act="tvundo">Undo putt</button>' : '')) + '</div>' +
-          '<p class="muted tvnote">' + ({ start: 'Putt ' + (s.marks.length + 1) + ': step to the first frame where the putter moves back.', top: 'Step to the top – the last frame before it starts forward.', hit: 'Step to the frame where the putter meets the ball.' })[nxt] + '</p>';
-        // results
-        var V = s.marks.map(function (m) { var k = s.slow; return { start: m.start / k, back: (m.top - m.start) / k, fwd: (m.hit - m.top) / k, ratio: (m.top - m.start) / (m.hit - m.top) }; });
-        if (V.length) {
-          var P = match(W, V), Sm = summary(P);
-          h += '<p class="tvsub">' + V.length + ' putt' + (V.length === 1 ? '' : 's') + ' marked · ' + P.length + ' matched to the watch</p>';
-          h += '<table class="tvtab"><thead><tr><th>#</th><th>Back</th><th>Fwd</th><th>Ratio</th><th></th></tr></thead><tbody>' + P.map(function (p) {
-            var ob = Math.abs(p.w.b - p.v.back) * 1000 <= PASS.MS, of = Math.abs(p.w.f - p.v.fwd) * 1000 <= PASS.MS, or = Math.abs(p.w.r - p.v.ratio) <= PASS.RATIO;
-            var cell = function (w, v, ok, ms) { var dd = w - v; return '<td class="' + (ok ? 'ok' : 'bad') + '">' + (ms ? (dd >= 0 ? '+' : '') + Math.round(dd * 1000) + ' ms' : (dd >= 0 ? '+' : '') + dd.toFixed(2)) + '</td>'; };
-            return '<tr><td>' + (p.wi + 1) + '</td>' + cell(p.w.b, p.v.back, ob, true) + cell(p.w.f, p.v.fwd, of, true) + cell(p.w.r, p.v.ratio, or, false) + '<td>' + (ob && of && or ? '✓' : '✗') + '</td></tr>'; }).join('') + '</tbody></table>';
-          if (Sm) { var Dj = P.map(function (p) { var J = joltInfo(RAW[p.wi]); return J ? (J.pk - (p.v.back + p.v.fwd)) * 1000 : null; }).filter(function (x) { return x != null; }), vr = { n: Sm.n, ok: Sm.ok, biasB: Math.round(Sm.biasB), biasF: Math.round(Sm.biasF), dn: Dj.length, dj: Dj.length ? Math.round(Dj.reduce(function (t, x) { return t + x; }, 0) / Dj.length) : null };
-            if (JSON.stringify(vr) !== JSON.stringify(X.vres || null) && env.save) { X.vres = vr; env.save(X); } } // v335: kept with the session for the results by label
-          if (Sm) h += '<p class="tvres ' + (Sm.pass ? 'good' : 'bad') + '">' + (Sm.pass ? 'Pass' : 'Not yet') + ': ' + Sm.ok + ' of ' + Sm.n + ' within ±' + PASS.MS + ' ms and ±' + PASS.RATIO + '.</p>' +
-            '<p class="muted tvnote">Watch vs video on average: back ' + (Sm.biasB >= 0 ? '+' : '') + Math.round(Sm.biasB) + ' ms, forward ' + (Sm.biasF >= 0 ? '+' : '') + Math.round(Sm.biasF) + ' ms, ratio ' + (Sm.biasR >= 0 ? '+' : '') + Sm.biasR.toFixed(2) +
-            ' · worst ' + Math.round(Sm.maxB) + ' / ' + Math.round(Sm.maxF) + ' ms · strike found on ' + Sm.strikes + ' of ' + Sm.n + '.</p>' +
-            (function () { var D = P.map(function (p) { var J = joltInfo(RAW[p.wi]); return J ? (J.pk - (p.v.back + p.v.fwd)) * 1000 : null; }).filter(function (x) { return x != null; }); // v334
-              if (!D.length) return ''; var m = D.reduce(function (t, x) { return t + x; }, 0) / D.length, w = Math.max.apply(null, D.map(Math.abs));
-              return '<p class="tvres2">Video impact vs the jolt spike: ' + (m >= 0 ? '+' : '') + Math.round(m) + ' ms on average, worst ' + Math.round(w) + ' ms (' + D.length + ' putt' + (D.length === 1 ? '' : 's') + '). Tap a stroke above to see each one.</p>'; })();
-        } else h += '<p class="muted tvnote">For each putt: step to the frame where the putter starts back → Mark, to the top → Mark, to impact → Mark.</p>';
+        var nxt = s.cur ? (s.cur.top == null ? 'top' : 'hit') : 'start', have = X.vp && X.vp[pk];
+        h += '<div class="tvmark"><button class="primary" data-act="tvmark" data-v="' + nxt + '" id="tvmarkbtn">Mark ' + ({ start: 'takeaway', top: 'top', hit: 'impact' })[nxt] + ' · stroke ' + (pk + 1) + '</button>' +
+          (s.cur ? '<button class="tvundo" data-act="tvundo">Undo</button>' : (have ? '<button class="tvundo" data-act="tvredo">Redo ' + (pk + 1) + '</button>' : '')) + '</div>' +
+          '<p class="muted tvnote">Stroke ' + (pk + 1) + (wk ? ' (watch: ' + wk.t.toFixed(1) + ' s into the session, back ' + wk.b.toFixed(2) + ', fwd ' + wk.f.toFixed(2) + ')' : '') + ': ' +
+          ({ start: 'step to the first frame where the putter moves away from the ball.', top: 'step to the top – the last frame before it starts forward.', hit: 'step to the first frame where the putter touches the ball.' })[nxt] + (have && !s.cur ? ' Already saved – marking again replaces it.' : '') + '</p>';
       }
+      if (nP) {
+        var P = VPr.map(function (q) { return { w: W[q.wi], wi: q.wi, v: vidOf(q.m, K.k), out: q.out }; }), Sm = K.k ? summary(P.filter(function (p) { return !p.out; })) : null;
+        h += '<p class="tvsub">' + nP + ' of ' + W.length + ' stroke' + (W.length === 1 ? '' : 's') + ' paired with the video' + (s.url ? '' : ' – open the video to add more') + '</p>';
+        h += '<table class="tvtab"><thead><tr><th>#</th><th>Back</th><th>Fwd</th><th>Ratio</th><th></th></tr></thead><tbody>' + P.map(function (p) {
+          var ok = function (d, lim) { return Math.abs(d) <= lim; }, cell = function (dd, good, ms) { return '<td class="' + (good ? 'ok' : 'bad') + '">' + (dd == null ? '–' : ms ? (dd >= 0 ? '+' : '') + Math.round(dd * 1000) + ' ms' : (dd >= 0 ? '+' : '') + dd.toFixed(2)) + '</td>'; };
+          var db = K.k ? p.w.b - p.v.back : null, df = K.k ? p.w.f - p.v.fwd : null, dr = p.w.r - p.v.ratio, ob = db != null && ok(db * 1000, PASS.MS), of = df != null && ok(df * 1000, PASS.MS), or = ok(dr, PASS.RATIO);
+          return '<tr><td>' + (p.wi + 1) + (p.out ? ' <span class="tvout" title="Its video speed differs from the others – it may be in the slow-motion ramp at the start or end of the clip">⚠</span>' : '') + '</td>' + cell(db, ob, true) + cell(df, of, true) + cell(dr, or, false) + '<td>' + (K.k ? (ob && of && or ? '✓' : '✗') : '') + '</td></tr>'; }).join('') + '</tbody></table>' +
+          '<p class="muted tvnote">Watch minus video. The ratio needs no video speed, so it counts from the first putt. ' + (VPr.some(function (q) { return q.out; }) ? '⚠ = this putt’s video speed differs from the others – likely in the slow-motion ramp at the start or end of the clip; it’s left out of the pass count.' : '') + '</p>';
+        if (Sm) { var Dj = P.filter(function (p) { return !p.out; }).map(function (p) { var J = joltInfo(RAW[p.wi]); return J ? (J.pk - (p.v.back + p.v.fwd)) * 1000 : null; }).filter(function (x) { return x != null; }), vr = { n: Sm.n, ok: Sm.ok, biasB: Math.round(Sm.biasB), biasF: Math.round(Sm.biasF), dn: Dj.length, dj: Dj.length ? Math.round(Dj.reduce(function (t, x) { return t + x; }, 0) / Dj.length) : null };
+          if (JSON.stringify(vr) !== JSON.stringify(X.vres || null) && env.save) { X.vres = vr; env.save(X); } // v335: kept with the session for the results by label
+          h += '<p class="tvres ' + (Sm.pass ? 'good' : 'bad') + '">' + (Sm.pass ? 'Pass' : 'Not yet') + ': ' + Sm.ok + ' of ' + Sm.n + ' within ±' + PASS.MS + ' ms and ±' + PASS.RATIO + '.</p>' +
+            '<p class="muted tvnote">Watch vs video on average: back ' + (Sm.biasB >= 0 ? '+' : '') + Math.round(Sm.biasB) + ' ms, forward ' + (Sm.biasF >= 0 ? '+' : '') + Math.round(Sm.biasF) + ' ms, ratio ' + (Sm.biasR >= 0 ? '+' : '') + Sm.biasR.toFixed(2) + ' · strike found on ' + Sm.strikes + ' of ' + Sm.n + '.</p>' +
+            (Dj.length ? '<p class="tvres2">Video impact vs the jolt spike: ' + (vr.dj >= 0 ? '+' : '') + vr.dj + ' ms on average, worst ' + Math.round(Math.max.apply(null, Dj.map(Math.abs))) + ' ms (' + Dj.length + ' putt' + (Dj.length === 1 ? '' : 's') + '). Tap a stroke above to see each one.</p>' : '');
+        } else h += '<p class="muted tvnote">Pair a second putt to measure the video speed – then back, forward and the pass check fill in.</p>';
+        h += '<button class="tvundo tvclr" data-act="tvvclear">' + (s.vclr ? 'Tap again to clear the video marks' : 'Clear video marks') + '</button>';
+      } else if (s.url) h += '<p class="muted tvnote">Pick a watch stroke, then mark takeaway → top → impact on the video. Each putt is saved as you go.</p>';
       h += '<button class="tvdel' + (s.del === X.id ? ' sure' : '') + '" data-act="tvdel" id="tvdel">' + (s.del === X.id ? 'Tap again to delete this session' : 'Delete this session') + '</button>';
       return h + '</div></div>';
     }
@@ -205,21 +230,25 @@
     function mount() {
       Array.prototype.forEach.call(document.querySelectorAll('.tvin'), function (el) { el.onchange = function () { var X = sess(); if (!X || !env.save) return; X.lab = X.lab || {}; var v = String(el.value || '').trim().slice(0, 40); if (v) X.lab[el.getAttribute('data-k')] = v; else delete X.lab[el.getAttribute('data-k')]; env.save(X); setTimeout(function () { env.render(); }, 0); }; }); // after the blur, not during it
       var s = S(), f = document.getElementById('tvfile'), v = document.getElementById('tvv'), t = document.getElementById('tvtime');
-      if (f) f.onchange = function () { var file = f.files && f.files[0]; if (!file) return; if (s.url) try { URL.revokeObjectURL(s.url); } catch (e) {} s.url = URL.createObjectURL(file); s.marks = []; s.cur = null; s.at = 0; env.render(); };
+      if (f) f.onchange = function () { var file = f.files && f.files[0]; if (!file) return; if (s.url) try { URL.revokeObjectURL(s.url); } catch (e) {} s.url = URL.createObjectURL(file); s.cur = null; s.at = 0; env.render(); };
       if (v) { v.addEventListener('loadedmetadata', function () { if (s.at) v.currentTime = s.at; });
         v.addEventListener('seeked', function () { s.at = v.currentTime; if (t) t.textContent = v.currentTime.toFixed(3) + ' s'; }); }
     }
     function act(a, val) {
       var s = S(), v = document.getElementById('tvv');
-      if (a === 'tvopen') { s.id = val; s.marks = []; s.cur = null; s.open = null; s.del = null; view.screen = 'tempoval'; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'tvopen') { s.id = val; s.cur = null; s.pick = null; s.vclr = false; s.open = null; s.del = null; view.screen = 'tempoval'; env.render(); window.scrollTo(0, 0); return true; }
       if (a === 'tvback') { s.del = null; s.clear = false; view.screen = view.screen === 'tempoval' ? 'tempovals' : 'archive'; env.render(); return true; } // v335: a session → the list → Settings
       if (a === 'tvfps') { s.fps = +val; env.render(); return true; }
-      if (a === 'tvslow') { s.slow = +val; env.render(); return true; }
+      if (a === 'tvspeed') { var Xs = sess(); if (Xs && env.save) { Xs.vspeed = val === 'auto' ? 'auto' : +val; env.save(Xs); } env.render(); return true; } // v338
+      if (a === 'tvpick') { s.pick = +val; s.cur = null; env.render(); return true; }
+      if (a === 'tvredo') { var Xr = sess(); if (Xr && Xr.vp) { delete Xr.vp[s.pick]; env.save(Xr); } s.cur = null; env.render(); return true; }
+      if (a === 'tvvclear') { if (!s.vclr) { s.vclr = true; env.render(); return true; } s.vclr = false; var Xc = sess(); if (Xc) { delete Xc.vp; delete Xc.vres; env.save(Xc); } s.cur = null; s.pick = 0; env.render(); return true; }
       if (a === 'tvstep') { if (v) { v.pause(); v.currentTime = Math.max(0, Math.min(v.duration || 1e9, v.currentTime + (+val) / s.fps)); } return true; }
       if (a === 'tvmark') { if (!v) return true; var now = v.currentTime;
         if (val === 'start') s.cur = { start: now };
         else if (val === 'top' && s.cur && now > s.cur.start) s.cur.top = now;
-        else if (val === 'hit' && s.cur && s.cur.top != null && now > s.cur.top) { s.cur.hit = now; s.marks.push(s.cur); s.cur = null; }
+        else if (val === 'hit' && s.cur && s.cur.top != null && now > s.cur.top) { s.cur.hit = now; var Xm = sess(); if (Xm) { Xm.vp = Xm.vp || {}; Xm.vp[s.pick] = { start: s.cur.start, top: s.cur.top, hit: s.cur.hit }; env.save(Xm);
+          env.toast('Stroke ' + (s.pick + 1) + ' saved'); s.pick = nextFree(Xm, Xm.strokes || [], s.pick + 1); } s.cur = null; } // v338: saved to the session, on to the next stroke
         else { env.toast('Step forward first – each mark comes after the one before'); return true; }
         env.render(); return true; }
       if (a === 'tvlist') { s.clear = false; s.del = null; view.screen = 'tempovals'; env.render(); window.scrollTo(0, 0); return true; } // v335
@@ -229,7 +258,7 @@
       if (a === 'tvclear') { if (!s.clear) { s.clear = true; env.render(); return true; } s.clear = false; env.clear(); env.render(); env.toast('Validation data cleared'); return true; }
       if (a === 'tvst') { s.open = s.open === +val ? null : +val; env.render(); return true; } // v334
       if (a === 'tvraw') { var X2 = sess(); if (!X2) return true; shareCsv(rawCsv(X2, rawOf(X2, env.live ? env.live() : [])), 'Strokewise-tempo-raw-' + (X2.day || 'session') + '.csv'); return true; }
-      if (a === 'tvundo') { if (s.cur) s.cur = null; else s.marks.pop(); env.render(); return true; }
+      if (a === 'tvundo') { s.cur = null; env.render(); return true; }
       if (a === 'tvcsv') { var X = sess(); if (!X) return true; shareCsv(csv(X), 'Strokewise-tempo-' + (X.day || 'session') + '.csv'); return true; }
       return false;
     }
@@ -241,6 +270,6 @@
     return { html: html, listHTML: listHTML, mount: mount, act: act };
   }
 
-  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui, rawOf: rawOf, joltInfo: joltInfo, rawCsv: rawCsv, strokeSVG: strokeSVG, peaks: peaks, RULE: RULE, recheck: recheck, LABELS: LABELS, labelLine: labelLine, byLabel: byLabel };
+  var api = { PASS: PASS, match: match, summary: summary, csv: csv, ui: ui, rawOf: rawOf, joltInfo: joltInfo, rawCsv: rawCsv, strokeSVG: strokeSVG, stretch: stretch, pairsOf: pairsOf, vidOf: vidOf, peaks: peaks, RULE: RULE, recheck: recheck, LABELS: LABELS, labelLine: labelLine, byLabel: byLabel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOVAL = api;
 })(this);

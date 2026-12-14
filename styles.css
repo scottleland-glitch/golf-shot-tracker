@@ -4435,3 +4435,9 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .puapage .puasec { border-top: 1px solid rgba(0, 0, 0, .12); margin-top: 12px; padding-top: 4px; }
 .puapage .puarowl { margin: 6px 0 4px; font-size: 14px; } .puapage .puarowl span { display: inline-block; min-width: 42px; color: #5b6874; font-weight: 600; }
 .puapage .puarowl small { color: #5b6874; font-size: 12px; }
+/* v338: one putt at a time – pick the watch stroke */
+.tvpage .tvlbl { margin: 8px 0 4px; font-size: 13px; color: #5b6874; font-weight: 600; }
+.tvpage .tvpick button.done { border-color: #1f8a4c; color: #187a42; }
+.tvpage .tvpick button.on { background: #1f73c9; border-color: #1f73c9; color: #fff; }
+.tvpage .tvout { color: #b5731a; } .tvpage .tvclr { margin-top: 10px; }
+.tvpage .tvpick button { min-width: 46px; }
