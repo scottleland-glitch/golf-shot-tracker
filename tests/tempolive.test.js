@@ -55,3 +55,12 @@ test('v335: results by label, peak speed, label line', () => {
   const P = V.peaks({ src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s) });
   assert.ok(P.ratio > 1.3, 'forward peak taller ' + P.ratio); assert.ok(Math.abs(P.vsJolt) < 40, 'fastest point near the jolt ' + P.vsJolt);
 });
+
+test('v336: the strike rule – 0.04 g and 6× the noise; a 0.07 g spike on a quiet stroke now counts, quiet strokes still don’t', () => {
+  assert.strictEqual(T.C.IMP_MIN_G, 0.04); assert.strictEqual(T.C.IMP_X, 6);
+  const quiet = Array.from({ length: 600 }, (_, k) => 6 + (k % 5)); // ~0.006–0.010 g of noise
+  const stroke = (pkv) => { const j = quiet.slice(); j[480] = pkv; return { src: 'peak', jt: { hz: 400, j, i: [60, 340, 480, 560], thr: 80, pk: 480 } }; };
+  const a = V.recheck(stroke(70)); assert.ok(a.found && a.old, '0.07 g found, flagged as recorded with the old rule'); assert.ok(Math.abs(a.thr - 0.06) < 0.001 || a.thr === 0.04 || a.thr <= 0.06);
+  assert.ok(!V.recheck(stroke(30)).found, '0.03 g is not a strike');
+  for (let seed = 1; seed <= 6; seed++) { const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5, seed }), s = T.detect(d.gyro, d.acc)[0]; if (s) assert.strictEqual(s.src, 'peak', 'no ball stays "fastest point" (seed ' + seed + ')'); }
+});

@@ -9031,6 +9031,9 @@ html.dark .tvpage .tvsess small {
 html.dark .tvpage .tvsess i {
   color: #aba9a2;
 }
+html.dark .tvpage .tvnew {
+  color: #97ebbb;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */

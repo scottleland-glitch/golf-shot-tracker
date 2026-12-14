@@ -23,7 +23,7 @@
     BACK_MIN: 0.20, BACK_MAX: 1.6, FWD_MIN: 0.12, FWD_MAX: 1.2, // s: plausible putting stroke halves
     FWD_AREA: 0.7,   // the forward lobe turns at least 70 % of the back lobe
     START_FRAC: 0.03, // the start: where the back lobe first reaches 3 % of its peak (and is above the noise floor)
-    IMP_MIN_G: 0.08, IMP_X: 4, // the strike: a jolt of 0.08 g+ and 4× the stroke's usual jolt
+    IMP_MIN_G: 0.04, IMP_X: 6, // the strike: a jolt of 0.04 g+ and 6× the stroke's usual jolt (v336, Scott's 3-footers: 0.08 / 4× missed a clean 0.07 g spike)
     RATIO_MIN: 0.8, RATIO_MAX: 5  // outside this the stroke is thrown out (not a putting stroke)
   };
   function mag(s) { return Math.sqrt(s.x * s.x + s.y * s.y + s.z * s.z); }

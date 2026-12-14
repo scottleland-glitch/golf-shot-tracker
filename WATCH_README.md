@@ -154,3 +154,6 @@ Tested (on Linux, in this repo):
 ## v334 – raw data in Validate
 - Validate strokes also carry `jt` in their live `tstroke` message: the accelerometer jolt around the stroke (start − 0.15 s → finish + 0.15 s) at 400 a second in thousandths of a g, `i` = start / top / strike / finish slots, `thr` = the spike detect() needs, `pk` = the biggest jolt after the top. JS `jolt()` and Swift `jolt()` are line-by-line copies; tests/tempolive.test.js checks the JS side. Rounds don't send it.
 - The validate session JSON now has `sess`, so the phone can join it to its live strokes.
+
+## v336 – strike rule
+- A jolt counts as the strike at 0.04 g and 6× the stroke's usual jolt after the top (was 0.08 g and 4×). Scott's 3-footers: a clean 0.07 g spike on a quiet trace was missed. Same constants in tempo-core.js and TempoDetect.swift. The phone re-checks older validation strokes with the new rule from their raw jolt ("✓ new").
