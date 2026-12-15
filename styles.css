@@ -4450,3 +4450,10 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tvpage .tvtruth button.on { background: #1f73c9; border-color: #1f73c9; color: #fff; }
 .tvpage .tvft td { text-align: center; } .tvpage .tvft td:first-child { text-align: left; } .tvpage .tvft td.ok { color: #187a42; font-weight: 700; } .tvpage .tvft td.bad { color: #b23a26; font-weight: 700; }
 .tvpage .tvdecel { color: #b5731a; font-weight: 600; } /* v339: coaching note, not a filter */
+/* v343 (Scott): the black shot entry is the same in Light, Dark and Match iPhone (tools/make-dark.js leaves its colours alone); the bottom bar, table heads and SG chips set here so they read on black in both */
+html body.stepdark #roundbar .rbbtn, html body.stepdark #roundbar .rbbtn span { color: #a6a6a6 !important; }
+html body.stepdark #roundbar .rbbtn.on, html body.stepdark #roundbar .rbbtn.on span { color: #fff !important; }
+html body.stepdark .roundpage.holepage .thead, html body.stepdark .roundpage.holepage .thead span { color: #8a8a8a !important; border-color: #222 !important; }
+html body.stepdark .roundpage.holepage .tline .t-n { color: #8a8a8a !important; }
+html body.stepdark .roundpage.holepage .tline .sgchip.pos { background: rgba(52, 199, 89, .24) !important; color: #6ff09a !important; }
+html body.stepdark .roundpage.holepage .tline .sgchip.neg { background: rgba(255, 99, 88, .24) !important; color: #ff8f85 !important; }

@@ -7654,139 +7654,139 @@ html.dark body .sc2 .clubq .cqb b, html.dark body .sc2 .clubq .cqb small {
   color: inherit !important;
 }
 html.dark body.stepdark, html.dark body.stepdark #app {
-  background: #6e6b63 !important;
+  background: #000 !important;
   background-image: none !important;
 }
 html.dark body.stepdark .roundpage, html.dark body.stepdark #app > * {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark body.stepdark .topbar, html.dark body.stepdark .topbar.frost {
-  background: #6e6b63 !important;
+  background: #000 !important;
   border: 0 !important;
   box-shadow: none !important;
 }
 html.dark body.stepdark .topbar .title b {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark body.stepdark .topbar .title span {
-  color: #b4b2ac;
+  color: #9e9e9e;
 }
 html.dark body.stepdark .topbar .frostbtn, html.dark body.stepdark .holetop .frostbtn, html.dark body.stepdark .livebtn {
-  background: #6b6861 !important;
-  border-color: #b6b4af !important;
-  color: #ffffff !important;
+  background: #1c1c1e !important;
+  border-color: #1c1c1e !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 html.dark body.stepdark .holecard, html.dark body.stepdark .holecard.frostcard {
-  background: #6e6b63 !important;
+  background: #000 !important;
   border: 0 !important;
   box-shadow: none !important;
 }
 html.dark body.stepdark .hc-head h2 {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark body.stepdark .hmeta, html.dark body.stepdark .hmeta * {
-  color: #b9b7b1;
+  color: #b5b5b5;
 }
 html.dark body.stepdark .parpick button, html.dark body.stepdark .hparbtn {
-  background: #69675f !important;
-  color: #ffffff !important;
-  border-color: #b6b4af !important;
+  background: #2b2b2b !important;
+  color: #fff !important;
+  border-color: #2b2b2b !important;
 }
 html.dark body.stepdark .parpick button.sel {
   background: #0b5d1e !important;
 }
 html.dark body.stepdark .pinbtn {
-  background: #6b6861 !important;
-  color: #e6e6e4 !important;
-  border-color: #b6b4af !important;
+  background: #1c1c1e !important;
+  color: #e5e5e5 !important;
+  border-color: #1c1c1e !important;
   box-shadow: none !important;
 }
 html.dark body.stepdark .thead {
-  color: #bdbbb6;
+  color: #8a8a8a;
 }
 html.dark body.stepdark .tline {
-  background: #6b6861 !important;
-  color: #e6e6e4 !important;
-  border-color: #b6b4af !important;
+  background: #1c1c1e !important;
+  color: #e5e5e5 !important;
+  border-color: #1c1c1e !important;
   box-shadow: none !important;
 }
 html.dark body.stepdark .tline .tlw, html.dark body.stepdark .tline span {
-  color: #e6e6e4;
+  color: #e5e5e5;
 }
 html.dark body.stepdark .tline .tdash, html.dark body.stepdark .tline .tto {
-  color: #c5c3bf;
+  color: #777;
 }
 html.dark body.stepdark .countrow, html.dark body.stepdark .count, html.dark body.stepdark .hint {
-  color: #b4b2ac;
+  color: #9e9e9e;
 }
 html.dark body.stepdark .finish.big {
-  background: #6b6861 !important;
-  color: #bdbbb6 !important;
-  border-color: #b6b4af !important;
+  background: #1c1c1e !important;
+  color: #8a8a8a !important;
+  border-color: #1c1c1e !important;
   box-shadow: none !important;
 }
 html.dark body.stepdark .finish.big:not(:disabled) {
   background: #0b5d1e !important;
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body.stepdark .nextrow .frostbtn, html.dark body.stepdark .nextrow .big, html.dark body.stepdark .rpbtn, html.dark body.stepdark .end9 {
-  background: #6b6861 !important;
-  color: #ffffff !important;
-  border-color: #b6b4af !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
+  border-color: #1c1c1e !important;
   box-shadow: none !important;
 }
 html.dark body.stepdark .roundbar, html.dark body.stepdark .rbar {
-  background: #6c6962 !important;
-  border-color: #b6b4af !important;
+  background: #111 !important;
+  border-color: #222 !important;
 }
 html.dark body .stepcard {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stn {
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stn small {
-  color: #eaca8a !important;
+  color: #f2ad26 !important;
 }
 html.dark body .stepcard .stdots i {
-  background: #68655e !important;
+  background: #3a3a3c !important;
 }
 html.dark body .stepcard .stdots i.on {
-  background: #504e49 !important;
+  background: #fff !important;
 }
 html.dark body .stepcard .stdots i.done {
   background: #299e45 !important;
 }
 html.dark body .stepcard .stchip {
   border: 0 !important;
-  background: #6b6861 !important;
-  color: #ebebe9 !important;
+  background: #1c1c1e !important;
+  color: #eaeaea !important;
   box-shadow: none !important;
 }
 html.dark body .stepcard .stchip.ro {
-  color: #b4b2ac !important;
+  color: #9e9e9e !important;
 }
 html.dark body .stepcard .stchip.cur {
   box-shadow: 0 0 0 1.5px #299e45 !important;
 }
 html.dark body .stepcard .steyebrow {
-  color: #98e4aa !important;
+  color: #299e45 !important;
 }
 html.dark body .stepcard .stq {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stb {
   border: 0 !important;
-  background: #69675f !important;
-  color: #ffffff !important;
+  background: #2b2b2b !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 html.dark body .stepcard .stb small {
-  color: #b9b7b1 !important;
+  color: #b5b5b5 !important;
 }
 html.dark body .stepcard .stb.go {
   background: #0b5d1e !important;
@@ -7803,80 +7803,80 @@ html.dark body .stepcard .stb svg {
   stroke: currentColor !important;
 }
 html.dark body .stepcard .stmore .stb.more {
-  background: #6b6861 !important;
-  color: #d2d1ce !important;
+  background: #1c1c1e !important;
+  color: #d0d0d0 !important;
 }
 html.dark body .stepcard .stmore .stb.more small {
-  color: #bdbbb6 !important;
+  color: #8a8a8a !important;
 }
 html.dark body .stepcard .stnum b {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stnum b i {
-  color: #d3d2cf !important;
+  color: #555 !important;
 }
 html.dark body .stepcard .stnum span {
-  color: #b4b2ac !important;
+  color: #9e9e9e !important;
 }
 html.dark body .stepcard .stkey {
   border: 0 !important;
-  background: #69675f !important;
-  color: #ffffff !important;
+  background: #2b2b2b !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 html.dark body .stepcard .stkey:active, html.dark body .stepcard .stb:active {
-  background: #68655e !important;
+  background: #3a3a3c !important;
 }
 html.dark body .stepcard .stnext {
   border: 0 !important;
   background: #0b5d1e !important;
-  color: #ffffff !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 html.dark body .stepcard .stnext:disabled {
   background: #0d2a14 !important;
-  color: #cdcbc7 !important;
+  color: #4f7a5a !important;
 }
 html.dark body .stepcard .stlink {
   border: 0 !important;
   background: none !important;
   box-shadow: none !important;
-  color: #b4b2ac !important;
+  color: #9e9e9e !important;
 }
 html.dark body .stepcard .stfoot .stlink {
-  color: #99deaa !important;
+  color: #3fbf5f !important;
 }
 html.dark body .stepcard .stdir .stpin {
-  border: 2px dashed #b6b4af !important;
-  color: #c5c3bf !important;
+  border: 2px dashed #3a3a3c !important;
+  color: #777 !important;
 }
 html.dark body .stepcard .stlayup {
-  color: #b9b7b1 !important;
+  color: #b5b5b5 !important;
 }
 html.dark body .stepcard .stlayup small {
-  color: #c5c3bf !important;
+  color: #777 !important;
 }
 html.dark body .stepcard .stwedge {
-  background: #6b6861 !important;
-  color: #ffffff !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stsub {
-  color: #b9b7b1 !important;
+  color: #b5b5b5 !important;
 }
 html.dark body .stepcard .stsub b.pos, html.dark body .stepcard .stsub b.good {
-  color: #99deaa !important;
+  color: #3fbf5f !important;
 }
 html.dark body .stepcard .stsub b.neg, html.dark body .stepcard .stsub b.bad {
-  color: #f48b7b !important;
+  color: #ff6b5e !important;
 }
 html.dark body .stepcard .stb b, html.dark body .stepcard .stq, html.dark body .stepcard .stnum b {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stb.sel b {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stpinlbl {
-  color: #bdbbb6;
+  color: #8a8a8a;
 }
 html.dark body .stepcard .stpingrid .pinb {
   background: #0b3d17 !important;
@@ -7885,13 +7885,13 @@ html.dark body .stepcard .stpingrid .pinb.sel {
   background: #0b5d1e !important;
 }
 html.dark body .stepcard .stsum {
-  background: #6b6861;
+  background: #1c1c1e;
 }
 html.dark body .stepcard .stsumrow {
-  color: #d2d1ce;
+  color: #d0d0d0;
 }
 html.dark body .stepcard .stsumrow.big b {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .roundpage .shotcard .stresume, html.dark body .stresume {
   border: 0;
@@ -7901,19 +7901,19 @@ html.dark body .roundpage .shotcard .stresume, html.dark body .stresume {
 }
 html.dark body .stepcard .stnext.stred {
   background: #b3261e !important;
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .stepcard .stfoot .stundolink {
-  color: #f48b7b !important;
+  color: #ff8a80 !important;
 }
 html.dark body .stepcard .stdone .stundolink {
-  color: #f48b7b !important;
+  color: #ff8a80 !important;
 }
 html.dark body .stepcard .stn small.stedit {
-  color: #eaca8a !important;
+  color: #f2ad26 !important;
 }
 html.dark body .stepcard .stdone .stscore {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .roundpage.holepage .tline .tpen {
   color: #f48b7b !important;
@@ -7922,56 +7922,56 @@ html.dark body .roundpage.holepage .t-n .tplay {
   color: #f48b7b;
 }
 html.dark body .stepcard .stn small.tplay {
-  color: #f48b7b !important;
+  color: #ff5a52 !important;
 }
 html.dark body .sthole {
-  background: #6e6b63 !important;
-  border-bottom: 1px solid #b6b4af !important;
+  background: #000 !important;
+  border-bottom: 1px solid #222 !important;
 }
 html.dark body .sthole .sharr {
   border: 0 !important;
-  background: #6b6861 !important;
-  color: #ffffff !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 html.dark body .sthole .hc-head {
   border: 0 !important;
 }
 html.dark body .sthole .hc-head h2 {
-  color: #ffffff !important;
+  color: #fff !important;
 }
 html.dark body .sthole .hmeta > * {
-  color: #ffffff !important;
+  color: #fff !important;
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
 }
 html.dark body .sthole .hmeta .hyd::before, html.dark body .sthole .hmeta .hsi::before {
-  color: #cccbc7 !important;
+  color: #666 !important;
 }
 html.dark body .sthole .hmeta .hsi {
-  color: #b9b7b1 !important;
+  color: #b5b5b5 !important;
 }
 html.dark body .sthole .hmeta .hpar small {
-  color: #c5c3bf !important;
+  color: #777 !important;
 }
 html.dark body .sthole .hmeta .parpick .plbl {
-  color: #b9b7b1 !important;
+  color: #b5b5b5 !important;
 }
 html.dark body .sthole .shcourse {
-  color: #b4b2ac !important;
+  color: #9e9e9e !important;
 }
 html.dark body .sthole .shcourse b {
-  color: #d2d1ce !important;
+  color: #d0d0d0 !important;
 }
 html.dark body .sthole .shpin, html.dark body .sthole .livebtn, html.dark body .sthole .shmenu {
   border: 0 !important;
-  background: #6b6861 !important;
-  color: #ffffff !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 html.dark body .sthole .shpin:not(.set) {
-  color: #b4b2ac !important;
+  color: #9e9e9e !important;
 }
 html.dark body .stholecard {
   background: none !important;
@@ -7979,19 +7979,19 @@ html.dark body .stholecard {
   box-shadow: none !important;
 }
 html.dark:has(body.stepdark) {
-  background: #6e6b63 !important;
+  background: #000 !important;
 }
 html.dark body .stepcard .stnext.end9 {
-  background: #6b6861 !important;
-  color: #ffffff !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
 }
 html.dark body .sthole .shmenu {
-  background: #69675f !important;
+  background: #2b2b2b !important;
 }
 html.dark body .stepcard .sthead .livebtn {
   border: 0 !important;
-  background: #6b6861 !important;
-  color: #ffffff !important;
+  background: #1c1c1e !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
 html.dark body .stepcard .sthead .livebtn.on {
@@ -9111,6 +9111,27 @@ html.dark .tvpage .tvft td.bad {
 }
 html.dark .tvpage .tvdecel {
   color: #ebc590;
+}
+html.dark body.stepdark #roundbar .rbbtn, html.dark body.stepdark #roundbar .rbbtn span {
+  color: #a6a6a6 !important;
+}
+html.dark body.stepdark #roundbar .rbbtn.on, html.dark body.stepdark #roundbar .rbbtn.on span {
+  color: #fff !important;
+}
+html.dark body.stepdark .roundpage.holepage .thead, html.dark body.stepdark .roundpage.holepage .thead span {
+  color: #8a8a8a !important;
+  border-color: #222 !important;
+}
+html.dark body.stepdark .roundpage.holepage .tline .t-n {
+  color: #8a8a8a !important;
+}
+html.dark body.stepdark .roundpage.holepage .tline .sgchip.pos {
+  background: rgba(52, 199, 89, .24) !important;
+  color: #6ff09a !important;
+}
+html.dark body.stepdark .roundpage.holepage .tline .sgchip.neg {
+  background: rgba(255, 99, 88, .24) !important;
+  color: #ff8f85 !important;
 }
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
