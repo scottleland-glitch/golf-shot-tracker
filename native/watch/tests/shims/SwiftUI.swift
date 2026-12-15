@@ -140,12 +140,16 @@ extension Shape { public func fill<S: ShapeStyle>(_ s: S) -> some View { EmptyVi
 // v289: a custom Shape (BreakIcon) – path(in:), Path, stroke with a StrokeStyle
 public enum CGLineCap { case butt, round, square }
 public enum CGLineJoin { case miter, round, bevel }
-public struct StrokeStyle { public init(lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter) {} }
+public struct StrokeStyle { public init(lineWidth: CGFloat = 1, lineCap: CGLineCap = .butt, lineJoin: CGLineJoin = .miter, miterLimit: CGFloat = 10, dash: [CGFloat] = [], dashPhase: CGFloat = 0) {} }
+// v343: the double-tap gesture (watchOS 11)
+public struct HandGestureShortcut { public static var primaryAction: HandGestureShortcut { HandGestureShortcut() } }
+extension View { public func handGestureShortcut(_ s: HandGestureShortcut, isEnabled: Bool = true) -> some View { self } }
 public struct Path {
     public init() {}
     public mutating func move(to p: CGPoint) {}
     public mutating func addLine(to p: CGPoint) {}
     public mutating func addCurve(to p: CGPoint, control1: CGPoint, control2: CGPoint) {}
+    public mutating func closeSubpath() {}
 }
 extension Shape { public func stroke<S: ShapeStyle>(_ s: S, style: StrokeStyle) -> some View { EmptyView() } }
 public struct RoundedRectangle: Shape { public init(cornerRadius: CGFloat) {} }

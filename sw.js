@@ -225,7 +225,8 @@
 // v340: watch – tempo trainer tap strength (Light / Strong / Max).
 // v341: watch – stroke direction from the first clear movement (a real putt was thrown out as one direction only).
 // v342: putting speed by slope – 0–3 ft range of its own, and the summary split into lines (misses short / hole high / long, with 3-putts).
-const CACHE = 'golf-sg-v342';
+// v343: tempo Check – a graded card on the watch after each putt (tap code, ratio, stroke over the shaded 2:1 target); the phone's live view uses the same grade, shaded target and impact window.
+const CACHE = 'golf-sg-v343';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

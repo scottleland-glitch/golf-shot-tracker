@@ -107,3 +107,14 @@ test('v341: a tiny wobble the wrong way at takeaway no longer turns the stroke r
   const why = [], s = T.detect(d.gyro, d.acc, (a, b, w) => why.push(w));
   assert.strictEqual(s.length, 1, 'kept as a stroke – thrown out as: ' + why.join(', ')); assert.ok(s[0].back > 0.5 && s[0].back < 0.9, 'back ' + s[0].back);
 });
+
+test('v343: Check grade – green 1.9–2.1, amber to 1.8–2.2 or easing off, red beyond or slowing into the ball; the watch uses the same rule', () => {
+  const T = require('../tempolive.js'), g = (r, o) => T.grade(Object.assign({ ratio: r, decel: false, peakVsHit: 0 }, o || {}));
+  assert.deepStrictEqual([2.0, 1.95, 2.1, 1.84, 2.16, 1.79, 1.74, 2.3].map((r) => g(r).g), [0, 0, 0, 1, 1, 1, 2, 2], 'graded as shown: 1.79 shows 1.8, amber');
+  assert.strictEqual(g(2.0, { peakVsHit: -30 }).g, 1); assert.strictEqual(g(2.0, { peakVsHit: -30 }).why, 'Easing off');
+  assert.strictEqual(g(2.0, { decel: true }).g, 2); assert.strictEqual(g(1.7).why, 'Slow through');
+  assert.ok(require('fs').readFileSync(__dirname + '/../native/watch/StrokewiseWatch/TempoEngine.swift', 'utf8').includes('let r = (ratio * 10).rounded() / 10'), 'watch grades the shown ratio too');
+  const sw = require('fs').readFileSync(__dirname + '/../native/watch/StrokewiseWatch/TempoEngine.swift', 'utf8');
+  ['if decel { return (2, "Slowing into ball") }', 'if r < 1.8 { return (2, "Slow through") }', 'if r > 2.2 { return (2, "Quick through") }', 'if early { return (1, "Easing off") }',
+    'if r < 1.9 { return (1, "A bit slow through") }', 'if r > 2.1 { return (1, "A bit quick through") }', '< -20', 'v[hit] < 0.85 * pBefore'].forEach((x) => assert.ok(sw.includes(x), 'watch rule: ' + x));
+});

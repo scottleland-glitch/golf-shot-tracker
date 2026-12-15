@@ -23,6 +23,7 @@ struct TempoScreen: View {
                     case .train, .fade: training
                     case .done: results
                     case .validate: validating
+                    case .check: checking
                     }
                 }
             }.padding(.horizontal, 4)
@@ -54,6 +55,7 @@ struct TempoScreen: View {
                     .buttonStyle(TileStyle(fill: tr.strength == 2 ? Theme.green : Theme.tile, small: true))
             }
             BigButton(title: "Start") { saved = false; tr.begin() }
+            Button("Check · just putt") { tr.beginCheck() }.buttonStyle(TileStyle(fill: Theme.green, small: true))   // v343: a card after every putt
             Button("Validate · no buzzes") { tr.beginValidate() }.buttonStyle(TileStyle(small: true))   // v327: compare with video / a sensor
         }
     }
@@ -71,6 +73,35 @@ struct TempoScreen: View {
             if tr.validateSaved { Text("Sent to your phone ✓").font(.footnote).foregroundColor(Theme.greenBright) }
             else { BigButton(title: "Save") { if let j = tr.validateJSON() { store.logTempo(j); tr.validateSaved = true; tr.stop() } } }
             Button("Done") { tr.reset() }.buttonStyle(TileStyle(small: true))
+        }
+    }
+
+    // v343 (Scott): Check – the card after each putt, then Ready with a dot per putt.
+    private var checking: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if tr.cardUp, let c = tr.card {
+                HStack {
+                    Text("Putt \(c.n)").font(.system(size: 11)).foregroundColor(Theme.dim)
+                    Spacer()
+                    Text(c.why).font(.system(size: 11)).foregroundColor(TempoCheck.color(c.grade))
+                }
+                Text(String(format: "%.1f", c.r)).font(.system(size: 32, weight: .semibold)).foregroundColor(TempoCheck.color(c.grade))
+                    + Text(" : 1").font(.system(size: 15)).foregroundColor(Theme.dim)
+                TempoCheck(card: c).frame(height: 46)
+                Text(String(format: "Back %.2f · Fwd %.2f", c.b, c.f)).font(.system(size: 11)).foregroundColor(Theme.dim)
+                Button("Next") { tr.ack() }.buttonStyle(TileStyle(small: true)).nextShortcut()
+            } else {
+                Text(tr.grades.isEmpty ? "Check" : "Ready").font(.system(size: 16, weight: .semibold))
+                Text("Hit your next putt. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
+                if !tr.grades.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(Array(tr.grades.suffix(10).enumerated()), id: \.offset) { _, g in Circle().fill(TempoCheck.color(g)).frame(width: 10, height: 10) }
+                    }
+                    Text(String(format: "%d putts · avg %.1f : 1", tr.ratios.count, tr.ratios.reduce(0, +) / Double(tr.ratios.count))).font(.system(size: 11)).foregroundColor(Theme.dim)
+                }
+                if !eng.running { Text("Starting the sensors…").font(.footnote).foregroundColor(Theme.amber) }
+                Button("End") { tr.stop() }.buttonStyle(TileStyle(small: true))
+            }
         }
     }
 
@@ -123,5 +154,36 @@ struct TempoScreen: View {
             else { BigButton(title: "Save") { if let j = tr.summaryJSON() { store.logTempo(j); saved = true } } }
             Button("Again") { saved = false; tr.reset() }.buttonStyle(TileStyle(small: true))
         }
+    }
+}
+
+/// v343: the stroke after a putt – the 2:1 target shaded, your stroke dashed on top, both from takeaway on the same time grid.
+struct TempoCheck: View {
+    let card: TempoTrainer.Card
+    static func color(_ g: Int) -> Color { g == 0 ? Theme.greenBright : g == 1 ? Theme.amber : Theme.red }
+    var body: some View {
+        let n = Swift.max(card.act.count, card.tgt.count), top = Swift.max(card.act.max() ?? 0, card.tgt.max() ?? 0, 0.01) * 1.08
+        return ZStack {
+            TempoCurve(v: card.tgt, n: n, top: top, closed: true).fill(Theme.greenBright.opacity(0.35))
+            TempoCurve(v: card.act, n: n, top: top, closed: false).stroke(TempoCheck.color(card.grade), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [4, 2.5]))
+        }
+    }
+}
+struct TempoCurve: Shape {
+    let v: [Double]; let n: Int; let top: Double; let closed: Bool
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        guard v.count > 1, n > 1 else { return p }
+        func pt(_ i: Int) -> CGPoint { CGPoint(x: rect.minX + rect.width * CGFloat(i) / CGFloat(n - 1), y: rect.maxY - rect.height * CGFloat(Swift.max(0, v[i]) / top)) }
+        if closed { p.move(to: CGPoint(x: rect.minX, y: rect.maxY)); p.addLine(to: pt(0)) } else { p.move(to: pt(0)) }
+        for i in 1..<v.count { p.addLine(to: pt(i)) }
+        if closed { p.addLine(to: CGPoint(x: pt(v.count - 1).x, y: rect.maxY)); p.closeSubpath() }
+        return p
+    }
+}
+extension View {
+    /// v343: Next also answers the double-tap gesture (watchOS 11+), so the hands can stay on the putter.
+    @ViewBuilder func nextShortcut() -> some View {
+        if #available(watchOS 11.0, *) { self.handGestureShortcut(.primaryAction) } else { self }
     }
 }

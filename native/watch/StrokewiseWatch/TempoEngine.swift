@@ -190,7 +190,7 @@ final class TempoEngine: ObservableObject {
 /// within 0.15 s of the first tap). The timers' own accuracy (the planned vs the actual moment each buzz fired) is kept too.
 final class TempoTrainer: ObservableObject {
     static let shared = TempoTrainer()
-    enum Phase: String { case setup, pace, train, fade, done, validate }
+    enum Phase: String { case setup, pace, train, fade, done, validate, check }
     struct Hit: Codable, Equatable { var ph: String; var b: Double; var f: Double; var r: Double; var sz: Double; var src: String; var beat: Bool; var tapped: Bool }
 
     @Published var phase: Phase = .setup
@@ -226,6 +226,77 @@ final class TempoTrainer: ObservableObject {
     private var rejN = 0
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
+    // v343 (Scott): Check – just putt, phone in the pocket. After each putt: a tap code (1 green · 2 amber · 3 red) and a card – the ratio,
+    // the stroke (dashed) over the 2:1 target (shaded) built from its own backstroke. Next, or a double tap, clears it for the next putt.
+    // Grades mirror TEMPOLIVE.grade on the phone: red outside 1.8–2.2:1 or clearly slowing into the ball; amber outside 1.9–2.1:1
+    // or the forward stroke peaking 20 ms+ before the strike; green otherwise.
+    struct Card: Equatable { var n: Int; var r: Double; var b: Double; var f: Double; var grade: Int; var why: String; var act: [Double]; var tgt: [Double] }
+    @Published private(set) var card: Card? = nil
+    @Published private(set) var grades: [Int] = []
+    @Published private(set) var ratios: [Double] = []
+    @Published var cardUp = false
+    func beginCheck() {
+        newSession()
+        gen += 1; hits = []; pace = []; vals = []; grades = []; ratios = []; card = nil; cardUp = false; lit = 0; phase = .check
+        let g = gen
+        TempoEngine.shared.onReject = nil
+        TempoEngine.shared.onStroke = { [weak self] s in
+            guard let self = self, g == self.gen, self.phase == .check else { return }
+            self.checked(s)
+        }
+        TempoEngine.shared.need("trainer", true)
+    }
+    func ack() { cardUp = false }
+    private func checked(_ s: TempoStroke) {
+        live(s, beat: nil)
+        let c = TempoTrainer.card(s, TempoEngine.shared.hifiOf(s), n: grades.count + 1)
+        grades.append(c.grade); ratios.append(c.r)
+        card = c; cardUp = true
+        let g = gen
+        for k in 0...c.grade { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(k)) { [weak self] in if let self = self, g == self.gen { self.tap(last: true) } } }
+    }
+    static func grade(ratio: Double, decel: Bool, early: Bool) -> (Int, String) {
+        let r = (ratio * 10).rounded() / 10   // graded on the ratio as shown (one decimal), like the phone
+        if decel { return (2, "Slowing into ball") }
+        if r < 1.8 { return (2, "Slow through") }
+        if r > 2.2 { return (2, "Quick through") }
+        if early { return (1, "Easing off") }
+        if r < 1.9 { return (1, "A bit slow through") }
+        if r > 2.1 { return (1, "A bit quick through") }
+        return (0, "Good")
+    }
+    /// The card for one stroke: grade, and the two curves (speed, rad/s) on one 200 Hz grid from takeaway – yours and the target
+    /// (TEMPOLIVE.modelShape at your backstroke, forward = half, as long as your backstroke).
+    static func card(_ s: TempoStroke, _ hf: TempoDetect.HiFi?, n: Int) -> Card {
+        var decel = false, early = false, act: [Double] = [], tgt: [Double] = []
+        if let h = hf, h.i.count >= 4, h.hz > 0 {
+            let v = h.s.map { abs(Double($0)) / 100 }, dt = 1 / Double(h.hz)
+            let st = h.i[0], top = h.i[1], fin = Swift.min(h.i[3], v.count - 1), hit = Swift.min(h.i[2], fin)
+            if st >= 0, st < top, top <= hit {
+                var pAll = 0.0, ipf = top, pBefore = 0.0
+                for j in top...fin where v[j] > pAll { pAll = v[j]; ipf = j }
+                for j in top...hit { pBefore = Swift.max(pBefore, v[j]) }
+                decel = pBefore > 0 && v[hit] < 0.85 * pBefore && ipf < hit
+                early = Double(ipf - hit) * dt * 1000 < -20
+                let end = Swift.min(v.count - 1, fin + Int(0.1 / dt))
+                act = Array(v[st...end])
+                var A = 0.0; for j in st..<top { A += v[j] * dt }
+                let tb = Double(top - st) * dt, tf = tb / 2, to = tf
+                let N = Int(((tb + tf + to) / dt).rounded()) + 1
+                for k in 0..<N {
+                    let t = Double(k) * dt
+                    if t <= tb { tgt.append(Double.pi / 2 * sin(Double.pi * t / tb) * A / tb) }
+                    else if t <= tb + tf { let u = (t - tb) / tf; tgt.append(2 * pow(sin(Double.pi / 2 * u), 2) * A / tf) }
+                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(1.2 * pow(cos(Double.pi / 2 * u), 2) * A / to) }
+                }
+                let k = Swift.max(1, Swift.max(act.count, tgt.count) / 110)   // the same step for both, so they stay lined up
+                act = stride(from: 0, to: act.count, by: k).map { act[$0] }; tgt = stride(from: 0, to: tgt.count, by: k).map { tgt[$0] }
+            }
+        }
+        let (g, why) = grade(ratio: s.ratio, decel: decel, early: early)
+        return Card(n: n, r: s.ratio, b: s.back, f: s.fwd, grade: g, why: why, act: act, tgt: tgt)
+    }
+
     var totalStrokes: Int { TempoTrainer.TRAIN + TempoTrainer.FADE_HALF + TempoTrainer.FADE_OFF }
     var paceAvg: Double? { pace.isEmpty ? nil : pace.map { $0.back }.reduce(0, +) / Double(pace.count) }   // v328: your average backstroke
     var jitterText: String {
@@ -256,7 +327,7 @@ final class TempoTrainer: ObservableObject {
     private func live(_ s: TempoStroke, beat: Bool?) {
         guard !sessionId.isEmpty else { return }
         liveN += 1
-        let n = liveN, ph = phase.rawValue, taps = tapsNow && (phase == .train || phase == .fade), tg = target
+        let n = liveN, ph = phase.rawValue, taps = tapsNow && (phase == .train || phase == .fade), tg = phase == .check ? (back: s.back, fwd: s.back / 2) : target   // v343: Check – your own backstroke, forward half
         let started = backAt
         DispatchQueue.main.async {   // after got() has worked out the beat for this stroke
             var o: [String: Any] = ["sess": self.sessionId, "n": n, "ph": ph, "tap": taps, "tb": tg.back, "tf": tg.fwd,
@@ -316,9 +387,10 @@ final class TempoTrainer: ObservableObject {
         TempoEngine.shared.onReject = nil   // v339
         TempoEngine.shared.need("trainer", false)
         if phase == .validate { return }   // stays on its list until Save / Done
+        if phase == .check { phase = .setup; cardUp = false; return }   // v343: every putt already went to the phone
         if phase != .done { phase = hits.isEmpty ? .setup : .done }
     }
-    func reset() { stop(); phase = .setup; pace = []; hits = []; vals = [] }
+    func reset() { stop(); phase = .setup; pace = []; hits = []; vals = []; card = nil; cardUp = false; grades = []; ratios = [] }
 
     private func got(_ s: TempoStroke, _ g: Int) {
         guard g == gen else { return }

@@ -4370,21 +4370,25 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tlpage .tl0 { stroke: #3a4a42; stroke-width: 1; }
 .tlpage .tlmark { stroke: #5c6e66; stroke-dasharray: 3 3; } .tlpage .tlmark.tgt { stroke: #e8efe9; opacity: .6; } .tlpage .tlmark.you { stroke: #EF9F27; opacity: .7; }
 .tlpage .tlmt { font-size: 10px; fill: #8fa39a; text-anchor: middle; } .tlpage .tlmt.tgt { fill: #e8efe9; } .tlpage .tlmt.you { fill: #EF9F27; }
-.tlpage .tlpre { fill: none; stroke: #e8efe9; stroke-width: 2; stroke-dasharray: 6 4; }
-.tlpage .tlact { fill: none; stroke: #EF9F27; stroke-width: 2; }
+/* v343 (Scott): the target shaded, your stroke dashed in its grade colour (green / amber / red) */
+.tlpage .tlpre { fill: none; stroke: #30d158; stroke-opacity: .45; stroke-width: 5; stroke-linejoin: round; }
+.tlpage .tlprea { fill: #30d158; fill-opacity: .22; stroke: #30d158; stroke-opacity: .4; stroke-width: 1; }
+.tlpage .tlwin { fill: #30d158; fill-opacity: .55; }
+.tlpage .tlact { fill: none; stroke: #EF9F27; stroke-width: 2.5; stroke-dasharray: 7 4; stroke-linejoin: round; }
+.tlpage .tlact.g0 { stroke: #30d158; } .tlpage .tlact.g1 { stroke: #EF9F27; } .tlpage .tlact.g2 { stroke: #ff6b5a; }
 .tlpage .tlghost { fill: none; stroke: #EF9F27; stroke-width: 1; opacity: .22; }
 .tlpage .tldif { fill: none; stroke: #d1d1d6; stroke-width: 1; }
 .tlpage .tlfast { fill: #EF9F27; opacity: .45; } .tlpage .tlslow { fill: #378ADD; opacity: .5; }
 .tlpage .tlnums p { margin: 0 0 6px; }
 .tlpage .tlmeta { font-size: 12px; color: #8fa39a; }
 .tlpage .tlbig { font-size: 54px; font-weight: 600; line-height: 1; margin: 4px 0 0 !important; } .tlpage .tlbig span { font-size: 22px; color: #8fa39a; }
-.tlpage .tlbig.on { color: #30d158; } .tlpage .tlbig.off { color: #EF9F27; }
+.tlpage .tlbig.on, .tlpage .tlbig.g0, .tlpage .tlwhy.g0 { color: #30d158; } .tlpage .tlbig.off, .tlpage .tlbig.g1, .tlpage .tlwhy.g1 { color: #EF9F27; } .tlpage .tlbig.g2, .tlpage .tlwhy.g2 { color: #ff6b5a; }
 .tlpage .tlsm { font-size: 11.5px; color: #8fa39a; }
 .tlpage .tlrow { font-size: 15px; } .tlpage .tlrow b.g { color: #30d158; } .tlpage .tlrow b.a { color: #EF9F27; } .tlpage .tlrow small { color: #8fa39a; font-size: 11.5px; }
 .tlpage .tlverd { font-size: 15px; font-weight: 600; line-height: 1.35; margin-top: 8px !important; }
 .tlpage .tlkey span { white-space: nowrap; }
 .tlpage .tlkey { font-size: 11px; color: #8fa39a; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.tlpage .tlkey .k { display: inline-block; width: 14px; height: 0; border-top: 2px solid #EF9F27; margin-right: 2px; } .tlpage .tlkey .k.pre { border-top: 2px dashed #e8efe9; }
+.tlpage .tlkey .k { display: inline-block; width: 14px; height: 0; border-top: 2px solid #EF9F27; margin-right: 2px; } .tlpage .tlkey .k.pre { height: 9px; border: 0; background: #30d158; opacity: .35; } .tlpage .tlkey .k.act { border-top: 2px dashed #EF9F27; } .tlpage .tlkey .k.win { height: 5px; border: 0; border-radius: 2px; background: #30d158; opacity: .6; }
 .tlpage .tlkey .k.slow { height: 9px; border: 0; background: #378ADD; opacity: .6; } .tlpage .tlkey .k.fast { height: 9px; border: 0; background: #EF9F27; opacity: .6; }
 @media (orientation: landscape) { .tlpage { padding-top: 8px; } .tlpage .tltop { margin-bottom: 2px; } .tlpage .tll { margin: 2px 0 0; } .tlpage .tlbig { font-size: 46px; } .tlpage .tlrow, .tlpage .tlverd { font-size: 14px; } }
 .tpcard .tplegend u.w, .tpcard .tplegend u.o { display: inline-block; width: 10px; height: 10px; }

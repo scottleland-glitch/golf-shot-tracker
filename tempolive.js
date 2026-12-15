@@ -68,6 +68,21 @@
     return { v: out, hit: Math.round((tb + tf) / dt), top: Math.round(tb / dt) };
   }
 
+  /** v343 (Scott): green / amber / red – the same rule as the watch's Check card (TempoTrainer.grade). g: 0 green, 1 amber, 2 red.
+   *  Red: outside 1.8–2.2:1 (as shown, one decimal), or clearly slowing into the ball. Amber: outside 1.9–2.1:1, or the forward stroke peaking 20 ms+ before the strike. */
+  var WIN = { RED_LO: 1.8, RED_HI: 2.2, AMB_LO: 1.9, AMB_HI: 2.1, EARLY_MS: 20 };
+  function grade(M) {
+    if (M.ratio == null) return { g: 2, why: 'No stroke' };
+    var r = Math.round(M.ratio * 10) / 10; // graded on the ratio as shown (one decimal), so 1.79 shows 1.8 and is amber, not red
+    if (M.decel) return { g: 2, why: 'Slowing into ball' };
+    if (r < WIN.RED_LO) return { g: 2, why: 'Slow through' };
+    if (r > WIN.RED_HI) return { g: 2, why: 'Quick through' };
+    if (M.peakVsHit < -WIN.EARLY_MS) return { g: 1, why: 'Easing off' };
+    if (r < WIN.AMB_LO) return { g: 1, why: 'A bit slow through' };
+    if (r > WIN.AMB_HI) return { g: 1, why: 'A bit quick through' };
+    return { g: 0, why: 'Good' };
+  }
+
   /** One line in plain words. */
   function verdict(M, tb, tf) {
     var bits = [], dB = M.back - tb, dF = M.fwd - tf;
@@ -95,7 +110,9 @@
       if (opts.fill != null) { var D = series[opts.fill].v, up = 'M' + X(0) + ' ' + Y(0), dn = up;
         D.forEach(function (x, i) { up += ' L' + X(i).toFixed(1) + ' ' + Y(Math.max(0, x)).toFixed(1); dn += ' L' + X(i).toFixed(1) + ' ' + Y(Math.min(0, x)).toFixed(1); });
         h += '<path d="' + up + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlfast"/><path d="' + dn + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlslow"/>'; }
-      series.forEach(function (s) { h += '<path d="' + s.v.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); }).join(' ') + '" class="' + s.cls + '" vector-effect="non-scaling-stroke"/>'; });
+      if (opts.band) h += '<rect x="' + X(opts.band.a).toFixed(1) + '" y="' + (bot + 1) + '" width="' + Math.max(2, X(opts.band.b) - X(opts.band.a)).toFixed(1) + '" height="5" rx="2" class="tlwin"/>'; // v343: the impact window
+      series.forEach(function (s) { if (s.area) { h += '<path d="M' + X(0) + ' ' + Y(0) + ' ' + s.v.map(function (x, i) { return 'L' + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); }).join(' ') + ' L' + X(s.v.length - 1).toFixed(1) + ' ' + Y(0) + ' Z" class="' + s.cls + '"/>'; return; }
+        h += '<path d="' + s.v.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); }).join(' ') + '" class="' + s.cls + '" vector-effect="non-scaling-stroke"/>'; });
       return h + '</svg>';
     }
     function html() {
@@ -111,15 +128,16 @@
       for (var i = 0; i < n; i++) { var a = st + i < v.length ? v[st + i] : 0, p = i < P.v.length ? P.v[i] : 0; A.push(Math.abs(a)); Pv.push(Math.abs(p)); dif.push(Math.abs(a) - Math.abs(p)); pa += a * dt; pp += p * dt; pathA.push(pa * 180 / Math.PI); pathP.push(pp * 180 / Math.PI); }
       var ghosts = L.slice(-4, -1).filter(function (x) { return x.id !== last.id; }).map(function (g) { var gv = vel(g.hf), gs = g.hf.i[0], o = [], gp = 0; for (var k = 0; k < n; k++) { var x = gs + k < gv.length ? gv[gs + k] : 0; gp += x * dt; o.push(gp * 180 / Math.PI); } return { v: o, cls: 'tlghost' }; });
       var marks = [{ i: hf.i[1] - st, t: 'top' }, { i: P.hit, t: 'target strike', cls: 'tgt' }, { i: hf.i[2] - st, t: 'your strike', cls: 'you' }];
-      var ph = { pace: 'Finding your pace', train: 'Taps on', fade: last.tap ? 'Fading – taps' : 'Fading – no taps', validate: 'Validate' }[last.ph] || '';
+      var ph = { pace: 'Finding your pace', train: 'Taps on', fade: last.tap ? 'Fading – taps' : 'Fading – no taps', validate: 'Validate', check: 'Check' }[last.ph] || '';
+      var GR = grade(M), wb = Math.round((tb + tb / WIN.RED_HI) / dt), we = Math.round((tb + tb / WIN.RED_LO) / dt); // v343: grade, and the impact window (1.8–2.2:1) on the speed chart
       var ok = function (d, tol) { return Math.abs(d) <= tol; };
       h += '<div class="tlgrid"><div class="tlcharts">' +
-        '<p class="tll">Stroke path</p>' + chart('tlpath', 170, ghosts.concat([{ v: pathP, cls: 'tlpre' }, { v: pathA, cls: 'tlact' }]), { label: 'Stroke path', marks: marks, W: WW(170) }) +
-        '<p class="tll">Speed</p>' + chart('tlspeed', 170, [{ v: Pv, cls: 'tlpre' }, { v: A, cls: 'tlact' }], { label: 'Speed', marks: marks, floor0: true, W: WW(170) }) +
+        '<p class="tll">Stroke path</p>' + chart('tlpath', 170, ghosts.concat([{ v: pathP, cls: 'tlpre' }, { v: pathA, cls: 'tlact g' + GR.g }]), { label: 'Stroke path', marks: marks, W: WW(170) }) +
+        '<p class="tll">Speed</p>' + chart('tlspeed', 170, [{ v: Pv, cls: 'tlprea', area: true }, { v: A, cls: 'tlact g' + GR.g }], { label: 'Speed', marks: marks, floor0: true, W: WW(170), band: { a: wb, b: we } }) +
         '<p class="tll">Speed difference <span>(yours − prescribed)</span></p>' + chart('tldiff', 170, [{ v: dif, cls: 'tldif' }], { label: 'Speed difference', marks: marks, fill: 0, W: WW(170) }) +
         '</div><div class="tlnums">' +
         '<p class="tlmeta">' + esc(ph) + ' · stroke ' + last.n + '</p>' +
-        '<p class="tlbig ' + (last.beat === false ? 'off' : last.beat ? 'on' : '') + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span>:1</span></p><p class="tlsm">target 2:1</p>' +
+        '<p class="tlbig g' + GR.g + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span>:1</span></p><p class="tlsm"><b class="tlwhy g' + GR.g + '">' + esc(GR.why) + '</b> · target 2:1</p>' +
         '<p class="tlrow">Back <b class="' + (ok(M.back - tb, 0.04) ? 'g' : 'a') + '">' + f2(M.back) + ' s</b> <small>target ' + f2(tb) + '</small></p>' +
         '<p class="tlrow">Through <b class="' + (ok(M.fwd - tf, 0.03) ? 'g' : 'a') + '">' + f2(M.fwd) + ' s</b> <small>target ' + f2(tf) + '</small></p>' +
         '<p class="tlrow">Peak ratio <b class="' + (M.peakRatio >= 1.8 && M.peakRatio <= 3 ? 'g' : 'a') + '">' + (M.peakRatio ? M.peakRatio.toFixed(1) + '×' : '–') + '</b> <small>2–2.5×</small></p>' +
@@ -127,7 +145,7 @@
         (last.late != null ? '<p class="tlrow">Takeaway <b class="' + (ok(last.late, 0.08) ? 'g' : 'a') + '">' + (last.late >= 0 ? '+' : '−') + Math.abs(Math.round(last.late * 1000)) + ' ms</b> <small>vs the first tap</small></p>' : '') +
         '<p class="tlverd">' + esc(verdict(M, tb, tf)) + '</p>' +
         '<p class="tlsm">' + (sh && !sh.model ? 'Prescribed = your own stroke (' + sh.n + ' good stroke' + (sh.n === 1 ? '' : 's') + ') at the target timing.' : 'Prescribed = a model stroke until there are good strokes of yours to learn from.') + '</p>' +
-        '<p class="tlkey"><span><i class="k pre"></i>prescribed</span><span><i class="k act"></i>yours</span><span><i class="k slow"></i>slower</span><span><i class="k fast"></i>faster</span></p>' +
+        '<p class="tlkey"><span><i class="k pre"></i>target</span><span><i class="k act"></i>yours</span><span><i class="k win"></i>impact window</span><span><i class="k slow"></i>slower</span><span><i class="k fast"></i>faster</span></p>' +
         '</div></div></div>';
       return h;
     }
@@ -144,6 +162,6 @@
     return { html: html, act: act, arrived: arrived };
   }
 
-  var api = { measures: measures, shapeOf: shapeOf, modelShape: modelShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
+  var api = { grade: grade, WIN: WIN, measures: measures, shapeOf: shapeOf, modelShape: modelShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOLIVE = api;
 })(this);
