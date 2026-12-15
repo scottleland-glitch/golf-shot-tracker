@@ -39,15 +39,18 @@ function prefix(sel) {
 }
 const SELECTED = /\.(on|sel|active|selected|cur)\b|:checked|aria-(checked|pressed|selected)="?true/;
 const ALREADY_DARK = /\.tlpage\b/; // v329: the Tempo practice live view is dark in both themes (made for a TV) – no dark twin
+// v343 (Scott): the step-by-step shot entry is black in both themes – its rules get a dark twin with the SAME colours (so they still beat the dark twins of the general rules)
+const SAME_DARK = /body\.stepdark\b|\.stepcard\b|\.sthole\b|\.stholecard\b/;
+const sameDark = (sel) => sel.split(',').every((s) => SAME_DARK.test(s));
 function darkRule(r) {
   if (ALREADY_DARK.test(r.sel)) return '';
-  const out = [], picked = SELECTED.test(r.sel);
+  const out = [], same = sameDark(r.sel), picked = SELECTED.test(r.sel);
   for (const d of decls(r.body)) {
     const k = d.indexOf(':'); if (k < 0) continue; const p = d.slice(0, k).trim(), v = d.slice(k + 1).trim();
     let role = THEME.roleOf(p); if (!role) continue; if (picked && role === 'bg') role = 'raise';
     // every colour declaration is repeated (changed or not), so the dark rules keep the same order as styles.css –
     // otherwise a plain dark rule (html.dark .sw) would beat a state rule it used to lose to (html body .sw.on)
-    out.push('  ' + p + ': ' + (RXC.test(v) ? THEME.mapValue(v, role) : v) + ';');
+    out.push('  ' + p + ': ' + (!same && RXC.test(v) ? THEME.mapValue(v, role) : v) + ';');
   }
   return out.length ? prefix(r.sel) + ' {\n' + out.join('\n') + '\n}' : '';
 }
