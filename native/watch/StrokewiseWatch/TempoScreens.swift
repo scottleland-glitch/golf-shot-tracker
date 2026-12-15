@@ -149,7 +149,7 @@ struct TempoScreen: View {
     }
 }
 
-/// v343: the stroke after a putt – the 2:1 target shaded, your stroke dashed on top, both from takeaway on the same time grid.
+/// v343: the stroke after a putt – the 2:1 target shaded, your stroke (a thin solid line, v347) on top, both from takeaway on the same time grid.
 struct TempoCheck: View {
     let card: TempoTrainer.Card
     static func color(_ g: Int) -> Color { g == 0 ? Theme.greenBright : g == 1 ? Theme.amber : Theme.red }
@@ -157,7 +157,7 @@ struct TempoCheck: View {
         let n = Swift.max(card.act.count, card.tgt.count), top = Swift.max(card.act.max() ?? 0, card.tgt.max() ?? 0, 0.01) * 1.08
         return ZStack {
             TempoCurve(v: card.tgt, n: n, top: top, closed: true).fill(Theme.greenBright.opacity(0.35))
-            TempoCurve(v: card.act, n: n, top: top, closed: false).stroke(TempoCheck.color(card.grade), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [4, 2.5]))
+            TempoCurve(v: card.act, n: n, top: top, closed: false).stroke(TempoCheck.color(card.grade), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)   // v347: thin solid line)
         }
     }
 }
