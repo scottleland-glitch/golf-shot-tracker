@@ -1,7 +1,7 @@
-const { chromium } = require('playwright'); const { spawn } = require('child_process');
-const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js');
+const { chromium } = require('playwright-core'); const { spawn } = require('child_process');
+const ARC = require('./fixtures/arcade-78.js');
 (async () => {
-  const PORT = 8971, assert = require('assert'), srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: '/home/claude/golf-app', stdio: 'ignore' }); await new Promise(r => setTimeout(r, 1200));
+  const PORT = 8971, assert = require('assert'), srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: __dirname + '/../', stdio: 'ignore' }); await new Promise(r => setTimeout(r, 1200));
   const now = Date.now(), day = 864e5, N = 22, rounds = [], prac = [];
   const pm = w => 60 + 45 * Math.sin(w / 2.3); // putting practice minutes per week (w = week index, oldest 0)
   let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -16,21 +16,22 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js');
     prac.push({ id: 'pl' + w, date: d, player: 'Scott', spoke: 'lag', focus: '', min: Math.round(pm(w) * .55), feel: ['great', 'ok', 'off'][w % 3], type: w % 2 ? 'game' : 'reps' }, { id: 'ps' + w, date: d, player: 'Scott', spoke: 'short', focus: '', min: Math.round(pm(w) * .45) },
       { id: 'pc' + w, date: d, player: 'Scott', spoke: 'chip', focus: '', min: 20 + (w % 4) * 10 }, { id: 'pd' + w, date: d, player: 'Scott', spoke: 'drive', focus: '', min: 30 + (w % 3) * 15 });
   }
-  const b = await chromium.launch({  });
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto('http://127.0.0.1:' + PORT + '/?x=' + now);
   await page.evaluate(({ R, P }) => { localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); localStorage.setItem('golfsg.practice.v1', JSON.stringify(P)); localStorage.setItem('golfsg.mybench.v1', JSON.stringify({ Scott: 'd1w' })); }, { R: rounds, P: prac });
   await page.reload(); await page.waitForSelector('#home'); await page.click('#tbmygame'); await page.waitForSelector('#mygame');
   const ok = m => console.log('  ✓ ' + m);
-  await page.click('#qgotrends'); await page.waitForSelector('#trendspage'); assert.match(await page.textContent('#trback'), /My Game/); assert.match(await page.textContent('#trpatience'), /The dashed line starts after 3 rounds/); assert.match(await page.textContent('#trlede'), /next 3 weeks/);
+  await page.click('#qgotrends'); await page.waitForSelector('#trendspage'); assert.match(await page.textContent('#trback'), /My Game/); assert.doesNotMatch(await page.textContent('#trendspage'), /heading|next 3 weeks|Why:|≈/, 'v344: looks back only');
   const keys = await page.$$eval('#trendspage .trcard2', e => e.map(x => x.dataset.k)); assert.strictEqual(keys[0], 'total', 'total practice vs score first'); assert.strictEqual(keys.length, 7, 'total + six areas ' + keys);
   assert.deepStrictEqual(keys.slice(1).sort(), ['bunker', 'chip', 'drive', 'irons', 'putt', 'wedges'].sort());
-  const lag = await page.$('#trendspage .trcard2[data-k="putt"]:not(.trnone)'); assert.ok(lag, 'putting has a trend'); assert.strictEqual(await lag.$$eval('.trmid', e => e.length), 1, 'one dashed line'); assert.ok(await lag.$('.trend'), 'end dot');
-  assert.strictEqual(await page.$$eval('#trendspage .trband, #trendspage .trwhat, #trendspage .trconf, #trendspage .trprmid, #trendspage .trdip', e => e.length), 0, 'no band, no ± practice lines, no confidence, no dips');
-  assert.match(await page.textContent('#trendspage .trcard2[data-k="putt"] .trh span'), /^[+−]\d\.\d|^0\.0/); assert.match(await page.textContent('#trendspage .trcard2[data-k="total"] .trh span'), /^≈ \d+ by \w{3} \d+$/);
-  assert.match(await page.textContent('#trendspage .trcard2[data-k="putt"] .trwhy'), /^Why: (Holding steady|Improving|Slipping) – last 3 rounds [+−]\d\.\d · practice/);
+  const lag = await page.$('#trendspage .trcard2[data-k="putt"]:not(.trnone)'); assert.ok(lag, 'putting has a trend'); assert.strictEqual(await page.$$eval('#trendspage .trmid, #trendspage .trend, #trendspage .trfuture, #trendspage .trtoday', e => e.length), 0, 'no forecast drawn');
+  assert.match(await page.textContent('#trendspage .trcard2[data-k="putt"] .trh span'), /^Last 3: ([+−]\d\.\d|0\.0)$/); assert.match(await page.textContent('#trendspage .trcard2[data-k="total"] .trh span'), /^Last 3: \d+\.\d$/);
+  assert.match(await page.textContent('#trendspage .trcard2[data-k="total"] .trsay'), /^(Holding steady|Improving|Slipping) – last 3 rounds \d+\.\d, the 10 before \d+\.\d\.$/);
+  { const A = await page.$$eval('#trendspage .trcard2:not(.trnone)', e => e.slice(1).map(x => parseFloat(x.querySelector('.trh span').textContent.replace('Last 3: ', '').replace('−', '-')))); assert.ok(A.every((v, i) => !i || v >= A[i - 1]), 'weakest area now first: ' + A); }
   assert.ok(await page.$('#trendspage .trcard2[data-k="total"] .trdot2:not(.tour)'), 'v258: a dot per round, open for non-tournament rounds');
-  ok('Trends: total first, six areas, one dashed line each with a Why line, no band or confidence');
+  if (process.argv[2]) { require('fs').mkdirSync(process.argv[2], { recursive: true }); await page.screenshot({ path: process.argv[2] + '/a.png' }); }
+  ok('Trends: total first, six areas, no forecast, last 3 rounds against the 10 before');
   // v197: tap a week's dot → its rounds (the weekly number is their average)
   await page.locator('#trendspage .trcard2[data-k="total"] .trhit').last().dispatchEvent('click'); await page.waitForSelector('#trwk');
   const wk = await page.$$eval('#trwk li', e => e.map(x => [x.querySelector('span').textContent, x.querySelector('b') && x.querySelector('b').textContent]));
@@ -59,13 +60,12 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js');
   await page.click('#qgotrends'); await page.waitForSelector('#trendspage'); const pc = '#trendspage .trcard2[data-k="putt"]';
   assert.ok(await page.$(pc + ' .trles.big'), 'lesson marker'); assert.match(await page.textContent(pc + ' .trlestx'), /Putting stroke/); ok('Trends: lesson marker');
   await page.click('#trback');
-  // a new player: 2 rounds → just the lines and a countdown to the dashed line
+  // a new player: 2 rounds → just the lines
   await page.evaluate(() => { const R = JSON.parse(localStorage.getItem('golfsg.rounds.v1')), P = JSON.parse(localStorage.getItem('golfsg.practice.v1')), cut = Date.now() - 2 * 7 * 864e5 + 3 * 864e5;
     localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R.filter(r => Date.parse(r.date) > cut))); localStorage.setItem('golfsg.practice.v1', JSON.stringify(P.filter(p => Date.parse(p.date) > cut))); });
   await page.reload(); await page.click('#tbmygame'); await page.click('#qgotrends'); await page.waitForSelector('#trendspage');
-  const early = await page.$$eval('#trendspage .trcard2.trearly', e => e.map(x => [x.dataset.k, x.querySelector('.trsoon').textContent, !!x.querySelector('svg .trsg'), x.querySelector('.trfoot').textContent, !!x.querySelector('.trmid')]));
-  assert.ok(early.length >= 3, JSON.stringify(early));
-  early.forEach(r => { assert.match(r[1], /^2 of 3 rounds$/); assert.ok(r[2], 'history line drawn'); assert.ok(!r[4], 'no dashed line yet'); assert.strictEqual(r[3], '1 more round until the dashed line.'); });
-  ok('2 rounds: ' + early.length + ' cards with just the lines and a countdown');
+  const early = await page.$$eval('#trendspage .trcard2:not(.trnone)', e => e.map(x => [x.querySelector('.trh span').textContent, !!x.querySelector('svg .trsg'), x.querySelector('.trsay').textContent]));
+  assert.ok(early.length >= 3, JSON.stringify(early)); early.forEach(r => { assert.match(r[0], /^Last 2: /); assert.ok(r[1], 'history line drawn'); assert.strictEqual(r[2], '4 more rounds to compare with your earlier ones.'); });
+  ok('2 rounds: ' + early.length + ' cards with the lines and how many rounds until a comparison');
   assert.deepStrictEqual(errs, []); await b.close(); srv.kill(); console.log('PASS trends-focused');
 })().catch(e => { console.error(e); process.exit(1); });

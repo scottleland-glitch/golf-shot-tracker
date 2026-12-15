@@ -225,10 +225,13 @@
 // v340: watch – tempo trainer tap strength (Light / Strong / Max).
 // v341: watch – stroke direction from the first clear movement (a real putt was thrown out as one direction only).
 // v342: putting speed by slope – 0–3 ft range of its own, and the summary split into lines (misses short / hole high / long, with 3-putts).
-// v343: tempo Check – a graded card on the watch after each putt (tap code, ratio, stroke over the shaded 2:1 target); the phone's live view uses the same grade, shaded target and impact window. Tempo page text larger; chart labels that would touch drop to a second row.
-// v344: tempo – the follow-the-buzz trainer removed; Start on the watch = just putt and see the card. Sessions sent to the phone as kind 'check' (count as putting practice).
-// v345: putt detection jolt first (Scott) – strike, spike dies away, still before (3.2 s look-back), one plane back then through, two humps, strike in the forward stroke's end, still after, durations and ratio. No strike = not a putt.
-const CACHE = 'golf-sg-v345';
+// v343: the black shot entry looks the same in Light and Dark (Dark had turned it grey-brown); bottom bar and table heads readable on it.
+// v344: Trends looks back only – the dashed 3-week forecast is gone from the graphs; each card compares the last 3 rounds with the 10 before.
+// v345: no forecasts anywhere – the Home card, Keep an eye on, the practice plan and the coach's slipping tag use your last 3 rounds against the 10 before.
+// v346: tempo Check – a graded card on the watch after each putt (tap code, ratio, stroke over the shaded 2:1 target); the phone's live view uses the same grade, shaded target and impact window. Tempo page text larger; chart labels that would touch drop to a second row.
+// v346: tempo – the follow-the-buzz trainer removed; Start on the watch = just putt and see the card. Sessions sent to the phone as kind 'check' (count as putting practice).
+// v346: putt detection jolt first (Scott) – strike, spike dies away, still before (3.2 s look-back), one plane back then through, two humps, strike in the forward stroke's end, still after, durations and ratio. No strike = not a putt.
+const CACHE = 'golf-sg-v346';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

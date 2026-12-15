@@ -2979,16 +2979,11 @@ html body .trnote { margin: 4px 6px 12px; font-size: 12px; }
 .trchart { display: block; width: 100%; height: auto; }
 .trchart .trax { font-size: 9.5px; fill: #5b6b78; font-weight: 600; } .trchart .trax.now { fill: #17301f; }
 .trchart .trpl { font-size: 10.5px; font-weight: 700; fill: #23384d; } .trchart .trpl.pr { fill: #2c5aa0; }
-.trchart .trslip { fill: rgba(208, 96, 79, .15); } .trchart .trfuture { fill: rgba(255, 255, 255, .35); } .trchart .trfuture.bad { fill: rgba(208, 96, 79, .10); }
 .trchart .trzero, .trchart .trbase { stroke: rgba(40, 60, 80, .28); stroke-width: 1; }
 .trchart .trnorm { stroke: #17301f; stroke-dasharray: 4 3; opacity: .4; } .trchart .trnormp { stroke: #2c5aa0; stroke-dasharray: 4 3; opacity: .5; }
 .trchart .trsg { fill: none; stroke: #17301f; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: round; } .trchart .trdot { fill: #17301f; opacity: .28; }
 .trchart .trpr { fill: none; stroke: #4a7fd0; stroke-width: 2.3; stroke-linejoin: round; stroke-linecap: round; } .trchart .trdotp { fill: #4a7fd0; opacity: .38; }
-.trchart .trband { fill: rgba(74, 127, 208, .13); } .trchart .trup { fill: none; stroke: #1f9d55; stroke-width: 1.6; } .trchart .trdn { fill: none; stroke: #d0604f; stroke-width: 1.6; }
 .trchart .trup.thin, .trchart .trdn.thin { stroke-width: 1.3; }
-.trchart .trmid { fill: none; stroke: #17301f; stroke-width: 2.3; stroke-dasharray: 6 4; stroke-linejoin: round; } .trchart .trprmid { fill: none; stroke: #4a7fd0; stroke-width: 2.1; stroke-dasharray: 6 4; }
-.trchart .trtoday { stroke: #17301f; opacity: .3; }
-.trchart .trtag { font-size: 9.5px; font-weight: 700; fill: #17301f; } .trchart .trtag.up { fill: #1f6b3a; } .trchart .trtag.down, .trchart .trtag.bad { fill: #b0473f; }
 .trchart .trgrid2 { stroke: rgba(40, 60, 80, .09); stroke-width: 1; }
 html body .trcard .trcat { font-size: 18px; margin: 0 2px 4px; }
 html body .trrow { padding: 6px 0 2px; } html body .trrow + .trrow { border-top: 1px solid rgba(23, 48, 31, .08); }
@@ -3008,19 +3003,11 @@ html body .trrow .trhead b { font-size: 15px; } html body .trrow .trhead span { 
 /* v195: Trends – patience line, countdown cards, lessons, expected dips (amber, not red) */
 html body .trpatience { margin: 0 4px 10px; font-size: 13px; line-height: 1.4; color: #2f5a44; font-weight: 500; }
 html body .trcard2 .trh span.exp, html body .trcard2 .trh span.trsoon { color: #a06a12; }
-html body .trcard2.trearly .trfoot { margin-top: 4px; }
 .trprog { height: 6px; margin: 2px 6px 0; border-radius: 999px; background: rgba(23, 48, 31, .1); overflow: hidden; }
 .trprog i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f9d6d, #1f6f4a); }
-.trchart .trslip.exp { fill: rgba(222, 160, 40, .16); } .trchart .trdip { fill: rgba(222, 160, 40, .14); }
-.trchart .trtag.exp { fill: #a06a12; }
 .trchart .trles { stroke: #0f7a83; stroke-width: 1; stroke-dasharray: 2 3; } .trchart .trles.big { stroke-width: 1.6; stroke-dasharray: none; }
 .trchart .trlestx { font-size: 8.5px; font-weight: 700; fill: #0b5f66; }
 /* v196: Trends – the band is confidence (red → amber → green); no colour for better / worse */
-.trchart .trband.low { fill: rgba(208, 96, 79, .22); } .trchart .trband.mid { fill: rgba(222, 160, 40, .24); } .trchart .trband.high { fill: rgba(63, 150, 96, .24); }
-.trchart .trwhat { fill: none; stroke: #6f7d88; stroke-width: 1.3; stroke-dasharray: 3 3; } .trchart .trwhat.thin { stroke-width: 1.1; }
-.trchart .trtag.what { fill: #4d5b66; }
-.trchart .trdip { fill: rgba(15, 122, 131, .10); } .trchart .trtag.exp { fill: #0b5f66; }
-html body .trconf { margin: -2px 4px 2px; font-size: 12px; font-weight: 700; } html body .trconf.low { color: #b0473f; } html body .trconf.mid { color: #a06a12; } html body .trconf.high { color: #2f7a4c; }
 html body .trlede b.cl { color: #b0473f; } html body .trlede b.cm { color: #a06a12; } html body .trlede b.ch { color: #2f7a4c; }
 /* v197: tap a week's dot */
 .trchart .trhit { fill: transparent; cursor: pointer; } .trchart .trsel { fill: none; stroke: #17301f; stroke-width: 1.6; }
@@ -3273,8 +3260,6 @@ html body #cmpage .topbar .cmteam { display: block; white-space: nowrap; overflo
 html body #cmpage .topbar #cmhome { white-space: nowrap; } html body #cmpage .topbar .cmteam { max-width: 170px; }
 /* v218: Trends – one dashed line 3 weeks out; open dots = practice rounds; the Why line */
 html body .trchart .trdot { opacity: .55; } html body .trchart .trdot.pr { fill: #fff; stroke: #17301f; stroke-width: 1.3; opacity: .8; }
-html body .trchart .trend { fill: #17301f; } html body .trchart .trmid { stroke-width: 2.6; stroke-dasharray: 7 5; }
-html body .trwhy b { font-weight: 700; }
 /* v221: Practice page from the top down – Your week ahead · Your game and your training · This week · More */
 html body .wacard { position: relative; border: 2px solid #1f6f4a; padding-top: 16px; }
 html body .wax { position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 0; background: rgba(23, 48, 31, .08); color: #17301f; font-size: 15px; box-shadow: none; }
@@ -4455,3 +4440,10 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tvpage .tvtruth button.on { background: #1f73c9; border-color: #1f73c9; color: #fff; }
 .tvpage .tvft td { text-align: center; } .tvpage .tvft td:first-child { text-align: left; } .tvpage .tvft td.ok { color: #187a42; font-weight: 700; } .tvpage .tvft td.bad { color: #b23a26; font-weight: 700; }
 .tvpage .tvdecel { color: #b5731a; font-weight: 600; } /* v339: coaching note, not a filter */
+/* v343 (Scott): the black shot entry is the same in Light, Dark and Match iPhone (tools/make-dark.js leaves its colours alone); the bottom bar, table heads and SG chips set here so they read on black in both */
+html body.stepdark #roundbar .rbbtn, html body.stepdark #roundbar .rbbtn span { color: #a6a6a6 !important; }
+html body.stepdark #roundbar .rbbtn.on, html body.stepdark #roundbar .rbbtn.on span { color: #fff !important; }
+html body.stepdark .roundpage.holepage .thead, html body.stepdark .roundpage.holepage .thead span { color: #8a8a8a !important; border-color: #222 !important; }
+html body.stepdark .roundpage.holepage .tline .t-n { color: #8a8a8a !important; }
+html body.stepdark .roundpage.holepage .tline .sgchip.pos { background: rgba(52, 199, 89, .24) !important; color: #6ff09a !important; }
+html body.stepdark .roundpage.holepage .tline .sgchip.neg { background: rgba(255, 99, 88, .24) !important; color: #ff8f85 !important; }
