@@ -5727,15 +5727,6 @@ html.dark .trchart .trpl {
 html.dark .trchart .trpl.pr {
   fill: #2c5aa0;
 }
-html.dark .trchart .trslip {
-  fill: rgba(208, 96, 79, 0.15);
-}
-html.dark .trchart .trfuture {
-  fill: rgba(39, 38, 35, 0.35);
-}
-html.dark .trchart .trfuture.bad {
-  fill: rgba(208, 96, 79, 0.1);
-}
 html.dark .trchart .trzero, html.dark .trchart .trbase {
   stroke: rgba(222, 221, 219, 0.28);
 }
@@ -5758,37 +5749,6 @@ html.dark .trchart .trpr {
 }
 html.dark .trchart .trdotp {
   fill: #4a7fd0;
-}
-html.dark .trchart .trband {
-  fill: rgba(74, 127, 208, 0.13);
-}
-html.dark .trchart .trup {
-  fill: none;
-  stroke: #1f9d55;
-}
-html.dark .trchart .trdn {
-  fill: none;
-  stroke: #d0604f;
-}
-html.dark .trchart .trmid {
-  fill: none;
-  stroke: #e9e8e6;
-}
-html.dark .trchart .trprmid {
-  fill: none;
-  stroke: #4a7fd0;
-}
-html.dark .trchart .trtoday {
-  stroke: #e9e8e6;
-}
-html.dark .trchart .trtag {
-  fill: #e9e8e6;
-}
-html.dark .trchart .trtag.up {
-  fill: #9fe3b7;
-}
-html.dark .trchart .trtag.down, html.dark .trchart .trtag.bad {
-  fill: #b0473f;
 }
 html.dark .trchart .trgrid2 {
   stroke: rgba(222, 221, 219, 0.09);
@@ -5832,51 +5792,11 @@ html.dark .trprog {
 html.dark .trprog i {
   background: linear-gradient(90deg, #4f9d6d, #1f6f4a);
 }
-html.dark .trchart .trslip.exp {
-  fill: rgba(222, 160, 40, 0.16);
-}
-html.dark .trchart .trdip {
-  fill: rgba(222, 160, 40, 0.14);
-}
-html.dark .trchart .trtag.exp {
-  fill: #a06a12;
-}
 html.dark .trchart .trles {
   stroke: #95e6ec;
 }
 html.dark .trchart .trlestx {
   fill: #98e6ed;
-}
-html.dark .trchart .trband.low {
-  fill: rgba(208, 96, 79, 0.22);
-}
-html.dark .trchart .trband.mid {
-  fill: rgba(222, 160, 40, 0.24);
-}
-html.dark .trchart .trband.high {
-  fill: rgba(63, 150, 96, 0.24);
-}
-html.dark .trchart .trwhat {
-  fill: none;
-  stroke: #c3c1bd;
-}
-html.dark .trchart .trtag.what {
-  fill: #d1d0cd;
-}
-html.dark .trchart .trdip {
-  fill: rgba(149, 230, 236, 0.1);
-}
-html.dark .trchart .trtag.exp {
-  fill: #98e6ed;
-}
-html.dark body .trconf.low {
-  color: #f48b7b;
-}
-html.dark body .trconf.mid {
-  color: #ecca93;
-}
-html.dark body .trconf.high {
-  color: #d4d2cf;
 }
 html.dark body .trlede b.cl {
   color: #f48b7b;
@@ -6571,9 +6491,6 @@ html.dark body #cmpage .topbar .cminv {
 html.dark body .trchart .trdot.pr {
   fill: #272623;
   stroke: #e9e8e6;
-}
-html.dark body .trchart .trend {
-  fill: #e9e8e6;
 }
 html.dark body .wacard {
   border: 2px solid #96e2bf;

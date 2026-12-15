@@ -7,7 +7,7 @@
  *    line, high / low side using the putt's read) and the test's own notes. Rounds and test agreeing = the strongest focus.
  *    v233: a chip or lag putt that finishes inside 3 ft is a good result, not a miss. Recent shots count more (45-day half-life).
  *    Every note says where it comes from, and the latest round is checked against the window: "may be turning around" / "new".
- * 3. MOMENTUM – Trends: slipping areas get more, areas that respond to practice a little more.
+ * 3. MOMENTUM – Trends: areas that slipped over the last 3 rounds (against the 10 before) get more.
  * 4. FEEDBACK – "off" sessions keep an area in; "great" every time on plain reps → try a game / pressure version.
  * 5. COACH – lesson homework stays at the top: ~4 weeks after a big change, ~2 after a fine-tune.
  * TIME – the budget is your average week over the last 30 days. Each area gets a share by need; every day it's needed and
@@ -258,7 +258,7 @@
     var TR = {}; ((ctx.trends && ctx.trends.areas) || []).forEach(function (t) { TR[t.k] = t; });
     var L21 = logs.filter(function (e) { return now - Date.parse(e.date) <= 21 * DAY; });
     keys.forEach(function (k) { var a = A[k], t = TR[TREND_K[k]], m = 1, notes = [];
-      if (t && t.ok && t.heading) { m *= 1.3; notes.push('slipping in Trends'); } else if (t && t.ok && t.link) m *= 1.1;
+      if (t && t.look && t.look.dir === 'worse') { m *= 1.3; notes.push('slipped in your last 3 rounds'); } // v345: from real rounds, not a forecast
       var mine = L21.filter(function (e) { return e.spoke === k; }), off = mine.filter(function (e) { return e.feel === 'off'; }).length, great = mine.filter(function (e) { return e.feel === 'great'; }).length;
       if (off >= 2 && !great) { m *= 1.1; notes.push('your last sessions felt off'); }
       a.typeTip = mine.length >= 3 && great >= Math.ceil(mine.length * 0.67) && mine.every(function (e) { return !e.type || e.type === 'reps'; }) ? 'Feels easy on plain reps – try a game or pressure version' : '';
