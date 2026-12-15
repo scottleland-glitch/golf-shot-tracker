@@ -27,6 +27,10 @@ final class TempoEngine: ObservableObject {
     private var mm: CMMotionManager? = nil
     private var tasks: [Task<Void, Never>] = []
     private var timer: DispatchSourceTimer? = nil
+    // v347 (Scott: after 7 putts the watch stopped finding them until Tempo was closed and opened again): when the sample stream goes quiet
+    // (it can end without an error when the screen goes dark), the watchdog restarts the sensors. Wall-clock arrival times, on q.
+    private var gotG = Date.distantPast, gotA = Date.distantPast, hadA = false, startedAt = Date()
+    @Published private(set) var restarts = 0
     private var users: Set<String> = []           // "trainer", "round"
     private var armedAt: Double = 0                // round: strokes from here on can be the putt
     static let KEEP = 25.0                         // seconds of samples kept
@@ -112,23 +116,23 @@ final class TempoEngine: ObservableObject {
     // MARK: sensors
 
     private func start() {
-        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll() }
+        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll(); startedAt = Date(); gotG = Date(); gotA = Date(); hadA = false }
         if #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported {
             let bsm = CMBatchedSensorManager()
             tasks.append(Task { [weak self] in
                 do {
                     for try await batch in bsm.deviceMotionUpdates() {
                         let S = batch.map { MotionSample(t: $0.timestamp, x: $0.rotationRate.x, y: $0.rotationRate.y, z: $0.rotationRate.z) }
-                        self?.q.async { self?.gyro.append(contentsOf: S) }
+                        self?.q.async { self?.gyro.append(contentsOf: S); self?.gotG = Date() }
                     }
-                } catch { self?.fallback() }
+                } catch { if !Task.isCancelled { self?.fallback() } }   // v347: a stop (cancel) is not a failure – no fallback stream left running
             })
             if CMBatchedSensorManager.isAccelerometerSupported {
                 tasks.append(Task { [weak self] in
                     do {
                         for try await batch in bsm.accelerometerUpdates() {
                             let A = batch.map { MotionSample(t: $0.timestamp, x: $0.acceleration.x, y: $0.acceleration.y, z: $0.acceleration.z) }
-                            self?.q.async { self?.acc.append(contentsOf: A) }
+                            self?.q.async { self?.acc.append(contentsOf: A); self?.gotA = Date(); self?.hadA = true }
                         }
                     } catch {}
                 })
@@ -138,7 +142,7 @@ final class TempoEngine: ObservableObject {
         }
         let tm = DispatchSource.makeTimerSource(queue: q)
         tm.schedule(deadline: .now() + 0.5, repeating: 0.5)
-        tm.setEventHandler { [weak self] in self?.scan() }
+        tm.setEventHandler { [weak self] in self?.watchdog(); self?.scan() }
         tm.resume()
         timer = tm
         DispatchQueue.main.async { self.running = true }
@@ -154,7 +158,7 @@ final class TempoEngine: ObservableObject {
             guard let dm = dm else { return }
             let g = MotionSample(t: dm.timestamp, x: dm.rotationRate.x, y: dm.rotationRate.y, z: dm.rotationRate.z)
             let a = MotionSample(t: dm.timestamp, x: dm.userAcceleration.x, y: dm.userAcceleration.y, z: dm.userAcceleration.z)
-            self?.q.async { self?.gyro.append(g); self?.acc.append(a) }
+            self?.q.async { self?.gyro.append(g); self?.acc.append(a); self?.gotG = Date(); self?.gotA = Date() }
         }
         mm = m
     }
@@ -164,6 +168,22 @@ final class TempoEngine: ObservableObject {
         timer?.cancel(); timer = nil
         DispatchQueue.main.async { self.running = false }
     }
+
+    /// On the queue: no motion (or no accelerometer) samples for STALE s – the stream has ended; start the sensors again.
+    static let STALE = 5.0
+    private func watchdog() {
+        let now = Date()
+        guard now.timeIntervalSince(startedAt) > TempoEngine.STALE else { return }   // just started, or just restarted
+        guard now.timeIntervalSince(gotG) > TempoEngine.STALE || (hadA && now.timeIntervalSince(gotA) > TempoEngine.STALE) else { return }
+        startedAt = now
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, !self.users.isEmpty else { return }
+            self.restarts += 1
+            self.stop(); self.start()
+        }
+    }
+    /// The app came back to the front (wrist raised): if the stream went quiet while it was away, restart it now rather than at the next check.
+    func wake() { q.async { [weak self] in self?.watchdog() } }
 
     /// On the queue: drop old samples, find strokes in the last WINDOW seconds, report new ones.
     private func scan() {
