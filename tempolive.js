@@ -100,13 +100,15 @@
     function shapeLib() { return shapeOf(env.goodCurves()); }
     function f2(x) { return x == null ? '–' : x.toFixed(2); }
     function chart(id, H, series, opts) {
-      var W = opts.W || 600, x0 = 30, x1 = W - 10, top = 12, bot = H - 22, n = 0, mn = 0, mx = 0;
+      var W = opts.W || 600, x0 = 30, x1 = W - 10, top = 12, bot = H - 40, n = 0, mn = 0, mx = 0; // v344: room for two rows of larger labels
       series.forEach(function (s) { n = Math.max(n, s.v.length); s.v.forEach(function (x) { mn = Math.min(mn, x); mx = Math.max(mx, x); }); });
       if (opts.floor0) mn = 0; var pad = (mx - mn) * 0.08 || 1; mx += pad; if (!opts.floor0) mn -= pad;
       var X = function (i) { return x0 + i / Math.max(1, n - 1) * (x1 - x0); }, Y = function (v) { return top + (mx - v) / (mx - mn) * (bot - top); };
       var h = '<svg class="tlchart" id="' + id + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(opts.label) + '">' +
         '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(0) + '" y2="' + Y(0) + '" class="tl0"/>';
-      (opts.marks || []).forEach(function (m) { h += '<line x1="' + X(m.i) + '" x2="' + X(m.i) + '" y1="' + top + '" y2="' + bot + '" class="tlmark ' + (m.cls || '') + '"/>' + (m.t ? '<text x="' + X(m.i) + '" y="' + (H - 6) + '" class="tlmt ' + (m.cls || '') + '">' + esc(m.t) + '</text>' : ''); });
+      var lastX = -1e9, row = 1; // v344 (Scott: larger text): labels that would touch drop to a second row
+      (opts.marks || []).slice().sort(function (a, b) { return a.i - b.i; }).forEach(function (m) { var xm = X(m.i); if (m.t) { row = (xm - lastX < 8 * (m.t.length + 2) && row === 1) ? 2 : 1; lastX = xm; }
+        h += '<line x1="' + xm + '" x2="' + xm + '" y1="' + top + '" y2="' + bot + '" class="tlmark ' + (m.cls || '') + '"/>' + (m.t ? '<text x="' + xm + '" y="' + (row === 1 ? H - 22 : H - 5) + '" class="tlmt ' + (m.cls || '') + '">' + esc(m.t) + '</text>' : ''); });
       if (opts.fill != null) { var D = series[opts.fill].v, up = 'M' + X(0) + ' ' + Y(0), dn = up;
         D.forEach(function (x, i) { up += ' L' + X(i).toFixed(1) + ' ' + Y(Math.max(0, x)).toFixed(1); dn += ' L' + X(i).toFixed(1) + ' ' + Y(Math.min(0, x)).toFixed(1); });
         h += '<path d="' + up + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlfast"/><path d="' + dn + ' L' + X(D.length - 1) + ' ' + Y(0) + ' Z" class="tlslow"/>'; }
