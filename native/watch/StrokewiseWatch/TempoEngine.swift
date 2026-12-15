@@ -237,7 +237,7 @@ final class TempoTrainer: ObservableObject {
     @Published var cardUp = false
     func beginCheck() {
         newSession()
-        gen += 1; hits = []; pace = []; vals = []; grades = []; ratios = []; card = nil; cardUp = false; lit = 0; phase = .check
+        gen += 1; hits = []; pace = []; vals = []; grades = []; ratios = []; checkLog = []; card = nil; cardUp = false; lit = 0; phase = .check
         let g = gen
         TempoEngine.shared.onReject = nil
         TempoEngine.shared.onStroke = { [weak self] s in
@@ -247,10 +247,19 @@ final class TempoTrainer: ObservableObject {
         TempoEngine.shared.need("trainer", true)
     }
     func ack() { cardUp = false }
+    private var checkLog: [[String: Any]] = []
+    /// v344: a Tempo session for the phone – kind "check", each putt with its grade (0 green · 1 amber · 2 red). Counts as putting practice there.
+    func checkJSON() -> String? {
+        guard !checkLog.isEmpty else { return nil }
+        let o: [String: Any] = ["kind": "check", "sess": sessionId, "min": Swift.max(1, Int(((Date().timeIntervalSince1970 - startedWall) / 60).rounded())), "day": WatchStore.today(), "str": strength, "hits": checkLog]
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return nil }
+        return s
+    }
     private func checked(_ s: TempoStroke) {
         live(s, beat: nil)
         let c = TempoTrainer.card(s, TempoEngine.shared.hifiOf(s), n: grades.count + 1)
         grades.append(c.grade); ratios.append(c.r)
+        checkLog.append(["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "g": c.grade])
         card = c; cardUp = true
         let g = gen
         for k in 0...c.grade { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(k)) { [weak self] in if let self = self, g == self.gen { self.tap(last: true) } } }

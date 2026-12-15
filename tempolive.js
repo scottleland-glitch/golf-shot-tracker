@@ -121,7 +121,7 @@
       var s = S(), L = strokes(), last = s.shown != null ? L.filter(function (x) { return x.id === s.shown; })[0] : L[L.length - 1];
       var h = '<div class="tlpage" id="tlpage"><div class="tltop"><button class="tlback" data-act="tlback" id="tlback">‹ Practice</button><b>Tempo practice</b>' +
         '<span class="tldelay">Show after ' + [0, 1, 2].map(function (d) { return '<button class="' + (s.delay === d ? 'on' : '') + '" data-act="tldelay" data-v="' + d + '">+' + d + ' s</button>'; }).join('') + '</span></div>';
-      if (!last) return h + '<div class="tlempty"><p><b>Start the tempo trainer on your watch.</b></p><p>Each stroke shows up here a moment after you make it. To see it on a TV: Control Center › Screen Mirroring.</p></div></div>';
+      if (!last) return h + '<div class="tlempty"><p><b>Start Tempo on your watch and putt.</b></p><p>Each stroke shows up here a moment after you make it. To see it on a TV: Control Center › Screen Mirroring.</p></div></div>';
       // fit all three charts on one screen: in landscape (a phone on its side, or mirrored to a TV) each chart gets a third of the height
       var land = typeof window !== 'undefined' && window.innerWidth > window.innerHeight, cw = land ? window.innerWidth * 0.66 - 40 : (typeof window !== 'undefined' ? window.innerWidth - 28 : 360);
       var ch = land ? Math.max(70, (window.innerHeight - 70) / 3 - 20) : 0, WW = function (H) { return land ? Math.round(H * cw / ch) : 600; };

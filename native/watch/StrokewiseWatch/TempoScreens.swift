@@ -35,17 +35,10 @@ struct TempoScreen: View {
 
     private var setup: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Tempo trainer").font(.system(size: 17, weight: .semibold))
-            Text("A buzz to get ready, then tap · tap · firm tap: start back, top, strike.").font(.footnote).foregroundColor(.secondary)
-            Stepper(value: $tr.pause, in: 0.5...2.0, step: 0.25) { Text(String(format: "Pause %.2g s", tr.pause)).font(.footnote) }
-            Stepper(value: $tr.rest, in: 3...12, step: 1) { Text(String(format: "Rest %.0f s", tr.rest)).font(.footnote) }
-            HStack(spacing: 4) {
-                Button("Buzz") { tr.cue = 0; WKInterfaceDevice.current().play(.notification) }
-                    .buttonStyle(TileStyle(fill: tr.cue == 0 ? Theme.green : Theme.tile, small: true))
-                Button("3 taps") { tr.cue = 1; WKInterfaceDevice.current().play(.click) }
-                    .buttonStyle(TileStyle(fill: tr.cue == 1 ? Theme.green : Theme.tile, small: true))
-            }
-            Text("Taps").font(.footnote).foregroundColor(.secondary)   // v340: stronger taps – tap one to feel it
+            // v344 (Scott): no buzzes to follow – too hard to time. Just putt, see each stroke over the 2:1 target, and adjust.
+            Text("Tempo").font(.system(size: 17, weight: .semibold))
+            Text("Just putt. After each one: your stroke over the 2:1 target, and 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
+            Text("Result taps").font(.footnote).foregroundColor(.secondary)   // v340: stronger taps – tap one to feel it
             HStack(spacing: 4) {
                 Button("Light") { tr.strength = 0; tr.tap(last: false) }
                     .buttonStyle(TileStyle(fill: tr.strength == 0 ? Theme.green : Theme.tile, small: true))
@@ -54,8 +47,7 @@ struct TempoScreen: View {
                 Button("Max") { tr.strength = 2; tr.tap(last: false) }
                     .buttonStyle(TileStyle(fill: tr.strength == 2 ? Theme.green : Theme.tile, small: true))
             }
-            BigButton(title: "Start") { saved = false; tr.begin() }
-            Button("Check · just putt") { tr.beginCheck() }.buttonStyle(TileStyle(fill: Theme.green, small: true))   // v343: a card after every putt
+            BigButton(title: "Start") { saved = false; tr.beginCheck() }   // v344: Start = just putt (the follow-the-buzz trainer is gone)
             Button("Validate · no buzzes") { tr.beginValidate() }.buttonStyle(TileStyle(small: true))   // v327: compare with video / a sensor
         }
     }
@@ -91,7 +83,7 @@ struct TempoScreen: View {
                 Text(String(format: "Back %.2f · Fwd %.2f", c.b, c.f)).font(.system(size: 11)).foregroundColor(Theme.dim)
                 Button("Next") { tr.ack() }.buttonStyle(TileStyle(small: true)).nextShortcut()
             } else {
-                Text(tr.grades.isEmpty ? "Check" : "Ready").font(.system(size: 16, weight: .semibold))
+                Text(tr.grades.isEmpty ? "Tempo" : "Ready").font(.system(size: 16, weight: .semibold))
                 Text("Hit your next putt. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
                 if !tr.grades.isEmpty {
                     HStack(spacing: 4) {
@@ -100,7 +92,7 @@ struct TempoScreen: View {
                     Text(String(format: "%ld putts · avg %.1f : 1", tr.ratios.count, tr.ratios.reduce(0, +) / Double(tr.ratios.count))).font(.system(size: 11)).foregroundColor(Theme.dim)
                 }
                 if !eng.running { Text("Starting the sensors…").font(.footnote).foregroundColor(Theme.amber) }
-                Button("End") { tr.stop() }.buttonStyle(TileStyle(small: true))
+                Button("End") { if !tr.grades.isEmpty, let j = tr.checkJSON() { store.logTempo(j) }; tr.stop() }.buttonStyle(TileStyle(small: true))   // v344: the session to the phone (counts as putting practice)
             }
         }
     }

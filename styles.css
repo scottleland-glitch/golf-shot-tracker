@@ -4354,6 +4354,7 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tpcard .tprow { display: grid; grid-template-columns: 42px 1fr 1fr 40px; gap: 6px; align-items: center; font-size: 12px; padding: 2px 0; }
 .tpcard .tprow i { height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .06); overflow: hidden; } .tpcard .tprow i u, .tpcard u.w, .tpcard u.o { display: block; height: 100%; }
 .tpcard u.w { background: #9aa7b3; } .tpcard u.o { background: #1f9d55; } .tpcard .tprow b { text-align: right; font-variant-numeric: tabular-nums; }
+.tpcard .tprow.tpchk { grid-template-columns: 42px 1fr 86px; } /* v344: just putt – one bar, % green and average ratio */
 /* v329 (Beta): Tempo practice live view – dark, big, made for a TV */
 .tlpage { position: fixed; inset: 0; z-index: 50; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #0d1210; color: #e8efe9; padding: max(12px, env(safe-area-inset-top)) 14px 20px; box-sizing: border-box; }
 .tlpage .tltop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }

@@ -4024,22 +4024,27 @@
   function tempoPracHTML() {
     var L = tempoLog().filter(function (x) { return x.kind !== 'validate' && Array.isArray(x.hits); }).slice(-6);
     var pct = function (H) { return H.length ? Math.round(100 * H.filter(function (x) { return x.beat; }).length / H.length) : null; };
-    var rows = L.map(function (x) { var w = pct(x.hits.filter(function (h) { return h.tap; })), o = pct(x.hits.filter(function (h) { return !h.tap; }));
+    var rows = L.map(function (x) {
+      if (x.kind === 'check') { var G = x.hits, gp = G.length ? Math.round(100 * G.filter(function (h) { return h.g === 0; }).length / G.length) : 0, av = G.length ? (G.reduce(function (t, h) { return t + h.r; }, 0) / G.length).toFixed(1) : '–'; // v344: just putt – % green, average ratio
+        return '<div class="tprow tpchk"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="o" style="width:' + gp + '%"></u></i><b>' + gp + '% · ' + av + '</b></div>'; }
+      var w = pct(x.hits.filter(function (h) { return h.tap; })), o = pct(x.hits.filter(function (h) { return !h.tap; }));
       return '<div class="tprow"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="w" style="width:' + (w || 0) + '%"></u></i><i><u class="o" style="width:' + (o || 0) + '%"></u></i><b>' + (o == null ? '–' : o + '%') + '</b></div>'; }).join('');
     return '<div class="glass tpcard" id="tpcard"><div class="tphead"><b>Tempo <span class="tpbeta">beta</span></b><button class="primary" data-act="tlopen" id="tlopen">Live view ›</button></div>' +
-      '<p class="tpsub">Start the tempo trainer on your watch – each stroke shows here (or on a TV) a moment later, against your prescribed stroke.</p>' +
-      (rows ? '<div class="tplegend"><span><u class="w"></u>on the beat with taps</span><span><u class="o"></u>without taps</span></div>' + rows : '') + '</div>';
+      '<p class="tpsub">Start Tempo on your watch and just putt – each putt shows on the watch, and here (or on a TV) a moment later, over the 2:1 target.</p>' +
+      (rows ? '<div class="tplegend"><span><u class="o"></u>green putts · average ratio</span></div>' + rows : '') + '</div>'; // v344: no more follow-the-buzz sessions
   }
   function tempoSetHTML() {
     var on = tempoOn(), L = tempoLog().filter(function (x) { return x.kind !== 'validate'; }), VS = tempoLog().filter(function (x) { return x.kind === 'validate'; }), last = L[L.length - 1], rows = [setCtl('Putting tempo', setSw('settempo', 'settempo', on, 'Putting tempo beta'),
-      { sub: on ? 'Apple Watch: tempo trainer, and each putt’s tempo saved in rounds' : 'Apple Watch putting tempo – being tested', id: 'settemporow' })];
+      { sub: on ? 'Apple Watch: putt and see your tempo, and each putt’s tempo saved in rounds' : 'Apple Watch putting tempo – being tested', id: 'settemporow' })];
     if (on) {
       var avg = function (H) { return H.length ? (H.reduce(function (t, x) { return t + x.r; }, 0) / H.length).toFixed(1) + ':1' : '–'; };
-      if (last) { var H = last.hits || [], tap = H.filter(function (x) { return x.tap; }), off = H.filter(function (x) { return !x.tap; }), beat = H.filter(function (x) { return x.beat; }).length;
+      if (last && last.kind === 'check') { var CH = last.hits || [], cg = CH.filter(function (x) { return x.g === 0; }).length; // v344
+        rows.push(setRow('Last tempo session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: CH.length + ' putts · ' + cg + ' green · average ' + avg(CH) })); }
+      else if (last) { var H = last.hits || [], tap = H.filter(function (x) { return x.tap; }), off = H.filter(function (x) { return !x.tap; }), beat = H.filter(function (x) { return x.beat; }).length;
         rows.push(setRow('Last trainer session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: H.length + ' strokes · ' + beat + ' on the beat · with taps ' + avg(tap) + ' · without ' + avg(off) +
           (last.jit ? ' · buzz timing ±' + last.jit.avg + ' ms (worst ' + last.jit.max + ')' : '') })); }
       if (VS.length) rows.push(setRow('Validation sessions', String(VS.length), 'tvlist', { id: 'settvlist', sub: 'Latest ' + esc(VS[VS.length - 1].day || '') + (TEMPOVAL.labelLine(VS[VS.length - 1]) ? ' · ' + esc(TEMPOVAL.labelLine(VS[VS.length - 1])) : '') + ' · labels, results by label, compare with video' })); // v335
-      if (!VS.length) rows.push(setRow('Validation', '', '', { noChev: true, id: 'settvnone', sub: 'Starts on the watch: Strokewise › Practice › Tempo trainer › Validate · no buzzes. Saved sessions show here to compare with video.' })); // v330
+      if (!VS.length) rows.push(setRow('Validation', '', '', { noChev: true, id: 'settvnone', sub: 'Starts on the watch: Strokewise › Practice › Tempo › Validate · no buzzes. Saved sessions show here to compare with video.' })); // v330
       rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Tempo' }));
     }
     return setGrp('Beta', rows, 'settempo-grp'); // features being tried out – each its own switch, off by default; off = the app as normal

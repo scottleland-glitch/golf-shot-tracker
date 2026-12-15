@@ -19,8 +19,8 @@ struct PracticeScreen: View {
                     Button { nav.push(.tempo) } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("BETA").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.amber)
-                            Text("Tempo trainer").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
-                            Text("Haptic beat for your putting stroke").font(.system(size: 11)).foregroundColor(.secondary)
+                            Text("Tempo").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                            Text("Putt and see your tempo").font(.system(size: 11)).foregroundColor(.secondary)
                         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 4)
                     }.buttonStyle(TileStyle())
                 }
