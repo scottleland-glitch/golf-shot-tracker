@@ -247,7 +247,7 @@ final class TempoTrainer: ObservableObject {
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
     // v343 (Scott): Check – just putt, phone in the pocket. After each putt: a tap code (1 green · 2 amber · 3 red) and a card – the ratio,
-    // the stroke (dashed) over the 2:1 target (shaded) built from its own backstroke. Next, or a double tap, clears it for the next putt.
+    // the stroke (a thin line) over the 2:1 target (shaded) built from its own backstroke. Lowering the wrist after looking clears it (v347).
     // Grades mirror TEMPOLIVE.grade on the phone: red outside 1.8–2.2:1 or clearly slowing into the ball; amber outside 1.9–2.1:1
     // or the forward stroke peaking 20 ms+ before the strike; green otherwise.
     struct Card: Equatable { var n: Int; var r: Double; var b: Double; var f: Double; var grade: Int; var why: String; var act: [Double]; var tgt: [Double] }
@@ -266,7 +266,14 @@ final class TempoTrainer: ObservableObject {
         }
         TempoEngine.shared.need("trainer", true)
     }
-    func ack() { cardUp = false }
+    func ack() { cardUp = false; cardSeen = false }
+    // v347 (Scott): no Next tap. A card that arrives is kept until you have raised your wrist to look at it and lowered it again.
+    private var wristUp = true, cardSeen = false
+    func wrist(_ up: Bool) {
+        wristUp = up
+        if up { if cardUp { cardSeen = true } }
+        else if cardUp && cardSeen { ack() }
+    }
     private var checkLog: [[String: Any]] = []
     /// v344: a Tempo session for the phone – kind "check", each putt with its grade (0 green · 1 amber · 2 red). Counts as putting practice there.
     func checkJSON() -> String? {
@@ -280,7 +287,7 @@ final class TempoTrainer: ObservableObject {
         let c = TempoTrainer.card(s, TempoEngine.shared.hifiOf(s), n: grades.count + 1)
         grades.append(c.grade); ratios.append(c.r)
         checkLog.append(["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "g": c.grade])
-        card = c; cardUp = true
+        card = c; cardUp = true; cardSeen = wristUp   // already looking: lowering the wrist clears it
         let g = gen
         for k in 0...c.grade { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(k)) { [weak self] in if let self = self, g == self.gen { self.tap(last: true) } } }
     }
