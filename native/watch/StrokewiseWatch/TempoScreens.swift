@@ -97,7 +97,7 @@ struct TempoScreen: View {
                     HStack(spacing: 4) {
                         ForEach(Array(tr.grades.suffix(10).enumerated()), id: \.offset) { _, g in Circle().fill(TempoCheck.color(g)).frame(width: 10, height: 10) }
                     }
-                    Text(String(format: "%d putts · avg %.1f : 1", tr.ratios.count, tr.ratios.reduce(0, +) / Double(tr.ratios.count))).font(.system(size: 11)).foregroundColor(Theme.dim)
+                    Text(String(format: "%ld putts · avg %.1f : 1", tr.ratios.count, tr.ratios.reduce(0, +) / Double(tr.ratios.count))).font(.system(size: 11)).foregroundColor(Theme.dim)
                 }
                 if !eng.running { Text("Starting the sensors…").font(.footnote).foregroundColor(Theme.amber) }
                 Button("End") { tr.stop() }.buttonStyle(TileStyle(small: true))

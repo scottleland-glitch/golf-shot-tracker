@@ -290,7 +290,8 @@ final class TempoTrainer: ObservableObject {
                     else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(1.2 * pow(cos(Double.pi / 2 * u), 2) * A / to) }
                 }
                 let k = Swift.max(1, Swift.max(act.count, tgt.count) / 110)   // the same step for both, so they stay lined up
-                act = stride(from: 0, to: act.count, by: k).map { act[$0] }; tgt = stride(from: 0, to: tgt.count, by: k).map { tgt[$0] }
+                let a0 = act, t0 = tgt
+                act = stride(from: 0, to: a0.count, by: k).map { a0[$0] }; tgt = stride(from: 0, to: t0.count, by: k).map { t0[$0] }
             }
         }
         let (g, why) = grade(ratio: s.ratio, decel: decel, early: early)
