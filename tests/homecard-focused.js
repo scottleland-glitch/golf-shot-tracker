@@ -25,8 +25,8 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js');
   const ok = m => console.log('  ✓ ' + m);
   await page.reload(); await page.waitForSelector('#hcard');
   const ks = (await page.$$eval('.hcslide', e => e.map(x => x.dataset.k))).filter(k => k !== 'watch'); assert.deepStrictEqual(ks, ['round', 'game', 'trends', 'test'], 'last round, My Game, Trends, test (never taken)');
-  // v201: plain words for the forecast
-  assert.match(await page.textContent('.hcslide[data-k="trends"] .hctitle'), /^(Holding steady around \d+|Improving – about \d+ by \w{3} \d+, from \d+ now|Slipping a little – about \d+ by \w{3} \d+, from \d+ now)$/);
+  // v345: plain words, looking back
+  assert.match(await page.textContent('.hcslide[data-k="trends"] .hctitle'), /^(Holding steady around \d+|(Improving|Slipping a little) – \d+\.\d now, \d+\.\d before|\d more rounds? until Trends can compare)$/);
   const w = await page.$('.hcslide[data-k="watch"] .hctitle'); if (w) assert.match(await w.textContent(), /^Keep an eye on [a-z0-9+ ]+$/);
   assert.strictEqual(await page.$$eval('.hcslide.on', e => e.length), 1); assert.strictEqual(await page.$$eval('.hcdots i', e => e.length), await page.$$eval('.hcslide', e => e.length)); ok('one showing, a dot each');
   const on = () => page.$eval('.hcslide.on', x => x.dataset.k);

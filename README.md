@@ -138,6 +138,13 @@ The Practice page now reads from the big picture down:
 - v220: "untouched" means no shots entered and not finished – a course fills in every tee yardage, which no longer hides the button. Works on a round already saved too: Rounds → the round → hole 9.
 - Changed your mind? Open the round on hole 9 → **Add the back 9 ⊕** brings holes 10–18 back.
 
+## Trends: a look back, no forecast (v344–v345)
+
+The 3-week forecast is gone from the whole app (Scott: not that useful), and so is its maths. Sections below that describe a forecast are history.
+
+- `trends.js`: every round as a dot, the average of the last 3, the daily practice line, lessons. `TRENDS.look(pts, total)` compares the last 3 rounds with up to 10 before them (needs 6 rounds; the setup baseline is left out). Within half the usual round-to-round swing (at least 0.75 for the score, 0.15 strokes gained) = steady.
+- The Home card, "Keep an eye on", the practice plan (×1.3 for an area that slipped) and the coach's "slipping" tag all use `look`. The plan's ×1.1 for "responds to practice" came from the forecast and is gone.
+
 ## Trends: one dashed line, 3 weeks out (v218)
 
 The forecast is now a single dashed line running 3 weeks past today (a week beyond the ~2-week practice lag). No shaded band, no confidence labels, no ± practice lines, no "with more / with less". Under each chart, a **Why** line says what's moving it.

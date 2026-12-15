@@ -45,8 +45,8 @@ test('Trends start from the baseline on day one, and real rounds take over', () 
   const r = rec8(), base = { data: BL.forTrends(r, 'pga'), BL };
   const T0 = TR.build([], [], SG, M, { now: NOW, bl: 'pga', weeks: 26 }); assert.strictEqual(T0.total.ok, false, 'without a baseline: nothing yet');
   const T = TR.build([], [], SG, M, { now: NOW, bl: 'pga', weeks: 26, baseline: base });
-  assert.ok(T.total.ok); assert.strictEqual(T.total.pts.length, 1); assert.ok(T.total.pts[0].base); assert.strictEqual(Math.round(T.total.fc[2] * 10) / 10, 82.8);
-  assert.ok(T.areas.every((a) => a.ok), 'every area has a line'); assert.ok(T.total.normX > 0, 'the normal week comes from the baseline practice');
+  assert.strictEqual(T.total.pts.length, 1); assert.ok(T.total.pts[0].base); assert.strictEqual(Math.round(T.total.look.now * 10) / 10, 82.8);
+  assert.ok(T.areas.every((a) => a.pts.length === 1), 'every area starts'); assert.ok(T.total.normX > 0, 'the normal week comes from the baseline practice');
   // one round: pulled toward the baseline, not taken as gospel
   const R1 = [Object.assign(ARC.round(), { id: 'r1', date: iso(5) })], S1 = SG.summarize(R1[0]).strokes;
   const T1 = TR.build(R1, [], SG, M, { now: NOW, bl: 'pga', weeks: 26, baseline: base }), p1 = T1.total.pts.filter((p) => !p.base);
