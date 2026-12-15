@@ -21,7 +21,7 @@ test('no strike in the accelerometer: the fastest point of the forward swing sta
 });
 test('the putt is the last stroke with a strike: practice strokes before it and walking away after it are not', () => {
   let d = T.synth({ strokes: [{ t0: 1, back: 0.5, fwd: 0.3, deg: 8, hit: false }, { t0: 3.2, back: 0.66, fwd: 0.3, deg: 9 }], dur: 6 });
-  let S = T.detect(d.gyro, d.acc); assert.strictEqual(S.length, 2); assert.strictEqual(T.pick(S).src, 'impact'); near(T.pick(S).back, 0.66, 0.05);
+  let S = T.detect(d.gyro, d.acc); assert.strictEqual(S.length, 1, 'v345: jolt first – the practice stroke has no strike, so it is not a stroke'); assert.strictEqual(T.pick(S).src, 'impact'); near(T.pick(S).back, 0.66, 0.05);
   d = T.synth({ strokes: [{ t0: 1, back: 0.6, fwd: 0.3, deg: 10 }], walk: [3, 6], dur: 7 });
   S = T.detect(d.gyro, d.acc); near(T.pick(S).back, 0.6, 0.05, 'the putt, not the first arm swing'); assert.strictEqual(T.pick(S).src, 'impact');
 });
@@ -29,10 +29,27 @@ test('walking alone is never a stroke after the first swing; a stroke still movi
   const d = T.synth({ strokes: [], walk: [0.5, 6], dur: 6 }); assert.strictEqual(T.detect(d.gyro, d.acc).length, 0);
   const e = T.synth({ strokes: [{ t0: 2.6, back: 0.64, fwd: 0.32, deg: 12 }], dur: 3.3 }); assert.strictEqual(T.detect(e.gyro, e.acc).length, 0, 'not settled yet');
 });
+test('v345 jolt first: a slow 40-footer (1.2 s back) is found – the look-back covers it', () => {
+  const S = one({ strokes: [{ t0: 1.5, back: 1.2, fwd: 0.55, deg: 30 }], dur: 5 }); assert.strictEqual(S.length, 1); near(S[0].back, 1.2, 0.06, 'back'); near(S[0].ratio, 2.18, 0.2);
+});
+test('v345 jolt first: each kind of thing thrown out says why', () => {
+  const why = (o, f) => { const d = T.synth(o); if (f) f(d); const w = []; const S = T.detect(d.gyro, d.acc, (a, b, y) => w.push(y)); return { n: S.length, w }; };
+  let r = why({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5 }); assert.strictEqual(r.n, 0); assert.ok(r.w.includes('no strike'), 'practice stroke: ' + r.w);
+  r = why({ strokes: [], dur: 4 }, (d) => d.acc.forEach((a) => { if (Math.abs(a.t - 2) < 0.0006) a.x += 0.2; })); assert.strictEqual(r.n, 0); assert.ok(r.w.includes('jolt with no stroke'), 'a tap on a still wrist: ' + r.w);
+  r = why({ strokes: [], dur: 4 }, (d) => { let k = 0; d.acc.forEach((a) => { if (a.t > 2 && a.t < 2.06) a.x += 0.15 * ((k++ % 3) - 1); }); }); // a rattle: the jolt stays up assert.ok(r.w.includes('spike rings on (a bump)'), 'a rattle: ' + r.w);
+  r = why({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5 }, (d) => d.acc.forEach((a) => { if (Math.abs(a.t - 1.8) < 0.0006) a.x += 0.2; }));
+  assert.strictEqual(r.n, 0); assert.ok(r.w.some((y) => /strike not in the forward stroke|one direction only/.test(y)), 'a knock in the backstroke: ' + r.w);
+});
+test('v345 jolt first: no pause after the strike (walked straight off) – not a putt', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [2.75, 6], dur: 6 }), w = [];
+  assert.strictEqual(T.detect(d.gyro, d.acc, (a, b, y) => w.push(y)).length, 0, 'kept: ' + w);
+});
+
 test('writes the shared vectors for the Swift copy', () => {
   const cases = [
     { name: 'tour 2:1', o: { strokes: [{ t0: 1.5, back: 0.64, fwd: 0.32, deg: 12 }], dur: 4, ahz: 400 } },
     { name: 'no strike', o: { strokes: [{ t0: 1.5, back: 0.64, fwd: 0.32, deg: 12 }], dur: 4, acc: false } },
+    { name: 'slow 40-footer', o: { strokes: [{ t0: 1.5, back: 1.2, fwd: 0.55, deg: 30 }], dur: 5, ahz: 400 } },
     { name: 'practice then putt', o: { strokes: [{ t0: 1, back: 0.5, fwd: 0.3, deg: 8, hit: false }, { t0: 3.2, back: 0.66, fwd: 0.3, deg: 9 }], dur: 5.5, ahz: 400 } }];
   const r4 = v => Math.round(v * 1e4) / 1e4, rs = s => ({ t: s.t, x: r4(s.x), y: r4(s.y), z: r4(s.z) }); // rounded first: both copies read exactly these numbers
   const out = cases.map(c => { const d = T.synth(c.o), G = d.gyro.map(rs), A = c.o.acc === false ? [] : d.acc.map(rs), S = T.detect(G, A.length ? A : null), p = T.pick(S);

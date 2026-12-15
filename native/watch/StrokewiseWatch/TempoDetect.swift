@@ -6,6 +6,8 @@
 // point of the forward swing when there is no clear strike. ratio = back / fwd (tour putting tempo is about 2:1). size = the wrist's
 // turn on the way back, in degrees. On the course the putt is the last stroke with a strike (else the last stroke) before the finish
 // is tapped – practice strokes have no strike, and walking away has no stillness before it.
+// v345 (Scott): detect() is now jolt first – the ball strike is found first and the motion around it checked; a stroke with no strike
+// is not a putt. The motion-only detector stays as detectMotion() for watches with no accelerometer stream.
 import Foundation
 
 struct MotionSample: Equatable {
@@ -82,9 +84,128 @@ enum TempoDetect {
         return S[a].t - (i >= 0 ? S[i].t : S[0].t)
     }
 
-    /// All strokes in the samples, oldest first. acc: user acceleration (g) for the strike – empty = none.
-    /// onReject (v339, Validate): (start, end, why) for each finished movement thrown out. Same as detect() in tempo-core.js.
+    /// v345 (Scott): jolt first – every ball strike is a candidate, then the motion around it is checked, cheapest and most decisive first:
+    /// 1 jolt (low trigger) · 2 the spike dies away · 3 still before, within LOOK s · 4 one plane, back then through · 5 two humps · 6 the strike in
+    /// the forward stroke's terminal phase · 7 still after (the pause to watch the ball) · 8 durations and ratio. No strike = not a putt.
+    /// With no accelerometer: detectMotion. Same as detect() in tempo-core.js.
+    static let TRIG_G = 0.025, TRIG_X = 4.0, SUPPRESS = 0.3, RING_S = 0.03, RING_FRAC = 0.4, LOOK = 3.2, PLANE = 0.8, SIZE_MIN = 1.0, SIZE_MAX = 45.0, PLACE_FROM = 0.5
+    static func jolts(_ acc: [MotionSample]) -> [(t: Double, j: Double)] {
+        var J: [(t: Double, j: Double)] = []
+        guard acc.count > 1 else { return J }
+        for n in 1..<acc.count {
+            let x = acc[n], w = acc[n - 1]
+            J.append((x.t, ((x.x - w.x) * (x.x - w.x) + (x.y - w.y) * (x.y - w.y) + (x.z - w.z) * (x.z - w.z)).squareRoot()))
+        }
+        return J
+    }
     static func detect(gyro: [MotionSample], acc: [MotionSample], onReject: ((Double, Double, String) -> Void)? = nil) -> [TempoStroke] {
+        guard gyro.count >= 10 else { return [] }
+        if acc.count < 10 { return detectMotion(gyro: gyro, acc: acc, onReject: onReject) }
+        let S = smooth(gyro)
+        var out: [TempoStroke] = []
+        func R(_ t0: Double, _ t1: Double, _ why: String) { onReject?(r3(t0), r3(t1), why) }
+        let J = jolts(acc)
+        let sorted = J.map { $0.j }.sorted()
+        let med = sorted.isEmpty ? 0 : sorted[sorted.count / 2]
+        let thr = Swift.max(TRIG_G, TRIG_X * med)
+        var used = -Double.infinity
+        var hits: [Int] = []
+        for i in 0..<J.count where J[i].j >= thr {
+            var isMax = true
+            var q = i - 1
+            while q >= 0 && J[q].t > J[i].t - SUPPRESS { if J[q].j >= J[i].j { isMax = false; break }; q -= 1 }   // ties: the first one, so a rattle is judged from its start
+            q = i + 1
+            while isMax && q < J.count && J[q].t < J[i].t + SUPPRESS { if J[q].j > J[i].j { isMax = false }; q += 1 }
+            if isMax { hits.append(i) }
+        }
+        for ci in hits {
+            let tJ = J[ci].t, pk = J[ci].j
+            if tJ <= used { continue }
+            // 2 the spike dies away
+            var lo = Double.infinity, q2 = ci + 1
+            while q2 < J.count && J[q2].t <= tJ + RING_S { lo = Swift.min(lo, J[q2].j); q2 += 1 }
+            if q2 >= J.count { continue }
+            if lo >= RING_FRAC * pk { R(tJ - 0.4, tJ + 0.1, "spike rings on (a bump)"); continue }
+            var h = 0
+            while h < S.count && S[h].t < tJ { h += 1 }
+            if h >= S.count - 1 { continue }
+            // 3 still before, within LOOK s
+            var qe = -1, a = -1, k = h
+            while k >= 0 && S[k].t >= tJ - LOOK {
+                if S[k].mag < ON { if qe < 0 { qe = k }; if S[qe].t - S[k].t >= PRE_STILL { a = qe + 1; break } } else { qe = -1 }
+                k -= 1
+            }
+            if a > h { R(tJ - 0.4, tJ + 0.1, "jolt with no stroke"); continue }
+            if a < 0 { R(tJ - LOOK, tJ, "not still before"); continue }
+            while a > 0 && S[a - 1].mag > FLOOR { a -= 1 }
+            // the end of the movement, and the stillness after it
+            var lastOn = h, e2 = h
+            while e2 < S.count { if S[e2].mag > ON { lastOn = e2 } else if S[e2].mag < STILL && S[e2].t - S[lastOn].t > GAP { break }; e2 += 1 }
+            if e2 >= S.count { continue }
+            let b = lastOn
+            guard let post = stillAfter(S, b) else { continue }
+            // 4 one plane, back then through
+            let u = axis(S, a, b)
+            var p: [Double] = [], on = 0.0, all = 0.0
+            for m in a...b { let d = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.append(d); on += d * d; all += S[m].x * S[m].x + S[m].y * S[m].y + S[m].z * S[m].z }
+            if all > 0 && on / all < PLANE { R(S[a].t, S[b].t, "not one plane"); continue }
+            let f0 = p.first(where: { abs($0) > ON }) ?? 0
+            if f0 < 0 { p = p.map { -$0 } }
+            var top = -1, peakB = 0.0, iPeakB = 0
+            for k2 in 0..<p.count {
+                if p[k2] > peakB { peakB = p[k2]; iPeakB = k2 }
+                if p[k2] < -STILL && peakB > ON { top = k2; break }
+            }
+            if top < 1 || a + top > h { R(S[a].t, S[b].t, "one direction only"); continue }
+            var z = top
+            while z > 0 && p[z] < 0 { z -= 1 }
+            let den = p[z] - p[z + 1]
+            let tTop = S[a + z].t + (S[a + z + 1].t - S[a + z].t) * (p[z] / (den == 0 ? 1 : den))
+            var st = iPeakB
+            while st > 0 && p[st - 1] > Swift.max(peakB * START_FRAC, FLOOR) { st -= 1 }
+            let tStart = S[a + st].t
+            var backArea = 0.0, j = st
+            while j < z { backArea += p[j] * (S[a + j + 1].t - S[a + j].t); j += 1 }
+            var end = top, peakF = 0.0, iPeakF = top, fwdArea = 0.0
+            while end < p.count - 1 && p[end] < STILL {
+                if -p[end] > peakF { peakF = -p[end]; iPeakF = end }
+                fwdArea += -p[end] * (S[a + end + 1].t - S[a + end].t)
+                end += 1
+            }
+            let tFinish = S[a + end].t, back = tTop - tStart, size = backArea * 180 / Double.pi
+            // 5 two humps
+            if back < BACK_MIN || back > BACK_MAX { R(tStart, tFinish, back < BACK_MIN ? "backstroke too short" : "backstroke too long"); continue }
+            if fwdArea < FWD_AREA * backArea { R(tStart, tFinish, "forward smaller than back"); continue }
+            if size < SIZE_MIN || size > SIZE_MAX { R(tStart, tFinish, size < SIZE_MIN ? "stroke too small" : "stroke too big"); continue }
+            // 6 the strike in the forward stroke's terminal phase
+            var r50 = top
+            while r50 < iPeakF && -p[r50] < PLACE_FROM * peakF { r50 += 1 }
+            if tJ < S[a + r50].t || tJ > tFinish + 0.01 { R(tStart, tFinish, "strike not in the forward stroke"); continue }
+            // 7 the pause after it
+            if post < POST_STILL { R(tStart, tFinish, "not still after"); continue }
+            // 8 durations and ratio
+            let fwd = tJ - tTop
+            if fwd < FWD_MIN || fwd > FWD_MAX { R(tStart, tFinish, fwd < FWD_MIN ? "forward too short" : "forward too long"); continue }
+            let ratio = back / fwd
+            if ratio < RATIO_MIN || ratio > RATIO_MAX { R(tStart, tFinish, "tempo ratio out of range"); continue }
+            used = Swift.max(tFinish, S[b].t)
+            out.append(TempoStroke(start: r3(tStart), top: r3(tTop), hit: r3(tJ), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
+                                   size: (size * 10).rounded() / 10, src: "impact", pre: r2(stillBefore(S, a))))
+        }
+        // Validate: a finished movement with no strike in it (a practice stroke, a gesture)
+        if onReject != nil {
+            for g in segments(S) where !g.open {
+                let t0 = S[g.a].t, t1 = S[g.b].t
+                if !J.contains(where: { $0.j >= thr && $0.t >= t0 - 0.05 && $0.t <= t1 + 0.05 }) { R(t0, t1, "no strike") }
+            }
+        }
+        return out
+    }
+
+    /// The motion-only detector (before v345; still used with no accelerometer): strokes from the wrist's turning alone, a strike optional.
+    /// All strokes in the samples, oldest first. acc: user acceleration (g) for the strike – empty = none.
+    /// onReject (v339, Validate): (start, end, why) for each finished movement thrown out. Same as detectMotion() in tempo-core.js.
+    static func detectMotion(gyro: [MotionSample], acc: [MotionSample], onReject: ((Double, Double, String) -> Void)? = nil) -> [TempoStroke] {
         guard gyro.count >= 10 else { return [] }
         let S = smooth(gyro)
         var out: [TempoStroke] = []

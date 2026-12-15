@@ -227,7 +227,8 @@
 // v342: putting speed by slope – 0–3 ft range of its own, and the summary split into lines (misses short / hole high / long, with 3-putts).
 // v343: tempo Check – a graded card on the watch after each putt (tap code, ratio, stroke over the shaded 2:1 target); the phone's live view uses the same grade, shaded target and impact window. Tempo page text larger; chart labels that would touch drop to a second row.
 // v344: tempo – the follow-the-buzz trainer removed; Start on the watch = just putt and see the card. Sessions sent to the phone as kind 'check' (count as putting practice).
-const CACHE = 'golf-sg-v344';
+// v345: putt detection jolt first (Scott) – strike, spike dies away, still before (3.2 s look-back), one plane back then through, two humps, strike in the forward stroke's end, still after, durations and ratio. No strike = not a putt.
+const CACHE = 'golf-sg-v345';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

@@ -30,7 +30,7 @@ test('jolt: the impact spike sits at the strike and clears the threshold; no bal
   assert.ok(Math.abs(jt.pk - jt.i[2]) <= 1, 'biggest jolt = the strike slot'); assert.ok(jt.j[jt.pk] >= jt.thr, 'spike over the threshold');
   assert.ok(Math.abs((jt.i[1] - jt.i[0]) / 400 - s.back) < 0.006 && Math.abs((jt.i[2] - jt.i[1]) / 400 - s.fwd) < 0.006);
   assert.ok(JSON.stringify(jt).length < 6000, 'small enough to send live');
-  const d2 = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5, seed: 4 }), s2 = T.detect(d2.gyro, d2.acc)[0], j2 = T.jolt(d2.acc, s2);
+  const d2 = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5, seed: 4 }), s2 = T.detectMotion(d2.gyro, d2.acc)[0], j2 = T.jolt(d2.acc, s2);
   assert.strictEqual(s2.src, 'peak'); assert.ok(j2.j[j2.pk] < j2.thr, 'no spike over the threshold without a ball');
 });
 test('Validate page: raw strokes matched by order, times from takeaway, raw CSV with the marks', () => {
@@ -67,7 +67,7 @@ test('v336: the strike rule – 0.04 g and 6× the noise; a 0.07 g spike on a qu
 
 // v339 (Scott): the putt signature, stress-tested – real putts (good or bad tempo) pass, practice strokes are practice, bumps and taps are not putts
 function rawStroke(o, seed) {
-  const d = T.synth({ strokes: [Object.assign({ t0: 1.5, deg: 10 }, o)], dur: 4.5, seed }), s = T.detect(d.gyro, d.acc)[0];
+  const d = T.synth({ strokes: [Object.assign({ t0: 1.5, deg: 10 }, o)], dur: 4.5, seed }), s = (o.hit === false ? T.detectMotion : T.detect)(d.gyro, d.acc)[0]; // v345: no ball = no strike, so only the motion-only detector finds it
   return s && { src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s), pl: T.plane(d.gyro, s) };
 }
 test('signature: a putt passes, bad tempo still passes, no ball = practice stroke', () => {

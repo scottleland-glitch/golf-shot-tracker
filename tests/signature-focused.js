@@ -1,7 +1,7 @@
 // v339 (Scott): Validation stress test – strokes and thrown-out movements, the putt signature checks, "what was it?", the filter test table.
 const { chromium } = require('playwright-core'); const { spawn } = require('child_process'); const assert = require('assert');
 const T = require('../native/tempo-core.js');
-function one(o, seed) { const d = T.synth({ strokes: [Object.assign({ t0: 1.5, deg: 10 }, o)], dur: 4.5, seed }), s = T.detect(d.gyro, d.acc)[0]; return { s, d }; }
+function one(o, seed) { const d = T.synth({ strokes: [Object.assign({ t0: 1.5, deg: 10 }, o)], dur: 4.5, seed }), s = (o.hit === false ? T.detectMotion : T.detect)(d.gyro, d.acc)[0]; return { s, d }; } // v345: no ball, no strike – motion-only
 const kinds = [[{ back: 0.6, fwd: 0.3 }, 3], [{ back: 0.62, fwd: 0.3, hit: false }, 4], [{ back: 0.55, fwd: 0.5 }, 5]], raw = [], list = []; let at = 4;
 kinds.forEach(([o, seed], i) => { const { s, d } = one(o, seed); raw.push({ id: 'r' + i, sess: 'tsS', n: i + 1, ph: 'validate', at, b: s.back, f: s.fwd, r: s.ratio, sz: s.size, src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s), pl: T.plane(d.gyro, s) }); list.push({ t: at - 4, b: s.back, f: s.fwd, r: s.ratio, sz: s.size, src: s.src }); at += 8; });
 const dq = T.synth({ strokes: [], dur: 4, seed: 7 }); dq.acc.forEach((a) => { if (Math.abs(a.t - 2) < 0.0015) a.x += 0.3; }); const ps = { start: 1.6, top: 1.8, hit: 2, finish: 2.3 };

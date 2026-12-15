@@ -2,7 +2,7 @@ const { chromium } = require('playwright-core'); const { spawn } = require('chil
 const T = require('/home/claude/golf-shot-tracker/native/tempo-core.js');
 const strokes = [[0.6, 0.3, 3, true], [0.62, 0.33, 5, true], [0.58, 0.31, 6, false]];
 const raw = [], list = []; let t = 0;
-strokes.forEach(([b, f, seed, hit], i) => { const d = T.synth({ strokes: [{ t0: 1.5, back: b, fwd: f, deg: 10, hit }], dur: 4.5, seed }), s = T.detect(d.gyro, d.acc)[0];
+strokes.forEach(([b, f, seed, hit], i) => { const d = T.synth({ strokes: [{ t0: 1.5, back: b, fwd: f, deg: 10, hit }], dur: 4.5, seed }), s = (hit === false ? T.detectMotion : T.detect)(d.gyro, d.acc)[0]; // v345: no ball, no strike – only the motion-only detector finds it
   raw.push({ id: 'r' + i, sess: 'tsV', n: i + 1, ph: 'validate', b: s.back, f: s.fwd, r: s.ratio, sz: s.size, src: s.src, hf: T.hifi(d.gyro, s), jt: T.jolt(d.acc, s) });
   list.push({ t, b: s.back, f: s.fwd, r: s.ratio, sz: s.size, src: s.src }); t += 6; });
 (async () => {
