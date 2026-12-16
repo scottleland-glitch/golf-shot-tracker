@@ -7,6 +7,7 @@ struct TempoScreen: View {
     @EnvironmentObject var store: WatchStore
     @ObservedObject var tr = TempoTrainer.shared
     @ObservedObject var eng = TempoEngine.shared
+    @Environment(\.scenePhase) private var scene   // v347: wrist up (active) / down – the card stays while you look and clears when you lower your wrist
     @State private var saved = false
 
     var body: some View {
@@ -31,6 +32,7 @@ struct TempoScreen: View {
         .navigationTitle("Tempo")
         .onAppear { store.tempoTrainer(true) }
         .onDisappear { store.tempoTrainer(false) }
+        .onChange(of: scene) { p in tr.wrist(p == .active) }
     }
 
     private var setup: some View {
@@ -81,7 +83,7 @@ struct TempoScreen: View {
                     + Text(" : 1").font(.system(size: 15)).foregroundColor(Theme.dim)
                 TempoCheck(card: c).frame(height: 46)
                 Text(String(format: "Back %.2f · Fwd %.2f", c.b, c.f)).font(.system(size: 11)).foregroundColor(Theme.dim)
-                Button("Next") { tr.ack() }.buttonStyle(TileStyle(small: true)).nextShortcut()
+                Text("Lower your wrist for the next putt").font(.system(size: 11)).foregroundColor(Theme.dim)   // v347: no tap – the card clears when you lower your wrist
             } else {
                 Text(tr.grades.isEmpty ? "Tempo" : "Ready").font(.system(size: 16, weight: .semibold))
                 Text("Hit your next putt. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
@@ -149,7 +151,7 @@ struct TempoScreen: View {
     }
 }
 
-/// v343: the stroke after a putt – the 2:1 target shaded, your stroke dashed on top, both from takeaway on the same time grid.
+/// v343: the stroke after a putt – the 2:1 target shaded, your stroke (a thin solid line, v347) on top, both from takeaway on the same time grid.
 struct TempoCheck: View {
     let card: TempoTrainer.Card
     static func color(_ g: Int) -> Color { g == 0 ? Theme.greenBright : g == 1 ? Theme.amber : Theme.red }
@@ -157,7 +159,7 @@ struct TempoCheck: View {
         let n = Swift.max(card.act.count, card.tgt.count), top = Swift.max(card.act.max() ?? 0, card.tgt.max() ?? 0, 0.01) * 1.08
         return ZStack {
             TempoCurve(v: card.tgt, n: n, top: top, closed: true).fill(Theme.greenBright.opacity(0.35))
-            TempoCurve(v: card.act, n: n, top: top, closed: false).stroke(TempoCheck.color(card.grade), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [4, 2.5]))
+            TempoCurve(v: card.act, n: n, top: top, closed: false).stroke(TempoCheck.color(card.grade), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)   // v347: thin solid line)
         }
     }
 }
@@ -171,11 +173,5 @@ struct TempoCurve: Shape {
         for i in 1..<v.count { p.addLine(to: pt(i)) }
         if closed { p.addLine(to: CGPoint(x: pt(v.count - 1).x, y: rect.maxY)); p.closeSubpath() }
         return p
-    }
-}
-extension View {
-    /// v343: Next also answers the double-tap gesture (watchOS 11+), so the hands can stay on the putter.
-    @ViewBuilder func nextShortcut() -> some View {
-        if #available(watchOS 11.0, *) { self.handGestureShortcut(.primaryAction) } else { self }
     }
 }

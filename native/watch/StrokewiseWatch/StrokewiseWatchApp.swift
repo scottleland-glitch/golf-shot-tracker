@@ -19,6 +19,7 @@ struct StrokewiseWatchApp: App {
                 .onAppear { store.evaluateWorkout() }
                 .onChange(of: scenePhase) { phase in
                     if phase == .active {
+                        TempoEngine.shared.wake()   // v347: the sensor stream may have ended while the screen was dark
                         Connectivity.shared.refresh()
                         store.evaluateWorkout()
                     }

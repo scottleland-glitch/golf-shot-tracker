@@ -4360,7 +4360,7 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tlpage .tlpre { fill: none; stroke: #30d158; stroke-opacity: .45; stroke-width: 5; stroke-linejoin: round; }
 .tlpage .tlprea { fill: #30d158; fill-opacity: .22; stroke: #30d158; stroke-opacity: .4; stroke-width: 1; }
 .tlpage .tlwin { fill: #30d158; fill-opacity: .55; }
-.tlpage .tlact { fill: none; stroke: #EF9F27; stroke-width: 2.5; stroke-dasharray: 7 4; stroke-linejoin: round; }
+.tlpage .tlact { fill: none; stroke: #EF9F27; stroke-width: 1.6; stroke-linejoin: round; } /* v347 (Scott): a thin solid line – shows the strike blip */
 .tlpage .tlact.g0 { stroke: #30d158; } .tlpage .tlact.g1 { stroke: #EF9F27; } .tlpage .tlact.g2 { stroke: #ff6b5a; }
 .tlpage .tlghost { fill: none; stroke: #EF9F27; stroke-width: 1; opacity: .22; }
 .tlpage .tldif { fill: none; stroke: #d1d1d6; stroke-width: 1; }
@@ -4374,7 +4374,7 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .tlpage .tlverd { font-size: 18px; font-weight: 600; line-height: 1.35; margin-top: 8px !important; }
 .tlpage .tlkey span { white-space: nowrap; }
 .tlpage .tlkey { font-size: 15px; color: #8fa39a; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
-.tlpage .tlkey .k { display: inline-block; width: 14px; height: 0; border-top: 2px solid #EF9F27; margin-right: 2px; } .tlpage .tlkey .k.pre { height: 9px; border: 0; background: #30d158; opacity: .35; } .tlpage .tlkey .k.act { border-top: 2px dashed #EF9F27; } .tlpage .tlkey .k.win { height: 5px; border: 0; border-radius: 2px; background: #30d158; opacity: .6; }
+.tlpage .tlkey .k { display: inline-block; width: 14px; height: 0; border-top: 2px solid #EF9F27; margin-right: 2px; } .tlpage .tlkey .k.pre { height: 9px; border: 0; background: #30d158; opacity: .35; } .tlpage .tlkey .k.act { border-top: 2px solid #30d158; } .tlpage .tlkey .k.win { height: 5px; border: 0; border-radius: 2px; background: #30d158; opacity: .6; }
 .tlpage .tlkey .k.slow { height: 9px; border: 0; background: #378ADD; opacity: .6; } .tlpage .tlkey .k.fast { height: 9px; border: 0; background: #EF9F27; opacity: .6; }
 @media (orientation: landscape) { .tlpage { padding-top: 8px; } .tlpage .tltop { margin-bottom: 2px; } .tlpage .tll { margin: 2px 0 0; } .tlpage .tlbig { font-size: 54px; } .tlpage .tlrow, .tlpage .tlverd { font-size: 17px; } }
 .tpcard .tplegend u.w, .tpcard .tplegend u.o { display: inline-block; width: 10px; height: 10px; }

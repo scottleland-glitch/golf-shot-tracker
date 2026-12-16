@@ -27,6 +27,10 @@ final class TempoEngine: ObservableObject {
     private var mm: CMMotionManager? = nil
     private var tasks: [Task<Void, Never>] = []
     private var timer: DispatchSourceTimer? = nil
+    // v347 (Scott: after 7 putts the watch stopped finding them until Tempo was closed and opened again): when the sample stream goes quiet
+    // (it can end without an error when the screen goes dark), the watchdog restarts the sensors. Wall-clock arrival times, on q.
+    private var gotG = Date.distantPast, gotA = Date.distantPast, hadA = false, startedAt = Date()
+    @Published private(set) var restarts = 0
     private var users: Set<String> = []           // "trainer", "round"
     private var armedAt: Double = 0                // round: strokes from here on can be the putt
     static let KEEP = 25.0                         // seconds of samples kept
@@ -112,23 +116,23 @@ final class TempoEngine: ObservableObject {
     // MARK: sensors
 
     private func start() {
-        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll() }
+        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll(); startedAt = Date(); gotG = Date(); gotA = Date(); hadA = false }
         if #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported {
             let bsm = CMBatchedSensorManager()
             tasks.append(Task { [weak self] in
                 do {
                     for try await batch in bsm.deviceMotionUpdates() {
                         let S = batch.map { MotionSample(t: $0.timestamp, x: $0.rotationRate.x, y: $0.rotationRate.y, z: $0.rotationRate.z) }
-                        self?.q.async { self?.gyro.append(contentsOf: S) }
+                        self?.q.async { self?.gyro.append(contentsOf: S); self?.gotG = Date() }
                     }
-                } catch { self?.fallback() }
+                } catch { if !Task.isCancelled { self?.fallback() } }   // v347: a stop (cancel) is not a failure – no fallback stream left running
             })
             if CMBatchedSensorManager.isAccelerometerSupported {
                 tasks.append(Task { [weak self] in
                     do {
                         for try await batch in bsm.accelerometerUpdates() {
                             let A = batch.map { MotionSample(t: $0.timestamp, x: $0.acceleration.x, y: $0.acceleration.y, z: $0.acceleration.z) }
-                            self?.q.async { self?.acc.append(contentsOf: A) }
+                            self?.q.async { self?.acc.append(contentsOf: A); self?.gotA = Date(); self?.hadA = true }
                         }
                     } catch {}
                 })
@@ -138,7 +142,7 @@ final class TempoEngine: ObservableObject {
         }
         let tm = DispatchSource.makeTimerSource(queue: q)
         tm.schedule(deadline: .now() + 0.5, repeating: 0.5)
-        tm.setEventHandler { [weak self] in self?.scan() }
+        tm.setEventHandler { [weak self] in self?.watchdog(); self?.scan() }
         tm.resume()
         timer = tm
         DispatchQueue.main.async { self.running = true }
@@ -154,7 +158,7 @@ final class TempoEngine: ObservableObject {
             guard let dm = dm else { return }
             let g = MotionSample(t: dm.timestamp, x: dm.rotationRate.x, y: dm.rotationRate.y, z: dm.rotationRate.z)
             let a = MotionSample(t: dm.timestamp, x: dm.userAcceleration.x, y: dm.userAcceleration.y, z: dm.userAcceleration.z)
-            self?.q.async { self?.gyro.append(g); self?.acc.append(a) }
+            self?.q.async { self?.gyro.append(g); self?.acc.append(a); self?.gotG = Date(); self?.gotA = Date() }
         }
         mm = m
     }
@@ -164,6 +168,22 @@ final class TempoEngine: ObservableObject {
         timer?.cancel(); timer = nil
         DispatchQueue.main.async { self.running = false }
     }
+
+    /// On the queue: no motion (or no accelerometer) samples for STALE s – the stream has ended; start the sensors again.
+    static let STALE = 5.0
+    private func watchdog() {
+        let now = Date()
+        guard now.timeIntervalSince(startedAt) > TempoEngine.STALE else { return }   // just started, or just restarted
+        guard now.timeIntervalSince(gotG) > TempoEngine.STALE || (hadA && now.timeIntervalSince(gotA) > TempoEngine.STALE) else { return }
+        startedAt = now
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, !self.users.isEmpty else { return }
+            self.restarts += 1
+            self.stop(); self.start()
+        }
+    }
+    /// The app came back to the front (wrist raised): if the stream went quiet while it was away, restart it now rather than at the next check.
+    func wake() { q.async { [weak self] in self?.watchdog() } }
 
     /// On the queue: drop old samples, find strokes in the last WINDOW seconds, report new ones.
     private func scan() {
@@ -227,7 +247,7 @@ final class TempoTrainer: ObservableObject {
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
     // v343 (Scott): Check – just putt, phone in the pocket. After each putt: a tap code (1 green · 2 amber · 3 red) and a card – the ratio,
-    // the stroke (dashed) over the 2:1 target (shaded) built from its own backstroke. Next, or a double tap, clears it for the next putt.
+    // the stroke (a thin line) over the 2:1 target (shaded) built from its own backstroke. Lowering the wrist after looking clears it (v347).
     // Grades mirror TEMPOLIVE.grade on the phone: red outside 1.8–2.2:1 or clearly slowing into the ball; amber outside 1.9–2.1:1
     // or the forward stroke peaking 20 ms+ before the strike; green otherwise.
     struct Card: Equatable { var n: Int; var r: Double; var b: Double; var f: Double; var grade: Int; var why: String; var act: [Double]; var tgt: [Double] }
@@ -246,7 +266,14 @@ final class TempoTrainer: ObservableObject {
         }
         TempoEngine.shared.need("trainer", true)
     }
-    func ack() { cardUp = false }
+    func ack() { cardUp = false; cardSeen = false }
+    // v347 (Scott): no Next tap. A card that arrives is kept until you have raised your wrist to look at it and lowered it again.
+    private var wristUp = true, cardSeen = false
+    func wrist(_ up: Bool) {
+        wristUp = up
+        if up { if cardUp { cardSeen = true } }
+        else if cardUp && cardSeen { ack() }
+    }
     private var checkLog: [[String: Any]] = []
     /// v344: a Tempo session for the phone – kind "check", each putt with its grade (0 green · 1 amber · 2 red). Counts as putting practice there.
     func checkJSON() -> String? {
@@ -260,7 +287,7 @@ final class TempoTrainer: ObservableObject {
         let c = TempoTrainer.card(s, TempoEngine.shared.hifiOf(s), n: grades.count + 1)
         grades.append(c.grade); ratios.append(c.r)
         checkLog.append(["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "g": c.grade])
-        card = c; cardUp = true
+        card = c; cardUp = true; cardSeen = wristUp   // already looking: lowering the wrist clears it
         let g = gen
         for k in 0...c.grade { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(k)) { [weak self] in if let self = self, g == self.gen { self.tap(last: true) } } }
     }

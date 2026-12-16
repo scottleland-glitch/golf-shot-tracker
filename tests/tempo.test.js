@@ -34,7 +34,7 @@ test('v345 jolt first: a slow 40-footer (1.2 s back) is found – the look-back 
 });
 test('v345 jolt first: each kind of thing thrown out says why', () => {
   const why = (o, f) => { const d = T.synth(o); if (f) f(d); const w = []; const S = T.detect(d.gyro, d.acc, (a, b, y) => w.push(y)); return { n: S.length, w }; };
-  let r = why({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5 }); assert.strictEqual(r.n, 0); assert.ok(r.w.includes('no strike'), 'practice stroke: ' + r.w);
+  let r = why({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5 }); assert.strictEqual(r.n, 0); assert.deepStrictEqual(r.w, [], 'v347: a practice stroke (no jolt) is not even listed');
   r = why({ strokes: [], dur: 4 }, (d) => d.acc.forEach((a) => { if (Math.abs(a.t - 2) < 0.0006) a.x += 0.2; })); assert.strictEqual(r.n, 0); assert.ok(r.w.includes('jolt with no stroke'), 'a tap on a still wrist: ' + r.w);
   r = why({ strokes: [], dur: 4 }, (d) => { let k = 0; d.acc.forEach((a) => { if (a.t > 2 && a.t < 2.06) a.x += 0.15 * ((k++ % 3) - 1); }); }); // a rattle: the jolt stays up assert.ok(r.w.includes('spike rings on (a bump)'), 'a rattle: ' + r.w);
   r = why({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5 }, (d) => d.acc.forEach((a) => { if (Math.abs(a.t - 1.8) < 0.0006) a.x += 0.2; }));

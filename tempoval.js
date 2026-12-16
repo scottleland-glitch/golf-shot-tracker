@@ -125,7 +125,9 @@
   var SIG = { PLANE: 0.85, FIT: 0.9, PEAK_MIN: 0.8, PEAK_MAX: 5, PLACE_FROM: 0.5, DECEL_MS: 20, RING_MS: 30, RING_FRAC: 0.4, SIZE_MIN: 1, SIZE_MAX: 45 };
   var TRUTH = ['Putt', 'Bad-tempo putt', 'Practice stroke', 'Bump or tap', 'Other'];
   function expectOf(t) { return t === 'Putt' || t === 'Bad-tempo putt' ? 'Putt' : t === 'Practice stroke' ? 'Practice stroke' : 'Not a putt'; }
-  function rejectsOf(sess, live) { return (live || []).filter(function (x) { return x && x.sess && x.sess === sess.sess && x.kind === 'reject' && x.at != null; }).sort(function (a, b) { return a.at - b.at; }); }
+  // v347 (Scott): Validate lists only what had a jolt – a movement with no strike (and anything older builds sent without one) is left out
+  function hadJolt(x) { if (x.why === 'no strike') return false; var jt = x.jt; if (!jt || !Array.isArray(jt.j) || jt.pk == null) return true; return (jt.j[jt.pk] || 0) >= 25; }
+  function rejectsOf(sess, live) { return (live || []).filter(function (x) { return x && x.sess && x.sess === sess.sess && x.kind === 'reject' && x.at != null && hadJolt(x); }).sort(function (a, b) { return a.at - b.at; }); }
   function halfSineFit(L) { // Pearson correlation of a hump with a half-sine of the same length (1 = a perfect smooth hump)
     var n = L.length; if (n < 6) return null; var sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
     for (var i = 0; i < n; i++) { var x = L[i], y = Math.sin(Math.PI * (i + 0.5) / n); sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; }
