@@ -46,7 +46,7 @@
     var b = [], f = [], o = [];
     for (var k = 0; k < NPH[0]; k++) b.push(Math.PI / 2 * Math.sin(Math.PI * k / (NPH[0] - 1)));          // area 1 over a unit time
     for (var j = 0; j < NPH[1]; j++) f.push(-2 * Math.pow(Math.sin(Math.PI / 2 * j / (NPH[1] - 1)), 2));  // area −1, peak at the strike
-    for (var m = 0; m < NPH[2]; m++) o.push(-1.2 * Math.pow(Math.cos(Math.PI / 2 * m / (NPH[2] - 1)), 2)); // follow-through ≈ 60 % of the backstroke's length
+    for (var m = 0; m < NPH[2]; m++) o.push(-2 * Math.pow(Math.cos(Math.PI / 2 * m / (NPH[2] - 1)), 2)); // follow-through: from the strike's speed down to still, no step (v349; was 1.2)
     return { n: 0, p: [b, f, o], fo: 1.0, model: true };
   }
 
@@ -68,15 +68,23 @@
     return { v: out, hit: Math.round((tb + tf) / dt), top: Math.round(tb / dt) };
   }
 
+  /** v349 (Scott): what a putt is held to. My stroke ('my'): its own backstroke, forward half (2:1), but a backstroke over 0.80 s is always red and
+   *  the target stops there. Tour stroke ('tour'): a fixed 0.62 / 0.31 s; amber outside 0.55–0.75 s back. Same as TempoTrainer.aim on the watch. */
+  var AIM = { LIMIT: 0.80, TB: 0.62, TF: 0.31, LO: 0.55, HI: 0.75 };
+  function aim(back, how) { if (how === 'tour') return { b: AIM.TB, f: AIM.TF }; var b = Math.min(back, AIM.LIMIT); return { b: b, f: b / 2 }; }
   /** v343 (Scott): green / amber / red – the same rule as the watch's Check card (TempoTrainer.grade). g: 0 green, 1 amber, 2 red.
    *  Red: outside 1.8–2.2:1 (as shown, one decimal), or clearly slowing into the ball. Amber: outside 1.9–2.1:1, or the forward stroke peaking 20 ms+ before the strike. */
   var WIN = { RED_LO: 1.8, RED_HI: 2.2, AMB_LO: 1.9, AMB_HI: 2.1, EARLY_MS: 20 };
-  function grade(M) {
+  function grade(M, how) {
     if (M.ratio == null) return { g: 2, why: 'No stroke' };
     var r = Math.round(M.ratio * 10) / 10; // graded on the ratio as shown (one decimal), so 1.79 shows 1.8 and is amber, not red
+    var b = M.back == null ? null : Math.round(M.back * 100) / 100;
+    if (b != null && b > AIM.LIMIT) return { g: 2, why: 'Slow back' };
     if (M.decel) return { g: 2, why: 'Slowing into ball' };
     if (r < WIN.RED_LO) return { g: 2, why: 'Slow through' };
     if (r > WIN.RED_HI) return { g: 2, why: 'Quick through' };
+    if (how === 'tour' && b != null && b > AIM.HI) return { g: 1, why: 'A bit slow back' };
+    if (how === 'tour' && b != null && b < AIM.LO) return { g: 1, why: 'Quick back' };
     if (M.peakVsHit < -WIN.EARLY_MS) return { g: 1, why: 'Easing off' };
     if (r < WIN.AMB_LO) return { g: 1, why: 'A bit slow through' };
     if (r > WIN.AMB_HI) return { g: 1, why: 'A bit quick through' };
@@ -95,7 +103,7 @@
 
   function ui(env) {
     var view = env.view, esc = env.esc;
-    function S() { if (!view.tl) view.tl = { delay: 1, shown: null, timer: null }; return view.tl; }
+    function S() { if (!view.tl) view.tl = { delay: 1, shown: null, timer: null, det: false }; return view.tl; }
     function strokes() { return env.strokes().filter(function (x) { return x.hf; }); }
     function shapeLib() { return shapeOf(env.goodCurves()); }
     function f2(x) { return x == null ? '–' : x.toFixed(2); }
@@ -120,18 +128,26 @@
     function html() {
       var s = S(), L = strokes(), last = s.shown != null ? L.filter(function (x) { return x.id === s.shown; })[0] : L[L.length - 1];
       var h = '<div class="tlpage" id="tlpage"><div class="tltop"><button class="tlback" data-act="tlback" id="tlback">‹ Practice</button><b>Tempo practice</b>' +
-        '<span class="tldelay">Show after ' + [0, 1, 2].map(function (d) { return '<button class="' + (s.delay === d ? 'on' : '') + '" data-act="tldelay" data-v="' + d + '">+' + d + ' s</button>'; }).join('') + '</span></div>';
+        (!last ? '' : '<button class="tlback" data-act="tldet" id="tldet" aria-expanded="' + s.det + '">' + (s.det ? 'Less' : 'Details') + '</button>') + '</div>' +
+        (!s.det && last ? '' : '<div class="tltop"><span class="tldelay">Show after ' + [0, 1, 2].map(function (d) { return '<button class="' + (s.delay === d ? 'on' : '') + '" data-act="tldelay" data-v="' + d + '">+' + d + ' s</button>'; }).join('') + '</span></div>');
       if (!last) return h + '<div class="tlempty"><p><b>Start Tempo on your watch and putt.</b></p><p>Each stroke shows up here a moment after you make it. To see it on a TV: Control Center › Screen Mirroring.</p></div></div>';
       // fit all three charts on one screen: in landscape (a phone on its side, or mirrored to a TV) each chart gets a third of the height
       var land = typeof window !== 'undefined' && window.innerWidth > window.innerHeight, cw = land ? window.innerWidth * 0.66 - 40 : (typeof window !== 'undefined' ? window.innerWidth - 28 : 360);
       var ch = land ? Math.max(70, (window.innerHeight - 70) / 3 - 20) : 0, WW = function (H) { return land ? Math.round(H * cw / ch) : 600; };
-      var hf = last.hf, M = measures(hf), tb = last.tb || M.back, tf = last.tf || M.back / 2, sh = shapeLib(), P = prescribed(hf, tb, tf, sh);
+      var hf = last.hf, M = measures(hf), how = last.aim === 'tour' ? 'tour' : 'my', tour = how === 'tour';
+      if (last.ph === 'check' && last.b > 0 && last.f > 0) { M.back = last.b; M.fwd = last.f; M.ratio = last.r || last.b / last.f; } // v349: the watch's own numbers, so both always give the same colour
+      var T2 = last.ph === 'check' ? aim(M.back, how) : { b: last.tb || M.back, f: last.tf || M.back / 2 }, tb = T2.b, tf = T2.f, sh = tour ? null : shapeLib(), P = prescribed(hf, tb, tf, sh);
       var v = vel(hf), st = hf.i[0], n = Math.max(v.length - st, P.v.length), A = [], Pv = [], dif = [], pathA = [], pathP = [], pa = 0, pp = 0, dt = 1 / hf.hz;
       for (var i = 0; i < n; i++) { var a = st + i < v.length ? v[st + i] : 0, p = i < P.v.length ? P.v[i] : 0; A.push(Math.abs(a)); Pv.push(Math.abs(p)); dif.push(Math.abs(a) - Math.abs(p)); pa += a * dt; pp += p * dt; pathA.push(pa * 180 / Math.PI); pathP.push(pp * 180 / Math.PI); }
       var ghosts = L.slice(-4, -1).filter(function (x) { return x.id !== last.id; }).map(function (g) { var gv = vel(g.hf), gs = g.hf.i[0], o = [], gp = 0; for (var k = 0; k < n; k++) { var x = gs + k < gv.length ? gv[gs + k] : 0; gp += x * dt; o.push(gp * 180 / Math.PI); } return { v: o, cls: 'tlghost' }; });
       var marks = [{ i: hf.i[1] - st, t: 'top' }, { i: P.hit, t: 'target strike', cls: 'tgt' }, { i: hf.i[2] - st, t: 'your strike', cls: 'you' }];
       var ph = { pace: 'Finding your pace', train: 'Taps on', fade: last.tap ? 'Fading – taps' : 'Fading – no taps', validate: 'Validate', check: 'Check' }[last.ph] || '';
-      var GR = grade(M), wb = Math.round((tb + tb / WIN.RED_HI) / dt), we = Math.round((tb + tb / WIN.RED_LO) / dt); // v343: grade, and the impact window (1.8–2.2:1) on the speed chart
+      var GR = grade(M, how), wb = Math.round((tb + tb / WIN.RED_HI) / dt), we = Math.round((tb + tb / WIN.RED_LO) / dt); // v343: grade, and the impact window (1.8–2.2:1) on the speed chart
+      // v349 (Scott: a quick glance): the reason, the ratio and the stroke over its target; everything else behind Details
+      h += '<div class="tlglance" id="tlglance" role="status"><div><p class="tlgwhy g' + GR.g + '">' + esc(GR.why) + '</p><p class="tlgnum g' + GR.g + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span> : 1</span></p></div>' +
+        chart('tlgcurve', 220, [{ v: Pv, cls: 'tlprea', area: true }, { v: A, cls: 'tlact g' + GR.g }], { label: 'Your stroke over the target', floor0: true, W: land ? Math.round(220 * window.innerWidth * 0.55 / (window.innerHeight * 0.62)) : 360 }) +
+        '<p class="tlgkey">' + (tour ? 'Tour stroke' : 'My stroke') + '</p></div>';
+      if (!s.det) return h + '</div>';
       var ok = function (d, tol) { return Math.abs(d) <= tol; };
       h += '<div class="tlgrid"><div class="tlcharts">' +
         '<p class="tll">Stroke path</p>' + chart('tlpath', 170, ghosts.concat([{ v: pathP, cls: 'tlpre' }, { v: pathA, cls: 'tlact g' + GR.g }]), { label: 'Stroke path', marks: marks, W: WW(170) }) +
@@ -139,14 +155,14 @@
         '<p class="tll">Speed difference <span>(yours − prescribed)</span></p>' + chart('tldiff', 170, [{ v: dif, cls: 'tldif' }], { label: 'Speed difference', marks: marks, fill: 0, W: WW(170) }) +
         '</div><div class="tlnums">' +
         '<p class="tlmeta">' + esc(ph) + ' · stroke ' + last.n + '</p>' +
-        '<p class="tlbig g' + GR.g + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span>:1</span></p><p class="tlsm"><b class="tlwhy g' + GR.g + '">' + esc(GR.why) + '</b> · target 2:1</p>' +
+        '<p class="tlbig g' + GR.g + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span>:1</span></p><p class="tlsm"><b class="tlwhy g' + GR.g + '">' + esc(GR.why) + '</b> · ' + (tour ? 'tour stroke' : 'target 2:1') + '</p>' +
         '<p class="tlrow">Back <b class="' + (ok(M.back - tb, 0.04) ? 'g' : 'a') + '">' + f2(M.back) + ' s</b> <small>target ' + f2(tb) + '</small></p>' +
         '<p class="tlrow">Through <b class="' + (ok(M.fwd - tf, 0.03) ? 'g' : 'a') + '">' + f2(M.fwd) + ' s</b> <small>target ' + f2(tf) + '</small></p>' +
         '<p class="tlrow">Peak ratio <b class="' + (M.peakRatio >= 1.8 && M.peakRatio <= 3 ? 'g' : 'a') + '">' + (M.peakRatio ? M.peakRatio.toFixed(1) + '×' : '–') + '</b> <small>2–2.5×</small></p>' +
         '<p class="tlrow">Peak vs strike <b class="' + (M.peakVsHit >= -15 ? 'g' : 'a') + '">' + (M.peakVsHit >= 0 ? '+' : '−') + Math.abs(Math.round(M.peakVsHit)) + ' ms</b></p>' +
         (last.late != null ? '<p class="tlrow">Takeaway <b class="' + (ok(last.late, 0.08) ? 'g' : 'a') + '">' + (last.late >= 0 ? '+' : '−') + Math.abs(Math.round(last.late * 1000)) + ' ms</b> <small>vs the first tap</small></p>' : '') +
         '<p class="tlverd">' + esc(verdict(M, tb, tf)) + '</p>' +
-        '<p class="tlsm">' + (sh && !sh.model ? 'Prescribed = your own stroke (' + sh.n + ' good stroke' + (sh.n === 1 ? '' : 's') + ') at the target timing.' : 'Prescribed = a model stroke until there are good strokes of yours to learn from.') + '</p>' +
+        '<p class="tlsm">' + (tour ? 'Target = a tour stroke: 0.62 s back, 0.31 s through, as long as yours.' : sh && !sh.model ? 'Prescribed = your own stroke (' + sh.n + ' good stroke' + (sh.n === 1 ? '' : 's') + ') at the target timing.' : 'Prescribed = a model stroke until there are good strokes of yours to learn from.') + '</p>' +
         '<p class="tlkey"><span><i class="k pre"></i>target</span><span><i class="k act"></i>yours</span><span><i class="k win"></i>impact window</span><span><i class="k slow"></i>slower</span><span><i class="k fast"></i>faster</span></p>' +
         '</div></div></div>';
       return h;
@@ -158,12 +174,13 @@
       var s = S();
       if (a === 'tlopen') { s.shown = null; view.screen = 'tempolive'; env.render(); window.scrollTo(0, 0); return true; }
       if (a === 'tlback') { view.screen = 'practice'; env.render(); return true; }
+      if (a === 'tldet') { s.det = !s.det; env.render(); return true; }
       if (a === 'tldelay') { s.delay = +val || 0; env.render(); return true; }
       return false;
     }
     return { html: html, act: act, arrived: arrived };
   }
 
-  var api = { grade: grade, WIN: WIN, measures: measures, shapeOf: shapeOf, modelShape: modelShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
+  var api = { grade: grade, aim: aim, AIM: AIM, WIN: WIN, measures: measures, shapeOf: shapeOf, modelShape: modelShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOLIVE = api;
 })(this);

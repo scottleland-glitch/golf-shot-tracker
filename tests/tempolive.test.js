@@ -116,5 +116,16 @@ test('v343: Check grade – green 1.9–2.1, amber to 1.8–2.2 or easing off, r
   assert.ok(require('fs').readFileSync(__dirname + '/../native/watch/StrokewiseWatch/TempoEngine.swift', 'utf8').includes('let r = (ratio * 10).rounded() / 10'), 'watch grades the shown ratio too');
   const sw = require('fs').readFileSync(__dirname + '/../native/watch/StrokewiseWatch/TempoEngine.swift', 'utf8');
   ['if decel { return (2, "Slowing into ball") }', 'if r < 1.8 { return (2, "Slow through") }', 'if r > 2.2 { return (2, "Quick through") }', 'if early { return (1, "Easing off") }',
+    'if b > BACK_LIMIT { return (2, "Slow back") }', 'if tour && b > TOUR_HI { return (1, "A bit slow back") }', 'if tour && b < TOUR_LO { return (1, "Quick back") }', 'BACK_LIMIT = 0.80, TOUR_BACK = 0.62, TOUR_FWD = 0.31, TOUR_LO = 0.55, TOUR_HI = 0.75',
     'if r < 1.9 { return (1, "A bit slow through") }', 'if r > 2.1 { return (1, "A bit quick through") }', '< -20', 'v[hit] < 0.85 * pBefore'].forEach((x) => assert.ok(sw.includes(x), 'watch rule: ' + x));
+});
+
+test('v349 (Scott): My stroke – over 0.80 s back is red whatever the ratio, under it 2:1 as before; Tour stroke – also close to a tour backstroke', () => {
+  const g = (b, f, how, o) => { const G = L.grade(Object.assign({ back: b, ratio: b / f, decel: false, peakVsHit: 0 }, o || {}), how); return [G.g, G.why]; };
+  assert.deepStrictEqual(g(0.6, 0.3, 'my'), [0, 'Good']); assert.deepStrictEqual(g(0.8, 0.4, 'my'), [0, 'Good'], '0.80 itself is fine');
+  assert.deepStrictEqual(g(0.81, 0.405, 'my'), [2, 'Slow back']); assert.deepStrictEqual(g(0.9, 0.3, 'my'), [2, 'Slow back'], 'the backstroke comes first'); assert.deepStrictEqual(g(0.9, 0.45, 'my', { decel: true }), [2, 'Slow back']);
+  assert.deepStrictEqual(g(0.6, 0.45, 'my'), [2, 'Slow through']);
+  assert.deepStrictEqual(g(0.78, 0.39, 'my'), [0, 'Good']); assert.deepStrictEqual(g(0.78, 0.39, 'tour'), [1, 'A bit slow back']); assert.deepStrictEqual(g(0.5, 0.25, 'tour'), [1, 'Quick back']);
+  assert.deepStrictEqual(g(0.62, 0.31, 'tour'), [0, 'Good']); assert.deepStrictEqual(g(0.9, 0.45, 'tour'), [2, 'Slow back']); assert.deepStrictEqual(g(0.78, 0.6, 'tour'), [2, 'Slow through'], 'red before amber');
+  assert.deepStrictEqual(L.aim(0.6, 'my'), { b: 0.6, f: 0.3 }); assert.deepStrictEqual(L.aim(0.95, 'my'), { b: 0.8, f: 0.4 }, 'the target stops at the limit'); assert.deepStrictEqual(L.aim(0.95, 'tour'), { b: 0.62, f: 0.31 });
 });

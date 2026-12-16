@@ -4447,3 +4447,12 @@ html body.stepdark .roundpage.holepage .thead, html body.stepdark .roundpage.hol
 html body.stepdark .roundpage.holepage .tline .t-n { color: #8a8a8a !important; }
 html body.stepdark .roundpage.holepage .tline .sgchip.pos { background: rgba(52, 199, 89, .24) !important; color: #6ff09a !important; }
 html body.stepdark .roundpage.holepage .tline .sgchip.neg { background: rgba(255, 99, 88, .24) !important; color: #ff8f85 !important; }
+/* v349 (Scott): Tempo practice at a glance – the reason, the ratio and the stroke; the rest behind Details */
+.tlpage .tlglance { display: flex; flex-direction: column; gap: 8px; padding: 4vh 0 10px; }
+.tlpage .tlglance p { margin: 0; }
+.tlpage .tlgwhy { font-size: 38px; font-weight: 600; line-height: 1.15; }
+.tlpage .tlgnum { font-size: 128px; font-weight: 600; line-height: 1; letter-spacing: -.03em; } .tlpage .tlgnum span { font-size: 40px; letter-spacing: 0; color: #8fa39a; }
+.tlpage .tlgwhy.g0, .tlpage .tlgnum.g0 { color: #30d158; } .tlpage .tlgwhy.g1, .tlpage .tlgnum.g1 { color: #EF9F27; } .tlpage .tlgwhy.g2, .tlpage .tlgnum.g2 { color: #ff6b5a; }
+.tlpage #tlgcurve .tlact { stroke-width: 3; }
+.tlpage .tlgkey { font-size: 16px; color: #8fa39a; }
+@media (orientation: landscape) { .tlpage .tlglance { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 4px 28px; padding-top: 2vh; } .tlpage .tlgkey { grid-column: 1 / -1; } }
