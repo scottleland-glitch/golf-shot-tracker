@@ -5107,22 +5107,6 @@ html.dark .sgtudh small {
 html.dark .sgtud p {
   color: #e2e1df;
 }
-html.dark .grpart {
-  border: 1px solid rgba(159, 223, 191, 0.63);
-  background: rgba(39, 38, 35, 0.6);
-  color: #e9e8e6;
-}
-html.dark .grpart i {
-  border: 1.5px solid #9c9a92;
-  color: #ffffff;
-}
-html.dark .grpart.on i {
-  background: #1f6b3a;
-  border-color: #97e1b2;
-}
-html.dark .grpart small {
-  color: #bfbdb8;
-}
 html.dark .sgtbr {
   border: 0;
   border-top: 1px solid rgba(159, 223, 191, 0.45);

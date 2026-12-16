@@ -93,7 +93,7 @@
     quickRow: function (id, it) { return quickRowHTML(id, it); }, // v198
     pdfPanel: function () { return view.pdf && view.pdf.kind === 'game' ? pdfHTML() : ''; },
     makePdf: function (who, id) { view.pdf = { busy: true, kind: 'game' }; render(); window.scrollTo(0, 0);
-      makeGameReport(who, { test: true, testId: id }).then(function (o) { view.pdf = o; window.__golf.lastPdf = o; render(); }, function (e) { view.pdf = { kind: 'game', error: 'Could not make the PDF: ' + (e && e.message) }; render(); }); } });
+      makeTestReport(who, id).then(function (o) { view.pdf = o; window.__golf.lastPdf = o; render(); }, function (e) { view.pdf = { kind: 'game', error: 'Could not make the PDF: ' + (e && e.message) }; render(); }); } });
   document.addEventListener('keydown', function (ev) { if (view.screen === 'sgtest') SGTUI.key(ev); });
   // v305 (Scott): first-run setup + the baseline profile (setup.js screens, baseline.js record). The functions below are hoisted.
   var SETUP_KEY = 'golfsg.setup.v1';
@@ -367,108 +367,6 @@
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
   }
-  // Render one of the app's map views for THIS round and pull out its main SVG + stats text
-  // All-rounds gradient heat map for the PDF: render the map off-screen, paint the heat layer, then strip what the
-  // on-screen CSS would hide (dots, labels) so the SVG stands alone.
-  var HEAT_HIDE = '.fwdot, .xdot, .gdot, .mdot, .pdot, .pdot2, .pmend, .xlbl, .plbl, .pmlbl, .mlbl, .farlbl, .xstart, .mcount';
-  function heatReport(kind) {
-    var keep = { map: view.map, mapScope: view.mapScope, heat: view.heat, proxB: view.proxB, proxLie: view.proxLie, proxReport: view.proxReport, proxGroup: view.proxGroup };
-    view.map = kind; view.mapScope = 'all'; view.heat = 'grad'; view.proxReport = false; view.proxGroup = null;
-    var box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:390px'; box.innerHTML = mapHTML(); document.body.appendChild(box);
-    var out = { svg: '', lines: [] };
-    try {
-      var mv = box.querySelector('#mapview'); applyHeat(mv); var svg = mv.querySelector('#' + HEAT_MAPS[kind]);
-      if (svg && svg.querySelector('#heatgrad')) { var c = svg.cloneNode(true); c.removeAttribute('class');
-        [].slice.call(c.querySelectorAll(HEAT_HIDE)).forEach(function (e) { e.remove(); });
-        [].slice.call(c.querySelectorAll('path[fill="none"]')).forEach(function (e) { if (!e.closest('#heatlayer')) e.setAttribute('opacity', '.12'); });
-        out.svg = c.outerHTML; }
-      var pr = [].slice.call(mv.querySelectorAll('#fwpct .fwpct')); if (pr.length) out.lines.push({ b: true, t: pr.map(function (e) { return { L: 'Left', F: 'Fairway', R: 'Right' }[e.getAttribute('data-k')] + ' ' + e.textContent; }).join('    |    ') + (mv.querySelector('#fwpctnote') ? '   (' + SG.pdfSafe(mv.querySelector('#fwpctnote').textContent) + ')' : '') });
-      ['#mapsum', '#fwdrive', '#heatsum'].forEach(function (q) { var e = mv.querySelector(q); if (e && SG.pdfSafe(e.textContent)) out.lines.push({ b: q !== '#heatsum', t: SG.pdfSafe(e.textContent) }); });
-    } finally { box.remove(); for (var k in keep) view[k] = keep[k]; }
-    return out;
-  }
-  function mapForReport(kind, extra) {
-    var keep = { pmG: view.pmG, proxGroup: view.proxGroup, map: view.map, mapScope: view.mapScope, proxB: view.proxB, proxLie: view.proxLie, puttN: view.puttN, proxReport: view.proxReport };
-    view.map = kind; view.mapScope = 'round'; view.proxB = 'all'; view.proxLie = 'all'; view.proxReport = false; view.proxGroup = null; for (var k in (extra || {})) view[k] = extra[k];
-    var box = document.createElement('div'); box.innerHTML = mapHTML();
-    for (var k2 in keep) view[k2] = keep[k2];
-    var svgs = [].slice.call(box.querySelectorAll('svg')).filter(function (e) { return /viewBox="0 0 \d{3}/.test(e.outerHTML.slice(0, 300)); });
-    var main = svgs.sort(function (a, b) { return (b.viewBox.baseVal.width * b.viewBox.baseVal.height) - (a.viewBox.baseVal.width * a.viewBox.baseVal.height); })[0];
-    var lines = [], txt = function (e) { return SG.pdfSafe(e.textContent); };
-    [].slice.call(box.querySelectorAll('.mapsum')).forEach(function (e) { if (txt(e)) lines.push({ b: true, t: txt(e) }); });
-    var st = [].slice.call(box.querySelectorAll('.stat')).map(function (e) { return SG.pdfSafe(e.querySelector('span').textContent) + ': ' + SG.pdfSafe(e.querySelector('b').textContent); });
-    if (st.length) lines.push({ t: st.join('   |   ') });
-    [].slice.call(box.querySelectorAll('table')).forEach(function (t) {
-      var rows = [].slice.call(t.rows).map(function (r) { return [].slice.call(r.cells).map(txt); }).filter(function (r) { return r.join(''); });
-      if (rows.length) lines.push({ table: rows });
-    });
-    var legend = [];
-    [].slice.call(box.querySelectorAll('.legend:not(.sclegend) > span')).forEach(function (sp) {
-      var it = { k: 'none', t: '' }, sw = sp.querySelectorAll('i, svg, b.star'), last = null;
-      [].slice.call(sw).forEach(function (e) {
-        if (e.tagName.toLowerCase() === 'svg') { it.k = 'diamond'; var pth = e.querySelector('path'); it.c = pth ? pth.getAttribute('fill') : '#888'; return; }
-        if (e.classList.contains('star')) { it.k = 'star'; return; }
-        var st = e.getAttribute('style') || '', bg = (/background:\s*(#[0-9a-f]{3,6})/i.exec(st) || [])[1], bd = (/border:\s*\d+px solid (#[0-9a-f]{3,6})/i.exec(st) || /border-color:\s*(#[0-9a-f]{3,6})/i.exec(st) || [])[1];
-        if (e.classList.contains('ln')) { if (it.k === 'none') { it.k = e.classList.contains('dash') ? 'dash' : 'ln'; it.c = bg || '#e0102a'; } }
-        else if (e.classList.contains('dot')) { it.k = e.classList.contains('num') ? 'num' : (bg && bg.toLowerCase() === '#fff' && bd && bd.toLowerCase() !== '#000' ? 'ring' : (it.k === 'ln' ? 'lndot' : 'dot')); it.c = bg || '#000'; it.b = bd || '#000'; it.n = e.textContent; }
-        else if (e.classList.contains('sw')) { it.k = 'sw'; it.c = bg || '#888'; it.b = bd; }
-      });
-      it.t = SG.pdfSafe(sp.textContent.replace(/^\s*[?★\d]?\s*/, '')); if (it.k === 'none' && /^x\S/.test(it.t)) { it.k = 'txt'; it.c = 'x'; it.t = it.t.slice(1); }
-      if (it.t) legend.push(it);
-    });
-    return { svg: main ? main.outerHTML : '', lines: lines, legend: legend };
-  }
-  // ONE pin-location page: big green with the 3x3 grid; each segment with a pin shows a badge + mini plots
-  function pinReportSVG(segs) {
-    // each segment: dark rough cell, light-green ring = putting surface around that segment's pin
-    var W = 560, H = 650, gx = 10, gy = 30, cw = 180, ch = 196, R = 40, o = '<svg viewBox="0 0 ' + W + ' ' + H + '"><rect width="' + W + '" height="' + H + '" fill="#fff"/>' +
-      '<rect x="' + gx + '" y="' + gy + '" width="' + cw * 3 + '" height="' + ch * 3 + '" rx="30" fill="#2f6b2a" stroke="#123d10" stroke-width="4"/>';
-    for (var i = 1; i < 3; i++) o += '<line x1="' + (gx + cw * i) + '" y1="' + gy + '" x2="' + (gx + cw * i) + '" y2="' + (gy + ch * 3) + '" stroke="#fff" stroke-opacity=".5" stroke-dasharray="6 5"/><line x1="' + gx + '" y1="' + (gy + ch * i) + '" x2="' + (gx + cw * 3) + '" y2="' + (gy + ch * i) + '" stroke="#fff" stroke-opacity=".5" stroke-dasharray="6 5"/>';
-    var by = {}; segs.forEach(function (s) { by[s.pin] = s; });
-    var LN = { rough: 'Rough', deep: 'Deep rough', fairway: 'Fairway', sand: 'Bunker', bunker: 'Bunker', trees: 'Trees', hazard: 'Hazard', ob: 'OB', recovery: 'Trees', green: 'Green' };
-    SG.PIN_GRID.forEach(function (row, ri) { row.forEach(function (id, ci) {
-      var s = by[id], x0 = gx + cw * ci, y0 = gy + ch * ri;
-      if (!s) { o += '<text x="' + (x0 + cw / 2) + '" y="' + (y0 + ch / 2) + '" text-anchor="middle" font-size="10" fill="#fff" fill-opacity=".55">' + SG.PIN_NAME[id] + ' – no pins</text>'; return; }
-      var cx = x0 + cw / 2, cy = y0 + 24 + (ch - 24) / 2, out = Math.min(cw / 2, (ch - 24) / 2) - R - 16, boxes = [], seen = {};
-      var onRing = function (bb) { var nx = Math.max(bb[0], Math.min(cx, bb[2])), ny = Math.max(bb[1], Math.min(cy, bb[3])); return Math.hypot(nx - cx, ny - cy) < R + 1; };
-      var lbl = function (x, y, t, ang) { var w = t.length * 4.6 + 4, cand = [[7, 3], [-7 - w, 3], [-w / 2, -7], [-w / 2, 15], [7, 13], [-7 - w, 13], [7, -7], [-7 - w, -7], [-w / 2, 25]], b = null;
-        cand.some(function (c) { var bb = [x + c[0], y + c[1] - 8, x + c[0] + w, y + c[1] + 2]; if (bb[0] < x0 + 2 || bb[2] > x0 + cw - 2 || bb[1] < y0 + 24 || bb[3] > y0 + ch - 2) return false;
-          if (onRing(bb) || boxes.some(function (q) { return bb[0] < q[2] && bb[2] > q[0] && bb[1] < q[3] && bb[3] > q[1]; })) return false; b = bb; return true; });
-        var lead = '';
-        if (!b) { [16, 24, 34, 46, 60].some(function (d) { return [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].some(function (da) { var e = pt(x, y, d, (ang == null ? 270 : ang) + da); return [[0, 0], [-w, 0], [-w / 2, -4], [-w / 2, 8]].some(function (c) {
-            var bb = [e[0] + c[0], e[1] + c[1] - 4, e[0] + c[0] + w, e[1] + c[1] + 6]; if (bb[0] < x0 + 2 || bb[2] > x0 + cw - 2 || bb[1] < y0 + 24 || bb[3] > y0 + ch - 2) return false;
-            if (onRing(bb) || boxes.some(function (q) { return bb[0] < q[2] && bb[2] > q[0] && bb[1] < q[3] && bb[3] > q[1]; })) return false;
-            b = bb; lead = '<line class="pleader" x1="' + f1(x) + '" y1="' + f1(y) + '" x2="' + f1(Math.max(bb[0], Math.min(bb[2], x))) + '" y2="' + f1(Math.max(bb[1], Math.min(bb[3], y))) + '" stroke="#fff" stroke-width=".8"/>'; return true; }); }); }); }
-        if (!b) return ''; boxes.push(b); return lead + '<text class="pminilbl" x="' + f1(b[0] + 2) + '" y="' + f1(b[3] - 2) + '" font-size="8" font-weight="800" fill="#fff" stroke="#123d10" stroke-width="2.5" paint-order="stroke">' + esc(t) + '</text>'; };
-      o += '<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + R + '" fill="#8fd66f" stroke="#e8f8e0" stroke-width="2"/>' +
-        '';
-      // the pin sits where it really is on the green (front = bottom); everything is plotted from it
-      var px = cx + (ci - 1) * R * 0.5, py = cy + (ri - 1) * R * 0.5;
-      o += '<circle cx="' + f1(px) + '" cy="' + f1(py) + '" r="' + R / 2 + '" fill="none" stroke="#fff" stroke-opacity=".7" stroke-dasharray="3 3"/>';
-      var dots = '', labs = '', pend = [];
-      s.list.forEach(function (h, j) {
-        var key = (h.gir ? 'g' : 'm') + (h.dir || '?'), k = seen[key] = (seen[key] || 0) + 1, ang = (h.dir ? SG.DIR_ANGLE[h.dir] : 270) + (k - 1) * 14, q, t = '';
-        if (h.gir) { var rr = h.holed ? 0 : Math.min(h.ft || 0, 40) / 40 * (R - 5); q = pt(px, py, rr, ang); var gd = Math.hypot(q[0] - cx, q[1] - cy); if (gd > R - 5) q = [cx + (q[0] - cx) * (R - 5) / gd, cy + (q[1] - cy) * (R - 5) / gd];
-          dots += '<circle class="pmini" data-gir="1" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>'; }
-        else { var yd = h.ob ? null : h.yd, cap = yd == null || yd > 30, u = pt(0, 0, 1, ang), dx = px - cx, dy = py - cy, pu = dx * u[0] + dy * u[1], edge = -pu + Math.sqrt(pu * pu - dx * dx - dy * dy + R * R);
-          var rr2 = edge + 6 + (yd == null ? out : Math.min(yd, 30) / 30 * out); q = pt(px, py, rr2, ang);
-          var qc = [Math.max(x0 + 6, Math.min(x0 + cw - 6, q[0])), Math.max(y0 + 28, Math.min(y0 + ch - 6, q[1]))]; if (qc[0] !== q[0] || qc[1] !== q[1]) { cap = true; q = qc; }
-          dots += '<circle class="pmini" data-gir="0" data-r="' + f1(rr2) + '" cx="' + f1(q[0]) + '" cy="' + f1(q[1]) + '" r="4.5" fill="#e0102a" stroke="#fff" stroke-width="1.5"/>';
-          t = h.ob ? 'OB' : (h.dir ? '' : '? ') + (Math.round(yd * 10) / 10) + ' yd' + (cap ? ' ›' : '') + ' ' + (LN[h.lie] || h.lie || 'Off green'); }
-        if (t) pend.push([q[0], q[1], t, ang]);
-        boxes.push([q[0] - 5, q[1] - 5, q[0] + 5, q[1] + 5]);
-      });
-      pend.forEach(function (p) { labs += lbl(p[0], p[1], p[2], p[3]); });
-      o += '<circle class="ppin" cx="' + f1(px) + '" cy="' + f1(py) + '" r="2.5" fill="#000"/><line x1="' + f1(px) + '" y1="' + f1(py) + '" x2="' + f1(px) + '" y2="' + f1(py - 13) + '" stroke="#000" stroke-width="1.8"/><path d="M' + f1(px) + ' ' + f1(py - 13) + ' l8 3 l-8 3z" fill="#d0213a"/>' + dots + labs;
-      var bt = SG.PIN_NAME[id] + ' · ' + s.holes + ' hole' + (s.holes === 1 ? '' : 's') + ' · GIR ' + s.gir + '/' + s.holes, bw = bt.length * 5.2 + 12;
-      o += '<g class="pbadge" data-pin="' + id + '"><rect x="' + f1(cx - bw / 2) + '" y="' + f1(y0 + 5) + '" width="' + f1(bw) + '" height="16" rx="8" fill="#000" fill-opacity=".8"/><text x="' + f1(cx) + '" y="' + f1(y0 + 17) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">' + bt + '</text></g>';
-    }); });
-    return o + '<text x="280" y="20" text-anchor="middle" font-size="13" font-weight="800">BACK OF GREEN</text><text x="280" y="640" text-anchor="middle" font-size="13" font-weight="800">FRONT (toward you)</text></svg>';
-  }
-  function reportData(r) {
-    var bl = blOf(r), S = SG.summarize(r, bl), tp = SG.threePutts(S.puttList);
-    return { r: r, bl: bl, S: S, three: tp };
-  }
   // ---------- v144 PDF pages: Round takeaway (round report), My Game + My Practice (stats report) ----------
   // H = { M, PW, PH, font(sz), ink(g), T(text, x, y, opts), header(title) → y }. Light type, the app's colours.
   function pdfWrap(doc, H, t, w, sz) { H.font(sz); return doc.splitTextToSize(SG.pdfSafe(t), w); }
@@ -480,81 +378,6 @@
     var m = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(svg); if (!m) return svgToPng(svg, 3);
     var out = svg.replace(m[0], 'viewBox="0 0 ' + m[3] + ' ' + m[4] + '"').replace(/(<svg[^>]*>)/, '$1<g transform="translate(' + (-m[1]) + ',' + (-m[2]) + ')">').replace(/<\/svg>$/, '</g></svg>');
     return svgToPng(out, 3);
-  }
-  // four "How well Strokewise knows your game" bars, one row; returns the next y
-  function pdfKnowBars(doc, H, P, x, y, w) {
-    H.font(9.5); H.ink(90); H.T('How well Strokewise knows your game · ' + P.readyCount + '/' + INSIGHTS.AREAS.length + ' ready', x, y); H.ink(); y += 10;
-    var NA = INSIGHTS.AREAS.length, gap = 10, bw = (w - (NA - 1) * gap) / NA;
-    INSIGHTS.AREAS.forEach(function (a, i) { var p = P[a.k], bx = x + i * (bw + gap);
-      H.font(8); H.ink(p.ready ? 30 : 90); H.T(a.short + (p.ready ? ' - ready' : ' ' + Math.round(p.frac * 100) + '%'), bx, y + 8); H.ink();
-      doc.setFillColor(226, 231, 226); doc.roundedRect(bx, y + 12, bw, 5, 2.5, 2.5, 'F');
-      var c = p.ready ? [31, 157, 85] : [200, 150, 46]; if (p.frac > 0) { doc.setFillColor(c[0], c[1], c[2]); doc.roundedRect(bx, y + 12, Math.max(5, bw * p.frac), 5, 2.5, 2.5, 'F'); } });
-    return y + 30;
-  }
-  // v165 Round takeaway = the verdict page: where the strokes went, is that normal for you, is anything slipping,
-  // what to practice and what to ask a coach. One bar per area: grey band = your normal range, dot = this round.
-  var PDF_TONE = { bad: { dot: [192, 68, 47], bg: [250, 228, 223], tx: [140, 45, 30] }, warn: { dot: [40, 40, 40], bg: [250, 238, 214], tx: [125, 85, 10] },
-    good: { dot: [31, 122, 68], bg: [223, 240, 229], tx: [22, 92, 50] }, none: { dot: [40, 40, 40], bg: [236, 239, 236], tx: [85, 90, 85] } };
-  function pdfTakeawayPage(doc, H, r) {
-    var T = INSIGHTS.build(r, takeawayHistory(r), SG, { baselineName: SG.baseline(blOf(r)).name }), M = H.M, W = H.PW - 2 * M, y = H.header('Round takeaway');
-    if (!T.ok) { y = pdfKnowBars(doc, H, T.progress, M, y, W) + 6; pdfLines(doc, H, T.reason, M, y, W, 11, 60); return T; }
-    var V = T.verdict;
-    y = pdfLines(doc, H, V.headline || T.headline, M, y + 6, W, 17, 25, 21) + 2;
-    var sub = V.headline ? V.sub : T.lede; if (sub) y = pdfLines(doc, H, sub, M, y, W, 11, 80, 14.5);
-    y += 12;
-    // legend + axis words
-    var NX = M, BX = M + 132, BW = 226, any = V.rows.some(function (v) { return v.known; });
-    H.font(8); H.ink(110);
-    if (any) { doc.setFillColor(205, 211, 205); doc.roundedRect(NX, y - 6, 20, 7, 3.5, 3.5, 'F'); H.T('your normal range', NX + 25, y); }
-    doc.setFillColor(40, 40, 40); doc.circle(NX + (any ? 104 : 4), y - 2.6, 3.2, 'F'); H.T('this round', NX + (any ? 111 : 11), y);
-    if (V.rows.some(function (v) { return !v.known; })) H.T((any ? 'Still learning = ' : 'Still learning your game: ') + 'compared with the ' + T.baselineName + ' average until you have a few more rounds', NX + (any ? 170 : 70), y);
-    y += 14;
-    H.T('worse', BX, y); H.T(any ? 'your average' : T.baselineName + ' average', BX + BW / 2, y, { align: 'center' }); H.T('better', BX + BW, y, { align: 'right' }); H.ink(); y += 8;
-    // one scale for every row, centred on the golfer's average (or the benchmark while still learning)
-    var R = 1; V.rows.forEach(function (v) { var c = v.known ? v.avg : 0; R = Math.max(R, Math.abs(v.value - c), v.known ? Math.abs(v.lo - c) : 0, v.known ? Math.abs(v.hi - c) : 0); }); R *= 1.12;
-    V.rows.forEach(function (v) {
-      var c = v.known ? v.avg : 0, X = function (q) { return BX + BW / 2 + Math.max(-1, Math.min(1, (q - c) / R)) * BW / 2; }, tone = PDF_TONE[v.tone] || PDF_TONE.none;
-      doc.setDrawColor(228); doc.setLineWidth(0.4); doc.line(M, y, M + W, y); doc.setDrawColor(0);
-      H.font(11.5); H.ink(30); H.T(v.name, NX, y + 19); H.ink();
-      doc.setFillColor(241, 243, 241); doc.roundedRect(BX, y + 11, BW, 9, 4.5, 4.5, 'F');
-      if (v.known) { var x0 = X(v.lo), x1 = Math.max(X(v.hi), x0 + 9); doc.setFillColor(205, 211, 205); doc.roundedRect(x0, y + 11, x1 - x0, 9, 4.5, 4.5, 'F'); }
-      doc.setDrawColor(150); doc.setLineWidth(0.6); doc.line(BX + BW / 2, y + 8, BX + BW / 2, y + 23); doc.setDrawColor(0);
-      doc.setFillColor(tone.dot[0], tone.dot[1], tone.dot[2]); doc.setDrawColor(255); doc.setLineWidth(1.4); doc.circle(X(v.value), y + 15.5, 5.6, 'FD'); doc.setDrawColor(0);
-      H.font(8.5); var lab = SG.pdfSafe(v.label), lw = doc.getTextWidth(lab) + 14;
-      doc.setFillColor(tone.bg[0], tone.bg[1], tone.bg[2]); doc.roundedRect(M + W - lw, y + 8, lw, 15, 7.5, 7.5, 'F');
-      doc.setTextColor(tone.tx[0], tone.tx[1], tone.tx[2]); H.T(lab, M + W - lw / 2, y + 18.6, { align: 'center' }); H.ink();
-      y = !v.known || (v.status === 'normal' && !(v.trend && v.trend.dir !== 'steady')) ? y + 31 : pdfLines(doc, H, v.text, NX, y + 37, W, 9, 95, 11.5) + 1; // a plain normal (or still-learning) row needs no sentence
-    });
-    doc.setDrawColor(228); doc.setLineWidth(0.4); doc.line(M, y, M + W, y); doc.setDrawColor(0); y += 14;
-    // Practice this week: the dark green box
-    var BOT = H.PH - M - 14, pad = 14, iw = W - 2 * pad, coachN = V.coach.length, items = V.plan.map(function (p, i) { return { t: pdfWrap(doc, H, (i + 1) + '. ' + p.title, iw, 12), s: pdfWrap(doc, H, (V.plan.length > 1 ? 'About ' + p.share + '% of your practice time' : 'Most of your practice time') + ' - ' + p.why, iw - 14, 9.5), d: pdfWrap(doc, H, p.drill, iw - 14, 9.5) }; });
-    var none = items.length ? null : pdfWrap(doc, H, 'Nothing needs extra work this week. Keep your normal practice mix.', iw, 11);
-    var planH = function () { return pad + 10 + (none ? none.length * 14 + 6 : items.reduce(function (t, it) { return t + it.t.length * 16 + 1 + (it.s.length + it.d.length) * 12.5 + 7; }, 0)) + pad - 6; };
-    var mkCoach = function () { return V.coach.slice(0, coachN).map(function (c) { return { t: pdfWrap(doc, H, c.text, iw, 10.5), a: pdfWrap(doc, H, c.ask, iw - 14, 9.5) }; }); }, cl = mkCoach();
-    var coachH = function () { return pad + 10 + (cl.length ? cl.reduce(function (t, c) { return t + c.t.length * 13.5 + c.a.length * 12 + 7; }, 0) : 2 * 13.5 + 4) + pad - 6; };
-    // keep it to one page: first the drills of the 2nd and 3rd practice items go, then the 3rd coach note
-    var fits = function () { return y + planH() + 12 + coachH() + 18 + (T.good.length ? 16 : 0) <= BOT; };
-    for (var q = items.length - 1; q >= 1 && !fits(); q--) items[q].d = [];
-    if (!fits() && coachN > 2) { coachN = 2; cl = mkCoach(); }
-    var bh = planH();
-    doc.setFillColor(16, 59, 36); doc.roundedRect(M, y, W, bh, 10, 10, 'F');
-    var yy = y + pad + 8; H.font(8.5); doc.setTextColor(244, 210, 138); H.T('PRACTICE THIS WEEK', M + pad, yy); yy += 4;
-    if (none) { H.font(11); doc.setTextColor(255); none.forEach(function (s) { yy += 14; H.T(s, M + pad, yy); }); }
-    items.forEach(function (it) { yy += 1; H.font(12); doc.setTextColor(255); it.t.forEach(function (s) { yy += 16; H.T(s, M + pad, yy); });
-      H.font(9.5); doc.setTextColor(244, 210, 138); it.s.forEach(function (s) { yy += 12.5; H.T(s, M + pad + 14, yy); });
-      doc.setTextColor(200, 220, 207); it.d.forEach(function (s) { yy += 12.5; H.T(s, M + pad + 14, yy); }); yy += 7; });
-    H.ink(); y += bh + 12;
-    // Ask your coach: repeated miss patterns over the last few rounds
-    var cnone = cl.length ? null : pdfWrap(doc, H, 'No repeated miss pattern over your last ' + V.poolRounds + ' round' + (V.poolRounds === 1 ? '' : 's') + '. Patterns show up when you enter where the misses went.', iw, 10.5);
-    var ch = pad + 10 + (cnone ? cnone.length * 13.5 + 4 : cl.reduce(function (t, c) { return t + c.t.length * 13.5 + c.a.length * 12 + 7; }, 0)) + pad - 6;
-    doc.setDrawColor(196, 204, 198); doc.setLineWidth(0.8); doc.roundedRect(M, y, W, ch, 10, 10, 'S'); doc.setDrawColor(0);
-    yy = y + pad + 8; H.font(8.5); H.ink(110); H.T('ASK YOUR COACH', M + pad, yy); yy += 2;
-    if (cnone) { H.font(10.5); H.ink(70); cnone.forEach(function (s) { yy += 13.5; H.T(s, M + pad, yy); }); }
-    cl.forEach(function (c) { H.font(10.5); H.ink(30); c.t.forEach(function (s) { yy += 13.5; H.T(s, M + pad, yy); }); H.font(9.5); H.ink(100); c.a.forEach(function (s) { yy += 12; H.T(s, M + pad + 14, yy); }); yy += 7; });
-    H.ink(); y += ch + 18;
-    if (T.good.length && y <= BOT) { H.font(10.5); doc.setTextColor(31, 122, 68); H.T('Went well:', M, y); H.ink(); y = pdfLines(doc, H, T.good.join(', ') + '.', M + 58, y, W - 58, 10.5, 50) + 10; }
-    if (y + 34 <= BOT) pdfKnowBars(doc, H, T.progress, M, Math.max(y + 4, BOT - 40), W); // how well Strokewise knows your game, when there is room
-    return T;
   }
   // My Game + My Practice pages for the stats report (the player's chosen My Game time frame)
   // v175: parts { game, practice } – the My Game report can leave either page out (the Stats PDF has both)
@@ -620,264 +443,29 @@
       return Promise.all(jobs);
     });
   }
+  // ---------- v352 (Scott): the short reports (reports.js) – the round report is one page, the coach report two ----------
+  function reportPdf(pages, title, who, name, kind) {
+    return loadJsPDF().then(function () {
+      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' }); doc.setProperties({ title: title, author: who, creator: 'Strokewise' });
+      var LAY = REPORTS.pdf(doc, pages, SG.pdfSafe);
+      return { kind: kind, blob: new Blob([doc.output('arraybuffer')], { type: 'application/pdf' }), pages: pages.length, name: name, layout: { PW: 612, PH: 792, M: REPORTS.M * 0.75, text: LAY } }; }); }
   function makeReport() {
     var r = round(); if (!r) return Promise.reject(new Error('No round'));
-    var R = reportData(r), S = R.S, P = SG.pdfSafe, player = playerName() || r.player || '', dateTxt = new Date(r.date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-    return Promise.all([loadJsPDF(), roundCover(r)]).then(function (pre) {
-      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' }), M = 36, PW = 612, PH = 792, y;
-      doc.setProperties({ title: 'Strokewise round report – ' + (r.course || '') + ' ' + dateTxt, author: player, creator: 'Strokewise' });
-      doc.addImage(pre[1].data, 'JPEG', 0, 0, PW, PH); doc.addPage(); // v137 cover, the Instagram-picture look
-      // v109: every bit of text is logged (page, left / right edge) so a test can check nothing runs past the right margin
-      var LAY = [], TABS = [], txt0 = doc.text.bind(doc);
-      doc.text = function (t, x, yy, o) {
-        var L = Array.isArray(t) ? t : [t], al = (o && o.align) || 'left', lh = doc.getFontSize() * doc.getLineHeightFactor(), pg = doc.getCurrentPageInfo().pageNumber;
-        L.forEach(function (s, k) { var w = doc.getTextWidth(String(s)), x0 = al === 'right' ? x - w : al === 'center' ? x - w / 2 : x; if (String(s).trim()) LAY.push({ p: pg, t: String(s), x0: x0, x1: x0 + w, y: yy + k * lh }); });
-        return txt0(t, x, yy, o);
-      };
-      var T = function (t, x, yy, o) { doc.text(P(t), x, yy, o); };
-      // light type only: Helvetica normal everywhere (no bold), headings just a little darker / bigger
-      var font = function (sz) { doc.setFont('helvetica', 'normal'); doc.setFontSize(sz); };
-      var ink = function (g) { doc.setTextColor(g == null ? 30 : g); };
-      var header = function (title) {
-        font(9); ink(110); T((player ? player + ' · ' : '') + (r.course || 'Round') + ' · ' + dateTxt, M, 26); T('Strokewise', PW - M, 26, { align: 'right' });
-        font(16); ink(25); T(title, M, 54); doc.setDrawColor(190); doc.setLineWidth(0.6); doc.line(M, 63, PW - M, 63); doc.setDrawColor(0); ink(); return 84;
-      };
-      var heading = function (t, x, yy) { font(11.5); ink(40); T(t, x, yy); ink(); };
-      // v109 table: one column list (x, width, align) used for the header AND every row, so a header sits right over its numbers.
-      // Number columns are right-aligned (header too, same right edge); text columns left-aligned. Widths shrink to fit inside the margins.
-      // rows[0] = header. opt: fs, rh, align: ['left'|'right'|'center' ...], group(row), cont (title for an overflow page), clip, bfs (body font size)
-      var NUMRE = /^[-+]?[\d.,/ %()]*( ?(ft|yd))?$|^[-\u2013]$|^$/;
-      var table = function (rows, x, yy, widths, opt) {
-        opt = opt || {}; var rh = opt.rh || 16, fs = opt.fs || 10, bfs = opt.bfs || fs, isG = function (row) { return !!(opt.group && opt.group(row)); };
-        var room = PW - M - x, tot = widths.reduce(function (a, b) { return a + b; }, 0), k = tot > room ? room / tot : 1, cx = x;
-        var cols = rows[0].map(function (h, j) {
-          var w = (widths[j] || 60) * k, body = rows.slice(1).filter(function (rw) { return !isG(rw); }).map(function (rw) { return String(rw[j] == null ? '' : rw[j]); });
-          var al = (opt.align && opt.align[j]) || (j > 0 && body.length && body.every(function (c) { return NUMRE.test(c); }) && body.some(function (c) { return /\d/.test(c); }) ? 'right' : 'left');
-          var c = { x: cx, w: w, align: al, at: al === 'right' ? cx + w - 5 : al === 'center' ? cx + w / 2 : cx + 5 }; cx += w; return c;
-        });
-        var TW = cx - x, rec = { p: 0, x: x, w: TW, cols: cols, cells: [] }; TABS.push(rec);
-        var fit = function (s, w) { s = P(s); while (s.length > 2 && doc.getTextWidth(s) > w - 8) s = s.slice(0, -3) + '..'; return s; };
-        var cell = function (s, j, yb, hdr) { var c = cols[j]; doc.text(s, c.at, yb, c.align === 'left' ? undefined : { align: c.align });
-          var w = doc.getTextWidth(String(s)); if (Array.isArray(s)) w = Math.max.apply(null, s.map(function (q) { return doc.getTextWidth(q); }));
-          var x0 = c.align === 'right' ? c.at - w : c.align === 'center' ? c.at - w / 2 : c.at; rec.cells.push({ p: doc.getCurrentPageInfo().pageNumber, row: hdr ? 0 : 1, col: j, x0: x0, x1: x0 + w }); };
-        var drawHead = function () {
-          font(fs * 0.92); var L = rows[0].map(function (h, j) { return doc.splitTextToSize(P(h), cols[j].w - 9).slice(0, 2); }), n = Math.max.apply(null, L.map(function (l) { return l.length; }));
-          var hh = rh + (n - 1) * fs; doc.setFillColor(238, 241, 238); doc.roundedRect(x, yy - rh + 4, TW, hh, 3, 3, 'F'); ink(85);
-          L.forEach(function (l, j) { if (l.length) cell(l, j, yy, true); }); ink(); yy += hh; rec.p = rec.p || doc.getCurrentPageInfo().pageNumber;
-        };
-        var stop = false; drawHead();
-        rows.slice(1).forEach(function (row) {
-          if (stop) return;
-          if (yy + rh > PH - M - 14) { if (opt.clip) { stop = true; return; } doc.addPage(); yy = header(opt.cont || 'continued'); drawHead(); }
-          var g = isG(row); if (g) { doc.setFillColor(248, 249, 248); doc.rect(x, yy - rh + 4, TW, rh, 'F'); }
-          font(g ? fs : bfs); ink(g ? 60 : 30);
-          row.forEach(function (c, j) { if (j < cols.length && String(c == null ? '' : c) !== '') cell(fit(c, cols[j].w), j, yy, false); });
-          doc.setDrawColor(228); doc.setLineWidth(0.4); doc.line(x, yy + 4, x + TW, yy + 4); doc.setDrawColor(0); ink();
-          yy += rh;
-        });
-        return yy;
-      };
-      // wrapped note text that always stays inside the margins
-      var note = function (t, x, yy, w, sz) { font(sz || 8); ink(100); var L = doc.splitTextToSize(P(t), w || PW - M - x); doc.text(L, x, yy); ink(); return yy + L.length * (sz || 8) * 1.25 + 4; };
-      var rgb = function (h) { h = (h || '#000').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); var c = parseInt(h, 16); return [(c >> 16) & 255, (c >> 8) & 255, c & 255]; };
-      var swatch = function (it, x, y) { // x,y = left / vertical middle of a 22pt swatch box
-        var f = function (c) { var v = rgb(c); doc.setFillColor(v[0], v[1], v[2]); }, d = function (c) { var v = rgb(c); doc.setDrawColor(v[0], v[1], v[2]); };
-        doc.setLineDashPattern([], 0);
-        if (it.k === 'ln' || it.k === 'lndot') { d(it.c); doc.setLineWidth(3); doc.line(x, y, x + (it.k === 'lndot' ? 14 : 22), y); if (it.k === 'lndot') { f(it.c); d('#000'); doc.setLineWidth(1); doc.circle(x + 17, y, 4, 'FD'); } }
-        else if (it.k === 'dash') { d(it.c); doc.setLineWidth(2); doc.setLineDashPattern([4, 2], 0); doc.line(x, y, x + 22, y); doc.setLineDashPattern([], 0); }
-        else if (it.k === 'dot' || it.k === 'num') { f(it.c); d(it.b || '#000'); doc.setLineWidth(1.2); doc.circle(x + 8, y, 5, 'FD'); if (it.k === 'num' && it.n) { doc.setTextColor(255); font(6, true); T(it.n, x + 8, y + 2, { align: 'center' }); doc.setTextColor(0); } }
-        else if (it.k === 'ring') { f('#fff'); d(it.b); doc.setLineWidth(2.2); doc.circle(x + 8, y, 4.6, 'FD'); }
-        else if (it.k === 'ringx') { f('#fff'); d(it.c); doc.setLineWidth(2); doc.circle(x + 8, y, 5, 'FD'); d('#000'); doc.setLineWidth(1.2); doc.line(x + 5.6, y - 2.4, x + 10.4, y + 2.4); doc.line(x + 5.6, y + 2.4, x + 10.4, y - 2.4); }
-        else if (it.k === 'sw') { f(it.c); d(it.b || '#555'); doc.setLineWidth(0.5); doc.rect(x, y - 5, 22, 10, 'FD'); }
-        else if (it.k === 'diamond') { f(it.c || '#888'); d('#000'); doc.setLineWidth(1); doc.lines([[6, 6], [-6, 6], [-6, -6], [6, -6]], x + 8, y - 6, [1, 1], 'FD', true); doc.setTextColor(255); font(7, true); T('?', x + 8, y + 2.5, { align: 'center' }); doc.setTextColor(0); }
-        else if (it.k === 'star') { f('#ffd23f'); d('#1e6fd9'); doc.setLineWidth(1); var pts = []; for (var a = 0; a < 10; a++) { var rr = a % 2 ? 2.4 : 6, an = -Math.PI / 2 + a * Math.PI / 5; pts.push([x + 8 + rr * Math.cos(an), y + rr * Math.sin(an)]); }
-          doc.lines(pts.slice(1).map(function (p, k) { return [p[0] - pts[k][0], p[1] - pts[k][1]]; }), pts[0][0], pts[0][1], [1, 1], 'FD', true); }
-        else if (it.k === 'pin') { d('#000'); doc.setLineWidth(1.2); doc.line(x + 8, y + 5, x + 8, y - 6); f('#d0213a'); doc.triangle(x + 8, y - 6, x + 15, y - 3.5, x + 8, y - 1, 'F'); f('#000'); doc.circle(x + 8, y + 5, 1.6, 'F'); }
-        else if (it.k === 'dring') { d('#555'); doc.setLineWidth(1); doc.setLineDashPattern([2, 2], 0); doc.circle(x + 11, y, 5.5, 'S'); doc.setLineDashPattern([], 0); }
-        else if (it.k === 'txt') { font(11, true); T(it.c, x + 8, y + 4, { align: 'center' }); }
-        else if (it.k === 'badge') { f('#222'); doc.roundedRect(x, y - 5, 22, 10, 5, 5, 'F'); }
-        doc.setLineWidth(1); doc.setDrawColor(0);
-      };
-      var legendBox = function (items, x, y, w, cols) {
-        if (!items || !items.length) return y;
-        font(9, true); T('Legend', x, y); y += 6; var cw2 = (w - (cols - 1) * 10) / cols, col = 0, rowH = 0, y0 = y;
-        items.forEach(function (it) { font(8); var tl = doc.splitTextToSize(P(it.t), cw2 - (it.k === 'none' ? 0 : 28)), hh = Math.max(14, tl.length * 9.5 + 4), xx = x + col * (cw2 + 10);
-          if (it.k !== 'none') swatch(it, xx, y0 + 7); font(8); doc.text(tl, xx + (it.k === 'none' ? 0 : 28), y0 + 10); rowH = Math.max(rowH, hh);
-          if (++col >= cols) { col = 0; y0 += rowH; rowH = 0; } });
-        return y0 + rowH + 14;
-      };
-      // ---- v165: page 2 is the Round takeaway (the verdict); the tables moved to the back as "The numbers" ----
-      var TK = pdfTakeawayPage(doc, { M: M, PW: PW, PH: PH, font: font, ink: ink, T: T, header: header }, r);
-      var numbers = function () {
-      // ---- Page 1: round summary + round stats (the same rows as the Round stats screen) ----
-      var grab = function (html) { var d = document.createElement('div'); d.innerHTML = html; return d; };
-      var tx = function (el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; };
-      doc.addPage(); y = header('The numbers – round summary');
-      font(12); ink(30); T((player || 'Player') + ' – ' + (r.course || 'Round'), M, y); font(10); ink(100); T(dateTxt + ' · compared with ' + blName(R.bl), M, y + 16); ink(); y += 40;
-      var top = grab(rsTopHTML(r, S)), thr = top.querySelector('#rs-thru'), topV = [].map.call(top.querySelectorAll('td'), function (td) {
-        var c = td.cloneNode(true), s = c.querySelector('small'); if (s) s.remove(); return tx(c) + (td === (thr && thr.parentNode) ? ' (' + tx(thr) + ')' : ''); });
-      y = table([[].map.call(top.querySelectorAll('th'), tx).concat(['Strokes gained'])].concat([topV.concat([S.holesDone ? fmtSG(S.sgTotal) : '-'])]), M, y, [108, 108, 108, 108, 108],
-        { align: ['center', 'center', 'center', 'center', 'center'], fs: 9.5, bfs: 17, rh: 26 }) + 14;
-      heading('Quick view', M, y); y += 16;
-      var qv = grab(quickViewHTML(S));
-      y = table([['', 'Result', 'Detail', 'SG']].concat([].map.call(qv.querySelectorAll('.qv'), function (q) {
-        return [tx(q.querySelector('.qvl')), tx(q.querySelector('b')), tx(q.querySelector('small')), tx(q.querySelector('em')).replace(/\s*SG$/, '')]; })), M, y, [150, 90, 210, 90], { align: ['left', 'right', 'left', 'right'] }) + 14;
-      heading('Round stats', M, y); y += 16;
-      var keepStx = view.stx; view.stx = {}; var st = grab(statTilesHTML(S)); view.stx = keepStx;
-      var srows = [].map.call(st.querySelectorAll('.stxh'), function (b) { return [tx(b.querySelector('span')), tx(b.querySelector('b'))]; });
-      srows.push(['3-putt holes', R.three.three + ' of ' + R.three.holes]);
-      y = table([['Stat', 'This round']].concat(srows), M, y, [300, 240], { align: ['left', 'right'] }) + 6;
-      y = note('Proximity = average distance from the hole after approach shots. 1st putts made inside 10 ft = first putts from 10 ft and in that went in. Lag putts = first putts over 10 ft that finished inside 3 ft.', M, y + 4);
-      // ---- Page 2: the scorecard (the same numbers as the on-screen card: scorecardData) ----
-      doc.addPage(); y = header('The numbers – scorecard, strokes gained vs ' + blName(R.bl));
-      // v178 (Scott): the tee's course rating / slope and the round's score differential, above the scorecard
-      var RR = roundRating(r), DF = roundDiff(r, S);
-      if (RR) { font(10); ink(60); T([r.tee ? r.tee + ' tees' : '', 'Course rating ' + RR.rating.toFixed(1), 'Slope ' + RR.slope, DF != null ? 'Score differential ' + DF.toFixed(1) + ' (gross score)' : ''].filter(Boolean).join('  ·  '), M, y - 4); ink(); y += 8; } // one line: the page is full
-      var D = scorecardData(r, S), SCG = D.rows.map(function (row) { return [row.lbl]; }), nG = D.groups.length;
-      var halves = D.n > 9 ? [['Front 9', D.idx.filter(function (i) { return i < 9; }), [0]], ['Back 9', D.idx.filter(function (i) { return i >= 9; }), D.groups.map(function (g, k) { return k; }).slice(1)]]
-        : [['Front 9', D.idx, D.groups.map(function (g, k) { return k; })]];
-      var LW = 62, SW = 40, CW = Math.min(44, (PW - 2 * M - LW - 2 * SW) / 9), mix = function (c, a) { return c.map(function (v) { return Math.round(255 - (255 - v) * a); }); };
-      var tintRGB = function (v, big) { if (v == null || Math.abs(v) < 0.005) return null; return mix(v > 0 ? [52, 160, 90] : [214, 80, 70], 0.1 + 0.45 * Math.min(Math.abs(v) / (big ? 4 : 1.5), 1)); };
-      var markAt = function (m, cx, cy) { doc.setDrawColor(70); doc.setLineWidth(0.6);
-        if (m === 'birdie' || m === 'eagle') { doc.circle(cx, cy, 5.8, 'S'); if (m === 'eagle') doc.circle(cx, cy, 7.6, 'S'); }
-        if (m === 'bogey' || m === 'double') { doc.rect(cx - 5.8, cy - 5.8, 11.6, 11.6, 'S'); if (m === 'double') doc.rect(cx - 7.6, cy - 7.6, 15.2, 15.2, 'S'); } doc.setDrawColor(0); };
-      var ynAt = function (yes, cx, cy) { var c = yes ? [45, 135, 75] : [190, 95, 85]; doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(0.7); doc.circle(cx, cy, 4, 'S');
-        if (yes) doc.lines([[1.4, 1.5], [2.8, -3.2]], cx - 2.2, cy + 0.1, [1, 1], 'S', false); else doc.line(cx - 2.8, cy + 2.8, cx + 2.8, cy - 2.8); doc.setDrawColor(0); };
-      halves.forEach(function (hf) {
-        var hs = hf[1], ss = hf[2], W = LW + CW * hs.length + SW * ss.length, rec = { p: doc.getCurrentPageInfo().pageNumber, x: M, w: W, cols: [], cells: [], grid: true }; TABS.push(rec);
-        rec.cols = [{ x: M, w: LW, align: 'left', at: M + 5 }].concat(hs.map(function (i, k) { var x0 = M + LW + CW * k; return { x: x0, w: CW, align: 'center', at: x0 + CW / 2 }; }),
-          ss.map(function (g, k) { var x0 = M + LW + CW * hs.length + SW * k; return { x: x0, w: SW, align: 'center', at: x0 + SW / 2 }; }));
-        heading(hf[0], M, y); y += 8; var gname = '', y0 = y;
-        D.rows.forEach(function (row, ri) {
-          if (gname && row.grp !== gname) y += 5; gname = row.grp;
-          var RH = row.cls === 'sscore' ? 19 : 14, yb = y + RH / 2 + 2.8, cy = y + RH / 2, hole = ri === 0;
-          if (hole) { doc.setFillColor(238, 241, 238); doc.roundedRect(M, y, W, RH, 3, 3, 'F'); }
-          doc.setFillColor(247, 248, 247); doc.rect(M + LW + CW * hs.length, y + (hole ? RH : 0), SW * ss.length, hole ? 0 : RH, 'F');
-          var put = function (c, j, big) {
-            var col = rec.cols[j], t = c.t, rgbT = c.k === 'sg' ? tintRGB(c.v, big) : null;
-            if (rgbT) { doc.setFillColor(rgbT[0], rgbT[1], rgbT[2]); doc.rect(col.x + 1, y + 1, col.w - 2, RH - 2, 'F'); }
-            if (c.k === 'yn') { ynAt(c.b, col.at, cy); rec.cells.push({ p: rec.p, row: hole ? 0 : 1, col: j, x0: col.at - 4, x1: col.at + 4 }); return; }
-            if (t === '') return;
-            font(c.k === 'mark' ? 9.5 : c.k === 'sg' ? 7.2 : c.txt ? 7.2 : hole ? 8.5 : 8); ink(hole ? 70 : c.k === 'dash' ? 150 : 35);
-            doc.text(P(t), col.at, yb, { align: 'center' }); var w = doc.getTextWidth(P(t)); rec.cells.push({ p: rec.p, row: hole ? 0 : 1, col: j, x0: col.at - w / 2, x1: col.at + w / 2 }); ink();
-            if (c.k === 'mark') markAt(c.mark, col.at, cy - 0.3);
-          };
-          font(8); ink(hole ? 70 : 85); T(row.lbl, M + 5, yb); ink();
-          hs.forEach(function (i, k) { put(row.cells[i], 1 + k, false); SCG[ri][1 + i] = row.cells[i].t; });
-          ss.forEach(function (g, k) { put(row.sums[g], 1 + hs.length + k, true); SCG[ri][1 + D.n + g] = row.sums[g].t; });
-          if (!hole) { doc.setDrawColor(230); doc.setLineWidth(0.4); doc.line(M, y + RH, M + W, y + RH); doc.setDrawColor(0); }
-          y += RH;
-        });
-        doc.setDrawColor(215); doc.setLineWidth(0.5); [LW + CW * hs.length].forEach(function (dx) { doc.line(M + dx, y0, M + dx, y); }); doc.setDrawColor(0);
-        y += 18;
-      });
-      // legend: score shapes + what the shading / icons mean
-      font(8); ink(90); var lx = M, lg = [['eagle', 'Eagle or better'], ['birdie', 'Birdie'], ['par', 'Par (no mark)'], ['bogey', 'Bogey'], ['double', 'Double bogey or worse']];
-      lg.forEach(function (it) { markAt(it[0], lx + 8, y - 3); ink(90); T(it[1], lx + 23, y); lx += 23 + doc.getTextWidth(it[1]) + 18; }); y += 16;
-      ynAt(true, M + 8, y - 3); ink(90); T('yes', M + 16, y); ynAt(false, M + 46, y - 3); ink(90); T('no', M + 54, y);
-      y = note('Strokes gained rows (Tot, OTT = off the tee, APP = approach, ARG = around the green, Putt) compare each hole with ' + blName(R.bl) + ': green = strokes gained, red = strokes lost. – = not a par 4 or 5. Blank = hole not finished. Drive dist in yards; 1st / last putt in feet. OUT / IN / TOT add up the holes (averages for drive and putt lengths, made / chances for the yes / no rows).', M + 80, y, PW - 2 * M - 80);
-      // ---- Page 3: strokes gained ----
-      doc.addPage(); y = header('The numbers – strokes gained vs ' + blName(R.bl));
-      heading('By category', M, y); y += 16;
-      y = table([['Category', 'Shots', 'SG']].concat(['tee', 'approach', 'short', 'bunker', 'putting'].map(function (k) { return [CAT_NAME[k], String(S.cats[k].n), fmtSG(S.cats[k].sg)]; })).concat([['Total', '', fmtSG(S.sgTotal)]]), M, y, [260, 90, 90]) + 16;
-      heading('By distance', M, y); y += 16;
-      var dist = [['From', 'Shots', 'SG', 'Avg to pin after']];
-      [['Approach', SG.APPR_BUCKETS.map(function (b) { return b.id; })], ['Short game', [SG.SHORT_BUCKET]], ['Bunker', [SG.BUNKER_BUCKET]], ['Putting', ['0-5 ft', '5-15 ft', '15-30 ft', '30+ ft']]].forEach(function (g) {
-        dist.push([g[0], '', '', '']); g[1].forEach(function (b) { var c = S.buckets[b]; dist.push([b, String(c.n), c.n ? fmtSG(c.sg) : '-', g[0] === 'Approach' ? (c.proxN ? Math.round(c.proxFt) + ' ft' : '-') : '']); }); });
-      y = table(dist, M, y, [260, 90, 90, 100], { group: function (row) { return row[1] === '' && /^(Approach|Short game|Bunker|Putting)$/.test(row[0]); }, cont: 'The numbers – strokes gained (continued)' });
-      y = note('Approach = shots from more than 30 yd off the green (par-3 tee shots included); 30-60 = over 30 up to under 60 yd, other ranges include the lower number. Short game = off the green from 30 yd and in (not sand). Bunker = from a greenside bunker, 50 yd and in; fairway bunkers count as approach. Avg to pin after = feet on the green, yards x 3 off it, 0 if holed; penalty/OB shots left out.', M, y + 6) + 12;
-      heading('Same round vs every benchmark', M, y); y += 16;
-      y = table([['Benchmark', 'Tee', 'Approach', 'Short', 'Bunker', 'Putting', 'Total']].concat(SG.BASELINES.map(function (b) { var X = SG.summarize(r, b.id);
-        return [b.name + (b.status === 'estimated' ? ' (est.)' : '') + (b.id === R.bl ? '  <' : ''), fmtSG(X.cats.tee.sg), fmtSG(X.cats.approach.sg), fmtSG(X.cats.short.sg), fmtSG(X.cats.bunker.sg), fmtSG(X.cats.putting.sg), fmtSG(X.sgTotal)]; })), M, y, [160, 62, 62, 62, 62, 62, 70]);
-      y = note('< = the benchmark this report uses. (est.) = estimated benchmark (no published table).', M, y + 6);
-        return SCG;
-      };
-      // ---- v137: the Stats categories (all rounds, this round dashed on the par curves), each followed by this round's maps ----
-      var segs = SG.pinSegments(pinDataRound()), multi = savedRounds().length > 1, BOT = PH - M - 14, GAP = 12, MCW = (PW - 2 * M - GAP) / 2, PAD = 8;
-      var wrap = function (t, w, sz) { font(sz); return doc.splitTextToSize(P(t), w); };
-      var plist = S.proxList.filter(function (m) { return SG.reportGroup(m.from); }), gsum = SG.REPORT_GROUPS.map(function (g) {
-        var L = plist.filter(function (m) { return SG.reportGroup(m.from) === g.id; }); return { g: g, L: L, P: SG.proxStats(L) }; }).filter(function (x) { return x.L.length; });
-      // a table squeezed to one line of the rows that have something in them ("Short left 3; No direction entered 9")
-      var squash = function (rows) { var H = rows[0], body = rows.slice(1).filter(function (rw) { return rw.slice(1).some(function (c) { return /[1-9]/.test(c); }); }); if (!body.length) return '';
-        return (H.length > 2 ? H[0] + ' (' + H.slice(1).join(' · ') + '): ' : H[0] + ': ') + body.map(function (rw) { return rw[0] + ' ' + rw.slice(1).filter(function (c) { return c && c !== '-'; }).join(' · '); }).join('; '); };
-      // legend items cut to their first words ("Hit the green - label = ..." -> "Hit the green")
-      var shortLeg = function (L) { return (L || []).filter(function (it) { return it.k !== 'none' && it.k !== 'txt'; }).map(function (it) { var o = {}; for (var k in it) o[k] = it[k]; o.t = String(it.t).split(/ - | \(|;|: | · white| = /)[0].trim(); return o; })
-        .filter(function (it, i, A) { return it.t && A.findIndex(function (q) { return q.t === it.t; }) === i; }); };
-      var HEAT_LEG = [{ k: 'sw', c: '#0050ff', t: 'Few shots' }, { k: 'sw', c: '#00e63c', t: '' }, { k: 'sw', c: '#fff000', t: '' }, { k: 'sw', c: '#e60000', t: 'Most shots' }];
-      var legRows = function (items, w) { // flow layout: [{it, x}] per line
-        var rows = [[]], x = 0; font(7); items.forEach(function (it) { var iw = 24 + (it.t ? doc.getTextWidth(P(it.t)) + 12 : 0); if (x + iw > w && rows[rows.length - 1].length) { rows.push([]); x = 0; } rows[rows.length - 1].push({ it: it, x: x }); x += iw; }); return rows.filter(function (r0) { return r0.length; }); };
-      var mapCard = function (o, w) { // o: { title, svg, facts[], legend[] } -> measured card
-        var m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(o.svg || ''), iw = w - 2 * PAD, ih = m ? iw * (+m[2]) / (+m[1]) : 0, cap = o.cap || 330;
-        if (o.side && m) { ih = cap; iw = ih * (+m[1]) / (+m[2]); if (iw > w * 0.48) { iw = w * 0.48; ih = iw * (+m[2]) / (+m[1]); } }
-        else if (ih > cap) { iw = iw * cap / ih; ih = cap; }
-        var tw = o.side ? w - iw - 3 * PAD : w - 2 * PAD; o.tw = tw;
-        o.w = w; o.iw = iw; o.ih = ih; o.fl = []; (o.facts || []).forEach(function (f, k) { o.fl = o.fl.concat(wrap(f, tw, k ? 7.5 : 9).map(function (t) { return [t, k ? 7.5 : 9]; })); });
-        o.lr = legRows(o.legend || [], tw); var th = o.fl.reduce(function (t, f) { return t + f[1] * 1.35; }, 0) + (o.lr.length ? 8 + o.lr.length * 13 : 0);
-        o.h = o.side ? PAD + 14 + Math.max(ih, th) + PAD : PAD + 12 + ih + 8 + th + PAD; return o; };
-      var drawMapCard = function (o, x, yy, h) {
-        doc.setDrawColor(214, 220, 226); doc.setLineWidth(0.6); doc.roundedRect(x, yy, o.w, h, 6, 6, 'S'); doc.setDrawColor(0);
-        font(9.5); ink(25); T(o.title, x + PAD, yy + PAD + 8); ink();
-        var pg = doc.getCurrentPageInfo().pageNumber, imgY = yy + PAD + 14, imgX = o.side ? x + PAD : x + (o.w - o.iw) / 2, y2 = o.side ? imgY + 4 : imgY + o.ih + 8, tx0 = o.side ? x + 2 * PAD + o.iw : x + PAD;
-        o.fl.forEach(function (f) { font(f[1]); ink(f[1] === 9 ? 40 : 95); y2 += f[1] * 1.35; T(f[0], tx0, y2 - 2); }); ink();
-        if (o.lr.length) { y2 += 8; o.lr.forEach(function (row) { row.forEach(function (c) { swatch(c.it, tx0 + c.x, y2 + 4); font(7); ink(80); if (c.it.t) T(c.it.t, tx0 + c.x + 25, y2 + 6.5); ink(); }); y2 += 13; }); }
-        if (!o.svg) return Promise.resolve();
-        return svgToPng(o.svg, 1.8).then(function (im) { var back = doc.getCurrentPageInfo().pageNumber; doc.setPage(pg); doc.addImage(im.data, 'JPEG', imgX, imgY, o.iw, o.ih); doc.setPage(back); });
-      };
-      // build one card from an on-screen map (kind, view extras) or an all-rounds heat map
-      var fromMap = function (title, kind, extra, facts0) { var mp = mapForReport(kind, extra); if (!mp.svg) return null;
-        var facts = (facts0 || []).concat(mp.lines.filter(function (L) { return L.t && L.b; }).map(function (L) { return L.t; }).slice(0, 2)), small = mp.lines.filter(function (L) { return L.t && !L.b; }).map(function (L) { return L.t.replace(/\s+\|\s+/g, ' · '); }).filter(Boolean).slice(0, 1); // v165: no squeezed tables on the map cards (too many numbers); one short line stays
-        if (kind === 'putt') small = small.map(function (t) { return t.replace(/^Distance \(Putts · Made · Make %\): /, 'Made by distance: '); });
-        return { title: title, svg: mp.svg, facts: facts.concat(small), legend: shortLeg(mp.legend) }; };
-      var fromHeat = function (title, kind) { if (!multi) return null; var hm = heatReport(kind); if (!hm.svg) return null;
-        return { title: title, svg: hm.svg, facts: hm.lines.slice(0, 4).map(function (L) { return L.t; }).concat(kind === 'fw' ? ['Par 4 and 5 tee shots, layups left out.'] : []), legend: HEAT_LEG }; };
-      var PROX_LEG = function (G) { return [{ k: 'ln', c: G.color, t: 'Shot' }, { k: 'dot', c: G.color, b: '#000', t: 'Hit green (ft)' }, { k: 'ringx', c: G.color, t: 'Missed (yd)' }, { k: 'star', t: 'Holed' }, { k: 'dash', c: '#e00016', t: 'D1 women avg' }]; };
-      // place cards two per row (a full-width card takes the row), new page when a row would not fit
-      var placeRows = function (cards, title) {
-        var q = Promise.resolve(), rows = [], row = null;
-        cards.filter(Boolean).forEach(function (c) { if (c.full) { rows.push([c]); row = null; return; } if (!row || row.length === 2) { row = []; rows.push(row); } row.push(c); });
-        rows.forEach(function (rw) { q = q.then(function () {
-          rw.forEach(function (c) { mapCard(c, c.full ? PW - 2 * M : MCW); }); var h = Math.max.apply(null, rw.map(function (c) { return c.h; }));
-          if (K.y + h > BOT) K.newPage(title + ' (continued)');
-          var yy = K.y; K.y += h + 12; return Promise.all(rw.map(function (c, k) { return drawMapCard(c, rw.length === 1 && !c.full ? M + (PW - 2 * M - c.w) / 2 : M + k * (MCW + GAP), yy, h); }));
-        }); });
-        return q;
-      };
-      // v165: each "this round" section opens with one sentence that says what the pictures show (the takeaway's line for that area)
-      var section = function (title, note, area) { K.newPage(title);
-        var tile = area && TK && TK.ok ? TK.tiles.filter(function (t) { return t.k === area; })[0] : null, row = tile && TK.verdict.rows.filter(function (v) { return v.k === area; })[0];
-        var say = tile && tile.text ? tile.text.split(' Not in left/right:')[0] + (row && row.known ? ' ' + (row.status === 'low' ? 'Worse than usual for you.' : row.status === 'high' ? 'Better than usual for you.' : 'Normal for you.') : '') : '';
-        if (say) { font(12.5); var L = doc.splitTextToSize(P(say), PW - 2 * M); ink(25); L.forEach(function (ln, i) { T(ln, M, K.y + 2 + i * 16); }); ink(); K.y += L.length * 16 + 6; }
-        if (note) { font(10); ink(90); T(note, M, K.y - 2); ink(); K.y += 16; } };
-      var pd = pmissData(false);
-      var AFTER = {
-        driver: function () { section('Driver – this round', 'Tee shots on par 4s and 5s' + (multi ? ', with all your rounds beside it' : ''), 'tee');
-          return placeRows([fromMap('Tee shots – this round', 'fw'), fromHeat('Tee shots – all rounds', 'fw')], 'Driver – this round'); },
-        approach: function () { section('Approach – this round', gsum.length ? gsum.length + ' distance group' + (gsum.length === 1 ? '' : 's') + ' · ' + plist.length + ' approaches' : '', 'approach');
-          if (gsum.length) { K.y = table([['Group', 'Shots', 'Greens hit', 'Avg ft - greens hit', 'Avg ft - all']].concat(gsum.map(function (x) { var Q = x.P;
-            return [x.g.name, String(Q.n), Q.hits + '/' + Q.n + ' (' + Math.round(Q.hitPct) + '%)', Q.avgHitFt == null ? '-' : Math.round(Q.avgHitFt) + ' ft', Q.avgAllFt == null ? '-' : Math.round(Q.avgAllFt) + ' ft']; })), M, K.y + 4, [130, 60, 110, 120, 120], { fs: 8.5, rh: 13 }) + 12; }
-          var cards = [fromMap('Greens in regulation', 'gir'), fromMap('Approach misses', 'miss')];
-          gsum.forEach(function (x) { var c = fromMap('Proximity – ' + x.g.name, 'prox', { proxReport: true, proxGroup: x.g.id }, [x.P.n + ' shot' + (x.P.n === 1 ? '' : 's') + ' · greens ' + x.P.hits + '/' + x.P.n + ' · ' + (x.P.avgAllFt == null ? '' : 'avg ' + Math.round(x.P.avgAllFt) + ' ft')]);
-            if (c) { c.facts = c.facts.slice(0, 1).concat(c.facts.slice(1).filter(function (f) { return /\(/.test(f); })); c.legend = PROX_LEG(x.g); c.cap = 285; c.full = true; c.side = true; cards.push(c); } });
-          cards.push(fromHeat('GIR – all rounds', 'gir'));
-          if (segs.length) cards.push({ full: true, cap: 360, title: 'Pin location', svg: pinReportSVG(segs), facts: [squash([['Pin', 'Holes', 'GIR', 'Avg ft (GIR)']].concat(segs.map(function (s0) { return [s0.name, String(s0.holes), s0.gir + '/' + s0.holes, s0.avgHitFt == null ? '-' : Math.round(s0.avgHitFt) + ' ft']; })))],
-            legend: [{ k: 'dot', c: '#ffffff', b: '#000', t: 'Green hit' }, { k: 'dot', c: '#e0102a', b: '#000', t: 'Missed green' }, { k: 'pin', t: 'Pin' }, { k: 'dring', t: '20 ft' }] });
-          return placeRows(cards, 'Approach – this round'); },
-        putting: function () { section('Putting – this round', S.putts + ' putts · ' + R.three.three + ' three-putt hole' + (R.three.three === 1 ? '' : 's'), 'putting');
-          var cards = [fromMap('1st putts', 'putt', { puttN: '1' }), fromMap('2nd putts', 'putt', { puttN: '2' })];
-          SG.PMISS_GROUPS.filter(function (g) { return pd.counts[g.id]; }).reverse().forEach(function (g) { cards.push(fromMap('1st putts made inside 10 ft – ' + g.name, 'pmiss', { pmG: g.id })); });
-          cards.forEach(function (c) { if (c) c.cap = c.cap2 || 200; });
-          return placeRows(cards, 'Putting – this round'); }
-      };
-      var K = { M: M, PW: PW, BOT: BOT, font: font, ink: ink, T: T, wrap: wrap, header: header, imgScale: 2, after: function (id) { return AFTER[id] ? AFTER[id]() : null; } };
-      var chain = pdfStatsCats(doc, statsPdfData({ round: r }).cats, K);
-      return chain.then(function () {
-        var SCG = numbers();
-        var n = doc.getNumberOfPages();
-        for (var i = 2; i <= n; i++) { doc.setPage(i); font(8); doc.setTextColor(130); T('Page ' + i + ' of ' + n, PW - M, PH - 18, { align: 'right' }); doc.setTextColor(0); }
-        return { blob: new Blob([doc.output('arraybuffer')], { type: 'application/pdf' }), pages: n, name: SG.reportFileName(r.course, player, r.date),
-          layout: { PW: PW, PH: PH, M: M, text: LAY, tables: TABS }, scorecard: SCG };
-      });
-    });
+    var who = r.player || playerName() || '', bl = blOf(r), S = SG.summarize(r, bl); if (!S.holesDone) return Promise.reject(new Error('Finish a hole first'));
+    var pages = REPORTS.round({ SG: SG, INSIGHTS: INSIGHTS, PUTT: PUTT, round: r, history: takeawayHistory(r), bl: bl, who: who, rating: roundRating(r), diff: roundDiff(r, S), recs: recsOn(who) });
+    return reportPdf(pages, 'Strokewise round report – ' + (r.course || '') + ' ' + dayOf(r), who, SG.reportFileName(r.course, who, r.date), 'round');
+  }
+  function dayOf(r) { return new Date(r.date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); }
+  // the player's data for the coach report (a coach looking at an athlete gets the athlete's)
+  function coachReportX(who, college) {
+    var X = { SG: SG, INSIGHTS: INSIGHTS, PUTT: PUTT, MYGAME: MYGAME, SGTEST: SGTEST, DRILLS: DRILLS, who: who, bl: myBench(who), rounds: finishedRoundsOf(who), logs: practiceOf(who), tests: sgTestsOf(who), college: !!college, plan: null };
+    return X;
+  }
+  function makeCoachReport(who, pid, college) {
+    if (!who) return Promise.reject(new Error('Pick a player first'));
+    var X = coachReportX(who, college), L = REPORTS.periods(X), p = L.filter(function (q) { return q.id === pid; })[0] || REPORTS.defaultPeriod(L); if (!p) return Promise.reject(new Error('Nothing to report yet – play a round, log practice or take the short game test'));
+    if (!college && recsOn(who) && (p === L[0] || p === L[1] || p.id === '3m')) X.plan = planData(who).items.filter(function (q) { return !q.optional; }).map(function (q) { return q.focus || q.name; });
+    return reportPdf(REPORTS.coach(X, p), 'Strokewise ' + (college ? 'player' : 'coach') + ' report – ' + who + ' ' + p.name, who, REPORTS.fileName(college ? 'Player-Report' : 'Coach-Report', who, p.name), 'coach');
   }
   // ---------- v126 Stats PDF: everything on the Stats page (every category, open or closed), drawn from the page's own SVG graphs ----------
   // The page is rendered off-screen with every category and the Putt misses sub-menu open; each graph's SVG gets its on-screen CSS
@@ -977,7 +565,6 @@
   // v137 PDF covers – the Instagram story look (STORY.drawCover), Letter shaped
   var COVER_BG = 'img/home-bg.webp';
   function storyOpts(r, S, bl) { return { baselineName: SG.baseline(bl).name, player: r.player || playerName(), rating: roundRating(r), diff: roundDiff(r, S) }; } // v178 + rating, differential
-  function roundCover(r) { var bl = blOf(r), S = SG.summarize(r, bl); return STORY.coverImage(STORY.data(r, S, storyOpts(r, S, bl)), COVER_BG); }
   function statsCover(R, dateTxt) {
     var ids = {}; R.D.shown.forEach(function (p) { ids[p.id] = 1; });
     var list = savedRounds().filter(function (r) { return ids[r.id]; }).map(function (r) { var bl = stBlNow() || blOf(r); return STORY.data(r, SG.summarize(r, bl), {}); });
@@ -1112,32 +699,25 @@
       });
     });
   }
-  // ---------- v175 (Scott): My Game report – one PDF for a coach or a college coach: game, practice, the short game test, the plan ----------
-  var GR_PARTS = [{ k: 'game', name: 'My Game & stats' }, { k: 'practice', name: 'Practice' }, { k: 'test', name: 'Short game test' }, { k: 'plan', name: 'Practice plan' }];
-  var GR_PRESET = { coach: { game: true, practice: true, test: true, plan: true }, recruit: { game: true, practice: false, test: true, plan: false } };
-  function grFileName(who, iso) { var d = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; }, w = function (x) { return String(x || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
-    return ['Strokewise-Game-Report', w(who), d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())].filter(Boolean).join('-') + '.pdf'; }
+  // ---------- the short game test's own PDF (v193), from a test's Report button. v352: the rest of the old game report is the coach report now (reports.js) ----------
   function svgAspect(svg) { var m = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg); return m ? +m[2] / +m[1] : 1; }
   var TIER_TXT = { g: [31, 107, 58], a: [160, 110, 10], r: [176, 71, 63] };
   var TIER_RGB = { g: [31, 157, 85], a: [224, 168, 46], r: [208, 96, 79] }; // v177 bar colours: near the benchmark / behind / well behind
-  function makeGameReport(who, parts) {
+  function makeTestReport(who, testId) {
     if (!who) return Promise.reject(new Error('Pick a player first'));
-    parts = parts || GR_PRESET.coach;
-    var D = mgData(who), PER = D.period, logs = practiceOf(who), LT = MYGAME.practiceLevelText(logs, { period: PER, bl: D.baseline, typical: typicalOf(who) }), PB = MYGAME.practiceBuild(logs, { period: PER });
-    var TR = SGTUI.reportData(who, parts.testId), V = MYGAME.practiceVsGame(D.cur, PB.cur), now = new Date(), P = SG.pdfSafe;
+    var blWho = SG.baseline(myBench(who)).name, TR = SGTUI.reportData(who, testId), now = new Date(), P = SG.pdfSafe;
     var dateTxt = now.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }), dLong = function (iso) { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); };
-    if (parts.test && !TR) parts = Object.assign({}, parts, { test: false });
-    if (!D.cur.rounds && !PB.cur.total && !TR) return Promise.reject(new Error('Nothing to report yet – play a round, log practice or take the short game test'));
+    if (!TR) return Promise.reject(new Error('No finished short game test yet'));
     return loadJsPDF().then(function () {
       var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' }), M = 36, PW = 612, PH = 792, BOT = PH - M - 20, W = PW - 2 * M, y;
-      doc.setProperties({ title: 'Strokewise game report – ' + who + ' ' + dateTxt, author: who, creator: 'Strokewise' });
+      doc.setProperties({ title: 'Strokewise short game test – ' + who + ' ' + dateTxt, author: who, creator: 'Strokewise' });
       var LAY = [], txt0 = doc.text.bind(doc);
       doc.text = function (t, x, yy, o) { var L = Array.isArray(t) ? t : [t], al = (o && o.align) || 'left', lh = doc.getFontSize() * doc.getLineHeightFactor(), pg = doc.getCurrentPageInfo().pageNumber;
         L.forEach(function (s0, k) { var w = doc.getTextWidth(String(s0)), x0 = al === 'right' ? x - w : al === 'center' ? x - w / 2 : x; if (String(s0).trim()) LAY.push({ p: pg, t: String(s0), x0: x0, x1: x0 + w, y: yy + k * lh }); });
         return txt0(t, x, yy, o); };
       var font = function (sz) { doc.setFont('helvetica', 'normal'); doc.setFontSize(sz); }, ink = function (g) { doc.setTextColor(g == null ? 30 : g); }, red = function () { doc.setTextColor(176, 71, 63); }, green = function () { doc.setTextColor(31, 122, 68); };
       var T = function (t, x, yy, o) { doc.text(P(t), x, yy, o); };
-      var header = function (title) { font(9); ink(110); T(who + ' · Game report · ' + PER.name + ' · ' + dateTxt, M, 26); T('Strokewise', PW - M, 26, { align: 'right' });
+      var header = function (title) { font(9); ink(110); T(who + ' · Short game test · ' + dateTxt, M, 26); T('Strokewise', PW - M, 26, { align: 'right' });
         font(16); ink(25); T(title, M, 54); doc.setDrawColor(190); doc.setLineWidth(0.6); doc.line(M, 63, PW - M, 63); doc.setDrawColor(0); ink(); return 82; };
       var H = { M: M, PW: PW, PH: PH, font: font, ink: ink, T: T, header: header }, jobs = [], pageTitle = '';
       var lines = function (t, x, yy, w, sz, g, lh) { return pdfLines(doc, H, t, x, yy, w, sz, g, lh); };
@@ -1162,37 +742,17 @@
         doc.setDrawColor(29, 42, 36); doc.setLineWidth(1.4); doc.line(cx + 2, yy - 7, cx + 2, yy + 1); doc.setDrawColor(0); T(bench, cx + 7, yy); cx += 12 + doc.getTextWidth(P(bench)) + 10;
         if (cx + doc.getTextWidth(word) <= x + w) T(word, cx, yy); ink(); return yy + 12; };
       // ---- page 1: the summary ----
-      y = header('Game report');
+      y = header('Short game test');
       font(22); ink(25); T(who, M, y + 6); y += 26;
-      font(10.5); ink(90); T(PER.name + ' · compared with ' + D.baselineName + ' · made ' + dateTxt, M, y); y += 26;
+      font(10.5); ink(90); T('Compared with ' + blWho + ' · made ' + dateTxt, M, y); y += 26;
       var box = function (label, head, body) { var hl = pdfWrap(doc, H, head, W - 28, 13), bl = body ? pdfWrap(doc, H, body, W - 28, 10) : [], h = 30 + hl.length * 16 + bl.length * 13;
         need(h + 10); doc.setDrawColor(214, 220, 226); doc.setLineWidth(0.6); doc.roundedRect(M, y, W, h, 8, 8, 'S'); doc.setDrawColor(0);
         font(8.5); ink(120); T(label.toUpperCase(), M + 14, y + 17); var yy = lines(head, M + 14, y + 34, W - 28, 13, 25, 16); if (body) lines(body, M + 14, yy + 1, W - 28, 10, 85, 13); y += h + 10; };
-      var n1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); }, Tn = D.cur.tiles;
-      if (parts.game && D.cur.rounds) box('My Game', D.headline, D.cur.rounds + ' round' + (D.cur.rounds === 1 ? '' : 's') + ' · avg score ' + (Tn.score == null ? '–' : n1(Tn.score)) + ' · strokes gained ' + (Tn.sg == null ? '–' : MYGAME.fmt(Tn.sg)) + ' a round · putts ' + (Tn.putts == null ? '–' : n1(Tn.putts)) + ' · greens ' + (Tn.gir == null ? '–' : Math.round(Tn.gir) + '%') + '.');
-      if (parts.test && TR) box('Short game test · ' + dLong(TR.date), TR.headline, TR.sub);
-      var CV = parts.game && parts.test && TR ? courseVsTest(who, D) : null;
-      if (CV) { var ch = 52 + pdfWrap(doc, H, CV.head + ' ' + CV.tail, W - 28, 12.5).length * 15 + CV.rows.length * 30; need(ch + 10);
-        doc.setDrawColor(214, 220, 226); doc.setLineWidth(0.6); doc.roundedRect(M, y, W, ch, 8, 8, 'S'); doc.setDrawColor(0);
-        font(8.5); ink(120); T(('The course vs the test · ' + PER.name).toUpperCase(), M + 14, y + 17);
-        var cy = lines(CV.head + ' ' + CV.tail, M + 14, y + 34, W - 28, 12.5, 25, 15) + 4, mx = Math.max(2.5, Math.max.apply(null, CV.rows.map(function (r) { return Math.abs(r.perRound || 0); }))), dx = M + 100, dw = W - 100 - 60, mid = dx + dw / 2;
-        CV.rows.forEach(function (r) { var v = r.perRound; font(10); ink(30); T(r.name, M + 14, cy + 9);
-          doc.setFillColor(236, 240, 237); doc.roundedRect(dx, cy + 2, dw, 9, 4, 4, 'F');
-          if (v != null) { var bw = Math.min(dw / 2, Math.abs(v) / mx * dw / 2); if (v < 0) { doc.setFillColor(208, 96, 79); doc.roundedRect(mid - bw, cy + 3.5, bw, 6, 3, 3, 'F'); } else { doc.setFillColor(31, 157, 85); doc.roundedRect(mid, cy + 3.5, bw, 6, 3, 3, 'F'); } }
-          doc.setDrawColor(29, 42, 36); doc.setLineWidth(1.4); doc.line(mid, cy, mid, cy + 13); doc.setDrawColor(0);
-          font(10); if (v != null && v <= CVT_LOSS) red(); else ink(40); T(v == null ? '–' : MYGAME.fmt(v), M + W - 14, cy + 10, { align: 'right' });
-          var f = r.flag; font(8.5);
-          if (r.state === 'agree') { red(); T('Test agrees' + (f ? ': ' + f.name + (f.val ? ' ' + f.val : '') + (f.usual ? ' (' + f.usual + ')' : '') : ''), dx, cy + 23); }
-          else { ink(120); T(r.state === 'course' ? 'Test at the benchmark – a course problem: lies, choices, nerves' : r.state === 'test' ? 'Test below the benchmark' + (f ? ' (' + f.name.toLowerCase() + ')' : '') + ' – not costing you on the course yet' : r.state === 'none' ? 'No shots in these rounds' : r.state === 'slip' ? 'Fine in both · test: ' + r.down.name.toLowerCase() + ' down on your usual' : 'Fine in both', dx, cy + 23); }
-          ink(); cy += 30; });
-        y += ch + 10; }
-      if (parts.practice) box('Practice', LT.headline, LT.lede + (V ? ' ' + V.headline + '.' : ''));
-      if (parts.plan && TR && TR.plan.length) box('Practice plan', TR.plan.map(function (p0, k) { return (k + 1) + '. ' + p0.title; }).join('   '), 'From the short game test of ' + dLong(TR.date) + '. Drills on the plan page.');
-      font(8.5); ink(120); y = lines('Strokes gained compares every shot with what a ' + D.baselineName + ' player averages from the same spot: 0 is level, negative is strokes lost. It is a high bar – the goal, not a pass mark.', M, y + 6, W, 8.5, 120, 11);
-      // ---- My Game / My Practice (the pages the Stats PDF uses) ----
-      return pdfMyGamePages(doc, H, (parts.game || parts.practice) ? who : '', { game: parts.game, practice: parts.practice }).then(function () {
-        // ---- short game test ----
-        if (parts.test && TR) {
+      box('Short game test · ' + dLong(TR.date), TR.headline, TR.sub);
+      font(8.5); ink(120); y = lines('Strokes gained compares every shot with what a ' + blWho + ' player averages from the same spot: 0 is level, negative is strokes lost. It is a high bar – the goal, not a pass mark.', M, y + 6, W, 8.5, 120, 11);
+      return Promise.resolve().then(function () {
+        // ---- the test ----
+        {
           doc.addPage(); pageTitle = 'Short game test – ' + dLong(TR.date); y = header(pageTitle);
           font(10); ink(90); T(['Test ' + TR.tests + (TR.tests === 1 ? ' (the starting point)' : ''), 'compared with ' + TR.blName, TR.cond, TR.entered < TR.total ? TR.entered + ' of ' + TR.total + ' shots' : ''].filter(Boolean).join(' · '), M, y); y += 22;
           y = lines(TR.headline, M, y, W, 16, 25, 20) + 2; y = lines(TR.sub, M, y, W, 10.5, 80, 14) + 6;
@@ -1222,38 +782,30 @@
               font(10.5); red(); T(w.title, M + 12, y + 16); ink(); var yy = y + 16; if (w.sub) { font(9); ink(100); T(w.sub, M + 12, yy + 13); yy += 13; } if (L.length) lines(w.why, M + 12, yy + 13, W - 24, 9.5, 50, 12.5); y += h + 4; });
             y += 14; });
         }
-        // ---- the plan ----
-        if (parts.plan && ((TR && (TR.plan.length || TR.coach.length)) || V)) {
-          doc.addPage(); pageTitle = 'Practice plan'; y = header(pageTitle);
-          if (TR && TR.plan.length) { font(12.5); ink(30); T('Practice this month', M, y); font(9); ink(110); T('from the short game test of ' + dLong(TR.date), M + W, y, { align: 'right' }); ink(); y += 18;
-            TR.plan.forEach(function (p0, k) { need(60); font(12); ink(25); T((k + 1) + '. ' + p0.title, M, y); if (p0.why) { font(9.5); red(); T(p0.why, M + W, y, { align: 'right' }); ink(); } y = lines(p0.drill, M + 16, y + 15, W - 16, 10, 60, 13.5) + 10; }); y += 6; }
-          if (V) { need(60); font(12.5); ink(30); T('Practice time vs strokes lost', M, y); y += 16; y = lines(V.headline + ' – ' + V.lede, M, y, W, 10, 70, 13.5) + 12; }
-          if (TR && TR.coach.length) { need(50); font(12.5); ink(30); T('Ask your coach', M, y); y += 18;
-            TR.coach.forEach(function (c0) { need(44); y = lines(c0.text, M, y, W, 10.5, 30, 14); y = lines(c0.ask, M + 12, y + 1, W - 12, 9.5, 100, 12.5) + 10; }); }
-        }
         return Promise.all(jobs);
       }).then(function () {
         var n = doc.getNumberOfPages();
         for (var i = 1; i <= n; i++) { doc.setPage(i); font(8); doc.setTextColor(130); T('Page ' + i + ' of ' + n, PW - M, PH - 18, { align: 'right' }); doc.setTextColor(0); }
-        return { kind: 'game', blob: new Blob([doc.output('arraybuffer')], { type: 'application/pdf' }), pages: n, name: grFileName(who, now.toISOString()), parts: parts, layout: { PW: PW, PH: PH, M: M, text: LAY } };
+        return { kind: 'game', blob: new Blob([doc.output('arraybuffer')], { type: 'application/pdf' }), pages: n, name: REPORTS.fileName('Short-Game-Test', who, String(TR.date).slice(0, 10)), layout: { PW: PW, PH: PH, M: M, text: LAY } };
       });
     });
   }
+  // v352 (Scott): the coach report – a month (or the last 3 months), two pages for your coach, or one page of results for a college coach
   function grSheetHTML() {
     var g = view.grep; if (!g) return '';
-    var who = mgWho(), TR = SGTUI.reportData(who);
-    return '<div class="pdfsheet grsheet" id="grsheet"><b>📄 Game report</b><p class="help">One PDF for your coach or a college coach. Pick what goes in:</p>' +
-      '<div class="grpre" role="group" aria-label="Presets"><button class="frostchip' + (g.preset === 'coach' ? ' sel' : '') + '" data-act="grpreset" data-v="coach" id="grpcoach">For my coach – everything</button><button class="frostchip' + (g.preset === 'recruit' ? ' sel' : '') + '" data-act="grpreset" data-v="recruit" id="grprecruit">For recruiting – results only</button></div>' +
-      '<div class="grparts" id="grparts">' + GR_PARTS.map(function (x) { var on = !!g.parts[x.k], off = x.k === 'test' && !TR;
-        return '<button class="grpart' + (on && !off ? ' on' : '') + '" data-act="grpart" data-v="' + x.k + '" aria-pressed="' + (on && !off) + '"' + (off ? ' disabled' : '') + '><i aria-hidden="true">' + (on && !off ? '✓' : '') + '</i>' + esc(x.name) + (off ? '<small>no test yet</small>' : '') + '</button>'; }).join('') + '</div>' +
+    var who = mgWho(), L = REPORTS.periods(coachReportX(who)), p = L.filter(function (x) { return x.id === g.pid; })[0] || REPORTS.defaultPeriod(L), h = '<div class="pdfsheet grsheet" id="grsheet"><b>📄 Coach report</b>';
+    if (!p) return h + '<p class="help">Nothing to report yet. Play a round, log practice or take the short game test.</p><button class="txt" data-act="grclose">Close</button></div>';
+    var chip = function (act, v, t, on, id) { return '<button class="frostchip' + (on ? ' sel' : '') + '" data-act="' + act + '" data-v="' + v + '" aria-pressed="' + on + '"' + (id ? ' id="' + id + '"' : '') + '>' + esc(t) + '</button>'; };
+    return h + '<div class="grpre" id="grper" role="group" aria-label="Time frame">' + L.map(function (x) { return chip('grper', x.id, x.id === '3m' ? x.name : x.name.split(' ')[0], x === p); }).join('') + '</div>' +
+      '<div class="grpre" role="group" aria-label="Who it is for">' + chip('grpreset', 'coach', 'For my coach', !g.college, 'grpcoach') + chip('grpreset', 'recruit', 'For a college coach', !!g.college, 'grprecruit') + '</div>' +
+      '<p class="help" id="grwhat">' + (g.college ? 'One page: rounds, strokes gained and the short game test. No practice log.' : 'Two pages: playing (rounds, strokes gained, the next lesson) and training (practice, tests, drills).') + '</p>' +
       '<button class="primary big" data-act="grgo" id="grgo">Make the PDF</button><button class="txt" data-act="grclose">Cancel</button></div>';
   }
-  function pinDataRound() { var keep = view.mapScope; view.mapScope = 'round'; var D = pinData(); view.mapScope = keep; return D.holes; }
   function pdfHTML() {
     var p = view.pdf; if (!p) return '';
-    if (p.busy) return '<div class="pdfsheet" id="pdfsheet" role="status"><b>Making your PDF report…</b><p class="help muted">Drawing the ' + (p.kind === 'stats' || p.kind === 'game' ? 'graphs' : 'maps') + ' – this takes a few seconds.</p></div>';
+    if (p.busy) return '<div class="pdfsheet" id="pdfsheet" role="status"><b>Making your PDF report…</b><p class="help muted">Drawing the ' + (p.kind === 'stats' || p.kind === 'game' ? 'graphs' : 'pictures') + ' – this takes a few seconds.</p></div>';
     if (p.error) return '<div class="pdfsheet" id="pdfsheet"><p class="notice bad">' + esc(p.error) + '</p><button class="big" data-act="pdfclose">Close</button></div>';
-    return '<div class="pdfsheet" id="pdfsheet"><b>📄 PDF report ready</b><p class="help" id="pdfname">' + esc(p.name) + ' · ' + p.pages + ' pages</p>' +
+    return '<div class="pdfsheet" id="pdfsheet"><b>📄 PDF report ready</b><p class="help" id="pdfname">' + esc(p.name) + ' · ' + p.pages + ' page' + (p.pages === 1 ? '' : 's') + '</p>' +
       '<button class="primary big" data-act="pdfshare">Share / Save to Files</button>' +
       '<button class="txt" data-act="pdfclose">Close</button></div>';
   }
@@ -2698,7 +2250,7 @@
     if (!bset) h += blCard; // v194: red at the top until it's set, then down at the bottom
     h += quickRowHTML('mgqrow', [['tests', 'sgtlast', 'Tests'], ['trends', 'gotrends', 'Trends'], ['disp', 'dspopen', 'Dispersion'], ['putt', 'puaopen', 'Putting']]); // v198; v245 Dispersion; v325 Putting
     h += mgPeriodHTML(who, P); // v325: shared with the Putting page
-    h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : ''); // v183: opened from the + menu
+    h += prSheetHTML(who) + grSheetHTML() + (view.pdf && /^(game|coach)$/.test(view.pdf.kind || '') ? pdfHTML() : ''); // v183: opened from the + menu
     var T = D.cur.tiles, Q = D.prev && D.prev.tiles;
     var tile = function (id, label, v, pv, f, better) {
       var ch = '';
@@ -3485,6 +3037,7 @@
     var P = planData(who), rc = recsOn(who);
     if (coach) {
       // v232: read-only review – the athlete's spider, week ahead, gaps, plan and volume charts; no logging
+      h += quickRowHTML('prqrow', [['report', 'grep', 'Report']]) + grSheetHTML() + (view.pdf && /^(game|coach)$/.test(view.pdf.kind || '') ? pdfHTML() : ''); // v352: a coach makes the report too
       h += practiceCardHTML(who, D, 'spider') + (rc ? weekAheadHTML(who, P) + gapCardHTML(who) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + weekCardHTML(who, P, true));
       h += moreHTML(who, D);
       return h + '</div>';
@@ -3494,7 +3047,7 @@
     if (tempoOn()) h += tempoPracHTML(); // v329 (Beta): Tempo practice – live view + how the sessions are going
     // v221: your week ahead (Mondays) · your game and your training · this week · more
     h += rc ? weekAheadHTML(who, P) + gapCardHTML(who) + typicalCardHTML(who, P) + planCardHTML(who, P) + weekCardHTML(who, P) : gapCardHTML(who) + typicalCardHTML(who, P) + weekCardHTML(who, P, true); // v215: no list, sessions or targets
-    h += prSheetHTML(who) + grSheetHTML() + (view.pdf && view.pdf.kind === 'game' ? pdfHTML() : '');
+    h += prSheetHTML(who) + grSheetHTML() + (view.pdf && /^(game|coach)$/.test(view.pdf.kind || '') ? pdfHTML() : '');
     h += moreHTML(who, D);
     h += modeRowHTML(who, 'prmode'); // v209: turn the practice plan off (just stats)
     return h + '</div>';
@@ -7690,8 +7243,8 @@
       case 'mgblok': setMyBench(mgWho(), v); toast('Benchmark: ' + blName(v)); render(); return; // v178 keep the suggested one
       case 'blminest': view.stBl = v; view.stSel = null; render(); return;
       case 'blminehist': view.histBl = v; render(); return;
-      // v175 My Game report
-      case 'grep': view.grep = view.grep && !view.mgMenu ? null : { preset: 'coach', parts: Object.assign({}, GR_PRESET.coach) }; view.mgMenu = null; view.pdf = null; render();
+      // v352 coach report
+      case 'grep': view.grep = view.grep && !view.mgMenu ? null : { pid: null, college: false }; view.mgMenu = null; view.pdf = null; render();
         var gs = document.getElementById('grsheet'); if (gs && gs.scrollIntoView) gs.scrollIntoView({ block: 'start' }); return;
       case 'mgplus': view.mgMenu = view.mgMenu === 'plus' ? null : 'plus'; render(); return; // v183
       case 'typh': case 'typr': { var TE = view.typEdit || (view.typEdit = { h: 3, r: 4 }); if (act === 'typh') TE.h = Math.max(0, Math.min(20, TE.h + k * 0.5)); else TE.r = Math.max(0, Math.min(30, TE.r + k)); TE.auto = false; render(); return; } // v205
@@ -7775,11 +7328,10 @@
       case 'mgnav': view.mgMenu = view.mgMenu === 'nav' ? null : 'nav'; render(); return; // v191
       case 'mgknow': view.mgKnowOpen = !view.mgKnowOpen; render(); return; // v183
       case 'grclose': view.grep = null; render(); return;
-      case 'grpreset': if (view.grep) { view.grep.preset = v; view.grep.parts = Object.assign({}, GR_PRESET[v]); } render(); return;
-      case 'grpart': if (view.grep) { view.grep.parts[v] = !view.grep.parts[v]; view.grep.preset = ''; } render(); return;
-      case 'grgo': { var gp = view.grep && view.grep.parts; if (!gp || !GR_PARTS.some(function (x) { return gp[x.k]; })) { toast('Pick at least one part'); return; }
-        view.grep = null; view.pdf = { busy: true, kind: 'game' }; render();
-        makeGameReport(mgWho(), gp).then(function (o) { view.pdf = o; window.__golf.lastPdf = o; render(); }, function (e) { view.pdf = { kind: 'game', error: 'Could not make the PDF: ' + (e && e.message) }; render(); }); return; }
+      case 'grpreset': if (view.grep) view.grep.college = v === 'recruit'; render(); return;
+      case 'grper': if (view.grep) view.grep.pid = v; render(); return;
+      case 'grgo': { var G0 = view.grep; if (!G0) return; view.grep = null; view.pdf = { busy: true, kind: 'game' }; render();
+        makeCoachReport(mgWho(), G0.pid, G0.college).then(function (o) { view.pdf = o; window.__golf.lastPdf = o; render(); }, function (e) { view.pdf = { kind: 'coach', error: 'Could not make the PDF: ' + (e && e.message) }; render(); }); return; }
       case 'story': case 'storyshare': case 'storyclose': case 'storyfull': case 'storyfullclose': case 'storyzoom': if (act === 'story') view.rsMenu = null; storyAct(act); return;
       case 'tourstep': if (view.tour) { view.tour.i = Math.max(0, (view.tour.i || 0) + Number(v)); render(); } return;
       case 'tourskip': view.tour = null; render(); return;
@@ -8389,7 +7941,7 @@
     document.addEventListener('touchend', function (e) { if (sx == null || view.replay == null || view.rpGreen) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return; var b = document.querySelector('#replayview .rpnav button[data-act="rphole"]' + (dx < 0 ? ':last-of-type' : ':first-of-type'));
       if (b && !b.disabled) b.click(); }, { passive: true }); })();
-  window.__golf = { view: function () { return view; }, render: function () { render(); }, backTarget: function () { var t = backTarget(); return t && t !== 'home' ? (t.getAttribute('data-act') || t.className) : t; }, card: function () { return view.card; }, statsData: function () { return statsData(); }, statsRound: function (id, bl) { return statsRound(rounds.filter(function (r) { return r.id === id; })[0], bl || ''); }, scorecardHTML: function () { var r = round(); return r ? scorecardHTML(r, SG.summarize(r, blOf(r))) : ''; }, d1Bench: d1Bench, proxBench: proxBench, PROX_BENCH: PROX_BENCH, proxZoomFt: proxZoomFt, proxSVG: proxSVG, pinSVG: function () { return pinReportSVG(SG.pinSegments(pinDataRound())); }, csvFor: csvFor, rounds: function () { return rounds; },
+  window.__golf = { view: function () { return view; }, render: function () { render(); }, backTarget: function () { var t = backTarget(); return t && t !== 'home' ? (t.getAttribute('data-act') || t.className) : t; }, card: function () { return view.card; }, statsData: function () { return statsData(); }, statsRound: function (id, bl) { return statsRound(rounds.filter(function (r) { return r.id === id; })[0], bl || ''); }, scorecardHTML: function () { var r = round(); return r ? scorecardHTML(r, SG.summarize(r, blOf(r))) : ''; }, d1Bench: d1Bench, proxBench: proxBench, PROX_BENCH: PROX_BENCH, proxZoomFt: proxZoomFt, proxSVG: proxSVG, csvFor: csvFor, rounds: function () { return rounds; },
     syncSnap: syncSnap,
     enterAthlete: function (A) { CO.cache[A.uid] = A; CO.loaded = true; enterAthlete(A.uid); if (!view.screen || view.screen === 'home' || view.screen === 'athletes') view.screen = 'mygame'; render(); },
     exitAthlete: function () { exitAthlete(); render(); } };

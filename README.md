@@ -1405,3 +1405,10 @@ Open from the **+** menu → **Stats** (New round · Rounds · Stats · My Bag �
 - The watch now sends a 200 Hz trace for each stroke (`hifi()` in tempo-core.js / TempoDetect.swift), live during trainer sessions (`tstroke` messages) and saved with round putts (`tp.hf`).
 - A finished trainer session is logged to Practice (Lag putting · Tempo · minutes).
 - Includes v328 (keep your backstroke, forward = half of it).
+
+### v352 – Short reports (reports.js)
+- **Round PDF is one page** (was 14+): the verdict, the numbers against your normal, strokes gained by area, the scorecard with the Tiger 5, three pictures (tee, approach, putting speed by slope) and what to work on next.
+- **Coach report** replaces the Game report (Practice › Report, also when a coach looks at an athlete): a month or the last 3 months. Page 1 playing, page 2 training. **For a college coach** = one page of results, no practice.
+- Pages are lists of drawing steps, so the phone makes a PDF and the coach site shows the same pages (`coach/lib/reports.js`, copied unchanged – copy it again after a change here).
+- The short game test keeps its own PDF (the test page's Report button). The Stats PDF is unchanged.
+- Tests: `tests/reports.test.js` (layout, sums, wording, missing data), `tests/pdf-focused.js`, `tests/gamereport-focused.js`.

@@ -1,0 +1,60 @@
+// v352: the short reports (reports.js) – one page for a round, two for a coach. Run: node tests/reports.test.js
+// Every page is checked the way a reader would see it: nothing outside the margins, no two pieces of text on top of each other, the
+// numbers add up, and the wording rules hold – for a full player, a new player, 9 holes, score only, no practice, no test, a busy month.
+'use strict';
+const test = require('node:test'), assert = require('assert'), R = require('../reports.js'), SG = require('../sg.js'), INSIGHTS = require('../insights.js'), PUTT = require('../putting.js'), MYGAME = require('../mygame.js'), SGTEST = require('../shortgame.js'), DRILLS = require('../drills.js'), F = require('./fixtures/report-player.js');
+const NOW = Date.parse('2026-11-28T12:00:00'), DAY = 864e5, BASE = { SG, INSIGHTS, PUTT, who: 'Alex' }, words = P => P.ops.filter(o => o.k === 't').map(o => o.t), all = pages => pages.map(words).flat().join('\n');
+const round = (r, history, x) => R.round(Object.assign({}, BASE, { round: r, history, bl: 'scm', recs: true }, x || {}));
+const ctx = (p, x) => Object.assign({}, BASE, { MYGAME, SGTEST, DRILLS, bl: 'scm', rounds: p.rounds, logs: MYGAME.validPractice(p.logs), tests: SGTEST.validTests(F.tests(SGTEST, 'Alex', NOW)), plan: ['Lag putts: Putting speed control', 'Short putts: Start line / gate drill', 'Irons 100+: Distance control'] }, x || {});
+function sound(pages, what) {
+  pages.forEach((P, n) => {
+    const at = what + ' page ' + (n + 1), B = P.ops.filter(o => o.k === 't').map(o => { const w = R.textWidth(o.t, o.s, o.b), x = o.x - (o.a === 'r' ? w : o.a === 'm' ? w / 2 : 0); return { t: o.t, x0: x, x1: x + w, y0: o.y - o.s * 0.72, y1: o.y + o.s * 0.12 }; });
+    B.forEach(b => assert.ok(b.x0 >= R.M - 1 && b.x1 <= R.W - R.M + 1 && b.y0 > 20 && b.y1 < 1040, at + ': outside the page – ' + JSON.stringify(b)));
+    B.forEach((a, i) => B.slice(i + 1).forEach(b => assert.ok(!(a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5), at + ': "' + a.t + '" is on top of "' + b.t + '"')));
+    P.ops.filter(o => o.k === 'r').forEach(o => assert.ok(o.x >= R.M - 1 && o.x + o.w <= R.W - R.M + 1 && o.y + o.h <= 1008, at + ': box outside the page'));
+    P.ops.forEach(o => Object.keys(o).forEach(k => assert.ok(typeof o[k] !== 'number' || isFinite(o[k]), at + ': bad number in ' + JSON.stringify(o))));
+    const t = words(P).join(' ').replace('edge, not past it', ''); assert.ok(!/undefined|NaN|null|slip|practis|green reading|\bpast\b/i.test(t), at + ': wording – ' + (/.{30}(undefined|NaN|null|slip|practis|green reading|\bpast\b).{30}/i.exec(t) || [t])[0]);
+  });
+}
+
+test('round report: one page that holds together over 40 made-up rounds', () => {
+  for (let seed = 1; seed <= 10; seed++) { const p = F.make({ now: NOW, seed: seed * 97, rounds: 14 });
+    for (let i = 0; i < 4; i++) { const pages = round(p.rounds[i], p.rounds.slice(i + 1), i % 2 ? { rating: { rating: 72.1, slope: 131 }, diff: 4.2 } : { recs: i === 2 ? false : true }); assert.strictEqual(pages.length, 1); sound(pages, 'seed ' + seed + ' round ' + i); } }
+});
+test('round report: the numbers are the app\'s own', () => {
+  const p = F.make({ now: NOW }), r = p.rounds[0], S = SG.summarize(r, 'scm'), t = words(round(r, p.rounds.slice(1))[0]);
+  for (const s of [String(S.strokes), S.fwHit + '/' + S.fwTotal, S.gir + '/' + S.girHoles, String(S.putts), String(SG.tiger5(r, S).n), 'Work on next', 'your normal range', 'Off the tee', 'Putting speed, 8\' and over']) assert.ok(t.includes(s), 'has ' + s);
+});
+test('round report: new player, 9 holes, score only, an unfinished round', () => {
+  const p = F.make({ now: NOW }), r = p.rounds[1], nine = Object.assign({}, r, { holes: r.holes.slice(0, 9) }), so = Object.assign({}, r, { scoreOnly: true, holes: r.holes.map(h => ({ par: h.par, so: true, score: h.par + 1, putts: 2, finished: true, rows: [] })) });
+  const part = Object.assign({}, r, { holes: r.holes.map((h, i) => i < 4 ? h : { par: h.par, rows: [{ loc: 'tee', dist: 400, dir: '', pen: false }] }) });
+  const N = round(r, []); sound(N, 'new'); assert.match(all(N), /Still learning/); assert.ok(!/your normal range/.test(all(N)));
+  sound(round(nine, p.rounds.slice(2)), 'nine'); const Q = round(so, p.rounds.slice(2)); sound(Q, 'score only'); assert.match(all(Q), /Score only/); sound(round(part, p.rounds.slice(2)), 'unfinished');
+});
+test('coach report: two pages, comparisons, the lesson and the training page', () => {
+  const X = ctx(F.make({ now: NOW })), L = R.periods(X, NOW); assert.deepStrictEqual(L.map(p => p.id), ['2026-11', '2026-10', '2026-09', '2026-08', '3m']);
+  L.forEach(p => { const pages = R.coach(X, p); assert.strictEqual(pages.length, 2); sound(pages, p.id); });
+  const [a, b] = R.coach(X, L[0]).map(P => words(P).join('\n')), n = X.rounds.filter(r => r.date >= '2026-11').length;
+  for (const s of ['For the next lesson', 'Strokes gained a round, by area', 'Approach, by distance', 'Putting, by distance', 'change', 'Tiger 5, all ' + n + ' rounds']) assert.ok(a.includes(s), 'playing has ' + s);
+  for (const s of ['Practice by week', 'Lost vs practiced', 'Short game test', 'Scratch men', 'Gate drill, medium', 'Putting tempo', 'Homework and plan', 'Practice plan now']) assert.ok(b.includes(s), 'training has ' + s);
+  assert.match(b, /Since the Nov 1[01] lesson/);
+});
+test('coach report: the by-distance numbers add up to the areas', () => {
+  const X = ctx(F.make({ now: NOW })), Ss = X.rounds.slice(0, 5).map(r => SG.summarize(r, 'scm')), D = R.byDist(Ss), tot = k => Ss.reduce((t, S) => t + S.cats[k].sg, 0);
+  assert.ok(Math.abs(D.pt.reduce((t, x) => t + x.sg, 0) - tot('putting')) < 1e-6, 'putting'); assert.ok(Math.abs(D.ap.reduce((t, x) => t + x.sg, 0) - tot('approach')) < 1e-6, 'approach');
+});
+test('coach report: holds together for 24 players, and when things are missing', () => {
+  for (let s = 1; s <= 24; s++) { const X = ctx(F.make({ now: NOW, seed: s * 131, rounds: 4 + s })); R.periods(X, NOW).forEach(p => { sound(R.coach(X, p), 'seed ' + s + ' ' + p.id); sound(R.coach(Object.assign({}, X, { college: true }), p), 'college ' + s + ' ' + p.id); }); }
+  const p = F.make({ now: NOW }), go = (x, w) => { const X = ctx(p, x); R.periods(X, NOW).forEach(q => sound(R.coach(X, q), w + ' ' + q.id)); };
+  go({ tests: [] }, 'no test'); go({ logs: [] }, 'no practice'); go({ rounds: [] }, 'no rounds'); go({ rounds: p.rounds.slice(0, 1) }, 'one round'); go({ plan: null }, 'no plan');
+  go({ rounds: [], logs: [] }, 'only tests'); assert.deepStrictEqual(R.periods(ctx(p, { rounds: [], logs: [], tests: [] }), NOW), []);
+  const busy = []; for (let i = 0; i < 26; i++) busy.push(Object.assign({}, p.rounds[i % 16], { id: 'b' + i, date: new Date(NOW - i * DAY).toISOString(), course: 'The Very Long Name Golf and Country Club' })); go({ rounds: busy }, 'busy month');
+});
+test('college copy: one page of results, no practice', () => {
+  const X = ctx(F.make({ now: NOW }), { college: true }), pages = R.coach(X, R.periods(X, NOW)[4]), t = all(pages); assert.strictEqual(pages.length, 1);
+  assert.ok(/Player report/.test(t) && /Short game test/.test(t) && /Greens/.test(t)); assert.ok(!/For the next lesson|Homework|of practice|Practice by|lesson/.test(t));
+});
+test('which month it opens on', () => {
+  const X = ctx(F.make({ now: NOW })); assert.strictEqual(R.defaultPeriod(R.periods(X, NOW), NOW).id, '2026-11');
+  const e = Date.parse('2026-12-03T12:00:00'), Y = Object.assign({}, X, { rounds: X.rounds.concat([Object.assign({}, X.rounds[0], { id: 'x', date: '2026-12-02T12:00:00Z' })]) }); assert.strictEqual(R.defaultPeriod(R.periods(Y, e), e).id, '2026-11', 'the first week of a month opens on the month before');
+});
