@@ -159,7 +159,7 @@ struct TempoCheck: View {
         let n = Swift.max(card.act.count, card.tgt.count), top = Swift.max(card.act.max() ?? 0, card.tgt.max() ?? 0, 0.01) * 1.08
         return ZStack {
             TempoCurve(v: card.tgt, n: n, top: top, closed: true).fill(Theme.greenBright.opacity(0.35))
-            TempoCurve(v: card.act, n: n, top: top, closed: false).stroke(TempoCheck.color(card.grade), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)   // v347: thin solid line)
+            TempoCurve(v: card.act, n: n, top: top, closed: false).stroke(TempoCheck.color(card.grade), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))   // v347: thin solid line
         }
     }
 }
