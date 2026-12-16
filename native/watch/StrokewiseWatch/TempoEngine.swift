@@ -207,6 +207,13 @@ final class TempoTrainer: ObservableObject {
     /// Tour stroke = a fixed 0.62 / 0.31 s. Kept on the watch; a session keeps the one it was started with.
     @Published var tour: Bool = UserDefaults.standard.bool(forKey: "tempo.tour") { didSet { UserDefaults.standard.set(tour, forKey: "tempo.tour") } }
     private var sessTour = false
+    /// v350 (Scott): picked on the phone's Tempo page. Each tap there is used once, also in the middle of a session (from the next putt on).
+    func phonePicked(_ pick: String?) {
+        guard let p = pick, p != UserDefaults.standard.string(forKey: "tempo.phonepick") else { return }
+        UserDefaults.standard.set(p, forKey: "tempo.phonepick")
+        tour = p.hasPrefix("tour")
+        sessTour = tour
+    }
     static let BACK_LIMIT = 0.80, TOUR_BACK = 0.62, TOUR_FWD = 0.31, TOUR_LO = 0.55, TOUR_HI = 0.75
     /// The target times for a putt with this backstroke. My stroke stops following the backstroke at the limit, so a slow one runs past the target.
     static func aim(back: Double, tour: Bool) -> (back: Double, fwd: Double) {

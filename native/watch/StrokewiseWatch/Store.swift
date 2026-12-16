@@ -230,6 +230,7 @@ final class WatchStore: ObservableObject {
         snapshot.pending.removeAll { acked.contains($0.event.id) || (!WatchStore.offRound($0.event.type) && ((st.roundId != nil && $0.event.roundId != st.roundId) || st.roundId == nil)) }
         if let g = st.sgt { snapshot.sgtMarks = (snapshot.sgtMarks ?? []).filter { $0.hasPrefix(g.id + ":") } } else { snapshot.sgtMarks = nil }   // v312: marks of another test go
         commit()
+        TempoTrainer.shared.phonePicked(st.tempoAim)   // v350
         let incoming = (st.roundId ?? "").isEmpty ? nil : RoundSummary.from(model)
         let next = RoundSummary.afterPhoneState(wasOnWatch: wasOnWatch, incomingRoundId: st.roundId, incoming: incoming,
                                                 current: wasOnWatch ? prior : snapshot.lastRound)

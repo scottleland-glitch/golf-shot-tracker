@@ -4456,3 +4456,8 @@ html body.stepdark .roundpage.holepage .tline .sgchip.neg { background: rgba(255
 .tlpage #tlgcurve .tlact { stroke-width: 3; }
 .tlpage .tlgkey { font-size: 16px; color: #8fa39a; }
 @media (orientation: landscape) { .tlpage .tlglance { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 4px 28px; padding-top: 2vh; } .tlpage .tlgkey { grid-column: 1 / -1; } }
+/* v350 (Scott): My stroke / Tour stroke on the phone too */
+.tlpage .tlpick { display: flex; gap: 8px; margin: 6px 0 0; }
+.tlpage .tlpick button { flex: 1; min-height: 46px; border-radius: 14px; border: 1px solid #2c3a33; background: #1b2420; color: #cfd8d3; font-size: 17px; font-weight: 600; box-shadow: none; }
+.tlpage .tlpick button.on { background: #1f8a4c; border-color: #1f8a4c; color: #fff; }
+.tlpage .tlempty { margin-top: 20vh; } .tlpage .tlempty .tlback { margin-top: 12px; min-height: 44px; }

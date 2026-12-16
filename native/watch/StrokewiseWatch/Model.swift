@@ -93,6 +93,7 @@ struct PhoneState: Codable, Equatable {
     var ptimer: PTimer? = nil           // v312: the practice timer (also a finished one, so the watch sees it end)
     var sgt: SgtInfo? = nil             // v312: the short game test that is open on the phone, as steps
     var tempo: Bool? = nil              // v326: Settings › Putting tempo (beta) is on on the phone
+    var tempoAim: String? = nil         // v350: My stroke / Tour stroke tapped on the phone: "my:<ms>" or "tour:<ms>" (the time makes each tap new)
 }
 
 // MARK: v312 (Scott) – the practice timer: one clock per area, a session clock. The same state as the phone's ptimer.js; the newer (u) wins.

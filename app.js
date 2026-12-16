@@ -107,9 +107,14 @@
   // v325 (Scott): Putting analysis – My Game › Putting (putting.js)
   // v329 (Beta): Tempo practice – every stroke from the watch, live (tempolive.js)
   var TSK = 'golfsg.tstrokes.v1';
+  // v350 (Scott): My stroke or Tour stroke, picked on the phone or the watch. { v, tap }: tap = when it was last tapped here; only a tap is sent to the watch.
+  var TAIM = 'golfsg.tempoaim.v1';
+  function tempoAimGet() { try { var o = JSON.parse(localStorage.getItem(TAIM) || 'null'); return { v: o && o.v === 'tour' ? 'tour' : 'my', tap: o && o.tap || 0 , sent: o && o.sent || '' }; } catch (e) { return { v: 'my', tap: 0, sent: '' }; } }
+  function tempoAimSet(v, tapped) { var o = tempoAimGet(); o.v = v === 'tour' ? 'tour' : 'my'; if (tapped) { o.tap = Date.now(); o.sent = o.v + ':' + o.tap; } try { localStorage.setItem(TAIM, JSON.stringify(o)); } catch (e) {}
+    if (tapped && window.STROKEWISE_WATCH && window.STROKEWISE_WATCH.push) window.STROKEWISE_WATCH.push(true); }
   function tStrokes() { try { var a = JSON.parse(localStorage.getItem(TSK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function tGoodCurves() { var L = tStrokes().filter(function (x) { return x.kind !== 'reject'; }).map(function (x) { return x.hf; }); savedRounds().forEach(function (r) { (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp && w.tp.hf && w.tp.src === 'impact') L.push(w.tp.hf); }); }); }); return L.filter(Boolean).slice(-150); }
-  var TLUI = TEMPOLIVE.ui({ view: view, esc: esc, render: function () { render(); }, strokes: function () { return tStrokes().filter(function (x) { return x.kind !== 'reject'; }); }, goodCurves: tGoodCurves }); // v339: not the thrown-out movements
+  var TLUI = TEMPOLIVE.ui({ view: view, esc: esc, render: function () { render(); }, strokes: function () { return tStrokes().filter(function (x) { return x.kind !== 'reject'; }); }, goodCurves: tGoodCurves, aim: tempoAimGet, setAim: tempoAimSet }); // v339: not the thrown-out movements
   // v327 (Beta): comparing the watch's tempo with video (tempoval.js)
   var TVUI = TEMPOVAL.ui({ view: view, esc: esc, render: function () { render(); }, toast: function (m) { toast(m); }, log: function () { return tempoLog().filter(function (x) { return x.kind === 'validate'; }); }, live: function () { return tStrokes(); }, // v334: live = the raw strokes
     save: function (X) { var L = tempoLog(); L.forEach(function (x, i) { if (x.id === X.id) L[i] = X; }); saveTempoLog(L); }, // v335: labels, video results
@@ -3997,7 +4002,7 @@
       var w = pct(x.hits.filter(function (h) { return h.tap; })), o = pct(x.hits.filter(function (h) { return !h.tap; }));
       return '<div class="tprow"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="w" style="width:' + (w || 0) + '%"></u></i><i><u class="o" style="width:' + (o || 0) + '%"></u></i><b>' + (o == null ? '–' : o + '%') + '</b></div>'; }).join('');
     return '<div class="glass tpcard" id="tpcard"><div class="tphead"><b>Tempo <span class="tpbeta">beta</span></b><button class="primary" data-act="tlopen" id="tlopen">Live view ›</button></div>' +
-      '<p class="tpsub">Start Tempo on your watch and just putt – each putt shows on the watch, and here (or on a TV) a moment later. Pick My stroke or Tour stroke on the watch.</p>' +
+      '<p class="tpsub">Start Tempo on your watch and just putt – each putt shows on the watch, and here (or on a TV) a moment later. Pick My stroke or Tour stroke there or here.</p>' +
       (rows ? '<div class="tplegend"><span><u class="o"></u>green putts · average ratio</span></div>' + rows : '') + '</div>'; // v344: no more follow-the-buzz sessions
   }
   function tempoSetHTML() {
@@ -8232,6 +8237,7 @@
     },
     // v326: Putting tempo (beta) – on for this phone? (sent to the watch) … and a trainer session from the watch (kept, newest 40)
     tempoOn: function () { return tempoOn(); },
+    tempoAim: function () { return tempoAimGet().sent || null; }, // v350
     // v329: one practice stroke from the watch, live – kept (newest 200) and shown on Tempo practice after the chosen delay
     tempoStrokeIn: function (e) {
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }

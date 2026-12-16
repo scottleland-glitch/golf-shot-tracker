@@ -36,3 +36,14 @@ html.dark body .gaprow { border-top-color: rgba(255, 255, 255, .1) !important; }
 html.dark .tlpage { background: #0d1210; color: #e8efe9; }
 /* v335 (Scott): Dispersion – distances with too few shots still dimmed, but readable */
 html.dark .dsppage .dspyd.few { opacity: .8; }
+/* v350 (Scott): labels that nearly vanished in Dark */
+html.dark body .puapage .puarc, html.dark body .statspage .stdist .stxs, html.dark body .roundpage .stxs { fill: #b5b2aa; }
+html.dark body .trchart .trpl.pr { fill: #8fb9f2; }
+html.dark body .pdir { fill: #f3f1ea !important; }
+html.dark body .tkbridge b.pos { color: #6fcf8a; }
+html.dark body .roundpage .srow .del, html.dark body .roundpage .frostdanger, html.dark body .roundpage button.danger { background: rgba(244, 139, 123, .14); border-color: rgba(244, 139, 123, .5); color: #f7a396; }
+html.dark body .roundpage .maphead .close { background: #3a3936; border-color: #6b6860; color: #f3f1ea; }
+html.dark body .num.pos, html.dark body .num .pos { color: #6fcf8a; }
+html.dark body .mapview text.ring { fill: #fff !important; stroke: #1d5a24 !important; }
+html.dark body .statspage .stbrk .stbn, html.dark body .rspm .stbrk .stbn, html.dark body .plseason .plyr, html.dark body .plyax .plyr { fill: #b5b2aa; }
+html.dark #toast { background: #3a3936; color: #f3f1ea; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 8px 24px rgba(0, 0, 0, .5); }
