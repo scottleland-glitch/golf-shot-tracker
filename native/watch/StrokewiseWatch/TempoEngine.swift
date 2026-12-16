@@ -363,13 +363,13 @@ final class TempoTrainer: ObservableObject {
                 act = Array(v[st...end])
                 var A = 0.0; for j in st..<top { A += v[j] * dt }
                 let want = aim(back: Double(top - st) * dt, tour: tour)
-                let tb = want.back, tf = want.fwd, to = tf
+                let tb = want.back, tf = want.fwd, to = 1.7 * tf   // v352: the follow-through 1.7× the time to the ball, slowing gradually (TEMPOLIVE FO_MODEL)
                 let N = Int(((tb + tf + to) / dt).rounded()) + 1
                 for k in 0..<N {
                     let t = Double(k) * dt
                     if t <= tb { tgt.append(Double.pi / 2 * sin(Double.pi * t / tb) * A / tb) }
                     else if t <= tb + tf { let u = (t - tb) / tf; tgt.append(2 * pow(sin(Double.pi / 2 * u), 2) * A / tf) }
-                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(2 * pow(cos(Double.pi / 2 * u), 2) * A / to) }
+                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(2 * pow(1 - u, 1.4) * A / tf) }
                 }
                 let k = Swift.max(1, Swift.max(act.count, tgt.count) / 110)   // the same step for both, so they stay lined up
                 let a0 = act, t0 = tgt

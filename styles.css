@@ -4387,6 +4387,11 @@ html body .puapage .mgpickfoot .primary { font-size: 15px !important; min-height
 .puapage .puadot.side { fill: #fff; fill-opacity: 1; stroke: #1f9d55; stroke-width: 1.6; }
 .puapage .puakey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 4px; font-size: 11.5px; color: #5b6874; }
 .puapage .puakey span { white-space: nowrap; } .puapage .puakey i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+/* v352 (Scott): stroke ratio by slope */
+.puapage .puarz0 { fill: #1f9d55; fill-opacity: .18; } .puapage .puarz1 { fill: #e39b1f; fill-opacity: .12; } .puapage .puagrid2 { stroke: rgba(23, 48, 31, .06); stroke-width: 1; }
+.puapage .puarg0 { fill: #1f9d55; } .puapage .puarg1 { fill: #e39b1f; } .puapage .puarg2 { fill: #d9573b; }
+.puapage .puakey i.rg0 { background: #1f9d55; } .puapage .puakey i.rg1 { background: #e39b1f; } .puapage .puakey i.rg2 { background: #d9573b; } .puapage .puakey i.ravg { width: 3px; height: 11px; border-radius: 1px; background: #1f2d38; vertical-align: -2px; }
+.puapage .puasum.puasum2 { grid-template-columns: minmax(0, 1fr) auto; }
 .puapage .puakey i.made { background: #146c3a; } .puapage .puakey i.side { background: #fff; border: 1.6px solid #1f9d55; box-sizing: border-box; } .puapage .puakey i.inz { background: #1f9d55; opacity: .7; }
 .puapage .puarc { font-size: 10px; font-weight: 500; fill: #7a8794; } /* v331: n= beside each slope */
 /* v334 (Scott, Validate): raw stroke trace – turn speed, accelerometer jolt and the impact spike */
@@ -4456,3 +4461,7 @@ html body.stepdark .roundpage.holepage .tline .sgchip.neg { background: rgba(255
 .tlpage .tldelay button { min-height: 36px; min-width: 44px; }
 .tlpage .tlpick { margin: 2px 0 6px; } .tlpage .tlpick button { min-height: 42px; }
 @media (orientation: landscape) { .tlpage .tlpick { margin: 0 0 2px; } .tlpage .tlpick button { min-height: 32px; font-size: 15px; } .tlpage .tldelay button { min-height: 30px; } }
+
+/* v352 (Scott): Round review putting tile – the round's stroke ratio */
+.tktile .tkratio { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 2px; padding: 3px 6px; border-radius: 6px; background: rgba(31, 157, 85, .09); font-size: 13px; }
+.tktile .tkratio span, .tktile .tkratio b { white-space: nowrap; } .tktile .tkratio b.rg0 { color: #1f7a44; } .tktile .tkratio b.rg1 { color: #b8780c; } .tktile .tkratio b.rg2 { color: #c0442f; }

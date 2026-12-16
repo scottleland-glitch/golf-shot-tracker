@@ -121,7 +121,7 @@
     del: function (id) { var X = tempoLog().filter(function (x) { return x.id === id; })[0]; saveTempoLog(tempoLog().filter(function (x) { return x.id !== id; }));
       if (X && X.sess) try { localStorage.setItem(TSK, JSON.stringify(tStrokes().filter(function (x) { return x.sess !== X.sess || x.ph !== 'validate'; }))); } catch (e) {} },
     clear: function () { saveTempoLog(tempoLog().filter(function (x) { return x.kind !== 'validate'; })); try { localStorage.setItem(TSK, JSON.stringify(tStrokes().filter(function (x) { return x.ph !== 'validate'; }))); } catch (e) {} } });
-  var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, tempoOn: function () { return typeof tempoOn === 'function' && tempoOn(); }, players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
+  var PUTTUI = PUTT.ui({ SG: SG, view: view, esc: esc, tempoOn: function () { return typeof tempoRoundOn === 'function' && tempoRoundOn(); }, /* v352: Putting shows round tempo with Stroke dynamics in rounds */ players: function () { return mgPlayers(); }, who: function () { return mgWho(); }, same: samePlayer,
     bench: function (who) { return myBench(who); }, rounds: function (who) { return finishedRoundsOf(who); }, render: function () { render(); },
     period: function (who) { var R = mgRoundsIn(who); return { html: mgPeriodHTML(who, R.per), name: R.per.name, rounds: R.list }; }, // v325: My Game's time frame
     ladder: function (who) { // the newest short game test with all three speed ladders (flat / uphill / downhill), for the cause checks
@@ -3987,6 +3987,10 @@
   // (the trainer in practice; the putt's tempo saved with each putt in a round – nothing shown during the round, Rules of Golf 4.3).
   var TEMPO_ON = 'golfsg.tempo.v1', TEMPO_LOG = 'golfsg.tempolog.v1';
   function tempoOn() { try { return localStorage.getItem(TEMPO_ON) === '1'; } catch (e) { return false; } }
+  // v352 (Scott): two switches – Tempo training (the watch's Tempo, Practice › Tempo practice) and Stroke dynamics in rounds (the watch measures
+  // each putt on the green; Round review and My Game › Putting show it). Before v352 the one switch did both, so rounds follow it until set.
+  var TEMPO_RND = 'golfsg.temporound.v1';
+  function tempoRoundOn() { try { var v = localStorage.getItem(TEMPO_RND); return v == null ? tempoOn() : v === '1'; } catch (e) { return false; } }
   function tempoLog() { try { var a = JSON.parse(localStorage.getItem(TEMPO_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   // v335: kept separately – the newest 40 trainer sessions and the newest 100 validation sessions (validation no longer pushed out by practice)
   function saveTempoLog(L) { var V = L.filter(function (x) { return x.kind === 'validate'; }).slice(-100), T = L.filter(function (x) { return x.kind !== 'validate'; }).slice(-40);
@@ -4006,8 +4010,9 @@
       (rows ? '<div class="tplegend"><span><u class="o"></u>green putts · average ratio</span></div>' + rows : '') + '</div>'; // v344: no more follow-the-buzz sessions
   }
   function tempoSetHTML() {
-    var on = tempoOn(), L = tempoLog().filter(function (x) { return x.kind !== 'validate'; }), VS = tempoLog().filter(function (x) { return x.kind === 'validate'; }), last = L[L.length - 1], rows = [setCtl('Putting tempo', setSw('settempo', 'settempo', on, 'Putting tempo beta'),
-      { sub: on ? 'Apple Watch: putt and see your tempo, and each putt’s tempo saved in rounds' : 'Apple Watch putting tempo – being tested', id: 'settemporow' })];
+    var on = tempoOn(), rnd = tempoRoundOn(), L = tempoLog().filter(function (x) { return x.kind !== 'validate'; }), VS = tempoLog().filter(function (x) { return x.kind === 'validate'; }), last = L[L.length - 1], rows = [
+      setCtl('Tempo training', setSw('settempo', 'settempo', on, 'Tempo training'), { sub: 'Putt and see your tempo on the watch. Shows Tempo practice in Practice.', id: 'settemporow' }),
+      setCtl('Stroke dynamics in rounds', setSw('settemporound', 'settemporound', rnd, 'Stroke dynamics in rounds'), { sub: 'The watch measures each putt’s tempo on the green. Shows in Round review and My Game › Putting.', id: 'settemprndrow' })]; // v352
     if (on) {
       var avg = function (H) { return H.length ? (H.reduce(function (t, x) { return t + x.r; }, 0) / H.length).toFixed(1) + ':1' : '–'; };
       if (last && last.kind === 'check') { var CH = last.hits || [], cg = CH.filter(function (x) { return x.g === 0; }).length; // v344
@@ -4017,8 +4022,8 @@
           (last.jit ? ' · buzz timing ±' + last.jit.avg + ' ms (worst ' + last.jit.max + ')' : '') })); }
       if (VS.length) rows.push(setRow('Validation sessions', String(VS.length), 'tvlist', { id: 'settvlist', sub: 'Latest ' + esc(VS[VS.length - 1].day || '') + (TEMPOVAL.labelLine(VS[VS.length - 1]) ? ' · ' + esc(TEMPOVAL.labelLine(VS[VS.length - 1])) : '') + ' · labels, results by label, compare with video' })); // v335
       if (!VS.length) rows.push(setRow('Validation', '', '', { noChev: true, id: 'settvnone', sub: 'Starts on the watch: Strokewise › Practice › Tempo › Validate · no buzzes. Saved sessions show here to compare with video.' })); // v330
-      rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Tempo' }));
     }
+    if (rnd) rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Tempo by slope' })); // v352
     return setGrp('Beta', rows, 'settempo-grp'); // features being tried out – each its own switch, off by default; off = the app as normal
   }
   function setGrp(head, rows, id) { rows = rows.filter(Boolean); return rows.length ? (head ? '<p class="shead">' + head + '</p>' : '') + '<div class="sgrp"' + (id ? ' id="' + id + '"' : '') + '>' + rows.join('') + '</div>' : ''; }
@@ -5682,6 +5687,14 @@
       .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
   }
   // v163 (Scott): the Stats page's "Where putting strokes go" – strokes gained by first-putt distance – small, for the round's putting tile
+  // v352 (Scott): with Settings › Stroke dynamics in rounds on, the putting tile adds the round's average stroke ratio (putts the watch measured)
+  function tkRatioHTML(r) {
+    if (!tempoRoundOn()) return '';
+    var L = []; (r.holes || []).forEach(function (h) { (h.rows || []).forEach(function (w) { if (w && w.tp && w.tp.r > 0) L.push(w.tp.r); }); });
+    if (!L.length) return '';
+    var avg = L.reduce(function (t, x) { return t + x; }, 0) / L.length, g = PUTT.ratioGrade(avg);
+    return '<p class="tkratio" id="tkratio" title="' + L.length + ' putt' + (L.length === 1 ? '' : 's') + ' measured"><span>Stroke ratio</span><b class="rg' + g + '">' + avg.toFixed(1) + ':1</b></p>';
+  }
   function tkPuttBrk(r) {
     var p = statsRound(r), rows = SG.FP_BANDS.map(function (b) { return { name: b.name, v: p.b.putt[b.id].sg, n: p.b.putt[b.id].n }; });
     if (!rows.some(function (x) { return x.n; })) return '';
@@ -5753,7 +5766,7 @@
     var bars = {}, bmx = 0.5; T.tiles.forEach(function (t) { var L = tkAreaRows(r, t.k); if (L && L.length < 2) L = null; bars[t.k] = L; /* one row says no more than the number: the picture instead */ (L || []).forEach(function (x) { bmx = Math.max(bmx, Math.abs(x.v)); }); });
     out += '<div class="tktiles" id="tktiles">' + T.tiles.map(function (t) { var L = bars[t.k];
       return '<div class="tktile frost" data-area="' + t.k + '"><div class="tktop"><span class="tkth">' + esc(t.name === 'Around the green' ? 'Around green' : t.name) + '</span><span class="tksg ' + sgCls(t.sg) + '">' + fmtSG(t.sg) + '</span></div>' +
-        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (L && L.length ? tkBarsHTML(L, bmx, t.k === 'putting' ? 'tkbrk' : 'tkbars-' + t.k) : tkPic(t.pic)) + (t.text ? '<p>' + esc(t.text) + '</p>' : '') + '</div>'; }).join('') + '</div>';
+        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (L && L.length ? tkBarsHTML(L, bmx, t.k === 'putting' ? 'tkbrk' : 'tkbars-' + t.k) : tkPic(t.pic)) + (t.k === 'putting' ? tkRatioHTML(r) : '') + (t.text ? '<p>' + esc(t.text) + '</p>' : '') + '</div>'; }).join('') + '</div>';
     var F = T.focus;
     if (F) out += '<div class="tkfocus" id="tkfocus"><span class="tktag">Work on next</span><h3>' + esc(F.title) + '</h3><p>' + esc(F.text) + '</p>' +
       '<p class="tkbasis' + (F.basis.mine ? ' mine' : '') + '" id="tkbasis">' + (F.basis.mine ? '✓ ' : '') + esc(F.basis.text) + '</p>' +
@@ -7759,7 +7772,8 @@
       case 'tbplus': if (!practiceOn()) { view.hmenu = view.screen === 'home' && view.hmenu === 'new' ? null : 'new'; view.screen = 'home'; render(); return; } // v209: just stats → straight to a new round
         view.hmenu = view.screen === 'home' && view.hmenu === 'menu' ? null : 'menu'; view.screen = 'home'; render(); return; // v198: the + from any tab
       case 'firstlog': case 'firstrecs': view.firstMode = nextMode(view.firstMode || 'full', act === 'firstlog' ? 'log' : 'recs', v === '1'); var pn0 = (document.getElementById('pname') || {}).value; render(); var pi0 = document.getElementById('pname'); if (pi0 && pn0 != null) pi0.value = pn0; return;
-      case 'settempo': { try { localStorage.setItem(TEMPO_ON, v === '1' ? '1' : '0'); } catch (e) {} toast(v === '1' ? 'Putting tempo on – open the watch app' : 'Putting tempo off'); if (window.STROKEWISE_WATCH && window.STROKEWISE_WATCH.push) window.STROKEWISE_WATCH.push(true); render(); return; } // v326
+      case 'settempo': { try { localStorage.setItem(TEMPO_ON, v === '1' ? '1' : '0'); if (localStorage.getItem(TEMPO_RND) == null) localStorage.setItem(TEMPO_RND, tempoRoundOn() ? '1' : '0'); } catch (e) {} toast(v === '1' ? 'Tempo training on – open Tempo on the watch' : 'Tempo training off'); if (window.STROKEWISE_WATCH && window.STROKEWISE_WATCH.push) window.STROKEWISE_WATCH.push(true); render(); return; } // v326; v352 – rounds keep their own setting
+      case 'settemporound': { try { localStorage.setItem(TEMPO_RND, v === '1' ? '1' : '0'); } catch (e) {} toast(v === '1' ? 'Stroke dynamics on – the watch measures each putt in rounds' : 'Stroke dynamics in rounds off'); if (window.STROKEWISE_WATCH && window.STROKEWISE_WATCH.push) window.STROKEWISE_WATCH.push(true); render(); return; } // v352
       case 'setlog': case 'setrecs': { var mw = view.screen === 'practice' || view.screen === 'trends' ? mgWho() : playerName(), on1 = v === '1', what = act === 'setlog' ? 'log' : 'recs';
         setMode(mw, nextMode(modeOf(mw), what, on1)); if (view.screen === 'practice' && !practiceOn(mgWho())) view.screen = 'home';
         toast(what === 'log' ? (on1 ? 'Practice logging on' : 'Practice logging off – just stats') : (on1 ? 'Practice recommendations on' : 'Practice recommendations off')); render(); return; }
@@ -8237,6 +8251,7 @@
     },
     // v326: Putting tempo (beta) – on for this phone? (sent to the watch) … and a trainer session from the watch (kept, newest 40)
     tempoOn: function () { return tempoOn(); },
+    tempoRoundOn: function () { return tempoRoundOn(); }, // v352
     tempoAim: function () { return tempoAimGet().sent || null; }, // v350
     // v329: one practice stroke from the watch, live – kept (newest 200) and shown on Tempo practice after the chosen delay
     tempoStrokeIn: function (e) {
