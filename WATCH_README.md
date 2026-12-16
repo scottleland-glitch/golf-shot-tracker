@@ -185,3 +185,5 @@ Tested (on Linux, in this repo):
 - Batched streams are stopped explicitly, not only cancelled.
 - A workout that never reports its end is closed after 6 s (its save after 8 s), so it can't block the next one.
 - Tempo and Validate say when no motion arrives, with the workout's message if it could not start. Validate shows why the last knock was not counted.
+- Detection: a putt turned down on the takeaway-to-strike plane is judged once more on the whole movement (the rule before Dec 15), so nothing that rule counted is lost. Below 200 knock samples a second the "spike dies away" check is skipped.
+- Validate shows what arrives ("Motion 200/s · knocks 800/s · workout on").

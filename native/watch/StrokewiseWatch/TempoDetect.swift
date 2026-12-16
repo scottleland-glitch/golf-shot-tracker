@@ -114,6 +114,9 @@ enum TempoDetect {
         }
         return out
     }
+    /// One look at a movement: the stroke, or why it is not one and the stretch that was judged.
+    private struct Judged { var stroke: TempoStroke?; var t0: Double; var t1: Double; var why: String }
+    static let FINE_HZ = 200.0
     static func detect(gyro: [MotionSample], acc: [MotionSample], onReject: ((Reject) -> Void)? = nil) -> [TempoStroke] {
         guard gyro.count >= 10 else { return [] }
         if acc.count < 10 { return detectMotion(gyro: gyro, acc: acc, onReject: onReject) }
@@ -125,6 +128,8 @@ enum TempoDetect {
         let sorted = J.map { $0.j }.sorted()
         let med = sorted.isEmpty ? 0 : sorted[sorted.count / 2]
         let thr = Swift.max(TRIG_G, TRIG_X * med)
+        let spanJ = (J.last?.t ?? 0) - (J.first?.t ?? 0)
+        let fine = Double(J.count) / Swift.max(0.001, spanJ) >= FINE_HZ   // v351: the ordinary sensors (100 a second) are too coarse to see the spike die away
         var used = -Double.infinity
         var hits: [Int] = []
         for i in 0..<J.count where J[i].j >= thr {
@@ -143,7 +148,7 @@ enum TempoDetect {
             var lo = Double.infinity, q2 = ci + 1
             while q2 < J.count && J[q2].t <= tJ + RING_S { lo = Swift.min(lo, J[q2].j); q2 += 1 }
             if q2 >= J.count { continue }
-            if lo >= RING_FRAC * pk { R(tJ - 0.4, tJ + 0.1, "spike rings on (a bump)"); continue }
+            if fine && lo >= RING_FRAC * pk { R(tJ - 0.4, tJ + 0.1, "spike rings on (a bump)"); continue }
             var h = 0
             while h < S.count && S[h].t < tJ { h += 1 }
             if h >= S.count - 1 { continue }
@@ -162,55 +167,65 @@ enum TempoDetect {
             if e2 >= S.count { continue }
             let b = lastOn
             guard let post = stillAfter(S, b) else { continue }
-            // 4 one plane, back then through
-            // The plane comes from the takeaway to the strike only (Scott, Dec 15): b runs on until the wrist is still, so lifting the putter or
-            // turning the wrist after the putt used to tilt it, which moved the top (a 1.9:1 putt read 1.0:1) or threw the putt out.
-            let u = axis(S, a, h)
-            var p: [Double] = [], on = 0.0, all = 0.0
-            for m in a...b { let d = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.append(d); if m <= h { on += d * d; all += S[m].x * S[m].x + S[m].y * S[m].y + S[m].z * S[m].z } }
-            if all > 0 && on / all < PLANE { R(S[a].t, S[b].t, "not one plane"); continue }
-            let f0 = p.first(where: { abs($0) > ON }) ?? 0
-            if f0 < 0 { p = p.map { -$0 } }
-            var top = -1, peakB = 0.0, iPeakB = 0
-            for k2 in 0..<p.count {
-                if p[k2] > peakB { peakB = p[k2]; iPeakB = k2 }
-                if p[k2] < -STILL && peakB > ON { top = k2; break }
+            // v351: judged first on the plane from the takeaway to the strike; if that says no, once more on the whole movement (the rule before
+            // Dec 15), so a putt the old rule counted is never lost.
+            func no(_ t0: Double, _ t1: Double, _ why: String) -> Judged { Judged(stroke: nil, t0: t0, t1: t1, why: why) }
+            func judge(_ to: Int) -> Judged {
+                // 4 one plane, back then through
+                // The plane comes from the takeaway to the strike only (Scott, Dec 15): b runs on until the wrist is still, so lifting the putter or
+                // turning the wrist after the putt used to tilt it, which moved the top (a 1.9:1 putt read 1.0:1) or threw the putt out.
+                let u = axis(S, a, to)
+                var p: [Double] = [], on = 0.0, all = 0.0
+                for m in a...b { let d = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.append(d); if m <= to { on += d * d; all += S[m].x * S[m].x + S[m].y * S[m].y + S[m].z * S[m].z } }
+                if all > 0 && on / all < PLANE { return no(S[a].t, S[b].t, "not one plane") }
+                let f0 = p.first(where: { abs($0) > ON }) ?? 0
+                if f0 < 0 { p = p.map { -$0 } }
+                var top = -1, peakB = 0.0, iPeakB = 0
+                for k2 in 0..<p.count {
+                    if p[k2] > peakB { peakB = p[k2]; iPeakB = k2 }
+                    if p[k2] < -STILL && peakB > ON { top = k2; break }
+                }
+                if top < 1 || a + top > h { return no(S[a].t, S[b].t, "one direction only") }
+                var z = top
+                while z > 0 && p[z] < 0 { z -= 1 }
+                let den = p[z] - p[z + 1]
+                let tTop = S[a + z].t + (S[a + z + 1].t - S[a + z].t) * (p[z] / (den == 0 ? 1 : den))
+                var st = iPeakB
+                while st > 0 && p[st - 1] > Swift.max(peakB * START_FRAC, FLOOR) { st -= 1 }
+                let tStart = S[a + st].t
+                var backArea = 0.0, j = st
+                while j < z { backArea += p[j] * (S[a + j + 1].t - S[a + j].t); j += 1 }
+                var end = top, peakF = 0.0, iPeakF = top, fwdArea = 0.0
+                while end < p.count - 1 && p[end] < STILL {
+                    if -p[end] > peakF { peakF = -p[end]; iPeakF = end }
+                    fwdArea += -p[end] * (S[a + end + 1].t - S[a + end].t)
+                    end += 1
+                }
+                let tFinish = S[a + end].t, back = tTop - tStart, size = backArea * 180 / Double.pi
+                // 5 two humps
+                if back < BACK_MIN || back > BACK_MAX { return no(tStart, tFinish, back < BACK_MIN ? "backstroke too short" : "backstroke too long") }
+                if fwdArea < FWD_AREA * backArea { return no(tStart, tFinish, "forward smaller than back") }
+                if size < SIZE_MIN || size > SIZE_MAX { return no(tStart, tFinish, size < SIZE_MIN ? "stroke too small" : "stroke too big") }
+                // 6 the strike in the forward stroke's terminal phase
+                var r50 = top
+                while r50 < iPeakF && -p[r50] < PLACE_FROM * peakF { r50 += 1 }
+                if tJ < S[a + r50].t || tJ > tFinish + 0.01 { return no(tStart, tFinish, "strike not in the forward stroke") }
+                // 7 the pause after it
+                if post < POST_STILL { return no(tStart, tFinish, "not still after") }
+                // 8 durations and ratio
+                let fwd = tJ - tTop
+                if fwd < FWD_MIN || fwd > FWD_MAX { return no(tStart, tFinish, fwd < FWD_MIN ? "forward too short" : "forward too long") }
+                let ratio = back / fwd
+                if ratio < RATIO_MIN || ratio > RATIO_MAX { return no(tStart, tFinish, "tempo ratio out of range") }
+                let s = TempoStroke(start: r3(tStart), top: r3(tTop), hit: r3(tJ), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
+                                    size: (size * 10).rounded() / 10, src: "impact", pre: r2(stillBefore(S, a)))
+                return Judged(stroke: s, t0: tStart, t1: tFinish, why: "")
             }
-            if top < 1 || a + top > h { R(S[a].t, S[b].t, "one direction only"); continue }
-            var z = top
-            while z > 0 && p[z] < 0 { z -= 1 }
-            let den = p[z] - p[z + 1]
-            let tTop = S[a + z].t + (S[a + z + 1].t - S[a + z].t) * (p[z] / (den == 0 ? 1 : den))
-            var st = iPeakB
-            while st > 0 && p[st - 1] > Swift.max(peakB * START_FRAC, FLOOR) { st -= 1 }
-            let tStart = S[a + st].t
-            var backArea = 0.0, j = st
-            while j < z { backArea += p[j] * (S[a + j + 1].t - S[a + j].t); j += 1 }
-            var end = top, peakF = 0.0, iPeakF = top, fwdArea = 0.0
-            while end < p.count - 1 && p[end] < STILL {
-                if -p[end] > peakF { peakF = -p[end]; iPeakF = end }
-                fwdArea += -p[end] * (S[a + end + 1].t - S[a + end].t)
-                end += 1
-            }
-            let tFinish = S[a + end].t, back = tTop - tStart, size = backArea * 180 / Double.pi
-            // 5 two humps
-            if back < BACK_MIN || back > BACK_MAX { R(tStart, tFinish, back < BACK_MIN ? "backstroke too short" : "backstroke too long"); continue }
-            if fwdArea < FWD_AREA * backArea { R(tStart, tFinish, "forward smaller than back"); continue }
-            if size < SIZE_MIN || size > SIZE_MAX { R(tStart, tFinish, size < SIZE_MIN ? "stroke too small" : "stroke too big"); continue }
-            // 6 the strike in the forward stroke's terminal phase
-            var r50 = top
-            while r50 < iPeakF && -p[r50] < PLACE_FROM * peakF { r50 += 1 }
-            if tJ < S[a + r50].t || tJ > tFinish + 0.01 { R(tStart, tFinish, "strike not in the forward stroke"); continue }
-            // 7 the pause after it
-            if post < POST_STILL { R(tStart, tFinish, "not still after"); continue }
-            // 8 durations and ratio
-            let fwd = tJ - tTop
-            if fwd < FWD_MIN || fwd > FWD_MAX { R(tStart, tFinish, fwd < FWD_MIN ? "forward too short" : "forward too long"); continue }
-            let ratio = back / fwd
-            if ratio < RATIO_MIN || ratio > RATIO_MAX { R(tStart, tFinish, "tempo ratio out of range"); continue }
-            used = Swift.max(tFinish, S[b].t)
-            out.append(TempoStroke(start: r3(tStart), top: r3(tTop), hit: r3(tJ), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
-                                   size: (size * 10).rounded() / 10, src: "impact", pre: r2(stillBefore(S, a))))
+            var v = judge(h)
+            if v.stroke == nil { let v2 = judge(b); if v2.stroke != nil { v = v2 } }
+            guard let found = v.stroke else { R(v.t0, v.t1, v.why); continue }
+            used = Swift.max(v.t1, S[b].t)
+            out.append(found)
         }
         // v347 (Scott): movements with no strike are not reported at all – Validate lists only what had a jolt
         return out

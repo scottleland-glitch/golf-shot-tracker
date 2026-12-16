@@ -71,6 +71,7 @@ struct TempoScreen: View {
             if let v = tr.vals.last {
                 Text(String(format: "Last: %.2f s back · %.2f s · %.1f:1%@", v.s.back, v.s.fwd, v.s.ratio, v.s.src == "impact" ? " · strike" : "")).font(.system(size: 11)).foregroundColor(Theme.dim)
             }
+            Text(eng.rates + (workout.running ? " · workout on" : " · workout off")).font(.system(size: 11)).foregroundColor(Theme.dim)   // v351: what the sensors deliver
             if !tr.lastMiss.isEmpty { Text("Last not counted: " + tr.lastMiss).font(.system(size: 11)).foregroundColor(Theme.dim) }   // v351
             if tr.validateSaved { Text("Sent to your phone ✓").font(.footnote).foregroundColor(Theme.greenBright) }
             else { BigButton(title: "Save") { if let j = tr.validateJSON() { store.logTempo(j); tr.validateSaved = true; tr.stop() } } }

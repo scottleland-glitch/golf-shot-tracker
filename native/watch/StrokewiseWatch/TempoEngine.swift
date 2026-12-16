@@ -38,6 +38,9 @@ final class TempoEngine: ObservableObject {
     /// What the Tempo screens show while no motion arrives; empty = the sensors are working.
     @Published private(set) var sensorNote = ""
     private var noteNow = ""                      // on q: the last note published
+    /// Validate shows this: how many samples a second arrive, e.g. "Motion 200/s · knocks 800/s".
+    @Published private(set) var rates = ""
+    private var ratesNow = ""
     private var users: Set<String> = []           // "trainer", "round"
     private var armedAt: Double = 0                // round: strokes from here on can be the putt
     static let KEEP = 25.0                         // seconds of samples kept
@@ -182,6 +185,12 @@ final class TempoEngine: ObservableObject {
     private func updateNote() {
         let quiet = gyro.isEmpty || Date().timeIntervalSince(gotG) > 2.5
         let n = !quiet ? "" : silentStarts == 0 ? "Starting the sensors…" : "No motion data yet – trying again"
+        let perSecond = { (L: [MotionSample]) -> Int in
+            guard let last = L.last?.t else { return 0 }
+            return Int((Double(L.filter { $0.t > last - 2 }.count) / 2 / 10).rounded()) * 10
+        }
+        let r = quiet ? "Motion 0/s" : "Motion \(perSecond(gyro))/s · knocks \(perSecond(acc))/s"
+        if r != ratesNow { ratesNow = r; DispatchQueue.main.async { self.rates = r } }
         guard n != noteNow else { return }
         noteNow = n
         DispatchQueue.main.async { self.sensorNote = n }
