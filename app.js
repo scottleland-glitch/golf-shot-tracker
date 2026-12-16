@@ -4023,7 +4023,7 @@
       if (VS.length) rows.push(setRow('Validation sessions', String(VS.length), 'tvlist', { id: 'settvlist', sub: 'Latest ' + esc(VS[VS.length - 1].day || '') + (TEMPOVAL.labelLine(VS[VS.length - 1]) ? ' · ' + esc(TEMPOVAL.labelLine(VS[VS.length - 1])) : '') + ' · labels, results by label, compare with video' })); // v335
       if (!VS.length) rows.push(setRow('Validation', '', '', { noChev: true, id: 'settvnone', sub: 'Starts on the watch: Strokewise › Practice › Tempo › Validate · no buzzes. Saved sessions show here to compare with video.' })); // v330
     }
-    if (rnd) rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Stroke ratio by slope' })); // v352
+    if (rnd) rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Putting tempo by slope and distance' })); // v352
     return setGrp('Beta', rows, 'settempo-grp'); // features being tried out – each its own switch, off by default; off = the app as normal
   }
   function setGrp(head, rows, id) { rows = rows.filter(Boolean); return rows.length ? (head ? '<p class="shead">' + head + '</p>' : '') + '<div class="sgrp"' + (id ? ' id="' + id + '"' : '') + '>' + rows.join('') + '</div>' : ''; }
