@@ -195,6 +195,15 @@ final class TempoEngine: ObservableObject {
         noteNow = n
         DispatchQueue.main.async { self.sensorNote = n }
     }
+    /// v352 (Scott: nothing for the first 3–4 putts, then it works): the fast 200 Hz sensors need the workout, and the workout comes up a
+    /// moment after Tempo opens – until then the engine sat on silent streams or the 100 Hz backup until the silence check caught up.
+    /// As soon as the workout is running, start again on the fast sensors.
+    func workoutRunning() {
+        guard !users.isEmpty else { return }
+        q.sync { silentStarts = 0 }
+        restarts += 1
+        stop(); start()
+    }
     /// The app came back to the front (wrist raised): if the stream went quiet while it was away, restart it now rather than at the next check.
     func wake() { q.async { [weak self] in self?.watchdog() } }
 

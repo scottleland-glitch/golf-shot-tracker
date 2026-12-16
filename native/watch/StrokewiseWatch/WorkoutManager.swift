@@ -158,7 +158,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
     func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState, from fromState: HKWorkoutSessionState, date: Date) {
         DispatchQueue.main.async {
             switch toState {
-            case .running: self.running = true
+            case .running: self.running = true; TempoEngine.shared.workoutRunning()   // v352: the fast sensors can start now
             case .ended: self.finishWorkoutSession()
             default: break
             }
