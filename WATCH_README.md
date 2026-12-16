@@ -167,3 +167,8 @@ Tested (on Linux, in this repo):
 
 ## v340 – tap strength
 - Tempo trainer setup: Taps · Light (click, strike = start) / Strong (start, strike = stop) / Max (notification). Tapping a choice plays it. Kept in UserDefaults `tempo.strength`; sent with the session as `str`. Buzz timing (`jit`) is still measured per buzz.
+
+## Top of the stroke and double counting (Scott's 8 putts, Dec 15 2026)
+- **The top was up to 140 ms off** (a 1.9:1 putt read 1.0:1, another 2.9:1). `detect()` took the stroke's main turning axis from the whole movement, until the wrist was still, so lifting the putter after the putt tilted it and moved the zero crossing that marks the top. Now the axis and the one-plane check use the takeaway to the strike only. Takeaway to impact stays about the same; the split between back and forward moves.
+- **Validate listed counted putts as thrown out too** ("not still before" when the pause had left the 12 s window; "jolt with no stroke" when the wrist took over 2 s to settle). `newRejects()` leaves out a jolt inside a counted stroke and reports any other jolt once.
+- Still to check on a wrist: the top and takeaway against slow-motion video. One takeaway in that session looked about 90 ms early; not changed here. Saved sessions keep their old numbers.

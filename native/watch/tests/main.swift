@@ -233,6 +233,12 @@ do {
         }
         if !bad.isEmpty { fails += 1; print("FAIL tempo \(c.name): " + bad.joined(separator: "; ")) }
     }
+    // a counted putt's strike is not thrown out too; a real knock is reported once
+    let ps = TempoStroke(start: 5, top: 5.6, hit: 5.9, finish: 6.4, back: 0.6, fwd: 0.3, ratio: 2, size: 10, src: "impact", pre: 1)
+    let rj = [TempoDetect.Reject(start: 2.7, finish: 5.9, why: "not still before", key: 5.9), TempoDetect.Reject(start: 8.6, finish: 9.1, why: "jolt with no stroke", key: 9)]
+    var told: [Double] = []
+    let r1 = TempoDetect.newRejects(rj, strokes: [ps], told: &told), r2 = TempoDetect.newRejects(rj, strokes: [ps], told: &told)
+    if r1 != [rj[1]] || !r2.isEmpty { fails += 1; print("FAIL tempo rejects: \(r1) then \(r2)") }
     print("tempo: \(tv.count) cases")
 }
 print("swift rules: \(vectors.count) scenarios, \(steps) steps, \(fails) failures; state decode, event encode, disk round-trip ok")
