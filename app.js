@@ -3997,7 +3997,7 @@
       var w = pct(x.hits.filter(function (h) { return h.tap; })), o = pct(x.hits.filter(function (h) { return !h.tap; }));
       return '<div class="tprow"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="w" style="width:' + (w || 0) + '%"></u></i><i><u class="o" style="width:' + (o || 0) + '%"></u></i><b>' + (o == null ? '–' : o + '%') + '</b></div>'; }).join('');
     return '<div class="glass tpcard" id="tpcard"><div class="tphead"><b>Tempo <span class="tpbeta">beta</span></b><button class="primary" data-act="tlopen" id="tlopen">Live view ›</button></div>' +
-      '<p class="tpsub">Start Tempo on your watch and just putt – each putt shows on the watch, and here (or on a TV) a moment later, over the 2:1 target.</p>' +
+      '<p class="tpsub">Start Tempo on your watch and just putt – each putt shows on the watch, and here (or on a TV) a moment later. Pick My stroke or Tour stroke on the watch.</p>' +
       (rows ? '<div class="tplegend"><span><u class="o"></u>green putts · average ratio</span></div>' + rows : '') + '</div>'; // v344: no more follow-the-buzz sessions
   }
   function tempoSetHTML() {

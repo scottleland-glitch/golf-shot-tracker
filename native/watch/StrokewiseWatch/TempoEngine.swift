@@ -219,6 +219,17 @@ final class TempoTrainer: ObservableObject {
     @Published var cue: Int = 0                   // get-ready buzz: 0 = one strong buzz, 1 = three quick taps
     /// v340 (Scott: the taps are hard to feel): 0 = light (click), 1 = strong (start / stop), 2 = strongest (notification). Kept on the watch.
     @Published var strength: Int = UserDefaults.standard.integer(forKey: "tempo.strength") { didSet { UserDefaults.standard.set(strength, forKey: "tempo.strength") } }
+    /// v349 (Scott): what each putt is held to. My stroke = your own backstroke, forward half (2:1), but a backstroke over 0.80 s is always red;
+    /// Tour stroke = a fixed 0.62 / 0.31 s. Kept on the watch; a session keeps the one it was started with.
+    @Published var tour: Bool = UserDefaults.standard.bool(forKey: "tempo.tour") { didSet { UserDefaults.standard.set(tour, forKey: "tempo.tour") } }
+    private var sessTour = false
+    static let BACK_LIMIT = 0.80, TOUR_BACK = 0.62, TOUR_FWD = 0.31, TOUR_LO = 0.55, TOUR_HI = 0.75
+    /// The target times for a putt with this backstroke. My stroke stops following the backstroke at the limit, so a slow one runs past the target.
+    static func aim(back: Double, tour: Bool) -> (back: Double, fwd: Double) {
+        if tour { return (back: TOUR_BACK, fwd: TOUR_FWD) }
+        let b = Swift.min(back, BACK_LIMIT)
+        return (back: b, fwd: b / 2)
+    }
     /// One beat tap at the chosen strength; the strike tap (last) is the firmer one of the pair.
     func tap(last: Bool) {
         let d = WKInterfaceDevice.current()
@@ -248,7 +259,7 @@ final class TempoTrainer: ObservableObject {
 
     // v343 (Scott): Check – just putt, phone in the pocket. After each putt: a tap code (1 green · 2 amber · 3 red) and a card – the ratio,
     // the stroke (a thin line) over the 2:1 target (shaded) built from its own backstroke. Lowering the wrist after looking clears it (v347).
-    // Grades mirror TEMPOLIVE.grade on the phone: red outside 1.8–2.2:1 or clearly slowing into the ball; amber outside 1.9–2.1:1
+    // Grades mirror TEMPOLIVE.grade on the phone (v349: a backstroke over 0.80 s is red first of all; Tour stroke: amber outside 0.55–0.75 s back): red outside 1.8–2.2:1 or clearly slowing into the ball; amber outside 1.9–2.1:1
     // or the forward stroke peaking 20 ms+ before the strike; green otherwise.
     struct Card: Equatable { var n: Int; var r: Double; var b: Double; var f: Double; var grade: Int; var why: String; var act: [Double]; var tgt: [Double] }
     @Published private(set) var card: Card? = nil
@@ -257,7 +268,7 @@ final class TempoTrainer: ObservableObject {
     @Published var cardUp = false
     func beginCheck() {
         newSession()
-        gen += 1; hits = []; pace = []; vals = []; grades = []; ratios = []; checkLog = []; card = nil; cardUp = false; lit = 0; phase = .check
+        gen += 1; hits = []; pace = []; vals = []; grades = []; ratios = []; checkLog = []; card = nil; cardUp = false; lit = 0; sessTour = tour; phase = .check
         let g = gen
         TempoEngine.shared.onReject = nil
         TempoEngine.shared.onStroke = { [weak self] s in
@@ -278,32 +289,36 @@ final class TempoTrainer: ObservableObject {
     /// v344: a Tempo session for the phone – kind "check", each putt with its grade (0 green · 1 amber · 2 red). Counts as putting practice there.
     func checkJSON() -> String? {
         guard !checkLog.isEmpty else { return nil }
-        let o: [String: Any] = ["kind": "check", "sess": sessionId, "min": Swift.max(1, Int(((Date().timeIntervalSince1970 - startedWall) / 60).rounded())), "day": WatchStore.today(), "str": strength, "hits": checkLog]
+        let o: [String: Any] = ["kind": "check", "aim": sessTour ? "tour" : "my", "sess": sessionId, "min": Swift.max(1, Int(((Date().timeIntervalSince1970 - startedWall) / 60).rounded())), "day": WatchStore.today(), "str": strength, "hits": checkLog]
         guard let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return nil }
         return s
     }
     private func checked(_ s: TempoStroke) {
         live(s, beat: nil)
-        let c = TempoTrainer.card(s, TempoEngine.shared.hifiOf(s), n: grades.count + 1)
+        let c = TempoTrainer.card(s, TempoEngine.shared.hifiOf(s), n: grades.count + 1, tour: sessTour)
         grades.append(c.grade); ratios.append(c.r)
         checkLog.append(["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "g": c.grade])
         card = c; cardUp = true; cardSeen = wristUp   // already looking: lowering the wrist clears it
         let g = gen
         for k in 0...c.grade { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(k)) { [weak self] in if let self = self, g == self.gen { self.tap(last: true) } } }
     }
-    static func grade(ratio: Double, decel: Bool, early: Bool) -> (Int, String) {
+    static func grade(ratio: Double, back: Double, tour: Bool, decel: Bool, early: Bool) -> (Int, String) {
         let r = (ratio * 10).rounded() / 10   // graded on the ratio as shown (one decimal), like the phone
+        let b = (back * 100).rounded() / 100  // and the backstroke to 0.01 s
+        if b > BACK_LIMIT { return (2, "Slow back") }
         if decel { return (2, "Slowing into ball") }
         if r < 1.8 { return (2, "Slow through") }
         if r > 2.2 { return (2, "Quick through") }
+        if tour && b > TOUR_HI { return (1, "A bit slow back") }
+        if tour && b < TOUR_LO { return (1, "Quick back") }
         if early { return (1, "Easing off") }
         if r < 1.9 { return (1, "A bit slow through") }
         if r > 2.1 { return (1, "A bit quick through") }
         return (0, "Good")
     }
     /// The card for one stroke: grade, and the two curves (speed, rad/s) on one 200 Hz grid from takeaway – yours and the target
-    /// (TEMPOLIVE.modelShape at your backstroke, forward = half, as long as your backstroke).
-    static func card(_ s: TempoStroke, _ hf: TempoDetect.HiFi?, n: Int) -> Card {
+    /// (TEMPOLIVE.modelShape at the target times – aim() – and as long as your backstroke).
+    static func card(_ s: TempoStroke, _ hf: TempoDetect.HiFi?, n: Int, tour: Bool) -> Card {
         var decel = false, early = false, act: [Double] = [], tgt: [Double] = []
         if let h = hf, h.i.count >= 4, h.hz > 0 {
             let v = h.s.map { abs(Double($0)) / 100 }, dt = 1 / Double(h.hz)
@@ -317,20 +332,21 @@ final class TempoTrainer: ObservableObject {
                 let end = Swift.min(v.count - 1, fin + Int(0.1 / dt))
                 act = Array(v[st...end])
                 var A = 0.0; for j in st..<top { A += v[j] * dt }
-                let tb = Double(top - st) * dt, tf = tb / 2, to = tf
+                let want = aim(back: Double(top - st) * dt, tour: tour)
+                let tb = want.back, tf = want.fwd, to = tf
                 let N = Int(((tb + tf + to) / dt).rounded()) + 1
                 for k in 0..<N {
                     let t = Double(k) * dt
                     if t <= tb { tgt.append(Double.pi / 2 * sin(Double.pi * t / tb) * A / tb) }
                     else if t <= tb + tf { let u = (t - tb) / tf; tgt.append(2 * pow(sin(Double.pi / 2 * u), 2) * A / tf) }
-                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(1.2 * pow(cos(Double.pi / 2 * u), 2) * A / to) }
+                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(2 * pow(cos(Double.pi / 2 * u), 2) * A / to) }
                 }
                 let k = Swift.max(1, Swift.max(act.count, tgt.count) / 110)   // the same step for both, so they stay lined up
                 let a0 = act, t0 = tgt
                 act = stride(from: 0, to: a0.count, by: k).map { a0[$0] }; tgt = stride(from: 0, to: t0.count, by: k).map { t0[$0] }
             }
         }
-        let (g, why) = grade(ratio: s.ratio, decel: decel, early: early)
+        let (g, why) = grade(ratio: s.ratio, back: s.back, tour: tour, decel: decel, early: early)
         return Card(n: n, r: s.ratio, b: s.back, f: s.fwd, grade: g, why: why, act: act, tgt: tgt)
     }
 
@@ -364,11 +380,12 @@ final class TempoTrainer: ObservableObject {
     private func live(_ s: TempoStroke, beat: Bool?) {
         guard !sessionId.isEmpty else { return }
         liveN += 1
-        let n = liveN, ph = phase.rawValue, taps = tapsNow && (phase == .train || phase == .fade), tg = phase == .check ? (back: s.back, fwd: s.back / 2) : target   // v343: Check – your own backstroke, forward half
+        let n = liveN, ph = phase.rawValue, taps = tapsNow && (phase == .train || phase == .fade), tg = phase == .check ? TempoTrainer.aim(back: s.back, tour: sessTour) : target, aimed = sessTour ? "tour" : "my"   // v349: Check – My stroke or Tour stroke
         let started = backAt
         DispatchQueue.main.async {   // after got() has worked out the beat for this stroke
             var o: [String: Any] = ["sess": self.sessionId, "n": n, "ph": ph, "tap": taps, "tb": tg.back, "tf": tg.fwd,
                                     "b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src]
+            if ph == "check" { o["aim"] = aimed }
             if let b = self.liveBeat, ph == "train" || ph == "fade" { o["beat"] = b }
             if taps { o["late"] = TempoDetect.r3(s.start - started) }   // takeaway vs the first tap (+ = late)
             if let h = TempoEngine.shared.hifiOf(s) { o["hf"] = ["hz": h.hz, "s": h.s, "i": h.i] }

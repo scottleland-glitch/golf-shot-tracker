@@ -165,5 +165,11 @@ Tested (on Linux, in this repo):
 - The phone scores each with the putt signature (tempoval.js `signature()`): still, one plane, back-then-through, smooth humps, forward peak range, size, impact spike, spike in the forward stroke (halfway up its rise to its end), spike dies within 30 ms → Putt / Practice stroke / Not a putt. A spike after the fastest point is a decelerating putt – flagged for coaching, still a putt.
 - RATIO_MIN 0.8 → 0.4 (JS and Swift): a fast takeaway with a slow, decelerating forward stroke (0.4 s back, 0.8 s to impact) is still a putt.
 
+## v349 – My stroke or Tour stroke
+- Picked on the watch's Tempo page, kept in UserDefaults `tempo.tour`; a session keeps the one it started with and sends it as `aim` (`my` / `tour`).
+- **My stroke**: target = your backstroke, forward half. A backstroke over 0.80 s is red ("Slow back") whatever the ratio, and the target stops growing there. Otherwise the 2:1 grades as before.
+- **Tour stroke**: target fixed at 0.62 / 0.31 s. Same grades, plus amber when the backstroke is outside 0.55–0.75 s. The tour numbers come from published averages and are a starting point.
+- The card is a glance: reason, ratio, stroke. Same rule in `TempoTrainer.grade` / `aim` and `TEMPOLIVE.grade` / `aim` – change both.
+
 ## v340 – tap strength
 - Tempo trainer setup: Taps · Light (click, strike = start) / Strong (start, strike = stop) / Max (notification). Tapping a choice plays it. Kept in UserDefaults `tempo.strength`; sent with the session as `str`. Buzz timing (`jit`) is still measured per buzz.

@@ -39,7 +39,12 @@ struct TempoScreen: View {
         VStack(alignment: .leading, spacing: 6) {
             // v344 (Scott): no buzzes to follow – too hard to time. Just putt, see each stroke over the 2:1 target, and adjust.
             Text("Tempo").font(.system(size: 17, weight: .semibold))
-            Text("Just putt. After each one: your stroke over the 2:1 target, and 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
+            // v349 (Scott): one choice before you start – your own stroke at 2:1, or a tour stroke
+            HStack(spacing: 4) {
+                Button("My stroke") { tr.tour = false }.buttonStyle(TileStyle(fill: tr.tour ? Theme.tile : Theme.green, small: true))
+                Button("Tour stroke") { tr.tour = true }.buttonStyle(TileStyle(fill: tr.tour ? Theme.green : Theme.tile, small: true))
+            }
+            Text("Just putt. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
             Text("Result taps").font(.footnote).foregroundColor(.secondary)   // v340: stronger taps – tap one to feel it
             HStack(spacing: 4) {
                 Button("Light") { tr.strength = 0; tr.tap(last: false) }
@@ -74,16 +79,11 @@ struct TempoScreen: View {
     private var checking: some View {
         VStack(alignment: .leading, spacing: 4) {
             if tr.cardUp, let c = tr.card {
-                HStack {
-                    Text("Putt \(c.n)").font(.system(size: 11)).foregroundColor(Theme.dim)
-                    Spacer()
-                    Text(c.why).font(.system(size: 11)).foregroundColor(TempoCheck.color(c.grade))
-                }
-                Text(String(format: "%.1f", c.r)).font(.system(size: 32, weight: .semibold)).foregroundColor(TempoCheck.color(c.grade))
-                    + Text(" : 1").font(.system(size: 15)).foregroundColor(Theme.dim)
-                TempoCheck(card: c).frame(height: 46)
-                Text(String(format: "Back %.2f · Fwd %.2f", c.b, c.f)).font(.system(size: 11)).foregroundColor(Theme.dim)
-                Text("Lower your wrist for the next putt").font(.system(size: 11)).foregroundColor(Theme.dim)   // v347: no tap – the card clears when you lower your wrist
+                // v349 (Scott): a quick glance – the reason, the ratio and the stroke, nothing else. Lowering your wrist clears it (v347).
+                Text(c.why).font(.system(size: 18, weight: .semibold)).foregroundColor(TempoCheck.color(c.grade)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(String(format: "%.1f", c.r)).font(.system(size: 46, weight: .semibold)).foregroundColor(TempoCheck.color(c.grade))
+                    + Text(" : 1").font(.system(size: 17)).foregroundColor(Theme.dim)
+                TempoCheck(card: c).frame(height: 54)
             } else {
                 Text(tr.grades.isEmpty ? "Tempo" : "Ready").font(.system(size: 16, weight: .semibold))
                 Text("Hit your next putt. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
@@ -151,7 +151,7 @@ struct TempoScreen: View {
     }
 }
 
-/// v343: the stroke after a putt – the 2:1 target shaded, your stroke (a thin solid line, v347) on top, both from takeaway on the same time grid.
+/// v343: the stroke after a putt – the target shaded, your stroke (a thin solid line, v347) on top, both from takeaway on the same time grid.
 struct TempoCheck: View {
     let card: TempoTrainer.Card
     static func color(_ g: Int) -> Color { g == 0 ? Theme.greenBright : g == 1 ? Theme.amber : Theme.red }
