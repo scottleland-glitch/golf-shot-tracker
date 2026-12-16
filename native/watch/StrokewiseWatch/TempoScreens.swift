@@ -5,6 +5,7 @@ import WatchKit
 
 struct TempoScreen: View {
     @EnvironmentObject var store: WatchStore
+    @ObservedObject var workout = WorkoutManager.shared   // v351: its message when it could not start
     @ObservedObject var tr = TempoTrainer.shared
     @ObservedObject var eng = TempoEngine.shared
     @Environment(\.scenePhase) private var scene   // v347: wrist up (active) / down – the card stays while you look and clears when you lower your wrist
@@ -63,12 +64,14 @@ struct TempoScreen: View {
     private var validating: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text("Validate").font(.system(size: 16, weight: .semibold))
-            Text("Just putt. Pause a few seconds between putts.").font(.footnote).foregroundColor(.secondary)
+            Text("Putt a ball: the watch listens for the strike. Pause a few seconds between putts.").font(.footnote).foregroundColor(.secondary)
+            sensorLine
             Text("\(tr.vals.count)").font(.system(size: 30, weight: .semibold)).foregroundColor(Theme.greenBright)
                 + Text(" strokes").font(.system(size: 15)).foregroundColor(Theme.dim)
             if let v = tr.vals.last {
                 Text(String(format: "Last: %.2f s back · %.2f s · %.1f:1%@", v.s.back, v.s.fwd, v.s.ratio, v.s.src == "impact" ? " · strike" : "")).font(.system(size: 11)).foregroundColor(Theme.dim)
             }
+            if !tr.lastMiss.isEmpty { Text("Last not counted: " + tr.lastMiss).font(.system(size: 11)).foregroundColor(Theme.dim) }   // v351
             if tr.validateSaved { Text("Sent to your phone ✓").font(.footnote).foregroundColor(Theme.greenBright) }
             else { BigButton(title: "Save") { if let j = tr.validateJSON() { store.logTempo(j); tr.validateSaved = true; tr.stop() } } }
             Button("Done") { tr.reset() }.buttonStyle(TileStyle(small: true))
@@ -86,16 +89,24 @@ struct TempoScreen: View {
                 TempoCheck(card: c).frame(height: 54)
             } else {
                 Text(tr.grades.isEmpty ? "Tempo" : "Ready").font(.system(size: 16, weight: .semibold))
-                Text("Hit your next putt. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
+                Text("Putt a ball. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
                 if !tr.grades.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(Array(tr.grades.suffix(10).enumerated()), id: \.offset) { _, g in Circle().fill(TempoCheck.color(g)).frame(width: 10, height: 10) }
                     }
                     Text(String(format: "%ld putts · avg %.1f : 1", tr.ratios.count, tr.ratios.reduce(0, +) / Double(tr.ratios.count))).font(.system(size: 11)).foregroundColor(Theme.dim)
                 }
-                if !eng.running { Text("Starting the sensors…").font(.footnote).foregroundColor(Theme.amber) }
+                sensorLine
                 Button("End") { if !tr.grades.isEmpty, let j = tr.checkJSON() { store.logTempo(j) }; tr.stop() }.buttonStyle(TileStyle(small: true))   // v344: the session to the phone (counts as putting practice)
             }
+        }
+    }
+
+    /// v351: shown only while the sensors send nothing, with the workout's own message if it could not start.
+    @ViewBuilder private var sensorLine: some View {
+        if !eng.sensorNote.isEmpty {
+            Text(eng.sensorNote).font(.footnote).foregroundColor(Theme.amber)
+            if !workout.note.isEmpty { Text(workout.note).font(.footnote).foregroundColor(Theme.amber) }
         }
     }
 

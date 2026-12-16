@@ -20,4 +20,6 @@ open class CMBatchedSensorManager: NSObject {
     open class var isAccelerometerSupported: Bool { false }
     open func deviceMotionUpdates() -> AsyncThrowingStream<[CMDeviceMotion], Error> { fatalError() }
     open func accelerometerUpdates() -> AsyncThrowingStream<[CMAccelerometerData], Error> { fatalError() }
+    open func stopDeviceMotionUpdates() {}
+    open func stopAccelerometerUpdates() {}
 }

@@ -178,3 +178,10 @@ Tested (on Linux, in this repo):
 - **The top was up to 140 ms off** (a 1.9:1 putt read 1.0:1, another 2.9:1). `detect()` took the stroke's main turning axis from the whole movement, until the wrist was still, so lifting the putter after the putt tilted it and moved the zero crossing that marks the top. Now the axis and the one-plane check use the takeaway to the strike only. Takeaway to impact stays about the same; the split between back and forward moves.
 - **Validate listed counted putts as thrown out too** ("not still before" when the pause had left the 12 s window; "jolt with no stroke" when the wrist took over 2 s to settle). `newRejects()` leaves out a jolt inside a counted stroke and reports any other jolt once.
 - Still to check on a wrist: the top and takeaway against slow-motion video. One takeaway in that session looked about 90 ms early; not changed here. Saved sessions keep their old numbers.
+
+## Sensors that stay silent (Scott, Dec 15 2026: no putts registered in Tempo or Validate)
+- Cause not confirmed on the watch. The detection was re-run on his 8 saved putts and still found them, so the work here is on the sensors and the workout they need.
+- The fast sensors (CMBatchedSensorManager) need a running workout. After two starts in a row with no samples the engine now uses CMMotionManager (100 Hz), and each retry also re-checks the workout.
+- Batched streams are stopped explicitly, not only cancelled.
+- A workout that never reports its end is closed after 6 s (its save after 8 s), so it can't block the next one.
+- Tempo and Validate say when no motion arrives, with the workout's message if it could not start. Validate shows why the last knock was not counted.
