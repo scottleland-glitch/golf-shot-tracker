@@ -4447,17 +4447,12 @@ html body.stepdark .roundpage.holepage .thead, html body.stepdark .roundpage.hol
 html body.stepdark .roundpage.holepage .tline .t-n { color: #8a8a8a !important; }
 html body.stepdark .roundpage.holepage .tline .sgchip.pos { background: rgba(52, 199, 89, .24) !important; color: #6ff09a !important; }
 html body.stepdark .roundpage.holepage .tline .sgchip.neg { background: rgba(255, 99, 88, .24) !important; color: #ff8f85 !important; }
-/* v349 (Scott): Tempo practice at a glance – the reason, the ratio and the stroke; the rest behind Details */
-.tlpage .tlglance { display: flex; flex-direction: column; gap: 8px; padding: 4vh 0 10px; }
-.tlpage .tlglance p { margin: 0; }
-.tlpage .tlgwhy { font-size: 38px; font-weight: 600; line-height: 1.15; }
-.tlpage .tlgnum { font-size: 128px; font-weight: 600; line-height: 1; letter-spacing: -.03em; } .tlpage .tlgnum span { font-size: 40px; letter-spacing: 0; color: #8fa39a; }
-.tlpage .tlgwhy.g0, .tlpage .tlgnum.g0 { color: #30d158; } .tlpage .tlgwhy.g1, .tlpage .tlgnum.g1 { color: #EF9F27; } .tlpage .tlgwhy.g2, .tlpage .tlgnum.g2 { color: #ff6b5a; }
-.tlpage #tlgcurve .tlact { stroke-width: 3; }
-.tlpage .tlgkey { font-size: 16px; color: #8fa39a; }
-@media (orientation: landscape) { .tlpage .tlglance { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 4px 28px; padding-top: 2vh; } .tlpage .tlgkey { grid-column: 1 / -1; } }
 /* v350 (Scott): My stroke / Tour stroke on the phone too */
 .tlpage .tlpick { display: flex; gap: 8px; margin: 6px 0 0; }
 .tlpage .tlpick button { flex: 1; min-height: 46px; border-radius: 14px; border: 1px solid #2c3a33; background: #1b2420; color: #cfd8d3; font-size: 17px; font-weight: 600; box-shadow: none; }
 .tlpage .tlpick button.on { background: #1f8a4c; border-color: #1f8a4c; color: #fff; }
 .tlpage .tlempty { margin-top: 20vh; } .tlpage .tlempty .tlback { margin-top: 12px; min-height: 44px; }
+/* v351 (Scott): the delay buttons and every chart and number on one screen again */
+.tlpage .tldelay button { min-height: 36px; min-width: 44px; }
+.tlpage .tlpick { margin: 2px 0 6px; } .tlpage .tlpick button { min-height: 42px; }
+@media (orientation: landscape) { .tlpage .tlpick { margin: 0 0 2px; } .tlpage .tlpick button { min-height: 32px; font-size: 15px; } .tlpage .tldelay button { min-height: 30px; } }
