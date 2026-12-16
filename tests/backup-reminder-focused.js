@@ -19,6 +19,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8861, BASE = 'http://127.0.0.1:'
       if (seed.rounds) localStorage.setItem('golfsg.rounds.v1', JSON.stringify(seed.rounds));
       if (seed.last) localStorage.setItem('golfsg.lastBackup.v1', seed.last);
       if (seed.snooze) localStorage.setItem('golfsg.backupSnooze.v1', seed.snooze);
+      if (seed.me) localStorage.setItem('golfsg.sync.v1', JSON.stringify({ links: {}, coach: null, me: seed.me }));
     }, seed);
     await P.reload(); await P.waitForSelector('#home, #namesheet, #welcome, #suwelcome, #app > *');
   };
@@ -61,6 +62,12 @@ const ROOT = path.join(__dirname, '..'), PORT = 8861, BASE = 'http://127.0.0.1:'
 
   await open({ player: 'Scott', role: 'play', rounds: [r], last: new Date(Date.now() - 20 * 864e5).toISOString(), snooze: new Date(Date.now() - 15 * 864e5).toISOString() });
   await P.waitForSelector('#bkremind'); ok('returns after a 14-day snooze lapses');
+
+  // v348: signed in with Apple – the account is the backup, so no Files reminder; Settings › Back up rounds is still there
+  await open({ player: 'Scott', role: 'play', rounds: [r], me: { acc: { uid: 'u1' }, provider: 'apple', email: '', name: '', player: 'Scott', at: Date.now() } });
+  await P.waitForTimeout(400);
+  assert.strictEqual(await P.$('#bkremind'), null, 'no reminder while signed in'); await settings();
+  assert.strictEqual(await P.$('#bkremind'), null, 'no reminder on Settings while signed in'); assert.ok(await P.$('#setbackup')); ok('hidden while signed in with Apple; Back up rounds stays');
 
   assert.deepStrictEqual(errors, []); await b.close(); srv.kill(); console.log('backup-reminder-focused: all passed');
 })().catch(e => { console.error(e); process.exit(1); });

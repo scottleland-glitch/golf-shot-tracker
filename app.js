@@ -2083,6 +2083,8 @@
   // v223: show a short reminder if there are saved rounds and no file backup in 14+ days (or never). Hidden while viewing an athlete, and after Not now (snoozes 14 days).
   function backupReminderOn() {
     if (typeof CO !== 'undefined' && CO && CO.view) return false;
+    // v348 (Scott): signed in with Apple – rounds, tests, practice and baseline are backed up to the account, so no Files reminder (Settings › Back up rounds stays)
+    try { if (typeof SYNCX !== 'undefined' && SYNCX && SYNCX.me && SYNCX.me()) return false; } catch (e) {}
     if (!savedRounds().length) return false;
     if (backupSnoozed()) return false;
     var days = backupDays();
