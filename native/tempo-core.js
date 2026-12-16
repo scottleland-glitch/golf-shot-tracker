@@ -66,12 +66,13 @@
   function stillBefore(S, a) { var i = a - 1, t0 = S[a].t; while (i >= 0 && mag(S[i]) < C.ON) i--; return t0 - (i >= 0 ? S[i].t : S[0].t); }
 
   /** v345: all putts in the samples, oldest first – jolt first (see C). acc: user acceleration (g). With no accelerometer, detectMotion (the motion-only
-   *  detector, strokes without a strike count). onReject (optional, Validate): (start, end, why) for each jolt or movement thrown out. */
+   *  detector, strokes without a strike count). onReject (optional, Validate): (start, end, why, key) for each jolt or movement thrown out;
+   *  key = the jolt's time (the movement's start when there is no accelerometer), see newRejects(). */
   function jolts(acc) { var J = []; for (var n = 1; n < acc.length; n++) { var x = acc[n], w = acc[n - 1]; J.push({ t: x.t, j: Math.sqrt((x.x - w.x) * (x.x - w.x) + (x.y - w.y) * (x.y - w.y) + (x.z - w.z) * (x.z - w.z)) }); } return J; }
   function detect(gyro, acc, onReject) {
     if (!gyro || gyro.length < 10) return [];
     if (!acc || acc.length < 10) return detectMotion(gyro, acc, onReject);
-    var S = smooth(gyro), out = [], R = function (t0, t1, why) { if (onReject) onReject(r3(t0), r3(t1), why); };
+    var S = smooth(gyro), out = [], tJ = 0, R = function (t0, t1, why) { if (onReject) onReject(r3(t0), r3(t1), why, r3(tJ)); };
     var J = jolts(acc), sorted = J.map(function (o) { return o.j; }).sort(function (m1, m2) { return m1 - m2; }), med = sorted[Math.floor(sorted.length / 2)] || 0;
     var thr = Math.max(C.TRIG_G, C.TRIG_X * med), used = -Infinity, hits = [];
     // 1 candidates: jolts over the trigger, the strongest within ±SUPPRESS s
@@ -82,7 +83,7 @@
       if (isMax) hits.push(i);
     }
     hits.forEach(function (ci) {
-      var tJ = J[ci].t, pk = J[ci].j;
+      var pk = J[ci].j; tJ = J[ci].t;
       if (tJ <= used) return; // in the follow-through of a putt already found
       // 2 the spike dies away (a ball strike is one sharp knock; a bump or a rattle rings on)
       var lo = Infinity, q2 = ci + 1; for (; q2 < J.length && J[q2].t <= tJ + C.RING_S; q2++) lo = Math.min(lo, J[q2].j);
@@ -103,8 +104,10 @@
       if (e2 >= S.length) return; // still moving – look again later
       var b = lastOn, post = stillAfter(S, b); if (post == null) return;
       // 4 one plane, back then through
-      var u = axis(S, a, b), p = [], on = 0, all = 0;
-      for (var m = a; m <= b; m++) { var d = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.push(d); on += d * d; all += S[m].x * S[m].x + S[m].y * S[m].y + S[m].z * S[m].z; }
+      // The plane comes from the takeaway to the strike only (Scott, Dec 15): b runs on until the wrist is still, so lifting the putter or turning the
+      // wrist after the putt used to tilt it, which moved the top (a 1.9:1 putt read 1.0:1) or threw the putt out.
+      var u = axis(S, a, h), p = [], on = 0, all = 0;
+      for (var m = a; m <= b; m++) { var d = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.push(d); if (m > h) continue; on += d * d; all += S[m].x * S[m].x + S[m].y * S[m].y + S[m].z * S[m].z; }
       if (all > 0 && on / all < C.PLANE) return R(S[a].t, S[b].t, 'not one plane');
       var f0 = 0; for (var q0 = 0; q0 < p.length; q0++) if (Math.abs(p[q0]) > C.ON) { f0 = p[q0]; break; }
       if (f0 < 0) for (q = 0; q < p.length; q++) p[q] = -p[q];
@@ -142,7 +145,7 @@
 
   /** The motion-only detector (before v345; still used with no accelerometer): strokes from the wrist's turning alone, a strike optional. */
   function detectMotion(gyro, acc, onReject) {
-    var R = function (a, b, why) { if (onReject) onReject(r3(S[a].t), r3(S[b].t), why); };
+    var R = function (a, b, why) { if (onReject) onReject(r3(S[a].t), r3(S[b].t), why, r3(S[a].t)); };
     if (!gyro || gyro.length < 10) return [];
     var S = smooth(gyro), out = [];
     segments(S).forEach(function (g) {
@@ -189,6 +192,17 @@
         size: Math.round(backArea * 180 / Math.PI * 10) / 10, src: src, pre: r2(pre) });
     });
     return out;
+  }
+  /** The thrown-out movements to report (Validate). The watch looks at the last 12 s again every half second, so the same jolt comes round many times, and
+   *  the strike of a putt already counted is thrown out later, once the stillness before it has left those 12 s. Left out: a jolt inside a counted
+   *  stroke, and one already told. rej: [{ start, finish, why, key }]; told: the keys reported so far (added to). Same in TempoDetect.swift. */
+  var REJ = { BEFORE: 0.05, AFTER: 0.3, SAME: 0.3 };
+  function newRejects(rej, strokes, told) {
+    return rej.filter(function (r) {
+      if (strokes.some(function (s) { return r.key >= s.start - REJ.BEFORE && r.key <= s.finish + REJ.AFTER; })) return false;
+      if (told.some(function (t) { return Math.abs(t - r.key) < REJ.SAME; })) return false;
+      told.push(r.key); return true;
+    });
   }
   /** The putt among the strokes since the ball got to the green: the last one that started before `before` (the finish tap). */
   // the strike is the surest sign of a real putt (a practice stroke or a walking swing has none): the last stroke with one, else the last
@@ -304,6 +318,6 @@
     for (var i = a; i <= b; i++) { var d = S[i].x * u[0] + S[i].y * u[1] + S[i].z * u[2]; on += d * d; all += S[i].x * S[i].x + S[i].y * S[i].y + S[i].z * S[i].z; }
     return all > 0 ? r2(on / all) : null;
   }
-  var api = { C: C, TR: TR, HF: HF, JT: JT, plane: plane, detect: detect, detectMotion: detectMotion, pick: pick, synth: synth, trace: trace, hifi: hifi, jolt: jolt };
+  var api = { C: C, TR: TR, HF: HF, JT: JT, plane: plane, detect: detect, detectMotion: detectMotion, newRejects: newRejects, pick: pick, synth: synth, trace: trace, hifi: hifi, jolt: jolt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPO = api;
 })(this);

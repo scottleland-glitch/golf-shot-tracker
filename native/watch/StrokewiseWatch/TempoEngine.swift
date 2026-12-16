@@ -83,29 +83,13 @@ final class TempoEngine: ObservableObject {
         q.sync { tr = TempoDetect.trace(gyro: self.gyro.filter { $0.t >= s.hit - 2.5 && $0.t <= s.hit + 1.5 }, stroke: s) }
         return tr
     }
-    /// v339: thrown-out movements (each once), then jolts over the strike rule with no stroke or movement around them (a bump, a tap).
-    private func scanRejects(_ rej: [(Double, Double, String)], _ A: [MotionSample], _ tEnd: Double) {
-        let fresh = { (t: Double) -> Bool in !self.rejSeen.contains(where: { abs($0 - t) < 0.3 }) }
-        for r in rej where fresh(r.0) {
-            rejSeen.append(r.0)
-            let p = TempoStroke(start: r.0, top: (r.0 + r.1) / 2, hit: r.1, finish: r.1, back: 0, fwd: 0, ratio: 0, size: 0, src: "none", pre: 0)
-            DispatchQueue.main.async { self.onReject?(p, r.2) }
-        }
-        guard A.count > 10 else { return }
-        var J: [(t: Double, j: Double)] = []
-        for n in 1..<A.count {
-            let x = A[n], w = A[n - 1]
-            J.append((x.t, ((x.x - w.x) * (x.x - w.x) + (x.y - w.y) * (x.y - w.y) + (x.z - w.z) * (x.z - w.z)).squareRoot()))
-        }
-        let sorted = J.map { $0.j }.sorted()
-        let thr = Swift.max(TempoDetect.IMP_MIN_G, TempoDetect.IMP_X * sorted[sorted.count / 2])
-        let busy = { (t: Double) -> Bool in
-            self.seen.contains(where: { t >= $0.start - 0.3 && t <= $0.finish + 0.3 }) || rej.contains(where: { t >= $0.0 - 0.3 && t <= $0.1 + 0.3 })
-        }
-        for o in J where o.j >= thr && o.t < tEnd - 2.0 && fresh(o.t) && !busy(o.t) {
-            rejSeen.append(o.t)
-            let p = TempoStroke(start: o.t - 0.4, top: o.t - 0.2, hit: o.t, finish: o.t + 0.3, back: 0, fwd: 0, ratio: 0, size: 0, src: "none", pre: 0)
-            DispatchQueue.main.async { self.onReject?(p, "jolt with no stroke") }
+    /// v339: thrown-out movements and jolts, each once, and never the strike of a putt already counted (TempoDetect.newRejects).
+    /// detect() reports every jolt itself once the wrist has settled, so there is no separate search for lone jolts here: that one listed a putt's
+    /// own strike as "jolt with no stroke" when the wrist took more than 2 s to settle, before the putt was counted.
+    private func scanRejects(_ rej: [TempoDetect.Reject]) {
+        for r in TempoDetect.newRejects(rej, strokes: seen, told: &rejSeen) {
+            let p = TempoStroke(start: r.start, top: (r.start + r.finish) / 2, hit: r.finish, finish: r.finish, back: 0, fwd: 0, ratio: 0, size: 0, src: "none", pre: 0)
+            DispatchQueue.main.async { self.onReject?(p, r.why) }
         }
         if rejSeen.count > 300 { rejSeen.removeFirst(rejSeen.count - 300) }
     }
@@ -191,14 +175,14 @@ final class TempoEngine: ObservableObject {
         if let i = gyro.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { gyro.removeFirst(i) }
         if let i = acc.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { acc.removeFirst(i) }
         let G = gyro.filter { $0.t >= tEnd - TempoEngine.WINDOW }, A = acc.filter { $0.t >= tEnd - TempoEngine.WINDOW }
-        var rej: [(Double, Double, String)] = []
-        let found = onReject == nil ? TempoDetect.detect(gyro: G, acc: A) : TempoDetect.detect(gyro: G, acc: A, onReject: { a, b, why in rej.append((a, b, why)) })
+        var rej: [TempoDetect.Reject] = []
+        let found = onReject == nil ? TempoDetect.detect(gyro: G, acc: A) : TempoDetect.detect(gyro: G, acc: A, onReject: { r in rej.append(r) })
         for s in found where !seen.contains(where: { abs($0.start - s.start) < 0.05 }) {
             seen.append(s)
             if seen.count > 200 { seen.removeFirst(seen.count - 200) }
             DispatchQueue.main.async { self.lastStroke = s; self.onStroke?(s) }
         }
-        if onReject != nil { scanRejects(rej, A, tEnd) }
+        if onReject != nil { scanRejects(rej) }
     }
 }
 

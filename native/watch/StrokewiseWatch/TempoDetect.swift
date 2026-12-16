@@ -98,12 +98,29 @@ enum TempoDetect {
         }
         return J
     }
-    static func detect(gyro: [MotionSample], acc: [MotionSample], onReject: ((Double, Double, String) -> Void)? = nil) -> [TempoStroke] {
+    /// One jolt or movement thrown out (Validate). key = the jolt's time (the movement's start when there is no accelerometer).
+    struct Reject: Equatable { var start: Double; var finish: Double; var why: String; var key: Double }
+    static let REJ_BEFORE = 0.05, REJ_AFTER = 0.3, REJ_SAME = 0.3
+    /// The thrown-out movements to report. Every scan looks at the last 12 s again, so the same jolt comes round many times, and the strike of a putt
+    /// already counted is thrown out later, once the stillness before it has left those 12 s. Left out: a jolt inside a counted stroke, and one
+    /// already told (told: the keys reported so far, added to). Same as newRejects() in tempo-core.js.
+    static func newRejects(_ rej: [Reject], strokes: [TempoStroke], told: inout [Double]) -> [Reject] {
+        var out: [Reject] = []
+        for r in rej {
+            if strokes.contains(where: { r.key >= $0.start - REJ_BEFORE && r.key <= $0.finish + REJ_AFTER }) { continue }
+            if told.contains(where: { abs($0 - r.key) < REJ_SAME }) { continue }
+            told.append(r.key)
+            out.append(r)
+        }
+        return out
+    }
+    static func detect(gyro: [MotionSample], acc: [MotionSample], onReject: ((Reject) -> Void)? = nil) -> [TempoStroke] {
         guard gyro.count >= 10 else { return [] }
         if acc.count < 10 { return detectMotion(gyro: gyro, acc: acc, onReject: onReject) }
         let S = smooth(gyro)
         var out: [TempoStroke] = []
-        func R(_ t0: Double, _ t1: Double, _ why: String) { onReject?(r3(t0), r3(t1), why) }
+        var tJ = 0.0
+        func R(_ t0: Double, _ t1: Double, _ why: String) { onReject?(Reject(start: r3(t0), finish: r3(t1), why: why, key: r3(tJ))) }
         let J = jolts(acc)
         let sorted = J.map { $0.j }.sorted()
         let med = sorted.isEmpty ? 0 : sorted[sorted.count / 2]
@@ -119,7 +136,8 @@ enum TempoDetect {
             if isMax { hits.append(i) }
         }
         for ci in hits {
-            let tJ = J[ci].t, pk = J[ci].j
+            tJ = J[ci].t
+            let pk = J[ci].j
             if tJ <= used { continue }
             // 2 the spike dies away
             var lo = Double.infinity, q2 = ci + 1
@@ -145,9 +163,11 @@ enum TempoDetect {
             let b = lastOn
             guard let post = stillAfter(S, b) else { continue }
             // 4 one plane, back then through
-            let u = axis(S, a, b)
+            // The plane comes from the takeaway to the strike only (Scott, Dec 15): b runs on until the wrist is still, so lifting the putter or
+            // turning the wrist after the putt used to tilt it, which moved the top (a 1.9:1 putt read 1.0:1) or threw the putt out.
+            let u = axis(S, a, h)
             var p: [Double] = [], on = 0.0, all = 0.0
-            for m in a...b { let d = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.append(d); on += d * d; all += S[m].x * S[m].x + S[m].y * S[m].y + S[m].z * S[m].z }
+            for m in a...b { let d = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.append(d); if m <= h { on += d * d; all += S[m].x * S[m].x + S[m].y * S[m].y + S[m].z * S[m].z } }
             if all > 0 && on / all < PLANE { R(S[a].t, S[b].t, "not one plane"); continue }
             let f0 = p.first(where: { abs($0) > ON }) ?? 0
             if f0 < 0 { p = p.map { -$0 } }
@@ -198,12 +218,12 @@ enum TempoDetect {
 
     /// The motion-only detector (before v345; still used with no accelerometer): strokes from the wrist's turning alone, a strike optional.
     /// All strokes in the samples, oldest first. acc: user acceleration (g) for the strike – empty = none.
-    /// onReject (v339, Validate): (start, end, why) for each finished movement thrown out. Same as detectMotion() in tempo-core.js.
-    static func detectMotion(gyro: [MotionSample], acc: [MotionSample], onReject: ((Double, Double, String) -> Void)? = nil) -> [TempoStroke] {
+    /// onReject (v339, Validate): each finished movement thrown out. Same as detectMotion() in tempo-core.js.
+    static func detectMotion(gyro: [MotionSample], acc: [MotionSample], onReject: ((Reject) -> Void)? = nil) -> [TempoStroke] {
         guard gyro.count >= 10 else { return [] }
         let S = smooth(gyro)
         var out: [TempoStroke] = []
-        func R(_ a: Int, _ b: Int, _ why: String) { onReject?(r3(S[a].t), r3(S[b].t), why) }
+        func R(_ a: Int, _ b: Int, _ why: String) { onReject?(Reject(start: r3(S[a].t), finish: r3(S[b].t), why: why, key: r3(S[a].t))) }
         for g in segments(S) {
             if g.open { continue }
             var a = g.a
