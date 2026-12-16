@@ -43,6 +43,8 @@ final class WatchStore: ObservableObject {
     static func offRound(_ type: String) -> Bool { type == "drill" || type == "ptimer" || type == "sgt" || type == "tempo" || type == "tstroke" }
     /// v326: Settings › Putting tempo (beta) on the phone.
     var tempoOn: Bool { snapshot.state?.tempo == true }
+    /// v352: Settings › Stroke dynamics in rounds – off: nothing is measured on the green. A phone before v352 sends only tempo.
+    var tempoRoundOn: Bool { snapshot.state?.tempoRound ?? tempoOn }
     /// v326: the trainer is open (keeps a workout running for the sensors).
     @Published var tempoKey: String? = nil
     /// v281: drills scored here that the phone hasn't logged yet.
@@ -176,7 +178,7 @@ final class WatchStore: ObservableObject {
     /// v326: during a round with tempo on, the sensors run while the ball is on the green (from arriving there to the hole's last putt).
     func tempoRoundCheck() {
         var onGreen = false
-        if tempoOn, roundOnWatch, !model.roundOver {
+        if tempoRoundOn, roundOnWatch, !model.roundOver {   // v352
             let h = model.hole(model.currentHole)
             onGreen = !h.done && h.rows.count >= 2 && Rules.lieOf(h.rows, h.rows.count - 1) == "green"
         }

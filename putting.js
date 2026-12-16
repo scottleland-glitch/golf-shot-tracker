@@ -38,6 +38,8 @@
     { id: 'mid', name: '15–30 ft', lo: 15, hi: 30, goal: 'Give it a chance without a 3-putt', zoneTxt: '1 ft short to 2 ft long', zone: [-1, 2], axis: 10 },
     { id: 'lag', name: '30 ft+', lo: 30, hi: 1e9, goal: 'Two-putt', zoneTxt: 'within 3 ft, short or long', zone: [-3, 3], axis: 12 }];
   var SLOPES = [{ id: 'up', name: 'Uphill' }, { id: 'flat', name: 'Flat' }, { id: 'down', name: 'Downhill' }];
+  /** v352: 0 green (1.9–2.1), 1 amber (1.8–2.2), 2 red – on the ratio rounded to one decimal, as it is shown. */
+  function ratioGrade(r) { var q = Math.round(r * 10) / 10; return q >= 1.9 && q <= 2.1 ? 0 : q >= 1.8 && q <= 2.2 ? 1 : 2; }
 
   function num(x) { var n = Number(x); return isFinite(n) ? n : 0; }
   function normDir(SG, d) { return SG && SG.normDir ? SG.normDir(d) : String(d || ''); }
@@ -151,6 +153,21 @@
       o.issue = L.length < CFG.MIN_SLOPE ? 'few' : (avg >= CFG.SLOPE_FT || (miss.length >= 3 && hot / miss.length >= CFG.LEAN)) ? 'long'
         : (avg <= -CFG.SLOPE_FT || (miss.length >= 3 && sh / miss.length >= CFG.LEAN)) ? 'short' : 'ok';
       return o;
+    });
+    // v352 (Scott): stroke ratio by slope – the same distance groups and slope rows as speed, each putt placed by its tempo (back ÷ through).
+    // Graded on the ratio as shown (one decimal): 1.9–2.1 green, 1.8–2.2 amber, outside red – the same as the watch and Tempo practice.
+    R.ratio = RANGES.map(function (g) {
+      var hasSlope = function (p) { return SLOPES.some(function (sl) { return sl.id === p.slope; }); }, inG = function (p) { return p.ft >= g.lo && p.ft < g.hi; };
+      var all = [], rows = SLOPES.concat([{ id: 'none', name: 'No slope' }]).map(function (sl) {
+        var L = P.filter(function (p) { return inG(p) && p.tp && p.tp.r > 0 && (sl.id === 'none' ? !hasSlope(p) : p.slope === sl.id); }).map(function (p) { return { r: p.tp.r, g: ratioGrade(p.tp.r), made: p.made }; });
+        all = all.concat(L);
+        return { id: sl.id, name: sl.name, n: L.length, avg: L.length ? L.reduce(function (t, x) { return t + x.r; }, 0) / L.length : null, pts: L };
+      });
+      if (!rows[3].n) rows.pop();
+      var green = all.filter(function (x) { return x.g === 0; }).length, worst = null;
+      rows.forEach(function (o) { if (o.n >= 3 && ratioGrade(o.avg) > 0 && (!worst || Math.abs(o.avg - 2) > Math.abs(worst.avg - 2))) worst = o; });
+      return { id: g.id, name: g.name, n: all.length, avg: all.length ? all.reduce(function (t, x) { return t + x.r; }, 0) / all.length : null, green: green, greenPct: all.length ? 100 * green / all.length : 0,
+        rows: rows, worst: worst, noTempo: P.filter(function (p) { return inG(p) && !(p.tp && p.tp.r > 0); }).length };
     });
     R.ranges = RANGES.map(function (g) {
       var hasSlope = function (p) { return SLOPES.some(function (sl) { return sl.id === p.slope; }); };
@@ -399,6 +416,20 @@
         if (o.n) h += '<line x1="' + X(o.avg).toFixed(1) + '" x2="' + X(o.avg).toFixed(1) + '" y1="' + (cy - 13) + '" y2="' + (cy + 13) + '" class="puaavg ' + (o.issue === 'long' || o.issue === 'short' ? 'bad' : '') + '"/>'; });
       return h + '</svg>';
     }
+    // v352 (Scott): stroke ratio by slope – 1.5 to 2.5 (beyond sits on the edge as an arrow), every 0.1 gridded, 1.8–2.2 and 1.9–2.1 shaded
+    function ratioSVG(G) {
+      var SP = G.rows, W = 340, rowH = 42, top = 8, H = top + rowH * SP.length + 18, x0 = 96, x1 = W - 14, lo = 1.5, hi = 2.5, X = function (v) { return x0 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (x1 - x0); }, B = top + rowH * SP.length;
+      var h = '<svg class="puaslope puaratio" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Stroke ratio of putts from ' + esc(G.name) + ', by slope">';
+      h += '<rect x="' + X(1.8).toFixed(1) + '" y="' + top + '" width="' + (X(2.2) - X(1.8)).toFixed(1) + '" height="' + rowH * SP.length + '" class="puarz1"/><rect x="' + X(1.9).toFixed(1) + '" y="' + top + '" width="' + (X(2.1) - X(1.9)).toFixed(1) + '" height="' + rowH * SP.length + '" class="puarz0"/>';
+      for (var k = 0; k <= 10; k++) { var v = lo + k / 10, lab = [0, 3, 5, 7, 10].indexOf(k) >= 0; h += '<line x1="' + X(v).toFixed(1) + '" x2="' + X(v).toFixed(1) + '" y1="' + top + '" y2="' + B + '" class="' + (k === 5 ? 'puahole' : lab ? 'puagrid' : 'puagrid2') + '"/>' + (lab ? '<text x="' + X(v).toFixed(1) + '" y="' + (H - 3) + '" class="puatick">' + v.toFixed(1) + '</text>' : ''); }
+      SP.forEach(function (o, i) { var cy = top + rowH * i + rowH / 2;
+        h += '<text x="4" y="' + (cy - 2) + '" class="puarl">' + esc(o.name) + '<tspan class="puarc" dx="4">(' + o.n + ')</tspan></text><text x="4" y="' + (cy + 11) + '" class="puarn' + (o.n >= 3 && ratioGrade(o.avg) === 2 ? ' bad' : '') + '">' + (o.n ? 'avg ' + o.avg.toFixed(1) + ' : 1' : 'no putts') + '</text>';
+        o.pts.forEach(function (p, j) { var jy = cy + ((j * 7) % 5 - 2) * 3, cx = X(p.r);
+          h += p.r < lo ? '<path d="M' + (cx - 2).toFixed(1) + ' ' + jy + ' l7 -4.5 l0 9 z" class="puarg2"/>' : p.r > hi ? '<path d="M' + (cx + 2).toFixed(1) + ' ' + jy + ' l-7 -4.5 l0 9 z" class="puarg2"/>'
+            : '<circle cx="' + cx.toFixed(1) + '" cy="' + jy + '" r="3.6" class="puarg' + p.g + '"/>'; });
+        if (o.n) h += '<line x1="' + X(o.avg).toFixed(1) + '" x2="' + X(o.avg).toFixed(1) + '" y1="' + (cy - 14) + '" y2="' + (cy + 14) + '" class="puaavg"/>'; });
+      return h + '</svg>';
+    }
     // the strokes drawn on top of each other, lined up at the strike: back = up, forward = down. lines: [{ tr, col, w, op }]
     function strokeSVG(lines, H) {
       var W = 340, x0 = 8, x1 = W - 8, top = 10, bot = H - 22, mid = (top + bot) / 2, max = 30;
@@ -410,6 +441,20 @@
         '<text x="' + (x0 + 2) + '" y="' + (top + 9) + '" class="puaend">back ↑</text><text x="' + (x0 + 2) + '" y="' + (bot - 3) + '" class="puaend">through ↓</text>';
       lines.forEach(function (l) { h += '<path d="' + l.tr.map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ') + '" fill="none" stroke="' + l.col + '" stroke-width="' + (l.w || 1.2) + '" stroke-opacity="' + (l.op || 1) + '" stroke-linejoin="round"/>'; });
       return h + '</svg>';
+    }
+    function ratioCardHTML(R) {
+      var s = S(), G = R.ratio.filter(function (g) { return g.id === s.rband; })[0] || R.ratio.filter(function (g) { return g.n; })[0] || R.ratio[0]; s.rband = G.id;
+      var why = function (r) { return r < 2 ? 'slow through' : 'quick through'; };
+      return '<div class="frostcard bzcard" id="puaratio"><h3 class="bzh">Stroke ratio by slope ' + tip('ratio', 'About this chart') + '</h3>' + tipBody('ratio', 'Each dot is a putt measured by your Apple Watch: its backstroke time ÷ the time from the top to the strike. Tour players are about 2:1 and keep it the same on every putt – only the length of the stroke changes with distance and slope. Green 1.9–2.1, amber 1.8–2.2, red outside; the black bar is the row’s average. Under 2 = slow through the ball, over 2 = quick through it.') +
+        '<div class="bzseg puaband" id="puarband" role="group" aria-label="Distance">' + R.ratio.map(function (g) { var on = g.id === G.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="puarband" data-v="' + g.id + '" aria-pressed="' + on + '">' + g.name + '<small>' + g.n + '</small></button>'; }).join('') + '</div>' +
+        '<p class="puacap"><b>Same tempo on every putt.</b> Green zone: 1.9–2.1 : 1.</p>' + (G.n ? ratioSVG(G) +
+          '<p class="puakey"><span><i class="rg0"></i>1.9–2.1</span><span><i class="rg1"></i>1.8–2.2</span><span><i class="rg2"></i>outside</span><span><i class="ravg"></i>average</span></p>' +
+          '<div class="puasum puasum2"><span class="b">' + G.n + ' putt' + (G.n === 1 ? '' : 's') + ' with tempo</span><span></span>' +
+          '<span>• Average</span><span class="r b">' + G.avg.toFixed(1) + ' : 1</span>' +
+          '<span>• In the green</span><span class="r b">' + G.green + ' (' + pc(G.greenPct) + ')</span>' +
+          (G.worst ? '<span>• ' + esc(G.worst.name) + '</span><span class="r b bad">' + G.worst.avg.toFixed(1) + ' : 1 – ' + why(G.worst.avg) + '</span>' : '') + '</div>'
+          : '<p class="muted">No putts from ' + esc(G.name) + ' with tempo yet.</p>') +
+        (G.noTempo ? '<p class="muted puanote">Not on the chart: ' + G.noTempo + ' putt' + (G.noTempo === 1 ? '' : 's') + ' with no tempo (watch off or not measured).</p>' : '') + '</div>';
     }
     function tempoCardHTML(T) {
       var s = S(), bands = T.bands.filter(function (b) { return b.avg; });
@@ -489,7 +534,7 @@
             (G.rows[0].issue === 'short' && G.rows[2].issue === 'long' ? '<p class="puaverd poor">From ' + esc(G.name) + ', downhill runs long and uphill comes up short – the same stroke for every slope.</p>'
               : G.rows[0].issue === 'long' && G.rows[2].issue === 'short' ? '<p class="puaverd poor">From ' + esc(G.name) + ', downhill comes up short and uphill runs long – too much correction for the slope.</p>' : ''); })() + '</div>';
       // v327 (Beta): Tempo – only with Settings › Beta › Putting tempo on and putts measured by the watch
-      if (env.tempoOn && env.tempoOn() && R.tempo.n) h += tempoCardHTML(R.tempo);
+      if (env.tempoOn && env.tempoOn() && R.tempo.n) h += ratioCardHTML(R) + tempoCardHTML(R.tempo); // v352: stroke ratio by slope first
       // why the speed is off
       var K = R.causes;
       if (K.problem) h += '<div class="frostcard bzcard" id="puawhy"><h3 class="bzh">Why the speed is off ' + tip('why', 'How causes are checked') + '</h3>' + tipBody('why', 'Each possible cause leaves its own mark. Over-reading: downhill short and uphill long. Pressure: worse in tournaments, fine on the test. Not scaling: long on shorter putts, short on longer ones. Green speed: the miss changes by course, or is worst on the first holes. Consistency: misses scatter both ways (strike or tempo – rounds can’t tell which). <b>Likely</b> = two or more signs agree; <b>possible</b> = one.') +
@@ -510,6 +555,7 @@
       if (a === 'puatour') { s.tour = v === '1'; env.render(); return true; }
       if (a === 'puawho') { s.who = v; env.render(); return true; }
       if (a === 'puaband') { s.band = v; env.render(); return true; }
+      if (a === 'puarband') { s.rband = v; env.render(); return true; } // v352
       if (a === 'puatall') { s.tall = v === '1'; env.render(); return true; }
       if (a === 'puatf') { s.tf = v; env.render(); return true; }
       if (a === 'puatip') { s.tip[v] = !s.tip[v]; env.render(); return true; }
@@ -518,6 +564,6 @@
     return { html: html, act: act, data: data };
   }
 
-  var api = { CFG: CFG, CAUSE: CAUSE, RANGES: RANGES, tempoStats: tempoStats, SLOPES: SLOPES, collect: collect, analyse: analyse, pace: pace, highLow: highLow, ui: ui };
+  var api = { CFG: CFG, CAUSE: CAUSE, RANGES: RANGES, tempoStats: tempoStats, ratioGrade: ratioGrade, SLOPES: SLOPES, collect: collect, analyse: analyse, pace: pace, highLow: highLow, ui: ui };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PUTT = api;
 })(this);

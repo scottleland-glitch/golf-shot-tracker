@@ -8854,6 +8854,36 @@ html.dark .puapage .puadot.side {
 html.dark .puapage .puakey {
   color: #cbcac6;
 }
+html.dark .puapage .puarz0 {
+  fill: #1f9d55;
+}
+html.dark .puapage .puarz1 {
+  fill: #e39b1f;
+}
+html.dark .puapage .puagrid2 {
+  stroke: rgba(233, 232, 230, 0.06);
+}
+html.dark .puapage .puarg0 {
+  fill: #1f9d55;
+}
+html.dark .puapage .puarg1 {
+  fill: #e39b1f;
+}
+html.dark .puapage .puarg2 {
+  fill: #d9573b;
+}
+html.dark .puapage .puakey i.rg0 {
+  background: #1f9d55;
+}
+html.dark .puapage .puakey i.rg1 {
+  background: #e39b1f;
+}
+html.dark .puapage .puakey i.rg2 {
+  background: #d9573b;
+}
+html.dark .puapage .puakey i.ravg {
+  background: #1f2d38;
+}
 html.dark .puapage .puakey i.made {
   background: #146c3a;
 }
@@ -9049,6 +9079,18 @@ html.dark body.stepdark .roundpage.holepage .tline .sgchip.pos {
 html.dark body.stepdark .roundpage.holepage .tline .sgchip.neg {
   background: rgba(255, 99, 88, .24) !important;
   color: #ff8f85 !important;
+}
+html.dark .tktile .tkratio {
+  background: rgba(31, 157, 85, 0.09);
+}
+html.dark .tktile .tkratio b.rg0 {
+  color: #9be6ba;
+}
+html.dark .tktile .tkratio b.rg1 {
+  color: #ecca91;
+}
+html.dark .tktile .tkratio b.rg2 {
+  color: #f48b7b;
 }
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 

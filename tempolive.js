@@ -42,12 +42,15 @@
     return { n: n, p: acc.p.map(function (p) { return p.map(function (x) { return x / n; }); }), fo: acc.fo / n };
   }
   /** Model shape (until the player has good strokes): sine backstroke, forward speed building to the strike, a smooth follow-through. */
+  var FO_MODEL = 1.7; // v352: the Tour stroke's follow-through, as a share of the time to the ball
   function modelShape() {
     var b = [], f = [], o = [];
     for (var k = 0; k < NPH[0]; k++) b.push(Math.PI / 2 * Math.sin(Math.PI * k / (NPH[0] - 1)));          // area 1 over a unit time
     for (var j = 0; j < NPH[1]; j++) f.push(-2 * Math.pow(Math.sin(Math.PI / 2 * j / (NPH[1] - 1)), 2));  // area −1, peak at the strike
-    for (var m = 0; m < NPH[2]; m++) o.push(-2 * Math.pow(Math.cos(Math.PI / 2 * m / (NPH[2] - 1)), 2)); // follow-through: from the strike's speed down to still, no step (v349; was 1.2)
-    return { n: 0, p: [b, f, o], fo: 1.0, model: true };
+    // follow-through: from the strike's speed down to still, no step (v349). v352 (Scott: the stroke could never match the back side): a real putter
+    // slows gradually after the ball – 1.7× as long as the stroke to the ball (his lag putt: 0.53 s against 0.31 s), quicker at first, then steady.
+    for (var m = 0; m < NPH[2]; m++) o.push(-2 * Math.pow(1 - m / (NPH[2] - 1), 1.4));
+    return { n: 0, p: [b, f, o], fo: FO_MODEL, model: true };
   }
 
   /** The prescribed stroke for an actual one: the shape, stretched to the target times, as long (back area) as the actual stroke.
