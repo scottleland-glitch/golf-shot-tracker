@@ -196,7 +196,7 @@ html.dark .srow .dirbtn.on {
   border-color: var(--blue);
 }
 html.dark .sheet-bg {
-  background: rgba(110, 107, 99, 0.45);
+  background: rgba(0,0,0,.45);
 }
 html.dark .sheet {
   background: #272623;
@@ -480,22 +480,22 @@ html.dark .storysheet .storyprev {
 }
 html.dark .storyexp {
   border: 0;
-  background: rgba(110, 107, 99, 0.55);
-  color: #ffffff;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
   box-shadow: none;
 }
 html.dark .storyfull {
-  background: #6e6b63;
+  background: #000;
 }
 html.dark .storyfull .sfclose {
   border: 0;
-  background: rgba(39, 38, 35, 0.18);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
   box-shadow: none;
 }
 html.dark .storyfull .sfhint {
-  background: rgba(39, 38, 35, 0.16);
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
 }
 html.dark {
   --shadow: 0 1px 2px rgba(248, 248, 247, 0.06), 0 2px 8px rgba(248, 248, 247, 0.06);
@@ -839,7 +839,7 @@ html.dark .roundpage .holecard.fin .srow select:disabled, html.dark .roundpage .
   background-color: rgba(35, 59, 43, 0.9);
 }
 html.dark .roundpage .sheet-bg {
-  background: rgba(20, 40, 30, 0.25);
+  background: rgba(20, 40, 30, .25);
 }
 html.dark .roundpage .sheet.frostsheet {
   background: rgba(33, 63, 46, 0.82);
@@ -1597,7 +1597,7 @@ html.dark .cardpage .teequick .tq i {
   border: 1px solid rgba(182, 180, 175, 0.63);
 }
 html.dark .tq-black i {
-  background: #6a6860;
+  background: #222;
 }
 html.dark .tq-blue i {
   background: #3d6fc4;
@@ -4936,11 +4936,11 @@ html.dark .sgtlag .sgtlagrow {
   border-top: 1px solid rgba(169, 214, 183, 0.45);
 }
 html.dark .sgtintro {
-  color: #ffffff;
+  color: #fff;
   background: #0b2414;
 }
 html.dark .sgtibg {
-  background: linear-gradient(180deg, rgba(109, 106, 98, 0.62) 0%, rgba(108, 106, 98, 0.74) 35%, rgba(108, 106, 98, 0.86) 70%, rgba(109, 106, 99, 0.95) 100%), url("img/home-bg.webp") center/cover no-repeat;
+  background: linear-gradient(180deg, rgba(6,18,11,.62) 0%, rgba(6,22,12,.74) 35%, rgba(5,20,11,.86) 70%, rgba(3,12,7,.95) 100%), url("img/home-bg.webp") center/cover no-repeat;
 }
 html.dark .sgtibrand {
   color: #f4d28a;
@@ -4949,36 +4949,36 @@ html.dark .sgtibrand i {
   background: #0b5d1e radial-gradient(ellipse 36% 14% at 50% 72%, #34a344 98%, transparent 100%);
 }
 html.dark .sgtibrand i::after {
-  background: #272623;
+  background: #fff;
   box-shadow: 2px 0 0 0 #e52a2a;
 }
 html.dark body .sgtiskip {
-  background: rgba(39, 38, 35, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(139, 136, 126, 0.98);
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.28);
   box-shadow: none;
 }
 html.dark .sgtieye {
   color: #f4d28a;
 }
 html.dark .sgtislide h2 {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .sgtibig {
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255,255,255,.86);
 }
 html.dark .sgtipanel {
-  background: rgba(10, 30, 18, 0.55);
-  border: 1px solid rgba(139, 136, 126, 0.56);
+  background: rgba(10,30,18,.55);
+  border: 1px solid rgba(255,255,255,.16);
 }
 html.dark .sgtipanel p {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255,255,255,.88);
 }
 html.dark .sgtipanel .sgtilbl {
-  color: rgba(255, 255, 255, 0.68);
+  color: rgba(255,255,255,.68);
 }
 html.dark .sgtisteps div {
-  border-top: 1px solid rgba(139, 136, 126, 0.45);
+  border-top: 1px solid rgba(255,255,255,.12);
 }
 html.dark .sgtisteps div:first-child {
   border-top: 0;
@@ -4987,49 +4987,49 @@ html.dark .sgtisteps b {
   color: #f4d28a;
 }
 html.dark .sgtisteps span {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255,255,255,.85);
 }
 html.dark .sgtichart svg text {
-  fill: rgba(39, 38, 35, 0.88) !important;
+  fill: rgba(255,255,255,.88) !important;
 }
 html.dark .sgtichart .sgtspider line, html.dark .sgtichart .sgtspider polygon:not(.sgtcur) {
-  stroke: rgba(39, 38, 35, 0.45) !important;
+  stroke: rgba(255,255,255,.45) !important;
 }
 html.dark .sgtichart .sgtspider .sgtcur {
-  fill: rgba(126, 226, 160, 0.28) !important;
+  fill: rgba(126,226,160,.28) !important;
   stroke: #7ee2a0 !important;
 }
 html.dark .sgtichart .sgtspider circle {
   fill: #7ee2a0 !important;
 }
 html.dark .sgtichart svg line {
-  stroke: rgba(39, 38, 35, 0.22);
+  stroke: rgba(255,255,255,.22);
 }
 html.dark .sgtitag.bad {
-  background: rgba(85, 46, 41, 0.18);
-  color: #f48b7b;
+  background: rgba(255,138,122,.18);
+  color: #ff8a7a;
 }
 html.dark .sgtitag.good {
-  background: rgba(44, 91, 60, 0.18);
+  background: rgba(126,226,160,.18);
   color: #7ee2a0;
 }
 html.dark .sgtiread b {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .sgtidots i {
-  background: rgba(39, 38, 35, 0.3);
+  background: rgba(255,255,255,.3);
 }
 html.dark .sgtidots i.on {
-  background: #544629;
+  background: #f4d28a;
 }
 html.dark body .sgtinext {
   border: 0;
-  background: #544629;
-  color: #edeceb;
+  background: #f4d28a;
+  color: #10231a;
   box-shadow: none;
 }
 html.dark body .sgtintro .sgtislide h2 {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark body .bmwrap select.stbl {
   border: 1px solid rgba(169, 214, 183, 0.45);
@@ -6293,7 +6293,7 @@ html.dark body .cssheet .csp {
   color: #d7d6d3;
 }
 html.dark body .csback {
-  background: rgba(108, 106, 98, 0.35);
+  background: rgba(10, 20, 15, .35);
 }
 html.dark body .cssheet {
   background: #292825;
@@ -6750,14 +6750,14 @@ html.dark body #toursheet .tourskip, html.dark body #toursheet .tourprev {
   color: #cccbc7;
 }
 html.dark .wmock {
-  background: #6c6a62;
-  box-shadow: 0 0 0 5px #545b60, 0 10px 30px rgba(0, 0, 0, 0.45);
+  background: #0b0d0e;
+  box-shadow: 0 0 0 5px #545b60, 0 10px 30px rgba(0,0,0,.45);
 }
 html.dark .wmcrown {
   background: #55534d;
 }
 html.dark .wmbtn {
-  background: #63615a;
+  background: #5f666b;
 }
 html.dark .wmface {
   color: #ffffff;
@@ -6766,7 +6766,7 @@ html.dark .wmtop {
   color: #91e5b5;
 }
 html.dark .wmgrid i {
-  background: #69675f;
+  background: #2a2d30;
 }
 html.dark .wmgrid i.on {
   background: #1f8a50;
@@ -6775,7 +6775,7 @@ html.dark .wmgrid i.in {
   background: #c79a2c;
 }
 html.dark .wmscore span {
-  background: #69675f;
+  background: #2a2d30;
 }
 html.dark .wmput {
   color: #bebdb8;
@@ -6784,7 +6784,7 @@ html.dark .wmput b {
   color: #ffffff;
 }
 html.dark body #toursheet .csback {
-  background: rgba(108, 106, 98, 0.55);
+  background: rgba(10, 20, 15, .55);
 }
 html.dark body #toursheet .tournext {
   border: 0;
@@ -7270,7 +7270,7 @@ html.dark .dspfewnote {
   color: #eddc9a;
 }
 html.dark .dspshot {
-  background: rgba(108, 106, 98, 0.35);
+  background: rgba(10, 20, 15, .35);
 }
 html.dark .dspshotin {
   background: #292825;
@@ -7308,8 +7308,8 @@ html.dark .dspshotwhy {
 }
 html.dark .dspshot .dspshotrp {
   background: #1f2d38;
-  border-color: #acc1d1;
-  color: #ffffff;
+  border-color: #1f2d38;
+  color: #fff;
 }
 html.dark body .pldrill {
   background: rgba(31, 111, 74, 0.08);
@@ -7812,8 +7812,8 @@ html.dark body .stepcard .stsumrow.big b {
 }
 html.dark body .roundpage .shotcard .stresume, html.dark body .stresume {
   border: 0;
-  background: #6c6962 !important;
-  color: #99deaa !important;
+  background: #111 !important;
+  color: #3fbf5f !important;
   box-shadow: none;
 }
 html.dark body .stepcard .stnext.stred {
@@ -7918,20 +7918,20 @@ html.dark body .stepcard .sthead .livebtn small {
   color: #b8e6c2 !important;
 }
 html.dark body.onsetup, html.dark body.onsetup #app {
-  background: #6e6b63 !important;
+  background: #000 !important;
   background-image: none !important;
 }
 html.dark .supage {
-  background: #6e6b63;
-  color: #ffffff;
+  background: #000;
+  color: #fff;
 }
 html.dark .supage .sutop-b {
   background: none;
   border: 0;
-  color: #98e4aa;
+  color: #299e45;
 }
 html.dark body .supage .sud {
-  background: #68655e;
+  background: #3a3a3c;
 }
 html.dark body .supage .sud.sud-p {
   background: #0b5d1e;
@@ -7940,72 +7940,72 @@ html.dark body .supage .sud.sud-c {
   background: #299e45;
 }
 html.dark .supage .sueye {
-  color: #98e4aa;
+  color: #299e45;
 }
 html.dark body .supage .suh {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .supage .susub {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .supage .sulbl {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .supage .suin {
-  background: #6b6861;
-  border: 1.5px solid #b6b4af;
-  color: #ffffff;
+  background: #1c1c1e;
+  border: 1.5px solid #2c2c2e;
+  color: #fff;
   outline: none;
 }
 html.dark .supage .suin:focus {
-  border-color: #90e2a4;
-  box-shadow: 0 0 0 3px rgba(41, 158, 69, 0.25);
+  border-color: #299e45;
+  box-shadow: 0 0 0 3px rgba(41, 158, 69, .25);
 }
 html.dark .supage .suin::placeholder {
-  color: #d3d2ce;
+  color: #545458;
 }
 html.dark .supage .suplus {
   border: 0;
-  background: #69675f;
-  color: #ffffff;
+  background: #2b2b2b;
+  color: #fff;
 }
 html.dark .supage .suplus.on {
   background: #0b5d1e;
   box-shadow: 0 0 0 2.5px #299e45;
 }
 html.dark .supage .sunote {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .supage .suchip {
   border: 0;
-  background: #69675f;
-  color: #ffffff;
+  background: #2b2b2b;
+  color: #fff;
 }
 html.dark .supage .suchip.on {
   background: #0b5d1e;
   box-shadow: 0 0 0 2.5px #299e45;
 }
 html.dark .supage .sustep {
-  background: #6b6861;
+  background: #1c1c1e;
 }
 html.dark .supage .sustep span small {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .supage .sustb {
   border: 0;
-  background: #69675f;
-  color: #ffffff;
+  background: #2b2b2b;
+  color: #fff;
 }
 html.dark .supage .suval small {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .supage .suopt {
   border: 0;
-  background: #6b6861;
-  color: #ffffff;
+  background: #1c1c1e;
+  color: #fff;
 }
 html.dark .supage .suopt small {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .supage .suopt.on {
   background: #0b5d1e;
@@ -8015,36 +8015,36 @@ html.dark .supage .suopt.on small {
   color: #d7f0dc;
 }
 html.dark .supage .sufoot {
-  background: linear-gradient(to top, #6e6b63 70%, rgba(110, 107, 99, 0));
+  background: linear-gradient(to top, #000 70%, rgba(0, 0, 0, 0));
 }
 html.dark .supage .sugo {
   border: 0;
   background: #299e45;
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .supage .sugo:disabled {
   background: #1f3a26;
-  color: #c1c0bb;
+  color: #6f8f77;
 }
 html.dark .supage .sugo.sec {
-  background: #69675f;
+  background: #2b2b2b;
 }
 html.dark .supage .sulink {
   background: none;
   border: 0;
-  color: #98e4aa;
+  color: #299e45;
 }
 html.dark .supage .suerr {
-  color: #f48b7b;
+  color: #ff6961;
 }
 html.dark .supage .suok {
-  color: #94e3a8;
+  color: #34c759;
 }
 html.dark .supage .sufine {
-  color: #c8c6c2;
+  color: #6e6e73;
 }
 html.dark .supage .sucode summary {
-  color: #98e4aa;
+  color: #299e45;
 }
 html.dark .suapple, html.dark .sugoogle {
   border: 0;
@@ -8061,30 +8061,30 @@ html.dark .sugoogle b {
   color: #87adea;
 }
 html.dark .supage .subag-h {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .supage .subag-r {
-  border-top: 1px solid #b6b4af;
+  border-top: 1px solid #1c1c1e;
 }
 html.dark .supage .subag-r.off b {
-  color: #d3d2ce;
+  color: #545458;
 }
 html.dark .supage .suin.sm.tot {
-  color: #cccbc7;
+  color: #c7c7cc;
 }
 html.dark .supage .subag-x {
   border: 0;
-  background: #69675f;
-  color: #a8a69f;
+  background: #2b2b2b;
+  color: #a1a1a6;
 }
 html.dark .supage .suplan {
-  background: #6b6861;
+  background: #1c1c1e;
 }
 html.dark .supage .suplan-h span {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .supage .suplan-r i {
-  background: #69675f;
+  background: #2c2c2e;
 }
 html.dark .supage .suplan-r em {
   background: #299e45;
@@ -8093,37 +8093,37 @@ html.dark .supage .suplan-r b {
   color: #d7f0dc;
 }
 html.dark .supage .sunext li {
-  border-top: 1px solid #b6b4af;
+  border-top: 1px solid #1c1c1e;
 }
 html.dark .supage .sunext li::before {
   background: #0b5d1e;
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .supage .sunext li span {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .supage .sunext li em {
-  color: #98e4aa;
+  color: #299e45;
 }
 html.dark .suwel-fade {
-  background: linear-gradient(to bottom, rgba(10, 25, 35, 0.55), rgba(10, 25, 35, 0.05) 35%, rgba(110, 107, 99, 0.55) 62%, #6e6b63 88%);
+  background: linear-gradient(to bottom, rgba(10, 25, 35, .55), rgba(10, 25, 35, .05) 35%, rgba(0, 0, 0, .55) 62%, #000 88%);
 }
 html.dark .suwel-t {
-  color: #ffffff;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .35);
 }
 html.dark .suwel-l li {
-  color: #cccbc7;
+  color: #c7c7cc;
 }
 html.dark .suwel-l li::before {
-  color: #98e4aa;
+  color: #299e45;
 }
 html.dark .suwel-l b {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .suring-bg {
   fill: none;
-  stroke: #ebebe9;
+  stroke: #1c1c1e;
 }
 html.dark .suring-fg {
   fill: none;
@@ -8162,8 +8162,8 @@ html.dark .blcard .blcmp li.down b {
   color: #f48b7b;
 }
 html.dark body .acctcard .acctapple {
-  background: #6e6b63;
-  color: #ffffff;
+  background: #000;
+  color: #fff;
 }
 html.dark body .acctcard .acctdellink {
   color: #f48b7b;
@@ -8180,7 +8180,7 @@ html.dark .trkey.base {
   border: 2px solid #97e5a9;
 }
 html.dark .supage .sufine a {
-  color: #98e4aa;
+  color: #299e45;
 }
 html.dark body .sgtzones .sel {
   background: #0b5d1e;
@@ -8216,8 +8216,8 @@ html.dark body .sgttally .sgttalm {
   box-shadow: none;
 }
 html.dark .ptpage {
-  background: #6e6b63;
-  color: #ffffff;
+  background: #000;
+  color: #fff;
 }
 html.dark .ptpage button {
   border: 0;
@@ -8225,36 +8225,36 @@ html.dark .ptpage button {
 html.dark .pttxt {
   background: none;
   border: 0;
-  color: #97e3ac;
+  color: #2fb052;
 }
 html.dark .pttxt.warn {
-  color: #f48b7b;
+  color: #ff6961;
 }
 html.dark .ptsesl {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .ptsesl b {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .pteb {
-  color: #97e3ac;
+  color: #2fb052;
 }
 html.dark .ptd {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .ptwatch {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .ptclock.paused {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .pth {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .ptchip {
   border: 0;
-  background: #69675f;
-  color: #ffffff;
+  background: #2c2c2e;
+  color: #fff;
 }
 html.dark .ptchip.on {
   background: #0b5d1e;
@@ -8262,11 +8262,11 @@ html.dark .ptchip.on {
 }
 html.dark .ptarea {
   border: 0;
-  background: #69675f;
-  color: #ffffff;
+  background: #2c2c2e;
+  color: #fff;
 }
 html.dark .ptarea small {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .ptarea.on {
   background: #0b5d1e;
@@ -8277,72 +8277,72 @@ html.dark .ptarea.on small {
 }
 html.dark .ptbtn {
   border: 0;
-  background: #69675f;
-  color: #ffffff;
+  background: #2c2c2e;
+  color: #fff;
 }
 html.dark .ptbtn.go {
   background: #299e45;
 }
 html.dark .ptask {
-  background: #6b6861;
+  background: #1c1c1e;
 }
 html.dark .ptask span {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .ptresume {
   background: #0b5d1e!important;
-  color: #ffffff!important;
+  color: #fff!important;
 }
 html.dark .sgspage {
-  background: #6e6b63;
-  color: #ffffff;
+  background: #000;
+  color: #fff;
 }
 html.dark .sgspage button {
   border: 0;
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .sgspage .sgstxt {
   background: none;
   border: 0;
-  color: #97e3ac!important;
+  color: #2fb052!important;
 }
 html.dark .sgstxt.dim {
-  color: #a8a69f!important;
+  color: #a1a1a6!important;
 }
 html.dark .sgspage .sgsprog {
-  background: #6b6861;
+  background: #1c1c1e;
   border: 0;
 }
 html.dark .sgsprog svg {
   fill: #2fb052;
 }
 html.dark .sgsstrip span {
-  background: #68655e;
+  background: #3a3a3c;
 }
 html.dark .sgsstrip span.d {
   background: #299e45;
 }
 html.dark .sgsstrip span.c {
   background: #2fb052;
-  box-shadow: 0 0 8px rgba(47, 176, 82, 0.6);
+  box-shadow: 0 0 8px rgba(47,176,82,.6);
 }
 html.dark .sgspage .sgssub {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .sgspage .sgseb {
-  color: #97e3ac;
+  color: #2fb052;
 }
 html.dark .sgspage .sgst {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .sgspage .sgsd {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .sgspage .sgsh {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .sgspage .sgsc {
-  background: #6b6861;
+  background: #1c1c1e;
 }
 html.dark .sgsc.on {
   background: #0b5d1e;
@@ -8353,70 +8353,70 @@ html.dark .sgspage .sgscadd {
 }
 html.dark .sgspage .sgscm {
   border: 0;
-  background: rgba(39, 38, 35, 0.85);
-  color: #99edac!important;
+  background: rgba(255,255,255,.85);
+  color: #0b5d1e!important;
 }
 html.dark .sgspage .sgsbtn {
   border: 0;
-  background: #69675f;
+  background: #2c2c2e;
 }
 html.dark .sgsbtn.go {
   background: #299e45;
 }
 html.dark .sgsft input {
-  background: #6b6861;
-  color: #ffffff;
+  background: #1c1c1e;
+  color: #fff;
   border: 0;
 }
 html.dark .sgsft span {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .sgspage .sgsnext {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .sgsdone p {
-  color: #cccbc7;
+  color: #c7c7cc;
 }
 html.dark .sgspage .sgscheck {
   background: #299e45;
 }
 html.dark .sgspage .sgsbox {
-  background: #6b6861;
+  background: #1c1c1e;
 }
 html.dark .sgspage .sgsbar {
   background: none;
   border: 0;
 }
 html.dark .sgspage .sgsbar span {
-  color: #a8a69f;
+  color: #a1a1a6;
 }
 html.dark .sgsbar.done span, html.dark .sgsbar.now span, html.dark .sgsbar.some span, html.dark .sgsbar.skip span {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .sgspage .sgsbar i {
-  background: #69675f;
+  background: #2c2c2e;
 }
 html.dark .sgsbar i em {
   background: #299e45;
 }
 html.dark .sgspage .sgsbar.now i em {
   background: #2fb052;
-  box-shadow: 0 0 10px rgba(47, 176, 82, 0.6);
+  box-shadow: 0 0 10px rgba(47,176,82,.6);
 }
 html.dark .sgsbar.skip i em {
-  background: repeating-linear-gradient(135deg,#68655e 0 6px,#69675f 6px 12px);
+  background: repeating-linear-gradient(135deg,#3a3a3c 0 6px,#2c2c2e 6px 12px);
 }
 html.dark .sgspage .sgsbar b {
-  color: #bab8b3;
+  color: #8e8e93;
 }
 html.dark .sgsbar.done b {
-  color: #97e3ac;
+  color: #2fb052;
 }
 html.dark .sgsbar.now b {
-  color: #ffffff;
+  color: #fff;
 }
 html.dark .sgspage .sgsall {
-  background: #69675f;
+  background: #2c2c2e;
 }
 html.dark .sgsall em {
   background: #299e45;
@@ -8802,7 +8802,7 @@ html.dark .tvpage .tvbtn {
   color: #8ebceb;
 }
 html.dark .tvpage video {
-  background: #6e6b63;
+  background: #000;
 }
 html.dark .tvpage .tvrow span {
   color: #cbcac6;
@@ -9091,3 +9091,14 @@ html.dark body .gaprow { border-top-color: rgba(255, 255, 255, .1) !important; }
 html.dark .tlpage { background: #0d1210; color: #e8efe9; }
 /* v335 (Scott): Dispersion – distances with too few shots still dimmed, but readable */
 html.dark .dsppage .dspyd.few { opacity: .8; }
+/* v350 (Scott): labels that nearly vanished in Dark */
+html.dark body .puapage .puarc, html.dark body .statspage .stdist .stxs, html.dark body .roundpage .stxs { fill: #b5b2aa; }
+html.dark body .trchart .trpl.pr { fill: #8fb9f2; }
+html.dark body .pdir { fill: #f3f1ea !important; }
+html.dark body .tkbridge b.pos { color: #6fcf8a; }
+html.dark body .roundpage .srow .del, html.dark body .roundpage .frostdanger, html.dark body .roundpage button.danger { background: rgba(244, 139, 123, .14); border-color: rgba(244, 139, 123, .5); color: #f7a396; }
+html.dark body .roundpage .maphead .close { background: #3a3936; border-color: #6b6860; color: #f3f1ea; }
+html.dark body .num.pos, html.dark body .num .pos { color: #6fcf8a; }
+html.dark body .mapview text.ring { fill: #fff !important; stroke: #1d5a24 !important; }
+html.dark body .statspage .stbrk .stbn, html.dark body .rspm .stbrk .stbn, html.dark body .plseason .plyr, html.dark body .plyax .plyr { fill: #b5b2aa; }
+html.dark #toast { background: #3a3936; color: #f3f1ea; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 8px 24px rgba(0, 0, 0, .5); }

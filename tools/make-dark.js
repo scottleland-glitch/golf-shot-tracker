@@ -40,7 +40,12 @@ function prefix(sel) {
 const SELECTED = /\.(on|sel|active|selected|cur)\b|:checked|aria-(checked|pressed|selected)="?true/;
 const ALREADY_DARK = /\.tlpage\b/; // v329: the Tempo practice live view is dark in both themes (made for a TV) – no dark twin
 // v343 (Scott): the step-by-step shot entry is black in both themes – its rules get a dark twin with the SAME colours (so they still beat the dark twins of the general rules)
-const SAME_DARK = /body\.stepdark\b|\.stepcard\b|\.sthole\b|\.stholecard\b/;
+// v350 (Scott: smoky and not readable in Dark): so are the practice timer (.pt…), the short game test steps (.sgs…), the first-time setup and the subscription page (.supage, body.onsetup)
+const SAME_DARK = new RegExp(['body\\.stepdark\\b', '\\.stepcard\\b', '\\.sthole\\b', '\\.stholecard\\b', '\\.pt(page|top|txt|sesl|eb|t|d|watch|clock|h|chips?|grid|area|row|foot|btn|ask|resume)(?![\\w-])',
+  '\\.sgs(?!ec(?![\\w-]))[a-z]+(?![\\w-])', '\\.supage\\b', 'body\\.onsetup\\b',
+  // the welcome and test intro photos, watch pictures, black buttons, full-screen pictures, and the dimming behind sheets (grey made it hazy)
+  '\\.su(wel|ring|build)[a-z-]*', '\\.sgti(ntro|bg|top|brand|skip|slides?|eye|big|panel|lbl|steps|chart|read|tag|foot|next|dots?)(?![\\w-])', '\\.stresume\\b', '\\.wm(ock|btn|grid|score)(?![\\w-])', '\\.acctapple\\b', '\\.story(full|exp)\\b', '\\.tvpage video',
+  '\\.csback\\b', '\\.sheet-bg\\b', '\\.dspshot\\b', '\\.tq-black\\b'].join('|'));
 const sameDark = (sel) => sel.split(',').every((s) => SAME_DARK.test(s));
 function darkRule(r) {
   if (ALREADY_DARK.test(r.sel)) return '';

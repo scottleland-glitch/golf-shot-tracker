@@ -101,9 +101,10 @@
     return bits.join(' · ');
   }
 
+  var FRESH = 5 * 60e3; // v350 (Scott): the page opens ready for the next putt – only a putt from the last 5 minutes shows by itself, never one from an old session
   function ui(env) {
     var view = env.view, esc = env.esc;
-    function S() { if (!view.tl) view.tl = { delay: 1, shown: null, timer: null, det: false }; return view.tl; }
+    function S() { if (!view.tl) view.tl = { delay: 1, shown: null, timer: null, det: false, since: Date.now() - FRESH }; return view.tl; }
     function strokes() { return env.strokes().filter(function (x) { return x.hf; }); }
     function shapeLib() { return shapeOf(env.goodCurves()); }
     function f2(x) { return x == null ? '–' : x.toFixed(2); }
@@ -126,15 +127,16 @@
       return h + '</svg>';
     }
     function html() {
-      var s = S(), L = strokes(), last = s.shown != null ? L.filter(function (x) { return x.id === s.shown; })[0] : L[L.length - 1];
+      var s = S(), L = strokes(), prev = L[L.length - 1], last = s.shown != null ? L.filter(function (x) { return x.id === s.shown; })[0] : prev && prev.t >= s.since ? prev : null, now = env.aim().v;
       var h = '<div class="tlpage" id="tlpage"><div class="tltop"><button class="tlback" data-act="tlback" id="tlback">‹ Practice</button><b>Tempo practice</b>' +
         (!last ? '' : '<button class="tlback" data-act="tldet" id="tldet" aria-expanded="' + s.det + '">' + (s.det ? 'Less' : 'Details') + '</button>') + '</div>' +
-        (!s.det && last ? '' : '<div class="tltop"><span class="tldelay">Show after ' + [0, 1, 2].map(function (d) { return '<button class="' + (s.delay === d ? 'on' : '') + '" data-act="tldelay" data-v="' + d + '">+' + d + ' s</button>'; }).join('') + '</span></div>');
-      if (!last) return h + '<div class="tlempty"><p><b>Start Tempo on your watch and putt.</b></p><p>Each stroke shows up here a moment after you make it. To see it on a TV: Control Center › Screen Mirroring.</p></div></div>';
+        (!s.det ? '' : '<div class="tltop"><span class="tldelay">Show after ' + [0, 1, 2].map(function (d) { return '<button class="' + (s.delay === d ? 'on' : '') + '" data-act="tldelay" data-v="' + d + '">+' + d + ' s</button>'; }).join('') + '</span></div>');
+      h += '<div class="tlpick" role="group" aria-label="What to work on">' + [['my', 'My stroke'], ['tour', 'Tour stroke']].map(function (x) { return '<button data-act="tlaim" data-v="' + x[0] + '" id="tlaim-' + x[0] + '" class="' + (now === x[0] ? 'on' : '') + '" aria-pressed="' + (now === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      if (!last) return h + '<div class="tlempty"><p><b>Start Tempo on your watch and putt.</b></p><p>Each stroke shows up here a moment after you make it. To see it on a TV: Control Center › Screen Mirroring.</p>' + (prev ? '<button class="tlback" data-act="tlprev" id="tlprev">See your last putt</button>' : '') + '</div></div>';
       // fit all three charts on one screen: in landscape (a phone on its side, or mirrored to a TV) each chart gets a third of the height
       var land = typeof window !== 'undefined' && window.innerWidth > window.innerHeight, cw = land ? window.innerWidth * 0.66 - 40 : (typeof window !== 'undefined' ? window.innerWidth - 28 : 360);
       var ch = land ? Math.max(70, (window.innerHeight - 70) / 3 - 20) : 0, WW = function (H) { return land ? Math.round(H * cw / ch) : 600; };
-      var hf = last.hf, M = measures(hf), how = last.aim === 'tour' ? 'tour' : 'my', tour = how === 'tour';
+      var hf = last.hf, M = measures(hf), how = now, tour = how === 'tour';
       if (last.ph === 'check' && last.b > 0 && last.f > 0) { M.back = last.b; M.fwd = last.f; M.ratio = last.r || last.b / last.f; } // v349: the watch's own numbers, so both always give the same colour
       var T2 = last.ph === 'check' ? aim(M.back, how) : { b: last.tb || M.back, f: last.tf || M.back / 2 }, tb = T2.b, tf = T2.f, sh = tour ? null : shapeLib(), P = prescribed(hf, tb, tf, sh);
       var v = vel(hf), st = hf.i[0], n = Math.max(v.length - st, P.v.length), A = [], Pv = [], dif = [], pathA = [], pathP = [], pa = 0, pp = 0, dt = 1 / hf.hz;
@@ -146,7 +148,7 @@
       // v349 (Scott: a quick glance): the reason, the ratio and the stroke over its target; everything else behind Details
       h += '<div class="tlglance" id="tlglance" role="status"><div><p class="tlgwhy g' + GR.g + '">' + esc(GR.why) + '</p><p class="tlgnum g' + GR.g + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span> : 1</span></p></div>' +
         chart('tlgcurve', 220, [{ v: Pv, cls: 'tlprea', area: true }, { v: A, cls: 'tlact g' + GR.g }], { label: 'Your stroke over the target', floor0: true, W: land ? Math.round(220 * window.innerWidth * 0.55 / (window.innerHeight * 0.62)) : 360 }) +
-        '<p class="tlgkey">' + (tour ? 'Tour stroke' : 'My stroke') + '</p></div>';
+        '</div>';
       if (!s.det) return h + '</div>';
       var ok = function (d, tol) { return Math.abs(d) <= tol; };
       h += '<div class="tlgrid"><div class="tlcharts">' +
@@ -168,11 +170,15 @@
       return h;
     }
     // a new stroke from the watch: show it after the chosen delay (a moment after it lands, so you can look up)
-    function arrived(id) { var s = S(); clearTimeout(s.timer); s.timer = setTimeout(function () { s.shown = id; if (view.screen === 'tempolive') env.render(); }, s.delay * 1000); }
+    function arrived(id) { var s = S(), x = strokes().filter(function (y) { return y.id === id; })[0], A = env.aim();
+      if (x && x.ph === 'check' && x.aim && x.aim !== A.v && Date.now() - A.tap > 15000) env.setAim(x.aim, false); // picked on the watch: the phone follows (a tap here needs a moment to reach the watch)
+      clearTimeout(s.timer); s.timer = setTimeout(function () { s.shown = id; if (view.screen === 'tempolive') env.render(); }, s.delay * 1000); }
     if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (view.screen === 'tempolive') env.render(); }); // turning the phone redraws to fit
     function act(a, val) {
       var s = S();
-      if (a === 'tlopen') { s.shown = null; view.screen = 'tempolive'; env.render(); window.scrollTo(0, 0); return true; }
+      if (a === 'tlaim') { env.setAim(val, true); env.render(); return true; }
+      if (a === 'tlprev') { var P0 = strokes().pop(); s.shown = P0 ? P0.id : null; env.render(); return true; }
+      if (a === 'tlopen') { s.shown = null; s.det = false; s.since = Date.now() - FRESH; view.screen = 'tempolive'; env.render(); window.scrollTo(0, 0); return true; }
       if (a === 'tlback') { view.screen = 'practice'; env.render(); return true; }
       if (a === 'tldet') { s.det = !s.det; env.render(); return true; }
       if (a === 'tldelay') { s.delay = +val || 0; env.render(); return true; }

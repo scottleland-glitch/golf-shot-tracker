@@ -79,7 +79,7 @@
   function mode() { try { var m = localStorage.getItem(KEY); return m === 'dark' || m === 'auto' ? m : 'light'; } catch (e) { return 'light'; } }
   function systemDark() { try { return !!(root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; } }
   function isDark() { var m = mode(); return m === 'dark' || (m === 'auto' && systemDark()); }
-  var SKIP = '.sgspage, .ptpage, .nodark'; // already dark (or meant to stay as it is)
+  var SKIP = '.sgspage, .ptpage, .supage, .suwel, .sgtintro, .tlpage, .stepcard, .sthole, .drart, .nodark'; // already dark (or meant to stay as it is)
   /** Map the colours the app wrote into the page (style="", SVG attributes) under node. */
   function fix(node) {
     if (!isDark() || !node || !node.querySelectorAll) return;
