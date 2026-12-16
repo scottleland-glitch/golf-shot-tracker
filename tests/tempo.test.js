@@ -40,9 +40,17 @@ test('v345 jolt first: each kind of thing thrown out says why', () => {
   r = why({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5 }, (d) => d.acc.forEach((a) => { if (Math.abs(a.t - 1.8) < 0.0006) a.x += 0.2; }));
   assert.strictEqual(r.n, 0); assert.ok(r.w.some((y) => /strike not in the forward stroke|one direction only/.test(y)), 'a knock in the backstroke: ' + r.w);
 });
-test('v345 jolt first: no pause after the strike (walked straight off) – not a putt', () => {
+test('v352 (Scott): no pause needed after the strike – walking straight off to the ball is still a putt, with the right tempo', () => {
   const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [2.75, 6], dur: 6 }), w = [];
-  assert.strictEqual(T.detect(d.gyro, d.acc, (a, b, y) => w.push(y)).length, 0, 'kept: ' + w);
+  const S = T.detect(d.gyro, d.acc, (a, b, y) => w.push(y)); assert.strictEqual(S.length, 1, 'thrown out: ' + w); near(S[0].ratio, 2.0, 0.2);
+  const d2 = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [2.4, 6], dur: 6 });
+  assert.strictEqual(T.detect(d2.gyro, d2.acc).length, 1, 'walking off even sooner');
+});
+test('v352: a putt is reported once the follow-through is in, not held until the wrist is still', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [2.75, 9], dur: 9 });
+  const cut = (L, t) => L.filter((x) => x.t <= t);
+  assert.strictEqual(T.detect(cut(d.gyro, 3.3), cut(d.acc, 3.3)).length, 0, 'not yet – follow-through still coming');
+  assert.strictEqual(T.detect(cut(d.gyro, 4.0), cut(d.acc, 4.0)).length, 1, '1.5 s after the strike it is in, though still walking');
 });
 
 // Scott's 8 putts, Dec 15: the top was up to 140 ms off, because the stroke's plane was worked out from the wrist's movement after the putt too.
