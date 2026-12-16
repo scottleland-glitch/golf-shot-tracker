@@ -31,6 +31,16 @@ final class TempoEngine: ObservableObject {
     // (it can end without an error when the screen goes dark), the watchdog restarts the sensors. Wall-clock arrival times, on q.
     private var gotG = Date.distantPast, gotA = Date.distantPast, hadA = false, startedAt = Date()
     @Published private(set) var restarts = 0
+    // v351 (Scott: nothing registered at all): the fast sensors only run during a workout, and can stay silent without an error. Restarting them
+    // forever didn't help: after two silent starts the ordinary motion sensors (100 a second) are used, and the screen says what is going on.
+    private var silentStarts = 0                  // on q: starts in a row that brought no motion samples
+    private var stopBatched: (() -> Void)? = nil
+    /// What the Tempo screens show while no motion arrives; empty = the sensors are working.
+    @Published private(set) var sensorNote = ""
+    private var noteNow = ""                      // on q: the last note published
+    /// Validate shows this: how many samples a second arrive, e.g. "Motion 200/s · knocks 800/s".
+    @Published private(set) var rates = ""
+    private var ratesNow = ""
     private var users: Set<String> = []           // "trainer", "round"
     private var armedAt: Double = 0                // round: strokes from here on can be the putt
     static let KEEP = 25.0                         // seconds of samples kept
@@ -100,14 +110,16 @@ final class TempoEngine: ObservableObject {
     // MARK: sensors
 
     private func start() {
-        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll(); startedAt = Date(); gotG = Date(); gotA = Date(); hadA = false }
-        if #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported {
+        var simple = false
+        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll(); startedAt = Date(); gotG = Date(); gotA = Date(); hadA = false; simple = silentStarts >= 2 }
+        if !simple, #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported {
             let bsm = CMBatchedSensorManager()
+            stopBatched = { bsm.stopDeviceMotionUpdates(); bsm.stopAccelerometerUpdates() }
             tasks.append(Task { [weak self] in
                 do {
                     for try await batch in bsm.deviceMotionUpdates() {
                         let S = batch.map { MotionSample(t: $0.timestamp, x: $0.rotationRate.x, y: $0.rotationRate.y, z: $0.rotationRate.z) }
-                        self?.q.async { self?.gyro.append(contentsOf: S); self?.gotG = Date() }
+                        self?.q.async { self?.gyro.append(contentsOf: S); self?.gotG = Date(); self?.silentStarts = 0 }
                     }
                 } catch { if !Task.isCancelled { self?.fallback() } }   // v347: a stop (cancel) is not a failure – no fallback stream left running
             })
@@ -126,7 +138,7 @@ final class TempoEngine: ObservableObject {
         }
         let tm = DispatchSource.makeTimerSource(queue: q)
         tm.schedule(deadline: .now() + 0.5, repeating: 0.5)
-        tm.setEventHandler { [weak self] in self?.watchdog(); self?.scan() }
+        tm.setEventHandler { [weak self] in self?.watchdog(); self?.updateNote(); self?.scan() }
         tm.resume()
         timer = tm
         DispatchQueue.main.async { self.running = true }
@@ -142,12 +154,13 @@ final class TempoEngine: ObservableObject {
             guard let dm = dm else { return }
             let g = MotionSample(t: dm.timestamp, x: dm.rotationRate.x, y: dm.rotationRate.y, z: dm.rotationRate.z)
             let a = MotionSample(t: dm.timestamp, x: dm.userAcceleration.x, y: dm.userAcceleration.y, z: dm.userAcceleration.z)
-            self?.q.async { self?.gyro.append(g); self?.acc.append(a); self?.gotG = Date(); self?.gotA = Date() }
+            self?.q.async { self?.gyro.append(g); self?.acc.append(a); self?.gotG = Date(); self?.gotA = Date(); self?.silentStarts = 0 }
         }
         mm = m
     }
     private func stop() {
         tasks.forEach { $0.cancel() }; tasks.removeAll()
+        stopBatched?(); stopBatched = nil
         mm?.stopDeviceMotionUpdates(); mm = nil
         timer?.cancel(); timer = nil
         DispatchQueue.main.async { self.running = false }
@@ -160,11 +173,27 @@ final class TempoEngine: ObservableObject {
         guard now.timeIntervalSince(startedAt) > TempoEngine.STALE else { return }   // just started, or just restarted
         guard now.timeIntervalSince(gotG) > TempoEngine.STALE || (hadA && now.timeIntervalSince(gotA) > TempoEngine.STALE) else { return }
         startedAt = now
+        if gyro.isEmpty { silentStarts += 1 }
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.users.isEmpty else { return }
             self.restarts += 1
+            WatchStore.shared.evaluateWorkout()   // v351: the workout may have stopped – the fast sensors need it
             self.stop(); self.start()
         }
+    }
+    /// On the queue: say so when no motion samples arrive.
+    private func updateNote() {
+        let quiet = gyro.isEmpty || Date().timeIntervalSince(gotG) > 2.5
+        let n = !quiet ? "" : silentStarts == 0 ? "Starting the sensors…" : "No motion data yet – trying again"
+        let perSecond = { (L: [MotionSample]) -> Int in
+            guard let last = L.last?.t else { return 0 }
+            return Int((Double(L.filter { $0.t > last - 2 }.count) / 2 / 10).rounded()) * 10
+        }
+        let r = quiet ? "Motion 0/s" : "Motion \(perSecond(gyro))/s · knocks \(perSecond(acc))/s"
+        if r != ratesNow { ratesNow = r; DispatchQueue.main.async { self.rates = r } }
+        guard n != noteNow else { return }
+        noteNow = n
+        DispatchQueue.main.async { self.sensorNote = n }
     }
     /// The app came back to the front (wrist raised): if the stream went quiet while it was away, restart it now rather than at the next check.
     func wake() { q.async { [weak self] in self?.watchdog() } }
@@ -246,6 +275,7 @@ final class TempoTrainer: ObservableObject {
     private var vStartWall: Double = 0
     private var vStartUp: Double = 0   // v339: uptime when Validate began
     private var rejN = 0
+    @Published private(set) var lastMiss = ""   // v351: Validate – why the last knock was not counted as a putt
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
     // v343 (Scott): Check – just putt, phone in the pocket. After each putt: a tap code (1 green · 2 amber · 3 red) and a card – the ratio,
@@ -391,7 +421,7 @@ final class TempoTrainer: ObservableObject {
         newSession()
         gen += 1; vals = []; hits = []; pace = []; validateSaved = false; lit = 0; phase = .validate
         vStartWall = Date().timeIntervalSince1970
-        vStartUp = TempoEngine.now(); rejN = 0
+        vStartUp = TempoEngine.now(); rejN = 0; lastMiss = ""
         let g = gen
         TempoEngine.shared.onReject = { [weak self] s, why in   // v339: the stress test – what the checks threw out
             guard let self = self, g == self.gen, self.phase == .validate else { return }
@@ -420,6 +450,7 @@ final class TempoTrainer: ObservableObject {
     private func sendReject(_ s: TempoStroke, _ why: String) {
         guard !sessionId.isEmpty else { return }
         rejN += 1
+        lastMiss = why
         var o: [String: Any] = ["sess": sessionId, "ph": "validate", "kind": "reject", "rn": rejN, "why": why, "at": TempoDetect.r2(s.start - vStartUp), "dur": TempoDetect.r2(s.finish - s.start)]
         if let h = TempoEngine.shared.hifiOf(s) { o["hf"] = ["hz": h.hz, "s": h.s, "i": h.i] }
         if let jt = TempoEngine.shared.joltOf(s) { o["jt"] = ["hz": jt.hz, "j": jt.j, "i": jt.i, "thr": jt.thr, "pk": jt.pk] }

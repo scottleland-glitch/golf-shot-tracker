@@ -85,7 +85,7 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
             s.end()    // the delegate reports .ended, which finishes the builder
             // if the system never reports the end, finish anyway rather than leave the golfer waiting
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
-                guard let self = self, self.session === s, !self.endCompletions.isEmpty else { return }
+                guard let self = self, self.session === s else { return }   // v351: also with nobody waiting – a stuck session kept every later one from starting
                 self.finishWorkoutSession()
             }
         } else if starting {
@@ -100,11 +100,16 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
         guard !finishing else { return }
         finishing = true
         guard let b = builder else { reset(saved: false); return }
+        // v351: each answer counts only while this workout is still the current one, and no answer within 8 s counts as over
+        let done = { (saved: Bool) in
+            DispatchQueue.main.async { if self.builder === b { self.reset(saved: saved) } }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { done(false) }
         b.endCollection(withEnd: Date()) { ok, _ in
-            guard ok else { b.discardWorkout(); DispatchQueue.main.async { self.reset(saved: false) }; return }
+            guard ok else { b.discardWorkout(); done(false); return }
             b.finishWorkout { w, _ in
                 if w == nil { b.discardWorkout() }
-                DispatchQueue.main.async { self.reset(saved: w != nil) }
+                done(w != nil)
             }
         }
     }
