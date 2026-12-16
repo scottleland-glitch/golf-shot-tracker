@@ -136,9 +136,7 @@
       out.push({ start: r3(tStart), top: r3(tTop), hit: r3(tJ), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
         size: Math.round(size * 10) / 10, src: 'impact', pre: r2(stillBefore(S, a)) });
     });
-    // Validate: a finished movement with no strike in it (a practice stroke, a gesture) is reported too
-    if (onReject) segments(S).forEach(function (g) { if (g[2]) return; var t0 = S[g[0]].t, t1 = S[g[1]].t;
-      if (!J.some(function (o) { return o.j >= thr && o.t >= t0 - 0.05 && o.t <= t1 + 0.05; })) R(t0, t1, 'no strike'); });
+    // v347 (Scott): movements with no strike are not reported at all – Validate lists only what had a jolt
     return out;
   }
 

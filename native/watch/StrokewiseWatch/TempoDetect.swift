@@ -192,13 +192,7 @@ enum TempoDetect {
             out.append(TempoStroke(start: r3(tStart), top: r3(tTop), hit: r3(tJ), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
                                    size: (size * 10).rounded() / 10, src: "impact", pre: r2(stillBefore(S, a))))
         }
-        // Validate: a finished movement with no strike in it (a practice stroke, a gesture)
-        if onReject != nil {
-            for g in segments(S) where !g.open {
-                let t0 = S[g.a].t, t1 = S[g.b].t
-                if !J.contains(where: { $0.j >= thr && $0.t >= t0 - 0.05 && $0.t <= t1 + 0.05 }) { R(t0, t1, "no strike") }
-            }
-        }
+        // v347 (Scott): movements with no strike are not reported at all – Validate lists only what had a jolt
         return out
     }
 
