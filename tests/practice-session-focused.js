@@ -20,6 +20,8 @@ const OUT = process.argv[2], ok = (m) => console.log('  ✓ ' + m);
     const widths = await page.$$eval('.ptwo .ptchip', (e) => e.map((x) => Math.round(x.getBoundingClientRect().width))); assert.ok(Math.max(...widths) - Math.min(...widths) <= 1, String(widths)); ok('equal widths ' + widths[0] + ' px');
     const fs = await page.$eval('#ptclock', (e) => parseFloat(getComputedStyle(e).fontSize)); assert.ok(fs <= 48, 'clock ' + fs); ok('smaller clock: ' + fs + ' px');
     await page.click('.ptwo [data-v="Speed"]'); await page.waitForTimeout(2300); await page.click('.ptwo [data-v="Tempo"]');
+    await page.waitForSelector('#toursheet .tour.tt'); assert.strictEqual(await page.textContent('#tourh'), 'Your putting tempo'); ok('v358: the tempo tour opens the first time Tempo is picked');
+    await page.click('#tourskip'); await page.waitForTimeout(150); assert.strictEqual(await page.$('#toursheet'), null);
     assert.strictEqual(await page.$$eval('.ptwo .ptchip.on', (e) => e.length), 1); assert.strictEqual(await page.$eval('.ptwo .ptchip.on', (e) => e.textContent), 'Tempo'); ok('one at a time: Tempo replaced Speed');
     assert.ok(await page.$('#pttempo')); const pt = await page.textContent('#pttempo'); assert.match(pt, /\d\.\d : 1/); assert.match(pt, /3 putts today/); ok('Tempo panel: ' + pt.replace(/\s+/g, ' ').trim().slice(0, 70));
     await page.waitForTimeout(1300);

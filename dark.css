@@ -6733,6 +6733,95 @@ html.dark body #toursheet .tourskip, html.dark body #toursheet .tourprev {
   border: 0;
   color: #cccbc7;
 }
+html.dark body .shead .shlink {
+  background: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  color: #95eca9;
+}
+html.dark body #toursheet .ttfoot {
+  color: #cccbc7 !important;
+}
+html.dark .ttanim {
+  background: #272623;
+}
+html.dark .ttws p {
+  color: #ececeb;
+}
+html.dark .ttws u {
+  background: #12862d;
+  color: #ffffff;
+}
+html.dark .ttw {
+  background: #6e6b63;
+  border: 3px solid #b6b4af;
+  color: #ffffff;
+}
+html.dark .ttw i {
+  background: #68665e;
+}
+html.dark .ttw i.on {
+  background: #12862d;
+}
+html.dark .ttw i.sel {
+  outline: 2px solid #97c459;
+}
+html.dark .ttw small {
+  color: #aeaca6;
+}
+html.dark .ttw .ttwr {
+  color: #bfdb99;
+}
+html.dark .ttphone {
+  background: #6c6a62;
+  border: 3px solid #b6b4af;
+  color: #ffffff;
+}
+html.dark .ttphone .ttm {
+  color: #aeaca6;
+}
+html.dark .ttphone .ttbig {
+  color: #90e6a6;
+}
+html.dark .ttphone .ttbig small {
+  color: #aeaca6;
+}
+html.dark .ttphone .ttl {
+  color: #aeaca6;
+}
+html.dark .ttphone .ttkey {
+  color: #aeaca6;
+}
+html.dark .ttcard {
+  background: #272623;
+  color: #e9e8e6;
+}
+html.dark .ttcard .ttm {
+  color: #cccbc7;
+}
+html.dark .ttcard .ttr {
+  color: #95eca9;
+}
+html.dark .ttcard .ttchips i {
+  background: #2d2c29;
+}
+html.dark .ttcard .ttchips i.on {
+  background: #12862d;
+  color: #ffffff;
+}
+html.dark .ttcard .ttpanel {
+  background: #6c6a62;
+  color: #ffffff;
+}
+html.dark .ttcard .ttpanel .ttm {
+  color: #aeaca6;
+}
+html.dark .ttcard .ttbig {
+  color: #90e6a6;
+}
+html.dark .ttcard .ttbig small {
+  color: #aeaca6;
+}
 html.dark .wmock {
   background: #0b0d0e;
   box-shadow: 0 0 0 5px #545b60, 0 10px 30px rgba(0,0,0,.45);

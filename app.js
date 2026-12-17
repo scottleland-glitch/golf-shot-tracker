@@ -87,6 +87,7 @@
     get watch() { return !!window.STROKEWISE_WATCH; }, tempoOn: function () { return tempoOn(); }, tempoPanel: function () { return ptTempoPanel(); } });
   // v356 (Scott): Putting › Working on › Tempo – the last putt from the watch (ratio, grade, its stroke over the target) and today's count, on the practice screen.
   function ptTempoPanel() {
+    tempoTourFirst(); // v358: the tour, the first time Tempo is picked in Practice
     var t0 = new Date(); t0.setHours(0, 0, 0, 0);
     var L = tStrokes().filter(function (x) { return x.kind !== 'reject' && x.hf && (x.at || x.t || 0) >= t0.getTime(); }), how = tempoAimGet().v;
     var head = '<span class="h"><span>Tempo · last putt</span><em>Open tempo ›</em></span>';
@@ -103,7 +104,7 @@
     var pts = function (V) { return V.map(function (v, k) { return (W * k / (n - 1)).toFixed(1) + ',' + (H - H * Math.max(0, v) / top).toFixed(1); }).join(' '); };
     return '<button class="pttempo" data-act="tlopen" id="pttempo">' + head + '<span class="m"><span><span class="r g' + gr.g + '">' + (M.ratio || 0).toFixed(1) + '<small> : 1</small></span><span class="g g' + gr.g + '">' + esc(gr.why) + '</span></span>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,' + H + ' ' + pts(tg) + ' ' + (W * (tg.length - 1) / (n - 1)).toFixed(1) + ',' + H + '" fill="#30d158" fill-opacity=".3"/><polyline points="' + pts(sp) + '" fill="none" stroke="' + ['#30d158', '#EF9F27', '#ff6b5a'][gr.g] + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></span>' +
-      '<span class="s">' + G.length + ' putt' + (G.length === 1 ? '' : 's') + ' today · ' + green + ' green (' + Math.round(100 * green / G.length) + '%) · avg ' + avg.toFixed(1) + ' : 1</span></button>';
+      '<span class="s">' + G.length + ' putt' + (G.length === 1 ? '' : 's') + ' today · ' + green + ' Good (' + Math.round(100 * green / G.length) + '%) · avg ' + avg.toFixed(1) + ' : 1</span></button>';
   }
   // v166 Short game test screens (shortgame-ui.js); the functions below are hoisted
   var SGTUI = SGTEST.ui({ SG: SG, view: view, tests: sgTests, saveTests: saveSgTests, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
@@ -312,7 +313,7 @@
     else if (view.screen === 'putting') el.innerHTML = PUTTUI.html(); // v325 putting analysis
     else if (view.screen === 'tempoval') el.innerHTML = TVUI.html(); // v327 (Beta) tempo vs video
     else if (view.screen === 'tempovals') el.innerHTML = TVUI.listHTML(); // v335 every validation session
-    else if (view.screen === 'tempolive') el.innerHTML = TLUI.html(); // v329 (Beta) tempo practice, live
+    else if (view.screen === 'tempolive') { tempoTourFirst(); el.innerHTML = TLUI.html(); } // v358: the tour the first time // v329 (Beta) tempo practice, live
     else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
     else if (view.screen === 'profile') { view.screen = 'archive'; el.innerHTML = archiveHTML(); } // v102: old Profile → Settings
     else if (view.screen === 'wedges') el.innerHTML = wedgesHTML();
@@ -2515,13 +2516,61 @@
     }
     return P;
   }
+  // ---- v358 (Scott): the putting tempo tour – Settings › Putting tempo › What's this?, and by itself the first time Tempo is opened in Practice
+  // (Working on › Tempo, or the live view). Five pages in the v242 tour sheet: the 2:1 idea (three putts drawn over the target), starting it on
+  // the watch, reading the phone's speed charts, rounds, and practice.
+  var TEMPO_TOUR = 'golfsg.tempotour.v1';
+  function tempoTourFirst() { try { if (localStorage.getItem(TEMPO_TOUR)) return; localStorage.setItem(TEMPO_TOUR, '1'); } catch (e) { return; } if (!view.tour) view.tour = { i: 0, kind: 'tempo' }; }
+  /** A speed trace as SVG points: back (TEMPOLIVE.backShape, peak 60% of the way back), through to the strike, a gradual follow-through. */
+  function ttCurve(x0, tb, tf, to, hb, hf, base, wob, ph) {
+    var P = [], pk = TEMPOLIVE.backShape(0.6), j = 0, add = function (x, h) { var w = wob && h > 3 ? wob * Math.sin(j * 0.7 + (ph || 0)) : 0; j++; P.push(x.toFixed(1) + ' ' + (base - h - w).toFixed(1)); };
+    for (var i = 0; i <= 30; i++) add(x0 + tb * i / 30, TEMPOLIVE.backShape(i / 30) / pk * hb);
+    for (var k = 1; k <= 16; k++) add(x0 + tb + tf * k / 16, Math.pow(Math.sin(Math.PI / 2 * k / 16), 2) * hf);
+    for (var m = 1; m <= 20; m++) add(x0 + tb + tf + to * m / 20, Math.pow(1 - m / 20, 1.4) * hf);
+    return 'M' + P.join(' L');
+  }
+  function ttWatch(inner) { return '<div class="ttw" aria-hidden="true">' + inner + '</div>'; }
+  function tempoTourPages() {
+    var model = ttCurve(15, 120, 60, 102, 42, 95, 120) + ' Z', putt = function (cls, d, col, x, y, txt) {
+      return '<path class="' + cls + '" pathLength="1" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.5"/><g class="' + cls + 'l"><circle cx="' + x + '" cy="' + y + '" r="4" fill="' + col + '"/><text x="18" y="30" fill="' + col + '" font-size="14" font-weight="700">' + txt + '</text></g>'; };
+    var anim = '<svg class="ttanim" viewBox="0 0 310 150" role="img" aria-label="Three putts drawn over the 2:1 target: a good one, one a bit quick through, one slow through">' +
+      '<line x1="10" y1="120" x2="305" y2="120" stroke="#888"/><path d="' + model + '" fill="#12862d" fill-opacity=".18"/>' +
+      '<line x1="195" y1="16" x2="195" y2="124" stroke="#888" stroke-dasharray="3 3"/><text x="195" y="12" text-anchor="middle" font-size="11" fill="#667">Strike</text>' +
+      '<text x="80" y="140" text-anchor="middle" font-size="11" fill="#667">Back</text><text x="170" y="140" text-anchor="middle" font-size="11" fill="#667">Through</text>' +
+      putt('ttg', ttCurve(15, 121, 60, 102, 40, 92, 120, 1.5, 0), '#12862d', 196, 27, '2.0:1 · Good') +
+      putt('tts', ttCurve(15, 133, 60, 92, 38, 88, 120, 1.5, 1), '#BA7517', 208, 31, '2.2:1 · A bit quick through') +
+      putt('ttq', ttCurve(15, 90, 64, 105, 56, 84, 120, 1.5, 2), '#E24B4A', 169, 36, '1.4:1 · Slow through') + '</svg>';
+    var mini = ttCurve(4, 42, 21, 38, 15, 36, 44), watches = '<div class="ttws">' +
+      '<div>' + ttWatch('<b class="ttwi">⛳</b><b>No round</b><i class="on">Practice</i><i class="sel">Tempo</i>') + '<p><u>1</u>Open Strokewise, tap Tempo</p></div>' +
+      '<div>' + ttWatch('<b>Tempo</b><span class="ttw2"><i class="on">My stroke</i><i>Tour</i></span><small>Just putt. 2 taps: counted · 1 tap: ready</small><i class="on sel">Start</i>') + '<p><u>2</u>Pick your stroke, tap Start</p></div>' +
+      '<div>' + ttWatch('<b class="ttwr">2.0<small> : 1</small></b><svg viewBox="0 0 110 50"><path d="' + mini + ' Z" fill="#12862d" fill-opacity=".35"/><path d="' + ttCurve(4, 42, 21, 38, 14, 34, 44, 0.8, 0) + '" fill="none" stroke="#97C459" stroke-width="1.6"/></svg><small>lower wrist to clear</small>') + '<p><u>3</u>Putt. Raise your wrist to see it</p></div></div>';
+    var diff = function (segs) { return '<svg viewBox="0 0 300 60">' + segs.map(function (s) { return '<path d="M' + s[0] + ' 30 C' + (s[0] + 10) + ' 30 ' + (s[0] + 14) + ' ' + (30 - s[2]) + ' ' + ((s[0] + s[1]) / 2) + ' ' + (30 - s[2]) + ' C' + (s[1] - 14) + ' ' + (30 - s[2]) + ' ' + (s[1] - 10) + ' 30 ' + s[1] + ' 30 Z" fill="' + (s[2] > 0 ? '#EF9F27' : '#378ADD') + '" fill-opacity=".85"/>'; }).join('') +
+      '<line x1="10" y1="30" x2="295" y2="30" stroke="#666"/><line x1="195" y1="2" x2="195" y2="58" stroke="#fff" stroke-dasharray="3 3" stroke-opacity=".6"/></svg>'; };
+    var phone = '<div class="ttphone"><p class="ttm">Check · stroke 7</p><p class="ttbig">2.0<small>:1</small> <em>Good</em></p><p class="ttl">Speed</p>' +
+      '<svg viewBox="0 0 300 100"><line x1="10" y1="92" x2="295" y2="92" stroke="#444"/><path d="' + ttCurve(15, 120, 60, 102, 34, 80, 92) + ' Z" fill="#30d158" fill-opacity=".22" stroke="#30d158" stroke-opacity=".4"/>' +
+      '<path d="' + ttCurve(15, 122, 60, 100, 32, 77, 92, 1.5, 0.5) + '" fill="none" stroke="#30d158" stroke-width="2.2"/><line x1="195" y1="4" x2="195" y2="96" stroke="#fff" stroke-dasharray="3 3" stroke-opacity=".6"/></svg>' +
+      '<p class="ttl">Speed difference (yours − target)</p>' + diff([[15, 66, -7], [66, 112, 7], [112, 154, -6], [154, 199, 10], [199, 292, -7]]) +
+      '<p class="ttkey"><i style="background:#EF9F27"></i>faster <i style="background:#378ADD"></i>slower</p>' +
+      '<p class="ttl" style="color:#ff6b5a">Slowing into ball</p>' + diff([[150, 184, 4], [184, 210, -16]]) + '</div>';
+    var round = '<div class="ttcard"><p class="ttm">Round review · Putting</p><p><b>31 putts</b> · 2 three-putts</p><p class="ttr">Stroke ratio <b>2.0:1</b></p><p class="ttm" style="margin-top:14px">My Game › Putting › Tempo by slope</p>' +
+      '<svg viewBox="0 0 240 70"><line x1="10" y1="35" x2="216" y2="35" stroke="#12862d" stroke-dasharray="3 3"/><text x="219" y="38" font-size="10" fill="#667">2.0</text>' +
+      [[30, 33, 'Up'], [90, 36, 'Flat'], [150, 41, 'Down'], [210, 30, 'Long']].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#12862d"/><text x="' + p[0] + '" y="64" text-anchor="middle" font-size="10" fill="#667">' + p[2] + '</text>'; }).join('') + '</svg></div>';
+    var prac = '<div class="ttcard"><p class="ttm">Start practice › Putting › Working on</p><p class="ttchips"><i>Start line</i><i>Speed</i><i class="on">Tempo</i></p>' +
+      '<div class="ttpanel"><p class="ttm">Tempo · last putt</p><p class="ttbig">2.0<small> : 1</small> <em>Good</em></p><p class="ttm">12 putts today · 7 Good (58%) · avg 2.0 : 1</p></div></div>';
+    return [
+      { html: anim, h: 'Your putting tempo', t: ['Your watch measures each stroke: the time going back and the time coming through to the strike.', 'Good putters take about twice as long going back as coming through. That’s 2:1, on every length and slope.'], foot: 'Green 1.9–2.1 · amber 1.8–2.2 · red outside' },
+      { html: watches, dark: true, h: 'Start on your watch', t: ['Open Strokewise on your watch, tap Tempo, pick My stroke or Tour stroke, then Start. Putt – raise your wrist to see the stroke.'], foot: 'In a round there’s nothing to start: your putts are measured in the background and shown after the round (Rules of Golf 4.3).' },
+      { html: phone, dark: true, h: 'On your phone', t: ['Speed shows two humps – back, then through – over the shaded target, peaking right at the strike.', 'Speed difference: orange is faster than the target, blue is slower. Into the ball you want orange or nothing. Blue just before the strike is slowing into the ball – a decel.'], foot: 'Smooth everywhere and building to the strike: that’s stroking the putt.' },
+      { html: round, h: 'During rounds', list: ['Wear your watch, phone in your pocket – every putt is measured.', 'Two taps: putt caught. One tap: ready for the next.', 'The ratio is saved with the putt – Round review shows Stroke ratio.', 'My Game › Putting › Tempo by slope shows if your tempo changes uphill, downhill or on long putts.'], foot: 'Turn it off with Stroke dynamics in rounds.' },
+      { html: prac, h: 'Find your tempo', list: ['Start practice › Putting, then pick Tempo under Working on.', 'After each putt your watch shows the stroke over the target. Lower your wrist and it clears.', 'Your phone keeps score for the session: putts today, how many were Good, and your average ratio.', 'Keep putting until a Good tempo feels automatic. Then take it to the course.'] }];
+  }
   function tourSheet() {
     var o = document.getElementById('toursheet'); if (o) o.remove();
-    if (!view.tour || document.querySelector('#cosheets .cssheet, #prsheets .cssheet')) return; /* another sheet first (e.g. Share with Coach) – the tour waits */ var P = tourPages(playerName()), i = Math.max(0, Math.min(view.tour.i || 0, P.length - 1)), p = P[i], last = i === P.length - 1;
-    var pic = p.watch ? watchMockHTML(scoreOnly()) : '<img src="tour/' + p.img + '.webp" alt="" width="390" height="700">';
-    document.body.insertAdjacentHTML('beforeend', '<div id="toursheet"><div class="csback tourback"></div><div class="cssheet tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourh">' +
-      '<div class="tourpic' + (p.watch ? ' watch' : '') + (p.wide ? ' wide' : '') + '">' + pic + '</div><div class="tourbody"><h3 id="tourh">' + esc(p.h) + '</h3>' +
-      (p.steps ? '<ol class="toursteps">' + p.steps.map(function (s) { var a = s.split(' – '); return '<li><b>' + esc(a[0]) + '</b> ' + esc(a[1]) + '</li>'; }).join('') + '</ol>' : '<p>' + esc(p.t) + '</p>') +
+    if (!view.tour || document.querySelector('#cosheets .cssheet, #prsheets .cssheet')) return; /* another sheet first (e.g. Share with Coach) – the tour waits */ var tt = view.tour.kind === 'tempo', P = tt ? tempoTourPages() : tourPages(playerName()), i = Math.max(0, Math.min(view.tour.i || 0, P.length - 1)), p = P[i], last = i === P.length - 1;
+    var pic = p.html ? p.html : p.watch ? watchMockHTML(scoreOnly()) : '<img src="tour/' + p.img + '.webp" alt="" width="390" height="700">'; // v358: the tempo tour draws its pictures
+    document.body.insertAdjacentHTML('beforeend', '<div id="toursheet"><div class="csback tourback"></div><div class="cssheet tour' + (tt ? ' tt' : '') + '" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourh">' +
+      '<div class="tourpic' + (p.watch || p.dark ? ' watch' : '') + (p.wide ? ' wide' : '') + '">' + pic + '</div><div class="tourbody"><h3 id="tourh">' + esc(p.h) + '</h3>' +
+      (tt ? (p.list ? '<ul class="ttlist">' + p.list.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '') + (p.t || []).map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + (p.foot ? '<p class="ttfoot">' + esc(p.foot) + '</p>' : '') : p.steps ? '<ol class="toursteps">' + p.steps.map(function (s) { var a = s.split(' – '); return '<li><b>' + esc(a[0]) + '</b> ' + esc(a[1]) + '</li>'; }).join('') + '</ol>' : '<p>' + esc(p.t) + '</p>') +
       '<div class="tourdots" aria-label="Page ' + (i + 1) + ' of ' + P.length + '">' + P.map(function (x, k) { return '<i' + (k === i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
       '<div class="tourbtns">' + (last ? '<span></span>' : '<button class="tourskip" id="tourskip" data-act="tourskip">Skip</button>') +
       (i ? '<button class="tourprev" id="tourprev" data-act="tourstep" data-v="-1">Back</button>' : '') +
@@ -3563,7 +3612,7 @@
       return '<div class="tprow"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="w" style="width:' + (w || 0) + '%"></u></i><i><u class="o" style="width:' + (o || 0) + '%"></u></i><b>' + (o == null ? '–' : o + '%') + '</b></div>'; }).join('');
     return '<div class="glass tpcard" id="tpcard"><div class="tphead"><b>Tempo</b><button class="primary" data-act="tlopen" id="tlopen">Live view ›</button></div>' +
       '<p class="tpsub">Start Tempo on your watch and just putt – each putt shows on the watch, and here (or on a TV) a moment later. Pick My stroke or Tour stroke there or here.</p>' +
-      (rows ? '<div class="tplegend"><span><u class="o"></u>green putts · average ratio</span></div>' + rows : '') + '</div>'; // v344: no more follow-the-buzz sessions
+      (rows ? '<div class="tplegend"><span><u class="o"></u>Good putts · average ratio</span></div>' + rows : '') + '</div>'; // v344: no more follow-the-buzz sessions
   }
   function tempoSetHTML() {
     var on = tempoOn(), rnd = tempoRoundOn(), L = tempoLog().filter(function (x) { return x.kind !== 'validate'; }), VS = tempoLog().filter(function (x) { return x.kind === 'validate'; }), last = L[L.length - 1], rows = [
@@ -3572,7 +3621,7 @@
     if (on) {
       var avg = function (H) { return H.length ? (H.reduce(function (t, x) { return t + x.r; }, 0) / H.length).toFixed(1) + ':1' : '–'; };
       if (last && last.kind === 'check') { var CH = last.hits || [], cg = CH.filter(function (x) { return x.g === 0; }).length; // v344
-        rows.push(setRow('Last tempo session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: CH.length + ' putts · ' + cg + ' green · average ' + avg(CH) })); }
+        rows.push(setRow('Last tempo session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: CH.length + ' putts · ' + cg + ' Good · average ' + avg(CH) })); }
       else if (last) { var H = last.hits || [], tap = H.filter(function (x) { return x.tap; }), off = H.filter(function (x) { return !x.tap; }), beat = H.filter(function (x) { return x.beat; }).length;
         rows.push(setRow('Last trainer session', esc(last.day || ''), '', { noChev: true, id: 'settemplast', sub: H.length + ' strokes · ' + beat + ' on the beat · with taps ' + avg(tap) + ' · without ' + avg(off) +
           (last.jit ? ' · buzz timing ±' + last.jit.avg + ' ms (worst ' + last.jit.max + ')' : '') })); }
@@ -3580,7 +3629,7 @@
       if (!VS.length) rows.push(setRow('Validation', '', '', { noChev: true, id: 'settvnone', sub: 'Starts on the watch: Strokewise › Practice › Tempo › Validate · no buzzes. Saved sessions show here to compare with video.' })); // v330
     }
     if (rnd) rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Tempo by slope' })); // v352
-    return setGrp('Putting tempo', rows, 'settempo-grp'); // v357: out of Beta – on by default
+    return setGrp('Putting tempo <button class="shlink" data-act="tempotour" id="tempotour">What’s this?</button>', rows, 'settempo-grp'); // v358: the tour // v357: out of Beta – on by default
   }
   function setGrp(head, rows, id) { rows = rows.filter(Boolean); return rows.length ? (head ? '<p class="shead">' + head + '</p>' : '') + '<div class="sgrp"' + (id ? ' id="' + id + '"' : '') + '>' + rows.join('') + '</div>' : ''; }
   function archiveHTML() {
@@ -7343,6 +7392,7 @@
       case 'tourstep': if (view.tour) { view.tour.i = Math.max(0, (view.tour.i || 0) + Number(v)); render(); } return;
       case 'tourskip': view.tour = null; render(); return;
       case 'tourgo': view.tour = { i: 0 }; render(); return;
+      case 'tempotour': try { localStorage.setItem(TEMPO_TOUR, '1'); } catch (e) {} view.tour = { i: 0, kind: 'tempo' }; render(); return; // v358
       case 'setname': setName((document.getElementById('pname') || {}).value); if (view.setSub === 'name' && !view.editName) { view.setSub = null; render(); } return;
       case 'setsub': view.setSub = v || null; view.editName = v === 'name'; view.notice = null; render(); window.scrollTo(0, 0); if (v === 'name') { var pi0 = document.getElementById('pname'); if (pi0) pi0.focus(); } return; // v315: a Settings detail page
       case 'editname': if (view.screen === 'archive') view.setSub = 'name'; view.editName = true; render(); var pi = document.getElementById('pname'); if (pi) pi.focus(); return;

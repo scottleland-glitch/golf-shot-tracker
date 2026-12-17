@@ -3339,6 +3339,38 @@ html body #toursheet .toursteps { margin: 2px 0 0; padding-left: 20px; line-heig
 html body #toursheet .tourdots { display: flex; gap: 6px; justify-content: center; margin: 14px 0 10px; } html body #toursheet .tourdots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(0,0,0,.18); } html body #toursheet .tourdots i.on { background: #1f6b43; width: 18px; border-radius: 4px; }
 html body #toursheet .tourbtns { display: flex; align-items: center; gap: 10px; } html body #toursheet .tourbtns .tournext { flex: 1; margin: 0; }
 html body #toursheet .tourskip, html body #toursheet .tourprev { background: none; border: 0; font: inherit; font-weight: 600; color: #5b6770; padding: 10px 6px; }
+/* v358: the putting tempo tour (Settings › Putting tempo › What's this?) */
+html body .shead:has(.shlink) { display: flex; justify-content: space-between; align-items: baseline; }
+html body .shead .shlink { float: none; width: auto; min-height: 0; height: auto; margin: 0; background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0; padding: 0 2px; font: inherit; font-size: 14px; font-weight: 600; color: #12862d; text-decoration: underline; text-transform: none; letter-spacing: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html body #toursheet .tour.tt .tourpic { align-items: center; padding: 12px; }
+html body #toursheet .tour.tt .tourbody { max-height: 56%; overflow-y: auto; }
+html body #toursheet .tour.tt .tourbody p { margin: 0 0 8px; font-size: 15px; }
+html body #toursheet .ttfoot { color: #5b6770 !important; font-size: 13.5px !important; }
+html body #toursheet .ttlist { margin: 2px 0 8px; padding-left: 20px; line-height: 1.4; font-size: 15px; } html body #toursheet .ttlist li { margin: 4px 0; }
+.ttanim { width: 100%; max-width: 360px; background: #fff; border-radius: 16px; padding: 8px 4px 0; }
+.ttanim .ttg, .ttanim .tts, .ttanim .ttq { stroke-dasharray: 1; stroke-dashoffset: 1; animation: 12s linear infinite; }
+.ttanim .ttg { animation-name: ttg; } .ttanim .tts { animation-name: tts; } .ttanim .ttq { animation-name: ttq; }
+.ttanim .ttgl, .ttanim .ttsl, .ttanim .ttql { opacity: 0; animation: 12s infinite; } .ttanim .ttgl { animation-name: ttgl; } .ttanim .ttsl { animation-name: ttsl; } .ttanim .ttql { animation-name: ttql; }
+@keyframes ttg { 0% { stroke-dashoffset: 1; opacity: 1 } 20% { stroke-dashoffset: 0 } 31% { opacity: 1 } 33%, 100% { opacity: 0; stroke-dashoffset: 0 } }
+@keyframes tts { 0%, 33% { stroke-dashoffset: 1; opacity: 1 } 53% { stroke-dashoffset: 0 } 64% { opacity: 1 } 66%, 100% { opacity: 0; stroke-dashoffset: 0 } }
+@keyframes ttq { 0%, 66% { stroke-dashoffset: 1; opacity: 1 } 86% { stroke-dashoffset: 0 } 97% { opacity: 1 } 100% { opacity: 0; stroke-dashoffset: 0 } }
+@keyframes ttgl { 0%, 19% { opacity: 0 } 22%, 31% { opacity: 1 } 33%, 100% { opacity: 0 } }
+@keyframes ttsl { 0%, 52% { opacity: 0 } 55%, 64% { opacity: 1 } 66%, 100% { opacity: 0 } }
+@keyframes ttql { 0%, 85% { opacity: 0 } 88%, 97% { opacity: 1 } 100% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .ttanim .ttg { animation: none; stroke-dashoffset: 0; } .ttanim .ttgl { animation: none; opacity: 1; } .ttanim .tts, .ttanim .ttq, .ttanim .ttsl, .ttanim .ttql { animation: none; opacity: 0; } }
+.ttws { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 380px; }
+.ttws p { color: #e8efe9; font-size: 11.5px; line-height: 1.3; text-align: center; margin: 6px 0 0; } .ttws u { display: inline-block; text-decoration: none; width: 16px; height: 16px; border-radius: 50%; background: #12862d; color: #fff; font-size: 10px; line-height: 16px; margin-right: 3px; }
+.ttw { background: #000; border: 3px solid #555; border-radius: 22px; aspect-ratio: 0.82; padding: 9px 7px; box-sizing: border-box; color: #fff; font: 600 10px -apple-system, system-ui, sans-serif; display: flex; flex-direction: column; gap: 4px; }
+.ttw i { display: block; font-style: normal; text-align: center; border-radius: 8px; padding: 4px 2px; background: #333; } .ttw i.on { background: #12862d; } .ttw i.sel { outline: 2px solid #97C459; }
+.ttw .ttwi { text-align: center; font-size: 14px; } .ttw small { color: #aaa; font-size: 8.5px; font-weight: 500; line-height: 1.25; } .ttw .ttw2 { display: flex; gap: 3px; } .ttw .ttw2 i { flex: 1; font-size: 8.5px; }
+.ttw .sel:last-child { margin-top: auto; } .ttw .ttwr { text-align: center; font-size: 18px; color: #97C459; } .ttw .ttwr small { font-size: 10px; }
+.ttphone { width: 100%; max-width: 340px; background: #0d1112; border: 3px solid #444; border-radius: 22px; padding: 10px 12px; box-sizing: border-box; color: #fff; }
+.ttphone p { margin: 0 !important; } .ttphone .ttm { color: #aaa; font-size: 11px; } .ttphone .ttbig { font-size: 24px; font-weight: 700; color: #30d158; } .ttphone .ttbig small { color: #aaa; font-size: 13px; } .ttphone .ttbig em { font-style: normal; font-size: 13px; }
+.ttphone .ttl { color: #aaa; font-size: 10.5px; margin-top: 4px !important; } .ttphone svg { width: 100%; display: block; } .ttphone .ttkey { font-size: 10.5px; color: #aaa; } .ttphone .ttkey i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 6px; }
+.ttcard { width: 100%; max-width: 340px; background: #fff; border-radius: 16px; padding: 14px 16px; box-sizing: border-box; color: #17301f; font-size: 15px; }
+.ttcard p { margin: 0 0 4px; } .ttcard .ttm { color: #5b6770; font-size: 12px; } .ttcard .ttr { color: #12862d; font-weight: 600; } .ttcard svg { width: 100%; }
+.ttcard .ttchips { display: flex; gap: 6px; margin: 6px 0 10px; } .ttcard .ttchips i { flex: 1; font-style: normal; text-align: center; padding: 8px 2px; border-radius: 10px; background: #eef1ec; font-size: 13px; font-weight: 600; } .ttcard .ttchips i.on { background: #12862d; color: #fff; }
+.ttcard .ttpanel { background: #0d1112; color: #fff; border-radius: 12px; padding: 10px 12px; } .ttcard .ttpanel .ttm { color: #aaa; } .ttcard .ttbig { font-size: 26px; font-weight: 700; color: #30d158; margin: 0; } .ttcard .ttbig small { font-size: 13px; color: #aaa; } .ttcard .ttbig em { font-style: normal; font-size: 14px; }
 .wmock { position: relative; width: 168px; height: 200px; border-radius: 46px; background: #0b0d0e; box-shadow: 0 0 0 5px #545b60, 0 10px 30px rgba(0,0,0,.45); padding: 14px; box-sizing: border-box; }
 .wmcrown { position: absolute; right: -11px; top: 48px; width: 7px; height: 30px; border-radius: 3px; background: #7c8489; } .wmbtn { position: absolute; right: -9px; top: 100px; width: 5px; height: 36px; border-radius: 3px; background: #5f666b; }
 .wmface { color: #fff; font: 600 11px -apple-system, system-ui, sans-serif; height: 100%; display: flex; flex-direction: column; }
