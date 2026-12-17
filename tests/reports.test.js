@@ -36,8 +36,8 @@ test('coach report: three pages – playing, short game and putting, training', 
   L.forEach(p => { const pages = R.coach(X, p); assert.strictEqual(pages.length, 3); sound(pages, p.id); });
   const [a, s2, b] = R.coach(X, L[0]).map(P => words(P).join('\n'));
   for (const s of ['For the next lesson', 'Strokes gained a round', 'Approach, by distance', 'change', 'My Game', 'Irons 100+', 'Lag putts', 'Proximity to the pin', '30–60 yd', '60–100 yd', '100 yd +']) assert.ok(a.includes(s), 'playing has ' + s);
-  for (const s of ['Speed by slope', 'Uphill', 'Flat', 'Downhill', '4–8\'', '15–30\'', 'Putting, by distance', 'Around the green', 'Made from 3–5\'', 'Putting tempo', 'Short game test', 'Scratch men']) assert.ok(s2.includes(s), 'short game page has ' + s);
-  assert.ok(!/Putting, by distance|Short game test|Speed by slope/.test(a + b), 'short game and putting are on their own page');
+  for (const s of ['Speed by slope', 'Uphill', 'Flat', 'Downhill', '4–8\'', '15–30\'', 'Chips', 'Chip proximity', '10–20 yd', 'Bunker', 'Made from 3–5\'', 'Putting tempo', 'Short game test', 'Scratch men']) assert.ok(s2.includes(s), 'short game page has ' + s);
+  assert.ok(!/Chip proximity|Short game test|Speed by slope/.test(a + b), 'short game and putting are on their own page');
   for (const s of ['Practice by week', 'Lost vs practiced', 'What was practiced', 'Gate drill, medium', 'Homework and plan', 'Practice plan now']) assert.ok(b.includes(s), 'training has ' + s);
   assert.match(b, /Since the Nov 1[01] lesson/);
 });
@@ -49,6 +49,11 @@ test('proximity: three distances, feet, the same spots for the benchmark; lay-up
   const s = (dist, end, x) => Object.assign({ cat: 'approach', start: { lie: 'fairway', dist }, end }, x || {}), S = { holes: [{ done: true, shots: [s(40, { lie: 'green', dist: 10 }), s(59, { lie: 'rough', dist: 10 }), s(60, { lie: 'holed', dist: 0 }), s(100, { lie: 'green', dist: 30 }), s(210, { lie: 'fairway', dist: 80 }), s(150, { lie: 'green', dist: 24 }), s(150, { lie: 'green', dist: 24 }, { penStrokes: 1 }), s(80, { lie: 'green', dist: 5 }, { layup: true })] }] };
   assert.deepStrictEqual(R.proximity([S], SG, 'scm', () => 20).map(q => [q.shots, q.ft, q.par]), [[2, 20, 20], [1, 0, 20], [2, 27, 20]]);
   const p = F.make({ now: NOW }), real = R.proximity(p.rounds.slice(0, 5).map(r => SG.summarize(r, 'scm')), SG, 'scm', INSIGHTS.parLeaveFt); real.forEach(q => assert.ok(q.shots > 0 && q.par > 5 && q.par < 80, JSON.stringify(q)));
+});
+test('chip proximity: average distance left by distance, with strokes gained; penalties left out, off the green counts 3 ft a yard', () => {
+  const s = (cat, dist, end, x) => Object.assign({ cat, sg: 0.1, start: { lie: 'rough', dist }, end }, x || {}), g = d => ({ lie: 'green', dist: d }), S = { holes: [{ done: true, shots: [s('short', 8, g(4)), s('short', 10, { lie: 'holed', dist: 0 }), s('short', 11, g(6)), s('short', 20, { lie: 'rough', dist: 4 }), s('short', 25, g(9), { penStrokes: 1 }), s('bunker', 15, g(12)), s('short', 9, g(50), { layup: true })] }] };
+  assert.deepStrictEqual(R.aroundGreen([S], SG, 'scm', () => 7).map(q => [q.shots, q.left, q.ft, q.par]), [[2, 2, 2, 7], [2, 2, 9, 7], [1, 0, null, null], [1, 1, 12, 7]]);
+  const p = F.make({ now: NOW }), real = R.aroundGreen(p.rounds.slice(0, 5).map(r => SG.summarize(r, 'scm')), SG, 'scm', INSIGHTS.parLeaveFt); real.forEach(q => assert.ok(q.left > 0 && q.par > 2 && q.par < 25, JSON.stringify(q)));
 });
 test('coach report: holds together for 24 players, and when things are missing', () => {
   for (let s = 1; s <= 24; s++) { const X = ctx(F.make({ now: NOW, seed: s * 131, rounds: 4 + s })); R.periods(X, NOW).forEach(p => { sound(R.coach(X, p), 'seed ' + s + ' ' + p.id); sound(R.coach(Object.assign({}, X, { college: true }), p), 'college ' + s + ' ' + p.id); }); }

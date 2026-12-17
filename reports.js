@@ -246,11 +246,17 @@
       P.para(x, t + h + 33, !g.n ? 'No putts.' : bad ? bad.name + ' finishes ' + r1(bad.avg) + '\' ' + (bad.avg > 0 ? 'long' : 'short') + ' on average.' : g.inZone + ' of ' + g.n + ' on target.', w, { s: 13, lh: 17, max: 2, c: bad ? C.loss : C.mute }); });
     return y + 18 + h + 33 + 17 + 8;
   }
-  var CH = [{ n: 'Chips 0–10 yd', lo: -1, hi: 10 }, { n: 'Chips 10–20 yd', lo: 10, hi: 20 }, { n: 'Chips 20–30 yd', lo: 20, hi: 1e9 }, { n: 'Bunker', bunker: 1 }];
-  function aroundGreen(sums) { // strokes gained around the green, by distance, and from greenside bunkers
-    var holes = sum(sums, nH), L = CH.map(function (b) { return { n: b.n, shots: 0, sg: 0 }; });
-    sums.forEach(function (S) { S.holes.forEach(function (a) { if (!a || !a.done || a.off || !a.shots) return; a.shots.forEach(function (s) { if (s.layup) return; if (s.cat === 'bunker') { L[3].shots++; L[3].sg += s.sg; } else if (s.cat === 'short') for (var i = 0; i < 3; i++) if (s.start.dist > CH[i].lo && s.start.dist <= CH[i].hi) { L[i].shots++; L[i].sg += s.sg; return; } }); }); });
-    L.forEach(function (x) { x.per = x.shots && holes ? x.sg / holes * 18 : null; }); return L;
+  var CH = [{ n: '0–10 yd', lo: -1, hi: 10 }, { n: '10–20 yd', lo: 10, hi: 20 }, { n: '20–30 yd', lo: 20, hi: 1e9 }, { n: 'Bunker', bunker: 1 }];
+  function aroundGreen(sums, SG, bl, par) { // chips by distance, and greenside bunkers: strokes gained a round, and (given par) the average distance left
+    var holes = sum(sums, nH), L = CH.map(function (b) { return { n: b.n, shots: 0, sg: 0, left: 0, ft: 0, par: 0 }; }), add = function (q, s) { q.shots++; q.sg += s.sg; if (!par || s.ob || s.penStrokes > 0) return; q.left++; q.ft += s.end.lie === 'holed' ? 0 : s.end.lie === 'green' ? s.end.dist : s.end.dist * 3; q.par += par(SG, s, bl); };
+    sums.forEach(function (S) { S.holes.forEach(function (a) { if (!a || !a.done || a.off || !a.shots) return; a.shots.forEach(function (s) { if (s.layup) return; if (s.cat === 'bunker') add(L[3], s); else if (s.cat === 'short') for (var i = 0; i < 3; i++) if (s.start.dist > CH[i].lo && s.start.dist <= CH[i].hi) { add(L[i], s); return; } }); }); });
+    L.forEach(function (x) { x.per = x.shots && holes ? x.sg / holes * 18 : null; x.ft = x.left ? x.ft / x.left : null; x.par = x.left ? x.par / x.left : null; }); return L;
+  }
+  function chipProx(P, x, y, w, now, was, rh) { // the same rows as the bars beside it: bar = average distance left, grey = the time before, black mark = the benchmark
+    var x1 = x + w - 62, mx = Math.max.apply(null, [10].concat(now.map(function (q) { return Math.max(q.ft || 0, q.par || 0); }), (was || []).map(function (q) { return q.ft || 0; }))), K = (x1 - x) / mx;
+    now.forEach(function (q, i) { var m = y + rh / 2, u = was && was[i].left ? was[i] : null; y += rh; if (!q.left) { P.t(x + w, m + 5, '–', { s: 13, c: C.mute, a: 'r' }); return; }
+      var k = q.ft <= q.par * 1.05 ? C.gain : q.ft >= q.par * 1.25 ? C.loss : C.axis; P.box(x, m - 8, Math.max(2, q.ft * K), 10, k, 2); if (u) P.box(x, m + 4, Math.max(2, u.ft * K), 5, '#c3cbc5', 2); P.line(x + q.par * K, m - 11, x + q.par * K, m + 11, C.ink, 2);
+      P.t(x + w - 32, m + 5, Math.round(q.ft) + '\'', { s: 14, b: 1, c: k === C.axis ? C.ink : k, a: 'r' }); P.t(x + w, m + 5, '(' + Math.round(q.par) + '\')', { a: 'r' }); });
   }
 
   // ---------- the round report ----------
@@ -402,13 +408,13 @@
         y = Q.head(70, 'Putting ' + word(put) + ' a round. Around the green ' + word(arg) + '.', all ? all.q.name + ' putts from ' + all.g.name.replace(' ft', '\'') + ' finish ' + r1(all.q.avg) + '\' ' + (all.q.avg > 0 ? 'long' : 'short') + ' on average, the biggest speed miss.' : A.putts ? 'No slope or distance shows a clear speed miss.' : '', 24) + 16;
         var old = function (v, f) { return v == null ? '' : f(v) + ' ' + inW; }, pc0 = function (v) { return Math.round(v) + '%'; }, tl2 = [['Putts a round', A.holes ? r1(A.puttsRound) : '–', old(AO && AO.puttsRound, r1)], ['3-putts a round', A.holes ? r1(A.threeRound) : '–', old(AO && AO.threeRound, r1)], ['Made from 3–5\'', A.made35.n ? pc0(A.made35.pct) : '–', old(AO && AO.made35.pct, pc0)], ['Lags inside 3\'', A.lag.n ? pc0(A.lag.in3Pct) : '–', old(AO && AO.lag.in3Pct, pc0)], ['Up and down', pct(ud), uo[1] ? pct(uo) + ' ' + inW : '']];
         if (TP) tl2.push(['Putting tempo', TP.r.toFixed(1) + ' : 1', 'goal 2 : 1']);
-        y = Q.tiles(y, tl2) + 18; var h2w = (CW - 36) / 2, D2 = byDist(N.sums); Q.h2(M, y + 13, 'Putting, by distance', h2w, 'strokes gained a round'); Q.h2(M + h2w + 36, y + 13, 'Around the green', h2w, 'strokes gained a round');
-        bars(Q, M, y + 22, h2w, D2.pt, 23); bars(Q, M + h2w + 36, y + 22, h2w, aroundGreen(N.sums), 23, 104); y += 22 + 115 + 20;
+        y = Q.tiles(y, tl2) + 18; var D2 = byDist(N.sums), par2 = X.INSIGHTS.parLeaveFt, w1 = 206, x2 = M + w1 + 26, w2 = 232, x3 = x2 + w2 + 24, w3 = W - M - x3, AG = aroundGreen(N.sums, X.SG, X.bl, par2), AGO = O && O.sums.length ? aroundGreen(O.sums, X.SG, X.bl, par2) : null; Q.h2(M, y + 13, 'Putting', w1, 'strokes gained a round'); Q.h2(x2, y + 13, 'Chips', w2, 'strokes gained a round'); Q.h2(x3, y + 13, 'Chip proximity', w3); Q.t(W - M, y + 13, bn2, { a: 'r' }); Q.line(W - M - tw(bn2, 12) - 6, y + 3, W - M - tw(bn2, 12) - 6, y + 15, C.ink, 2);
+        bars(Q, M, y + 22, w1, D2.pt, 23, 58); bars(Q, x2, y + 22, w2, AG, 28.75, 72); chipProx(Q, x3, y + 22, w3, AG, AGO, 28.75); y += 22 + 115 + 20;
         if (A.ranges.some(function (g) { return g.id !== 'tap' && g.n; })) { Q.h2(M, y + 13, 'Speed by slope', CW); var kx2 = W - M; Q.t(kx2, y + 13, 'average', { a: 'r' }); kx2 -= tw('average', 12) + 6; Q.line(kx2, y + 3, kx2, y + 15, C.ink, 2.2); kx2 -= 14; Q.t(kx2, y + 13, 'target', { a: 'r' }); kx2 -= tw('target', 12) + 16; Q.box(kx2, y + 4, 11, 10, C.zone); kx2 -= 12; Q.t(kx2, y + 13, 'each dot is where a putt finished', { a: 'r' }); y = slopePanels(Q, y + 22, A, A.ranges.some(function (g) { return g.rows[3] && g.rows[3].n; }) ? 38 : 48) + 8; }
       } else y = Q.head(70, 'Short game test', 'No rounds with every shot in this time frame.', 24) + 18;
       if (TS) { var n = TS.rows.length, r2 = Math.max(20, Math.min(30, (1000 - y - 18) / n)); testTable(Q, y, TS, B, Math.min(n, Math.floor((1000 - y - 18) / r2)), r2); }
       else { Q.h2(M, y + 13, 'Short game test', CW); Q.para(M, y + 34, 'No finished test yet. It takes about 45 minutes and shows which short game shots to work on.', CW, { s: 13 }); }
-      Q.foot((A ? 'Lags = first putts from 20\' and over. ' : '') + (TS ? 'Short game test: ' + (TS.inside ? '' : 'none in this time frame, the last one is shown. ') + (TS.prevT ? 'compared with the one before it.' : 'this is the first one.') : ''), '2 of ' + total); return Q;
+      Q.foot((A ? 'Lags = first putts from 20\' and over. Chip proximity = average distance left' + (O ? ', gray = ' + (inW === 'before' ? 'before' : inW.replace(/^in /, '')) : '') + '. ' : '') + (TS ? (TS.inside ? '' : 'Last test shown, none in this time frame.') : ''), '2 of ' + total); return Q;
     }
 
     function tempo(N2, X2) { var f = function (L) { return X2.PUTT.tempoStats(X2.PUTT.collect(L.map(function (q) { return q.r; }), X2.SG, X2.bl).putts); }, t = N2.all.length ? f(N2.all) : { n: 0 }; if (t.n < 5) return null; var o = O ? f(O.all) : { n: 0 }, b = mean(t.putts.map(function (q) { return q.tp.b; })); return { r: t.ratio, was: o.n >= 5 ? o.ratio : null, d: 'Backstroke ' + b.toFixed(2) + ' s. ' + (t.steady ? 'Steady' : 'Changes') + ' from putt to putt. ' + t.n + ' putts recorded.' }; }
@@ -451,6 +457,6 @@
   }
   function fileName(kind, who, tag) { var w = function (s) { return String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return ['Strokewise', kind, w(who), w(tag)].filter(Boolean).join('-') + '.pdf'; }
 
-  var API = { W: W, H: H, M: M, round: round, coach: coach, periods: periods, defaultPeriod: defaultPeriod, svg: svg, pdf: pdf, fileName: fileName, textWidth: tw, wrap: wrap, proximity: proximity, byDist: byDist, upDown: upDown, testOf: testOf };
+  var API = { W: W, H: H, M: M, round: round, coach: coach, periods: periods, defaultPeriod: defaultPeriod, svg: svg, pdf: pdf, fileName: fileName, textWidth: tw, wrap: wrap, proximity: proximity, aroundGreen: aroundGreen, byDist: byDist, upDown: upDown, testOf: testOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.REPORTS = API;
 })(this);
