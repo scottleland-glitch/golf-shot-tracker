@@ -162,5 +162,13 @@ function playingAs(rows, k) { return SG.rowStrokes(rows.slice(0, k + 1)); }
   assert.strictEqual(W.buildState(b.r, []).holes.find(h => h.i === 0).rows[1].rd, 'up-l');
   ok('putter off the green kept on the stroke; read kept on a green putt (missed or holed), changed on edit, sent back in the state; ignored off the green and when junk'); }
 
+// ---- v360: a putt caught on the watch's Putt screen goes on putt k's row at once (kept if the finish is entered on the phone) ----
+{ const r = round(mk([R('tee', 400), R('fairway', 150), R('green', 18)]));
+  const pt = JSON.stringify({ b: 0.7, f: 0.35, r: 2, sz: 12, src: 'impact', n: 1 });
+  assert.strictEqual(W.puttTempo(r, { hole: 0, k: 2, pt }), true); assert.strictEqual(r.holes[0].rows[2].tp.r, 2);
+  assert.strictEqual(W.puttTempo(r, { hole: 0, k: 2, pt }), false, 'kept, not replaced');
+  assert.strictEqual(W.puttTempo(r, { hole: 0, k: 1, pt }), false, 'not a putt'); assert.ok(!r.holes[0].rows[1].tp);
+  assert.strictEqual(W.puttTempo(r, { hole: 0, k: 7, pt }), false); assert.strictEqual(W.puttTempo(r, { hole: 0, k: 2, pt: 'junk' }), false);
+  ok('puttTempo: the caught stroke on the putt row; not off the green, not twice, not junk'); }
 if (process.argv.includes('--write-vectors')) { fs.writeFileSync(path.join(__dirname, 'fixtures/watch-vectors.json'), JSON.stringify(VEC, null, 1) + '\n'); console.log('  wrote tests/fixtures/watch-vectors.json (' + VEC.length + ' scenarios)'); }
 console.log('watch-core: all passed');

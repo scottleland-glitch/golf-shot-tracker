@@ -523,7 +523,7 @@ struct PuttScreen: View {
             guard !caught else { return }
             since = TempoEngine.now()
             TempoEngine.shared.armPutt()
-            store.sendPuttState("listen", hole: draft.hole)
+            store.sendPuttState("listen", hole: draft.hole, k: draft.k)
         }
         .onReceive(eng.$lastStroke) { s in
             guard let s = s, !caught, !moved, s.hit > since else { return }
@@ -537,7 +537,7 @@ struct PuttScreen: View {
         x.tp = TempoEngine.shared.takePutt()
         if x.tp == nil { x.noTp = true }
         WKInterfaceDevice.current().play(.success)
-        store.sendPuttState(x.tp == nil ? "skip" : "caught", hole: draft.hole)
+        store.sendPuttState(x.tp == nil ? "skip" : "caught", hole: draft.hole, k: draft.k, stroke: x.tp)
         let here = Route.putt(draft)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             guard !moved, nav.path.last == here else { return }
@@ -550,7 +550,7 @@ struct PuttScreen: View {
         moved = true
         var x = draft
         x.noTp = true
-        store.sendPuttState("skip", hole: draft.hole)
+        store.sendPuttState("skip", hole: draft.hole, k: draft.k)
         nav.push(.lie(x))
     }
 }

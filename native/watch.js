@@ -114,6 +114,10 @@
       }
       if (e.type === 'pstate') { // v360: the watch's "Putt" screen (listen | caught | skip) – the round screen says it too
         try { if (A && A.puttStateIn) A.puttStateIn(e); } catch (x) {}
+        if (e.tp === 'caught' && e.pt && A) { // the caught stroke itself → putt k's row now (kept even if the finish is entered on the phone)
+          var pr = A.rounds().filter(function (x) { return x.id === A.current(); })[0];
+          try { if (pr && Core.puttTempo(pr, e)) touched[pr.id] = pr; } catch (x) {}
+        }
         acks = Core.pushAck(acks, e.id, true); return;
       }
       if (e.type === 'tempo') { // v326: a tempo trainer session from the watch (Putting tempo beta)

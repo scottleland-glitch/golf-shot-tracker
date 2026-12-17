@@ -203,9 +203,10 @@ final class WatchStore: ObservableObject {
         queueDrill(ev)
     }
     /// v360: the "Putt" screen to the phone (type "pstate"): listen | caught | skip – so the phone says Putt too.
-    func sendPuttState(_ s: String, hole: Int) {
+    /// k = the putt's row; stroke = the caught stroke (JSON, with "caught") – the phone puts it on that row at once.
+    func sendPuttState(_ s: String, hole: Int, k: Int, stroke: String? = nil) {
         snapshot.seq += 1
-        let ev = WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: Date().timeIntervalSince1970 * 1000, roundId: "", type: "pstate", hole: hole, tp: s)
+        let ev = WatchEvent(id: UUID().uuidString, seq: snapshot.seq, t: Date().timeIntervalSince1970 * 1000, roundId: "", type: "pstate", hole: hole, k: k, pt: stroke, tp: s)
         queueDrill(ev)
     }
     /// v326: a trainer session to the phone (it keeps it under Settings › Putting tempo).

@@ -239,5 +239,11 @@
   function pushAck(acks, id, ok, why) { acks = (acks || []).filter(function (a) { return a.id !== id; }); acks.push(ok ? { id: id, ok: 1 } : { id: id, ok: 0, why: why || '' }); return acks.slice(-ACK_MAX); }
   function knows(acks, id) { return (acks || []).some(function (a) { return a.id === id; }); }
 
-  return { VERSION: VERSION, FIN: FIN, hfOk: hfOk, applyEvent: applyEvent, buildState: buildState, firstOpenHole: firstOpenHole, pushAck: pushAck, knows: knows, ACK_MAX: ACK_MAX };
+  // v360: a putt caught on the watch's Putt screen – its tempo goes on putt k's row right away, so it's kept whichever device enters the finish.
+  function puttTempo(round, ev) {
+    var h = round && round.holes && round.holes[ev.hole], k = ev.k;
+    if (!h || !h.rows || !(k >= 1 && k < h.rows.length) || k !== Math.floor(k) || h.rows[k].tp) return false;
+    tempoOf(h.rows, k, { tp: ev.pt }); return !!h.rows[k].tp;
+  }
+  return { VERSION: VERSION, FIN: FIN, hfOk: hfOk, applyEvent: applyEvent, puttTempo: puttTempo, buildState: buildState, firstOpenHole: firstOpenHole, pushAck: pushAck, knows: knows, ACK_MAX: ACK_MAX };
 });
