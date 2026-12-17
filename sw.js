@@ -244,7 +244,8 @@
 // v357: putting tempo out of Beta for 1.0 (Scott) – on for everyone by default; Settings › Putting tempo keeps both switches; no beta labels on the phone or the watch.
 // v358: the target backstroke peaks 60% of the way back (was a sine at 50%) – phone, practice panel and watch
 // v358: the putting tempo tour – Settings › Putting tempo › What's this?, and once the first time Tempo is opened in Practice; 'Good' not 'green'
-const CACHE = 'golf-sg-v358';
+// v359: privacy policy brought up to date (subscription, Sign in with Apple, putting tempo, Photos, coach site)
+const CACHE = 'golf-sg-v359';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

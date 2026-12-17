@@ -25,22 +25,23 @@
 <header><img src="icons/icon-192.png" alt=""><b>StrokeWise</b></header>
 <main>
 <h1>Privacy Policy</h1>
-<p class="meta">Effective date: November 16, 2026 · Applies to the StrokeWise app for iPhone (and its Apple Watch companion) and the StrokeWise web app.</p>
+<p class="meta">Effective date: December 17, 2026 · Applies to the StrokeWise app for iPhone (and its Apple Watch companion), the StrokeWise web app and the coach site at strokewise.app.</p>
 
-<div class="card"><b>The short version:</b> your golf data stays on your phone unless you use a feature that sends it. StrokeWise has no ads, no analytics and no tracking. You can look up a course, share a round live, send a round as a link, share a file yourself, or (if you choose) share your game with a coach. Coaches can create an email sign-in. On Apple Watch, a Golf workout can be saved to Apple Health on your device – that Health data is not sent to us.</div>
+<div class="card"><b>The short version:</b> your golf data stays on your phone unless you use a feature that sends it. StrokeWise has no ads, no analytics and no tracking. You can look up a course, share a round live, send a round as a link, share a file yourself, or (if you choose) back up your rounds by signing in with Apple or share your game with a coach. Coaches can create an email sign-in. On Apple Watch, a Golf workout can be saved to Apple Health on your device – that Health data is not sent to us.</div>
 
 <h2>Who we are</h2>
 <p>StrokeWise is a golf statistics app operated by Scott Leland, doing business as StrokeWise, Reno, Nevada, USA ("we", "us"). This policy explains what the app does with your information and the choices you have.</p>
 
 <h2>1. Your rounds stay on your phone</h2>
-<p>Your rounds, shots, scores, strokes gained, clubs (My Bag), courses, practice logs, lessons, player names, benchmark and settings are saved in the app's storage on your device. We can't see them. We keep no copies on our servers unless you use live sharing, send a round as a link, or use coach sharing (section 4).</p>
-<p>If you delete the app, the data on that phone is deleted too, so save a backup file if you want to keep it. A backup is a file you save yourself (for example to Files or iCloud Drive). We never receive that file.</p>
+<p>Your rounds, shots, scores, strokes gained, clubs (My Bag), courses, practice logs, lessons, player names, benchmark and settings are saved in the app's storage on your device. We can't see them. We keep no copies on our servers unless you sign in with Apple (section 2), use live sharing, send a round as a link, or use coach sharing (section 4).</p>
+<p>If you delete the app, your golf data on that phone is deleted too, so save a backup file if you want to keep it. A backup is a file you save yourself (for example to Files or iCloud Drive). We never receive that file.</p>
 
 <h2>2. Accounts</h2>
 <p>There is no StrokeWise account for everyday play, and we don't ask for your email just to use the app.</p>
 <p>If you join a coach's team, the app creates a quiet, anonymous device account with Google Firebase so your phone can send your game to that coach. You don't pick a password for this. If you stop sharing, the app deletes that device account along with the coach's online copy.</p>
-<p>Signing in is optional. If you choose <i>Continue with Apple</i> (when you first open the app, or in Settings › Account), Apple shares your name and your email address – or a private relay address if you choose <i>Hide My Email</i> – and a sign-in token with the app. A Google Firebase account is created so your rounds, short game tests, practice logs and baseline (handicap, practice habits and club distances you enter at setup) are backed up and can be restored on a new iPhone. Only you can read that backup. You can sign out or delete the account at any time in Settings › Account.</p>
-<p>If you coach, you can sign up with an email address and password. Firebase stores that password and can send you a reset email. Signing out leaves your team in place; deleting your coach account removes the team and your sign-in (section 8).</p>
+<p>Signing in is optional. If you choose <i>Continue with Apple</i> (when you first open the app, or in Settings › Account), Apple shares your name and your email address – or a private relay address if you choose <i>Hide My Email</i> – and a sign-in token with the app. A Google Firebase account is created so your rounds, short game tests, practice logs and baseline (handicap, practice habits and club distances you enter at setup), along with any simulator sessions you add, are backed up and can be restored on a new iPhone. No other user can read that backup unless you also share with a coach; then your coach can see what section 4 lists. You can sign out or delete the account at any time in Settings › Account.</p>
+<p>If you coach, you can sign up in the app or at strokewise.app/coach with your name, a team name, an email address and a password. Athletes who enter your team code see your name and team name. Firebase stores that password and can send you a reset email. Signing out leaves your team in place; deleting your coach account removes the team and your sign-in (section 10).</p>
+<p>Signing in with Apple and a coach email sign-in are two separate accounts, even if they use the same email address. Deleting one does not delete the other.</p>
 
 <h2>3. Location</h2>
 <p>If you tap <i>Courses near me</i>, the app asks your iPhone for your location once, to sort a list of golf courses by distance. The sorting happens on your phone. Your location is not sent to us or anyone else and is not saved. Location is never tracked in the background. You can say no and search for a course by name instead, and you can turn location off for StrokeWise in iPhone Settings at any time.</p>
@@ -50,9 +51,9 @@
 <thead><tr><th>Feature</th><th>What is sent</th><th>Where it goes</th></tr></thead>
 <tbody>
 <tr><td>Course list and scorecards</td><td>A request for the course list, and for the scorecard of the course you pick. It uses the course's location, not yours. No personal information.</td><td>The StrokeWise website (GitHub Pages) and StrokeWise's course-data relay (a Cloudflare Worker that fetches scorecards from GolfCore). Like any website, these services may briefly process your IP address to answer the request. We don't keep it.</td></tr>
-<tr><td>Send a round as a link (optional)</td><td>The round you send: the player name on it, the course, tee, date and its shots and scores.</td><td>A Google Firebase database, stored under a random private link for 30 days. After that the link stops working. Anyone you give the link to can add the round to their app until then.</td></tr>
+<tr><td>Send a round as a link (optional)</td><td>The round you send: the player name on it, the course, tee, date and its shots and scores.</td><td>A Google Firebase database, stored under a random private link. Anyone you give the link to can add the round to their app for 30 days, then the link stops working. To have the stored copy deleted, email us the link.</td></tr>
 <tr><td>Share live (optional)</td><td>The player name shown on the round, the course, tee, date and the hole-by-hole scores of the round you share.</td><td>A Google Firebase database, stored under a random private link. Anyone you give the link to can follow the round. When you tap <i>Stop sharing</i>, the app deletes the live copy. Until then it stays available to people with the link, including after the round ends.</td></tr>
-<tr><td>Coach sharing (optional)</td><td>When an athlete joins a coach's team with a code: finished rounds, short game tests, practice logs and lessons, plus a short profile (benchmark, typical week, tournament settings and how you use the app). Looking up the code creates the device account first, so the app can show you the coach's name before you agree.</td><td>Google Firebase. Only that team's coach can read it. The athlete writes only their own copy. Before joining, the athlete must choose <i>I'm 18 or older</i> or <i>I'm under 18 and a parent or guardian agrees</i>. That answer is stored with the team membership.</td></tr>
+<tr><td>Coach sharing (optional)</td><td>When an athlete joins a coach's team with a code: finished rounds, short game tests, practice logs, lessons and simulator sessions, plus a short profile (benchmark, typical week, next tournament, baseline and how you use the app). Looking up the code creates the device account first, so the app can show you the coach's name before you agree.</td><td>Google Firebase. Only that team's coach can read it. The athlete writes only their own copy. Before joining, the athlete must choose <i>I'm 18 or older</i> or <i>I'm under 18 and a parent or guardian agrees</i>. That answer is stored with the team membership. The coach can see this data, read-only, in the app and at strokewise.app/coach.</td></tr>
 <tr><td>Sending a round, PDF report, story picture, CSV or backup file</td><td>Whatever you choose to send.</td><td>Wherever you send it with the iPhone share sheet (Messages, Mail, Files, Instagram and so on). Those apps' own privacy policies apply. A backup file saved to Files stays under your control; we never receive it.</td></tr>
 </tbody></table>
 
@@ -61,45 +62,54 @@
 <p>When you start a round, the iPhone can launch the Watch app and both may ask Apple for Health permission. During the round, the Watch runs an outdoor Golf workout so it can stay awake on your wrist. When the round ends, that workout is saved to Apple Health.</p>
 <p>StrokeWise may <b>write</b> the Golf workout, and may <b>read</b> heart rate, active energy and walking or running distance so the workout record in Health is complete. The Watch sends shot details (such as lie, direction and distance) to the iPhone so the round stays in sync. It does not send Health readings to the iPhone, to us, or to Firebase. We do not use Health data for advertising.</p>
 <p>Health information stays on your device and in Apple Health. You can decline the permission sheet, or turn StrokeWise off later in iPhone Settings › Health.</p>
+<p><b>Putting tempo.</b> If you use putting tempo, the Watch uses its motion sensors to time your putting stroke. The timing and stroke shape go to your iPhone. Tempo practice sessions stay on your phone unless you put them in a backup file. During a round, the putt's tempo (for example 2.0 to 1) is saved with that putt, so it goes wherever you send that round, including to your coach or your own backup. You can turn it off in Settings › Putting tempo. We do not use motion data for advertising.</p>
 
-<h2>6. How we use information</h2>
-<p>Only to run the features above: finding courses and scorecards, showing live rounds you share, and (if you choose) showing your game to your coach. We do not sell or rent your information, use it for advertising, or track you across other apps and websites. We do not use AI services to process your data.</p>
+<h2>6. Photos</h2>
+<p>If you save a round picture, the app asks to add it to your Photos. It can only add pictures. It cannot see your photo library.</p>
 
-<h2>7. Service providers</h2>
+<h2>7. Subscription</h2>
+<p>In the iPhone app, the subscription is sold by Apple. Apple handles the payment, and we never see your card or billing details. The app asks Apple whether your subscription is active, and Apple gives us sales reports that do not name you. The number of free rounds you have used is kept in your iPhone's Keychain, so it can stay on the phone after you delete the app. It is not sent to us. Coaching is free. Deleting your account does not cancel a subscription: cancel it in iPhone Settings › your name › Subscriptions.</p>
+
+<h2>8. How we use information</h2>
+<p>Only to run the features above: finding courses and scorecards, showing rounds you share, backing up your rounds if you sign in, showing your game to your coach if you choose, and checking your subscription. We do not sell or rent your information, use it for advertising, or track you across other apps and websites. We do not use AI services to process your data.</p>
+
+<h2>9. Service providers</h2>
 <ul>
 <li><b>GitHub Pages</b> hosts the StrokeWise website and web app.</li>
 <li><b>Cloudflare</b> runs the course-data relay.</li>
 <li><b>GolfCore</b> provides course scorecards (through the relay, which never passes on anything about you).</li>
-<li><b>Google Firebase</b> stores live rounds you choose to share, rounds you send as a link, and coach-sharing data (including coach email sign-ins and the anonymous device accounts described above).</li>
-<li><b>Apple</b> distributes the iPhone and Apple Watch apps, and provides Apple Health on your device. If you have turned on sharing with app developers in iPhone Settings, Apple may send us anonymous crash reports.</li>
+<li><b>Google Firebase</b> stores live rounds you choose to share, rounds you send as a link, the backups of players who sign in with Apple, and coach-sharing data (including coach email sign-ins and the anonymous device accounts described above).</li>
+<li><b>Apple</b> distributes the iPhone and Apple Watch apps, sells the subscription, provides Sign in with Apple, and provides Apple Health on your device. If you have turned on sharing with app developers in iPhone Settings, Apple may send us anonymous crash reports.</li>
 </ul>
-<p>These providers handle data only to deliver these features.</p>
+<p>These providers handle data only to deliver these features, and must protect it at least as well as this policy does.</p>
 
-<h2>8. Deleting your data</h2>
+<h2>10. How long we keep data, and deleting it</h2>
+<p>We keep online copies only while you use the feature they belong to. They are deleted when you stop sharing or delete your account. Rounds sent as a link are the exception, as described below. You can take back any permission at any time.</p>
 <ul>
-<li>Delete any round in the app, or delete the app to remove everything stored on that phone.</li>
+<li>Delete any round in the app, or delete the app to remove your golf data from that phone.</li>
 <li>Tap <i>Stop sharing</i> on a live round to delete that live copy from the database. If you no longer have the app, email us the link and we will delete it.</li>
-<li>If you signed in with Apple, tap <i>Delete account</i> in Settings › Account. The account and everything backed up to it are deleted, the app revokes its Apple sign-in token (so Strokewise no longer appears as signed in under your Apple ID), and that player's rounds, tests, practice and baseline are erased from the phone.</li>
-<li>If you share with a coach, tap <i>Stop sharing</i> in Settings. The online copy is deleted, you are removed from the team, and the device account is deleted. Your rounds stay on your phone.</li>
+<li>A round sent as a link stops opening after 30 days, but the stored copy is not deleted by itself. Email us the link and we will delete it.</li>
+<li>If you signed in with Apple, tap <i>Delete account</i> in Settings › Account. The account and everything backed up to it are deleted, the app asks Apple to end its sign-in (if Apple doesn't confirm, the app tells you how to do it in iPhone Settings), and that player's rounds, tests, practice and baseline are erased from the phone.</li>
+<li>If you share with a coach, tap <i>Stop sharing</i> in Settings. You are removed from the team, and the online copy and device account are deleted. If you are also signed in with Apple, your own backup stays until you delete that account. Your rounds stay on your phone.</li>
 <li>A coach can remove an athlete from the team. The athlete's app deletes its online copy the next time it checks in.</li>
-<li>A coach can tap <i>Delete account and team</i> in Settings. That removes the team, the team code, every member link and the coach's sign-in. Athletes' rounds stay on their phones. The online copies are no longer visible to a coach. Each athlete's app deletes its own online copy the next time it checks in, or when they stop sharing.</li>
+<li>A coach can tap <i>Delete account and team</i> in the app's Settings, or under Account at strokewise.app/coach. That removes the team, the team code, every member link and the coach's sign-in. Athletes' rounds stay on their phones. The online copies are no longer visible to a coach. Each athlete's app deletes its own online copy the next time it checks in, or when they stop sharing.</li>
 <li>Backup files you saved to Files (or anywhere else you sent them) are yours to delete there.</li>
 <li>To stop Health access, use iPhone Settings › Health, or delete the app.</li>
 </ul>
 
-<h2>9. Children</h2>
+<h2>11. Children</h2>
 <p>StrokeWise is a general-audience golf app and is not directed to children under 13. We do not knowingly collect personal information from children under 13. Junior golfers under 18 should use the app with a parent's or guardian's permission. If a junior joins a coach's team, the app asks them to confirm they are 18 or older, or that a parent or guardian agrees, before anything is sent. If you believe a child under 13 has shared information with us through a live round or coach sharing, contact us and we will delete it.</p>
 
-<h2>10. Your choices and rights</h2>
-<p>You control your data: you can turn off location, stop live sharing, stop sharing with a coach, delete a coach account, turn off Health access, save or delete a backup file, and delete rounds at any time. Depending on where you live (for example California or the European Union), you may have rights to access, correct or delete personal information. Most requests can be handled in the app itself. For anything else, email us.</p>
+<h2>12. Your choices and rights</h2>
+<p>You control your data: you can turn off location, stop live sharing, stop sharing with a coach, delete your account, turn off Health access, save or delete a backup file, and delete rounds at any time. Depending on where you live (for example California or the European Union), you may have rights to access, correct or delete personal information. Most requests can be handled in the app itself. For anything else, email us.</p>
 
-<h2>11. Security</h2>
-<p>Data the app sends travels over encrypted (HTTPS) connections to providers that use industry-standard safeguards. Live rounds are stored under long random links that can't be guessed. Coach-sharing data can be read only by that athlete and that team's coach. No system is perfectly secure.</p>
+<h2>13. Security</h2>
+<p>Data the app sends travels over encrypted (HTTPS) connections to providers that use industry-standard safeguards. Live rounds are stored under long random links that can't be guessed. Coach-sharing data can be read only by that athlete and that team's coach. As the operator, we can technically open the database. We do that only to fix a problem, to answer your request, or if the law requires it. No system is perfectly secure.</p>
 
-<h2>12. Changes</h2>
-<p>If we change this policy, we will update this page and the effective date. For significant changes, for example if StrokeWise adds subscriptions, we will also tell you in the app before the change applies.</p>
+<h2>14. Changes</h2>
+<p>If we change this policy, we will update this page and the effective date. For significant changes, we will also tell you in the app before the change applies.</p>
 
-<h2>13. Contact</h2>
+<h2>15. Contact</h2>
 <p>Scott Leland, dba StrokeWise · Reno, Nevada, USA<br><a href="mailto:atypicalscott@gmail.com">atypicalscott@gmail.com</a></p>
 </main>
 <footer>StrokeWise · <a href="terms.html">Terms of Use</a> · <a href="support.html">Support</a> · <a href="./">Open the app</a></footer>
