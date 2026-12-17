@@ -112,6 +112,10 @@
         if (ts.retry) { later[it.qid] = 1; return; }
         acks = Core.pushAck(acks, e.id, ts.ok, ts.reason); return;
       }
+      if (e.type === 'pstate') { // v360: the watch's "Putt" screen (listen | caught | skip) – the round screen says it too
+        try { if (A && A.puttStateIn) A.puttStateIn(e); } catch (x) {}
+        acks = Core.pushAck(acks, e.id, true); return;
+      }
       if (e.type === 'tempo') { // v326: a tempo trainer session from the watch (Putting tempo beta)
         var tr; try { tr = A && A.tempoIn ? A.tempoIn(e) : { ok: false, retry: true }; } catch (x) { tr = { ok: false, reason: 'bad' }; }
         if (tr.retry) { later[it.qid] = 1; return; }

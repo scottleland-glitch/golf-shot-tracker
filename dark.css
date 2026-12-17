@@ -6733,6 +6733,19 @@ html.dark body #toursheet .tourskip, html.dark body #toursheet .tourprev {
   border: 0;
   color: #cccbc7;
 }
+html.dark .pstate {
+  background: #0b5d1e;
+  color: #ffffff;
+}
+html.dark .pstate.caught {
+  background: #12862d;
+}
+html.dark .pstate.skip {
+  background: #63615a;
+}
+html.dark body .scard tr.stempo th, html.dark body .scard tr.stempo td {
+  color: #95eca9;
+}
 html.dark body .shead .shlink {
   background: none !important;
   box-shadow: none !important;

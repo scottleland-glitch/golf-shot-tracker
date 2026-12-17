@@ -68,6 +68,8 @@ final class TempoEngine: ObservableObject {
         if onGreen && !users.contains("round") { armedAt = TempoEngine.now() }
         need("round", onGreen)
     }
+    /// v360: the "Putt" screen opened – only a stroke from here on can be this putt.
+    func armPutt() { armedAt = TempoEngine.now() }
     /// Round: the finish of a putt was tapped – its numbers as JSON for the shot event (nil = no stroke found). Re-arms for the next putt.
     func takePutt() -> String? {
         let t = TempoEngine.now(), from = armedAt

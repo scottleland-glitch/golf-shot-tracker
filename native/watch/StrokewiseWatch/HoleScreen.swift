@@ -120,6 +120,7 @@ struct HoleScreen: View {
         var draft = ShotDraft(hole: c, k: k, edit: false, base: 0)
         let club = h.rows.isEmpty ? nil : ClubPick.current(store, hole: c, k: k)
         let showClub = !h.rows.isEmpty && Rules.lieOf(h.rows, k) != "green"   // v289: always – Putter is on the list even with no bag
+        let onGreen = h.rows.count >= 2 && Rules.lieOf(h.rows, k) == "green"   // v360: a putt
         draft.club = club
         let lieText = k == 0 ? "Tee" : Labels.lie(row.loc)
         let shot = k + 1
@@ -157,6 +158,7 @@ struct HoleScreen: View {
             } else {
                 Button("Set distance") {
                     var d0 = draft; d0.mode = "set"; d0.edit = false; d0.base = 0
+                    d0.pre = onGreen   // v360: on the green → the read and "Putt" follow
                     nav.push(.distance(d0))
                 }.buttonStyle(TileStyle(fill: Theme.amber, small: true)).foregroundColor(.black)
                 HStack { Spacer(minLength: 0); thruText(m) }
@@ -174,6 +176,9 @@ struct HoleScreen: View {
                 }
                 .buttonStyle(TileStyle(small: true))
                 .accessibilityLabel("Club " + (club.map { $0.isEmpty ? "none" : Labels.club($0) } ?? "not picked") + ". Change club")
+            }
+            if onGreen {   // v360: distance → read → "Putt" → where it finished (the grid below still works without it)
+                BigButton(title: "Putt") { nav.push(.distance(ShotDraft.puttStart(hole: c, k: k, base: 0))) }
             }
             Text("Where did it finish?").font(.footnote).foregroundColor(.secondary)
             LieGrid(draft: draft)

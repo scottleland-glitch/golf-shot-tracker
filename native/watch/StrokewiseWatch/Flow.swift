@@ -16,6 +16,10 @@ struct ShotDraft: Hashable {
     var club: String? = nil       // v253: the club of this stroke (nil = leave it, "" = no club)
     var rd: String? = nil         // v289: the read of this putt – "up" after the slope, "up-l" after the break (nil = skipped)
     var tp: String? = nil         // v326: the putt's tempo (JSON), taken when its finish is tapped – sent with the shot, never shown
+    // v360 (Scott): a putt in the phone's order – distance, then the read, then "Putt" (the stroke is caught), then where it finished, then Save.
+    var pre = false               // in the steps before the putt (distance → read → Putt)
+    var asked = false             // the read was asked before the putt (not again after the finish)
+    var noTp = false              // Skip on the Putt screen, or nothing caught: no tempo for this putt
 }
 
 /// v289 (Scott): the read of a putt, asked as two quick questions after the result is tapped – Uphill / Flat / Downhill, then the break.
@@ -69,6 +73,7 @@ enum Route: Hashable {
     case pin(ShotDraft)
     case readSlope(ShotDraft)      // v289: the putt – Uphill / Flat / Downhill
     case readBreak(ShotDraft)      // v289: … then Breaks left / Straight / Breaks right
+    case putt(ShotDraft)           // v360: "Putt" – waits for the stroke (Skip if it isn't caught), then where it finished
     case club(hole: Int, k: Int)   // v253: the club list (Digital Crown scrolls it)
     case direction(ShotDraft)
     case hazard(ShotDraft)
@@ -109,12 +114,22 @@ extension ShotDraft {
         switch fin {
         case "hazard": return .hazard(self)
         case "ob", "lost": return .confirm(self)
+        case "green" where mode == "next" && !edit: return .confirm(self)   // v360: on the green the putt's distance is asked before the putt
         default: return .distance(self)
         }
     }
     func afterHazard() -> Route { hz == "retee" ? .confirm(self) : .distance(self) }
     /// "In the hole" needs the distance of that stroke only when the row has none yet.
     var needsOwnDistance: Bool { dist == nil && WatchStore.shared.model.hole(hole).rows[safe: k]?.dist == nil }
+}
+
+extension ShotDraft {
+    /// v360: the steps before putt k – its distance first (filled in when it has one).
+    static func puttStart(hole: Int, k: Int, base: Int) -> ShotDraft {
+        var p = ShotDraft(hole: hole, k: k, edit: false, base: base)
+        p.mode = "set"; p.pre = true
+        return p
+    }
 }
 
 extension Array {
@@ -136,8 +151,8 @@ func pickLie(_ fin: String, draft: ShotDraft, store: WatchStore, nav: Nav) {
     d.fin = fin
     d.rd = nil
     // v326: a putt's finish tapped – the last real stroke since the ball got to the green (practice strokes and walking are left out)
-    if !d.edit, d.tp == nil, store.tempoRoundOn, Rules.lieOf(store.model.hole(d.hole).rows, d.k) == "green" { d.tp = TempoEngine.shared.takePutt() }
-    if ReadAsk.wanted(d, store) {
+    if !d.edit, !d.asked, d.tp == nil, !d.noTp, store.tempoRoundOn, Rules.lieOf(store.model.hole(d.hole).rows, d.k) == "green" { d.tp = TempoEngine.shared.takePutt() }
+    if !d.asked && ReadAsk.wanted(d, store) {   // v360: a putt started with "Putt" had its read before the stroke
         nav.push(.readSlope(d))            // v289: a putt – the read first (two taps or Skip), then on as usual
     } else {
         afterRead(d, store: store, nav: nav)
@@ -146,6 +161,11 @@ func pickLie(_ fin: String, draft: ShotDraft, store: WatchStore, nav: Nav) {
 
 /// After the lie (and the putt's read, when asked): holed in one tap, the pin, or the next screen.
 func afterRead(_ d: ShotDraft, store: WatchStore, nav: Nav) {
+    if d.pre {   // v360: the read before the putt is in → "Putt" (or straight to the finish with stroke dynamics off)
+        var x = d; x.pre = false; x.asked = true
+        nav.push(store.tempoRoundOn ? .putt(x) : .lie(x))
+        return
+    }
     let fin = d.fin
     if fin == "in" && !d.edit && !d.needsOwnDistance {
         store.send(d.makeEvent(store))     // one tap: holed out

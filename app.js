@@ -2561,7 +2561,7 @@
       { html: anim, h: 'Your putting tempo', t: ['Your watch measures each stroke: the time going back and the time coming through to the strike.', 'Good putters take about twice as long going back as coming through. That’s 2:1, on every length and slope.'], foot: 'Green 1.9–2.1 · amber 1.8–2.2 · red outside' },
       { html: watches, dark: true, h: 'Start on your watch', t: ['Open Strokewise on your watch, tap Tempo, pick My stroke or Tour stroke, then Start. Putt – raise your wrist to see the stroke.'], foot: 'In a round there’s nothing to start: your putts are measured in the background and shown after the round (Rules of Golf 4.3).' },
       { html: phone, dark: true, h: 'On your phone', t: ['Speed shows two humps – back, then through – over the shaded target, peaking right at the strike.', 'Speed difference: orange is faster than the target, blue is slower. Into the ball you want orange or nothing. Blue just before the strike is slowing into the ball – a decel.'], foot: 'Smooth everywhere and building to the strike: that’s stroking the putt.' },
-      { html: round, h: 'During rounds', list: ['Wear your watch, phone in your pocket – every putt is measured.', 'Two taps: putt caught. One tap: ready for the next.', 'The ratio is saved with the putt – Round review shows Stroke ratio.', 'My Game › Putting › Tempo by slope shows if your tempo changes uphill, downhill or on long putts.'], foot: 'Turn it off with Stroke dynamics in rounds.' },
+      { html: round, h: 'During rounds', list: ['On the green your watch asks the putt’s distance and read, then shows Putt. Putt, and it says Putt caught – Skip if it missed one.', 'Only “Putt caught” shows during the round. The stroke and its ratio wait until after it (Rules of Golf 4.3).', 'Scorecard › Strike tempo counts the putts caught on each hole. Round review shows Stroke ratio.', 'My Game › Putting › Tempo by slope shows if your tempo changes uphill, downhill or on long putts.'], foot: 'Turn it off with Stroke dynamics in rounds.' },
       { html: prac, h: 'Find your tempo', list: ['Start practice › Putting, then pick Tempo under Working on.', 'After each putt your watch shows the stroke over the target. Lower your wrist and it clears.', 'Your phone keeps score for the session: putts today, how many were Good, and your average ratio.', 'Keep putting until a Good tempo feels automatic. Then take it to the course.'] }];
   }
   function tourSheet() {
@@ -4534,6 +4534,15 @@
       o += '<button class="socell' + (i === cur ? ' cur' : '') + (d == null ? '' : d < 0 ? ' under' : d > 0 ? ' over' : ' par') + '" data-act="goHole" data-i="' + i + '" aria-label="Hole ' + (i + 1) + (d == null ? '' : ': ' + h.score) + '"><small>' + (i + 1) + '</small><b>' + (d == null ? '·' : h.score) + '</b></button>'; } return o + '</div>'; };
     return row(0, 9) + (r.holes.length > 9 ? row(9, 18) : '');
   }
+  // v360 (Scott): the watch's "Putt" screen, mirrored on the phone's hole screen – Putt (listening), Putt caught, or skipped. Only that in a
+  // round: the stroke's trace and ratio wait until after it (Rules of Golf 4.3a).
+  function puttStateHTML() {
+    var p = view.pstate, age = p ? Date.now() - p.at : 1e9;
+    if (!p || p.hole !== view.hole || age > (p.s === 'listen' ? 300000 : 90000)) return '';
+    return p.s === 'listen' ? '<div class="pstate listen" id="pstate"><b>Putt</b><span>Listening on your watch</span></div>'
+      : p.s === 'caught' ? '<div class="pstate caught" id="pstate"><b>✓ Putt caught</b><span>Tempo saved for after the round</span></div>'
+      : '<div class="pstate skip" id="pstate"><b>No putt caught</b><span>Skipped on the watch</span></div>';
+  }
   function holeHTML() {
     if (round() && round().scoreOnly) return scoreHoleHTML(round()); // v242
     var r = round(), h = r.holes[view.hole], a = AH(h), S = SG.summarize(r, blOf(r)), fin = !!h.finished && a.complete;
@@ -4970,6 +4979,7 @@
     if (green && row.rd) chip('read', rdName(row.rd));
     var fv = finVal(h, k); if (fv && s !== 'fin') chip('fin', fv === 'in' ? 'In the hole' : (FIN_LIST.filter(function (c) { return c[0] === fv; })[0] || [])[1] || fv);
     out += '<div class="stchips">' + ch.join('') + '</div>';
+    out += green ? puttStateHTML() : ''; // v360: the watch's "Putt" screen, here too
     var fvD = finVal(h, k), dq = fvD === 'fairway' ? 'Which side of the fairway?' : fvD === 'green' ? (green ? 'Where did it finish from the hole?' : 'Where on the green, from the pin?') : ST_Q.dir; // v294
     var eb = s === 'pin' ? 'ON THE GREEN' : s === 'ok' ? 'SHOT ' + n : green && (s === 'read' || s === 'fin') ? 'THE PUTT' : s === 'dir' ? (fvD === 'green' || fvD === 'fairway' ? 'DIRECTION' : 'MISSED') : 'SHOT ' + n;
     out += '<div class="steyebrow' + (eb === 'SHOT ' + n ? ' stdup' : '') + '">' + eb + '</div><h3 class="stq">' + (s === 'read' && rdParts(h, k).sl ? 'Which way does it break?' : s === 'dir' ? dq : ST_Q[s]) + '</h3>';
@@ -5214,6 +5224,12 @@
     R('Length', 'syds', function (i) { return N(SG.holeYards(r.holes[i]) || ''); }, function (L, I) { return N(sum(I.map(function (i) { return SG.holeYards(r.holes[i]) || 0; })) || ''); });
     R('Score', 'sscore', function (i, d) { return d ? { t: String(d.strokes), k: 'mark', mark: d.mark } : { t: '', k: '', blank: true }; },
       function (L) { return N(L.length ? sum(L.map(function (d) { return d.strokes; })) : ''); });
+    // v360 (Scott): Strike tempo – how many putts on each hole had their stroke caught by the watch (0 on a finished hole = none caught)
+    var tpN = function (i) { return ((r.holes[i] && r.holes[i].rows) || []).filter(function (w) { return w && w.tp; }).length; };
+    if (idx.some(function (i) { return tpN(i) > 0; }) || (window.STROKEWISE_WATCH && tempoRoundOn())) {
+      R('Strike tempo', 'stempo', function (i, d) { var c = tpN(i); return d || c ? N(String(c)) : N(''); },
+        function (L, I) { var c = sum(I.map(tpN)); return N(L.length || c ? String(c) : ''); });
+    }
     gname = 'sg';
     var sgRow = function (lbl, cls, get) {
       R(lbl, 'ssg ' + cls, function (i, d) { var v = d && !d.off ? get(d) : null; return d && d.off ? { t: '–', k: 'dash' } : v == null ? N('') : { t: fmtSG(v), k: 'sg', v: v }; },
@@ -7847,6 +7863,12 @@
     // v326: Putting tempo (beta) – on for this phone? (sent to the watch) … and a trainer session from the watch (kept, newest 40)
     tempoOn: function () { return tempoOn(); },
     tempoRoundOn: function () { return tempoRoundOn(); }, // v352
+    // v360: the watch's "Putt" screen – listen | caught | skip
+    puttStateIn: function (e) {
+      var s = e.tp === 'listen' || e.tp === 'caught' || e.tp === 'skip' ? e.tp : null, hole = Math.round(Number(e.hole));
+      if (!s || !(hole >= 0)) return { ok: false, reason: 'bad' };
+      view.pstate = { s: s, hole: hole, at: Date.now() }; if (view.screen === 'hole') render(); return { ok: true };
+    },
     tempoAim: function () { return tempoAimGet().sent || null; }, // v350
     // v329: one practice stroke from the watch, live – kept (newest 200) and shown on Tempo practice after the chosen delay
     tempoStrokeIn: function (e) {

@@ -34,6 +34,7 @@ struct RootView: View {
                     case .pin(let d): PinScreen(draft: d)
                     case .readSlope(let d): ReadSlopeScreen(draft: d)
                     case .readBreak(let d): ReadBreakScreen(draft: d)
+                    case .putt(let d): PuttScreen(draft: d)
                     case .club(let h, let k): ClubScreen(hole: h, k: k)
                     case .direction(let d): DirectionScreen(draft: d)
                     case .hazard(let d): HazardScreen(draft: d)

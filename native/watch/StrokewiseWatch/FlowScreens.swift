@@ -1,5 +1,6 @@
 // StrokeWise watch – the shot flow after the lie is picked: More lies → Direction → (hazard choice) → Digital Crown distance → Confirm.
 import SwiftUI
+import WatchKit
 
 /// The lie picker as its own screen (used when editing or adding a shot on an earlier hole).
 struct LieScreen: View {
@@ -300,7 +301,7 @@ struct DistanceScreen: View {
     private var title: String {
         switch draft.mode {
         case "in": return "How far was shot \(draft.k + 1)?"
-        case "set": return draft.k == 0 ? "Tee distance" : "Shot \(draft.k + 1) distance"
+        case "set": return draft.pre ? "Putt · how far?" : draft.k == 0 ? "Tee distance" : "Shot \(draft.k + 1) distance"   // v360
         default: return "To the pin"
         }
     }
@@ -352,7 +353,11 @@ struct DistanceScreen: View {
     private func set() {
         var x = draft
         x.dist = Int(value)
-        if x.mode == "set" {
+        if x.mode == "set" && x.pre {   // v360: the putt's distance → its read → "Putt"
+            store.send(x.makeEvent(store))
+            var p = x; p.mode = "next"; p.dist = nil
+            if ReadAsk.wanted(p, store) { nav.push(.readSlope(p)) } else { afterRead(p, store: store, nav: nav) }
+        } else if x.mode == "set" {
             store.send(x.makeEvent(store))
             nav.pop(to: x.base)
         } else {
@@ -396,6 +401,8 @@ struct ConfirmScreen: View {
                 BigButton(title: "Save shot") {
                     store.send(draft.makeEvent(store))
                     nav.pop(to: draft.base)
+                    // v360 (Scott): on the green → straight on to the next putt: its distance, the read, then "Putt"
+                    if !draft.edit && draft.fin == "green" { nav.push(.distance(ShotDraft.puttStart(hole: draft.hole, k: draft.k + 1, base: draft.base))) }
                 }
                 Button("Edit") { nav.pop(to: draft.base) }.buttonStyle(TileStyle(small: true))
             }.padding(.horizontal, 4)
@@ -480,5 +487,70 @@ struct ExitView: View {
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black.ignoresSafeArea())
+    }
+}
+
+/// v360 (Scott): "Putt" – after the putt's distance and read. The sensors have run since the ball got to the green; the first stroke from here
+/// on (detection starts from the strike's jolt, so practice strokes in the air don't count) is this putt. "Putt caught", then where it
+/// finished. Skip when it isn't caught. Only "caught" is shown in a round – no trace or ratio until after it (Rules of Golf 4.3a).
+struct PuttScreen: View {
+    let draft: ShotDraft
+    @EnvironmentObject var store: WatchStore
+    @EnvironmentObject var nav: Nav
+    @ObservedObject private var eng = TempoEngine.shared
+    @State private var since: Double = TempoEngine.now()
+    @State private var caught = false
+    @State private var moved = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if caught {
+                Image(systemName: "checkmark.circle").font(.system(size: 40, weight: .semibold)).foregroundColor(Theme.greenBright)
+                Text("Putt caught").font(.headline)
+                Text("Tempo saved for after the round").font(.system(size: 10)).foregroundColor(.secondary).multilineTextAlignment(.center)
+            } else {
+                Text("Putt").font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundColor(.white)
+                Text(eng.sensorNote.isEmpty ? "Listening…" : eng.sensorNote).font(.system(size: 11)).foregroundColor(.secondary)
+                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
+                Button("Skip") { skip() }.buttonStyle(TileStyle(small: true))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 4)
+        .navigationTitle("Shot \(draft.k + 1)")
+        .onAppear {
+            guard !caught else { return }
+            since = TempoEngine.now()
+            TempoEngine.shared.armPutt()
+            store.sendPuttState("listen", hole: draft.hole)
+        }
+        .onReceive(eng.$lastStroke) { s in
+            guard let s = s, !caught, !moved, s.hit > since else { return }
+            got()
+        }
+    }
+
+    private func got() {
+        caught = true
+        var x = draft
+        x.tp = TempoEngine.shared.takePutt()
+        if x.tp == nil { x.noTp = true }
+        WKInterfaceDevice.current().play(.success)
+        store.sendPuttState(x.tp == nil ? "skip" : "caught", hole: draft.hole)
+        let here = Route.putt(draft)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            guard !moved, nav.path.last == here else { return }
+            moved = true
+            nav.push(.lie(x))
+        }
+    }
+
+    private func skip() {
+        moved = true
+        var x = draft
+        x.noTp = true
+        store.sendPuttState("skip", hole: draft.hole)
+        nav.push(.lie(x))
     }
 }
