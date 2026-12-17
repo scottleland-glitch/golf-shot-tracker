@@ -41,11 +41,16 @@
     if (!n) return null;
     return { n: n, p: acc.p.map(function (p) { return p.map(function (x) { return x / n; }); }), fo: acc.fo / n };
   }
-  /** Model shape (until the player has good strokes): sine backstroke, forward speed building to the strike, a smooth follow-through. */
+  /** Model shape (until the player has good strokes): a backstroke peaking 60% of the way back (v358, was a sine), forward speed building to the strike, a smooth follow-through. */
   var FO_MODEL = 1.7; // v352: the Tour stroke's follow-through, as a share of the time to the ball
+  // v358 (Scott: the first half of every Tour backstroke showed blue, the second half orange): a backstroke is not a free pendulum. The
+  // shoulders start the putter from rest, so speed builds slowly, peaks about 60% of the way back, then the putter is stopped fairly quickly
+  // at the top. His raw trace (Dec 15) peaks at 62%; the sine peaked at 50% and was too fast early, too slow late. Area 1 over a unit time.
+  var BK = { a: 2.4, b: 1.6, k: 28.1558 };   // speed ∝ u^2.4 (1−u)^1.6, peak at u = 0.6; k makes the area 1
+  function backShape(u) { return u <= 0 || u >= 1 ? 0 : BK.k * Math.pow(u, BK.a) * Math.pow(1 - u, BK.b); }
   function modelShape() {
     var b = [], f = [], o = [];
-    for (var k = 0; k < NPH[0]; k++) b.push(Math.PI / 2 * Math.sin(Math.PI * k / (NPH[0] - 1)));          // area 1 over a unit time
+    for (var k = 0; k < NPH[0]; k++) b.push(backShape(k / (NPH[0] - 1)));          // v358: area 1 over a unit time, peak 60% of the way back
     for (var j = 0; j < NPH[1]; j++) f.push(-2 * Math.pow(Math.sin(Math.PI / 2 * j / (NPH[1] - 1)), 2));  // area −1, peak at the strike
     // follow-through: from the strike's speed down to still, no step (v349). v352 (Scott: the stroke could never match the back side): a real putter
     // slows gradually after the ball – 1.7× as long as the stroke to the ball (his lag putt: 0.53 s against 0.31 s), quicker at first, then steady.
@@ -186,6 +191,6 @@
     return { html: html, act: act, arrived: arrived };
   }
 
-  var api = { grade: grade, aim: aim, AIM: AIM, WIN: WIN, measures: measures, shapeOf: shapeOf, modelShape: modelShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
+  var api = { grade: grade, aim: aim, AIM: AIM, WIN: WIN, measures: measures, shapeOf: shapeOf, modelShape: modelShape, backShape: backShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOLIVE = api;
 })(this);

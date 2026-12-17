@@ -98,7 +98,7 @@
     for (var i = I[0]; i <= Math.min(hf.s.length - 1, I[3] + Math.round(0.1 / dt)); i++) sp.push(Math.abs(hf.s[i]) / 100);
     for (var j = I[0]; j < I[1]; j++) A += Math.abs(hf.s[j]) / 100 * dt;
     var ai = TEMPOLIVE.aim(M.back, how), tb = ai.b, tf = ai.f, to = 1.7 * tf, Aw = A * tb / Math.max(0.01, M.back);
-    for (var t = 0; t <= tb + tf + to; t += dt) tg.push(t <= tb ? Math.PI / 2 * Math.sin(Math.PI * t / tb) * Aw / tb : t <= tb + tf ? 2 * Math.pow(Math.sin(Math.PI / 2 * (t - tb) / tf), 2) * Aw / tf : 2 * Math.pow(1 - Math.min(1, (t - tb - tf) / to), 1.4) * Aw / tf);
+    for (var t = 0; t <= tb + tf + to; t += dt) tg.push(t <= tb ? TEMPOLIVE.backShape(t / tb) * Aw / tb : t <= tb + tf ? 2 * Math.pow(Math.sin(Math.PI / 2 * (t - tb) / tf), 2) * Aw / tf : 2 * Math.pow(1 - Math.min(1, (t - tb - tf) / to), 1.4) * Aw / tf);
     var n = Math.max(sp.length, tg.length), top = Math.max.apply(null, sp.concat(tg).concat([0.01])) * 1.08, W = 150, H = 46;
     var pts = function (V) { return V.map(function (v, k) { return (W * k / (n - 1)).toFixed(1) + ',' + (H - H * Math.max(0, v) / top).toFixed(1); }).join(' '); };
     return '<button class="pttempo" data-act="tlopen" id="pttempo">' + head + '<span class="m"><span><span class="r g' + gr.g + '">' + (M.ratio || 0).toFixed(1) + '<small> : 1</small></span><span class="g g' + gr.g + '">' + esc(gr.why) + '</span></span>' +

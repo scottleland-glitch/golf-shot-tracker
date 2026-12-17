@@ -242,7 +242,8 @@
 // v355: watch putts (Scott) – 0.7 s pause before the putt (was 0.4); a 5 s post-putt refractory period (PPRP) – nothing counts; 2 taps putt counted, 1 tap ready.
 // v356: Practice session (Scott) – smaller clock on the area's line; six equal Working on buttons, one at a time; Tempo as a Putting choice with a live panel; time bars per choice; the watch's Tempo session saved however it's left.
 // v357: putting tempo out of Beta for 1.0 (Scott) – on for everyone by default; Settings › Putting tempo keeps both switches; no beta labels on the phone or the watch.
-const CACHE = 'golf-sg-v357';
+// v358: the target backstroke peaks 60% of the way back (was a sine at 50%) – phone, practice panel and watch
+const CACHE = 'golf-sg-v358';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

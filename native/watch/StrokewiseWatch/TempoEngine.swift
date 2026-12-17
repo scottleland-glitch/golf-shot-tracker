@@ -13,6 +13,12 @@ import Combine
 
 final class TempoEngine: ObservableObject {
     static let shared = TempoEngine()
+    /// v358: the target backstroke's speed at u (0…1 of the way back), area 1 over a unit time. Speed builds from rest, peaks 60% of the way
+    /// back, then the putter is stopped at the top (Scott's trace: peak at 62%; the old sine peaked at 50%). Same as TEMPOLIVE.backShape.
+    static func backShape(_ u: Double) -> Double {
+        if u <= 0 || u >= 1 { return 0 }
+        return 28.1558 * pow(u, 2.4) * pow(1 - u, 1.6)
+    }
     @Published private(set) var running = false
     @Published private(set) var lastStroke: TempoStroke? = nil
     var onStroke: ((TempoStroke) -> Void)? = nil
@@ -381,7 +387,7 @@ final class TempoTrainer: ObservableObject {
                 let N = Int(((tb + tf + to) / dt).rounded()) + 1
                 for k in 0..<N {
                     let t = Double(k) * dt
-                    if t <= tb { tgt.append(Double.pi / 2 * sin(Double.pi * t / tb) * A / tb) }
+                    if t <= tb { tgt.append(TempoEngine.backShape(t / tb) * A / tb) }   // v358: peak 60% of the way back (TEMPOLIVE.backShape)
                     else if t <= tb + tf { let u = (t - tb) / tf; tgt.append(2 * pow(sin(Double.pi / 2 * u), 2) * A / tf) }
                     else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(2 * pow(1 - u, 1.4) * A / tf) }
                 }
