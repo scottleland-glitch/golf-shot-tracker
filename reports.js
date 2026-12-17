@@ -2,9 +2,10 @@
  *
  *   ROUND REPORT, one page: the verdict, the numbers, strokes gained by area against your normal, the scorecard,
  *     three pictures (tee, approach, putting speed by slope) and what to work on next.
- *   COACH REPORT, two pages for a month (or the last 3 months): 1 playing – the My Game spider, against the month before, by area and by
- *     distance, proximity to the pin, every round, three things for the next lesson; 2 training – practice by week, strokes lost vs practice time, the short
- *     game test, drills, putting tempo, homework and the plan. The college coach copy is page 1 only: results, no practice.
+ *   COACH REPORT, three pages for a month (or the last 3 months): 1 playing – the My Game spider, against the month before, approach by
+ *     distance, proximity to the pin, every round, three things for the next lesson; 2 short game and putting – strokes gained by distance,
+ *     speed by slope, the short game test, putting tempo; 3 training – practice by week and by what was practiced, strokes lost vs
+ *     practice time, drills, homework and the plan. The college coach copy is pages 1 and 2: results, no practice.
  *
  * A page is a list of drawing steps (text, lines, boxes, dots, curves), so the phone can draw it into a PDF and the coach site can also
  * show it on screen (svg()). Nothing here reads storage or the page: app.js and the coach site pass the data in.
@@ -188,8 +189,8 @@
     var far = sum(R.rows, function (q) { return q.pts.filter(function (f) { return Math.abs(f) >= 3; }).length; });
     return bad2 ? (R.slope ? bad2.n + ' putts' : 'From ' + bad2.n + ', putts') + ' finished ' + r1(bad2.avg) + '\' ' + (bad2.avg > 0 ? 'long' : 'short') + ' on average.' : far ? far + ' of ' + R.n + ' finished 3\' or more from the hole.' : 'Speed was good' + (R.slope ? ' on every slope.' : '.');
   }
-  function bars(P, x, y, w, L, rh) { // strokes gained by distance: bars out from a zero line
-    var lw = 78, x0 = x + lw, x1 = x + w - 44, mx = Math.max.apply(null, [0.5].concat(L.map(function (q) { return Math.abs(q.per || 0); }))), any = L.some(function (q) { return q.per > 0.05; }), z = any ? x0 + (x1 - x0) * 0.62 : x1, k = Math.min(z - x0, any ? (x1 - z) / Math.max(0.01, Math.max.apply(null, L.map(function (q) { return (q.per || 0) / mx; }))) : 1e9), y0 = y;
+  function bars(P, x, y, w, L, rh, lw) { // strokes gained by distance: bars out from a zero line
+    lw = lw || 78; var x0 = x + lw, x1 = x + w - 44, mx = Math.max.apply(null, [0.5].concat(L.map(function (q) { return Math.abs(q.per || 0); }))), any = L.some(function (q) { return q.per > 0.05; }), z = any ? x0 + (x1 - x0) * 0.62 : x1, k = Math.min(z - x0, any ? (x1 - z) / Math.max(0.01, Math.max.apply(null, L.map(function (q) { return (q.per || 0) / mx; }))) : 1e9), y0 = y;
     L.forEach(function (q) { var m = y + rh / 2, b = Math.abs(q.per || 0) / mx * k; P.t(x, m + 4, q.n, { s: 13, c: C.ink }); if (q.per != null) P.box(q.per < 0 ? z - b : z, m - 5.5, Math.max(1, b), 11, tone(q.per), 2); P.t(x + w, m + 5, sg(q.per), { s: 13, b: 1, c: tone(q.per), a: 'r' }); y += rh; });
     P.line(z, y0, z, y, C.axis); return y;
   }
@@ -228,6 +229,28 @@
     now.forEach(function (q, i) { var m = y + rh / 2, u = was && was[i].shots ? was[i] : null; P.t(x, m - 1, q.n, { s: 13, c: C.ink }); P.t(x, m + 13, q.shots ? q.shots + (q.shots === 1 ? ' shot' : ' shots') : 'no shots');
       if (q.shots) { var k = q.ft <= q.par * 1.05 ? C.gain : q.ft >= q.par * 1.25 ? C.loss : C.axis; P.box(x0, m - 10, Math.max(2, q.ft * K), 12, k, 2); if (u) P.box(x0, m + 5, Math.max(2, u.ft * K), 6, '#c3cbc5', 2); P.line(x0 + q.par * K, m - 14, x0 + q.par * K, m + 13, C.ink, 2); P.t(x + w, m, Math.round(q.ft) + '\'', { s: 14, b: 1, c: k === C.axis ? C.ink : k, a: 'r' }); P.t(x + w, m + 14, '(' + Math.round(q.par) + '\')', { a: 'r' }); }
       y += rh; }); return y;
+  }
+
+  // speed by slope (the Putting page's chart): one panel a distance range, a row a slope. Dots = where each putt finished, green inside that
+  // range's target (shaded), black mark = the average. Returns the y under it.
+  function slopePanels(P, y, A, rh) {
+    var G = A.ranges.filter(function (g) { return g.id !== 'tap'; }), none = G.some(function (g) { return g.rows[3] && g.rows[3].n; }), names = ['Uphill', 'Flat', 'Downhill'].concat(none ? ['No slope'] : []), lw = 66, gap = 16, w = (CW - lw - gap * G.length) / G.length, h = rh * names.length;
+    names.forEach(function (n, i) { P.t(M, y + 18 + rh * (i + 0.5) + 4, n, { s: 13, c: C.ink }); });
+    G.forEach(function (g, k) { var x = M + lw + gap + k * (w + gap), X = function (f) { return x + 5 + (Math.max(-g.axis, Math.min(g.axis, f)) + g.axis) / (2 * g.axis) * (w - 10); }, t = y + 18, small = g.n > 45;
+      P.t(x, y + 11, g.name.replace(' ft+', '\' +').replace(' ft', '\''), { s: 13, b: 1, c: C.ink }); P.t(x + w, y + 11, plural(g.n, 'putt'), { a: 'r' }); P.box(x, t, w, h, '#f5f7f5', 4); P.box(X(g.zone[0]), t, X(g.zone[1]) - X(g.zone[0]), h, C.zone);
+      names.forEach(function (n, i) { var row = g.rows[i], m = t + rh * (i + 0.5); if (i) P.line(x, t + rh * i, x + w, t + rh * i); if (!row || !row.n) return; var f = Math.min(1, (rh / 2 - 5) / 9);
+        row.pts.forEach(function (q, j) { var ok = q.signed >= g.zone[0] && q.signed <= g.zone[1]; P.dot(X(q.signed), m + ((j * 5) % 7 - 3) * 3 * f, small ? 2.6 : 3.6, ok ? C.gain : C.loss, '#ffffff', small ? 0.5 : 0.8); });
+        if (row.n >= 3) P.line(X(row.avg), m - rh / 2 + 4, X(row.avg), m + rh / 2 - 4, C.ink, 2.2); });
+      P.line(X(0), t, X(0), t + h, C.axis); P.t(x, t + h + 14, g.axis + '\' short'); P.t(X(0), t + h + 14, 'hole', { a: 'm' }); P.t(x + w, t + h + 14, g.axis + '\' long', { a: 'r' });
+      var bad = g.rows.slice(0, 3).filter(function (q) { return q.issue === 'long' || q.issue === 'short'; }).sort(function (a, b) { return Math.abs(b.avg) - Math.abs(a.avg); })[0];
+      P.para(x, t + h + 33, !g.n ? 'No putts.' : bad ? bad.name + ' finishes ' + r1(bad.avg) + '\' ' + (bad.avg > 0 ? 'long' : 'short') + ' on average.' : g.inZone + ' of ' + g.n + ' on target.', w, { s: 13, lh: 17, max: 2, c: bad ? C.loss : C.mute }); });
+    return y + 18 + h + 33 + 17 + 8;
+  }
+  var CH = [{ n: 'Chips 0–10 yd', lo: -1, hi: 10 }, { n: 'Chips 10–20 yd', lo: 10, hi: 20 }, { n: 'Chips 20–30 yd', lo: 20, hi: 1e9 }, { n: 'Bunker', bunker: 1 }];
+  function aroundGreen(sums) { // strokes gained around the green, by distance, and from greenside bunkers
+    var holes = sum(sums, nH), L = CH.map(function (b) { return { n: b.n, shots: 0, sg: 0 }; });
+    sums.forEach(function (S) { S.holes.forEach(function (a) { if (!a || !a.done || a.off || !a.shots) return; a.shots.forEach(function (s) { if (s.layup) return; if (s.cat === 'bunker') { L[3].shots++; L[3].sg += s.sg; } else if (s.cat === 'short') for (var i = 0; i < 3; i++) if (s.start.dist > CH[i].lo && s.start.dist <= CH[i].hi) { L[i].shots++; L[i].sg += s.sg; return; } }); }); });
+    L.forEach(function (x) { x.per = x.shots && holes ? x.sg / holes * 18 : null; }); return L;
   }
 
   // ---------- the round report ----------
@@ -312,12 +335,12 @@
   function coach(X, p) {
     var cur = X.rounds.filter(function (r) { return inP(r, p.from, p.to); }), prev = X.rounds.filter(function (r) { return inP(r, p.pfrom, p.from); }), N = stats(cur, X), B = X.SG.baseline(X.bl), beforeName = p.prev;
     if (!prev.length) { prev = X.rounds.filter(function (r) { return Date.parse(r.date) < p.from; }).sort(function (a, b) { return Date.parse(b.date) - Date.parse(a.date); }).slice(0, 10); beforeName = 'Before'; }
-    var O = prev.length ? stats(prev, X) : null, inW = beforeName === 'Before' ? 'before' : 'in ' + beforeName, TS = testOf(X, p), pages = [], kind = X.college ? 'Player report' : 'Coach report', sub = X.who + ' · ' + p.name + (p.part ? ' so far' : ''), total = X.college ? 1 : 2;
+    var O = prev.length ? stats(prev, X) : null, inW = beforeName === 'Before' ? 'before' : 'in ' + beforeName, TS = testOf(X, p), pages = [], kind = X.college ? 'Player report' : 'Coach report', sub = X.who + ' · ' + p.name + (p.part ? ' so far' : ''), sub0 = sub, SGP = N.sums.length > 0 || !!TS, total = 1 + (SGP ? 1 : 0) + (X.college ? 0 : 1);
     var two = !!(O && O.sg != null && N.sg != null), CH = two ? AREAS.map(function (a, i) { return { n: a.n, v: N.areas[i], u: O.areas[i], d: N.areas[i] - O.areas[i] }; }) : [], up = CH.slice().sort(function (a, b) { return b.d - a.d; })[0], dn = CH.slice().sort(function (a, b) { return a.d - b.d; })[0];
     // ---- page 1: playing ----
     var P = page(), PR = X.MYGAME.practiceBuild(X.logs, { period: { id: 'rep', win: { cur: [p.from, p.to], prev: [p.pfrom, p.from] }, name: p.name, short: '' } }), y, head, lede = [];
-    P.top(kind + (X.college ? '' : ' · Playing'), sub);
-    if (!N.n) { head = 'No finished rounds ' + (p.id === '3m' ? 'in the last 3 months' : 'in ' + p.name); lede.push(PR.cur.total ? hm(PR.cur.total) + ' of practice was logged. Page 2 has the detail.' : ''); }
+    P.top(kind + ' · Playing', sub);
+    if (!N.n) { head = 'No finished rounds ' + (p.id === '3m' ? 'in the last 3 months' : 'in ' + p.name); lede.push(PR.cur.total ? hm(PR.cur.total) + ' of practice was logged. The training page has the detail.' : ''); }
     else { var ds = O && O.score != null && N.score != null ? O.score - N.score : null;
       head = ds == null ? plural(N.n, 'round') + (N.score != null ? ', average ' + r1(N.score) : '') + '.' : Math.abs(ds) < 0.5 ? 'Scoring held steady at ' + r1(N.score) + '.' : 'Scoring ' + (ds > 0 ? 'improved ' : 'went up ') + r1(ds) + ' shots.';
       if (two && up.d >= 0.3) { head += ' ' + up.n + ' gained the most.'; lede.push(up.n + ' went from ' + areaSay(up.u) + ' to ' + areaSay(up.v) + ' a round.'); }
@@ -337,41 +360,56 @@
       if (two) { P.t(W - M, y + 13, p.short, { a: 'r' }); var kx = W - M - tw(p.short, 12) - 11; P.dot(kx, y + 9, 5, C.ink); kx -= 14; P.t(kx, y + 13, beforeName, { a: 'r' }); P.dot(kx - tw(beforeName, 12) - 10, y + 9, 4.5, '#ffffff', C.axis, 2); }
       var ky = y + 13, kb = M + sw2; P.t(kb, ky, SHORT[X.bl] || B.name, { a: 'r' }); kb -= tw(SHORT[X.bl] || B.name, 12) + 22; [0, 6, 12].forEach(function (q) { P.line(kb + q, ky - 4, kb + q + 4, ky - 4, C.ink, 1.5); }); if (two) { kb -= 10; P.t(kb, ky, beforeName, { a: 'r' }); P.box(kb - tw(beforeName, 12) - 16, ky - 9, 11, 9, '#c3cbc5', 2); }
       changeChart(P, ax, aw, y + 18, two ? CH : AREAS.map(function (a, i) { return { n: a.n, v: N.areas[i] }; }), 38, { cur: p.short, prev: two ? beforeName : null }); y += 18 + 18 + 190 + 18;
-      var D = byDist(N.sums), hw = (CW - 36) / 2; P.h2(M, y + 13, 'Approach, by distance', hw, 'strokes gained a round'); P.h2(M + hw + 36, y + 13, 'Putting, by distance', hw, 'strokes gained a round'); bars(P, M, y + 21, hw, D.ap, 20);
-      var mis = missDirs([].concat.apply([], N.sums.map(function (S) { return S.apprMiss; }))), mt = mis.short + mis.long + mis.left + mis.right; if (mt) P.para(M, y + 21 + 60 + 17, 'Missed greens: ' + ['short', 'long', 'left', 'right'].filter(function (k) { return mis[k]; }).map(function (k) { return mis[k] + ' ' + k; }).join(', ') + '.', hw, { s: 13, lh: 17, max: 2 });
-      y = bars(P, M + hw + 36, y + 21, hw, D.pt, 20) + 16;
+      var D = byDist(N.sums), hw = (CW - 36) / 2, px = M + hw + 36, par = X.INSIGHTS.parLeaveFt, bn = SHORT[X.bl] || B.name; P.h2(M, y + 13, 'Approach, by distance', hw, 'strokes gained a round'); var yl = bars(P, M, y + 22, hw, D.ap, 26);
+      var mis = missDirs([].concat.apply([], N.sums.map(function (S) { return S.apprMiss; }))), mt = mis.short + mis.long + mis.left + mis.right; if (mt) P.para(M, yl + 22, 'Missed greens: ' + ['short', 'long', 'left', 'right'].filter(function (k) { return mis[k]; }).map(function (k) { return mis[k] + ' ' + k; }).join(', ') + '.', hw, { s: 13, lh: 17, max: 2 });
+      P.h2(px, y + 13, 'Proximity to the pin', hw); P.t(px + hw, y + 13, bn, { a: 'r' }); P.line(px + hw - tw(bn, 12) - 7, y + 3, px + hw - tw(bn, 12) - 7, y + 15, C.ink, 2); y = proxChart(P, px, y + 22, hw, proximity(N.sums, X.SG, X.bl, par), two ? proximity(O.sums, X.SG, X.bl, par) : null, 42) + 18;
     }
     if (N.n) {
-      var test1 = X.college && TS, room = floor - y - 18 - (test1 ? 18 + 6 * 24 + 18 : 0), rh = Math.max(21, Math.min(30, room / Math.max(5, Math.min(N.n, 8)))), fitN = Math.max(3, Math.floor(room / rh)), rows = N.all.slice().sort(function (a, b) { return Date.parse(b.r.date) - Date.parse(a.r.date); }), more = rows.length > fitN ? rows.length - (fitN - 1) : 0, w1 = 396, w2 = CW - w1 - 30;
-      var shown = more ? rows.slice(0, fitN - 1) : rows, T = shown.map(function (q) { var s = q.S; return [dstr(q.r.date), q.r.course || 'Round', q.r.play === 'tournament' ? 'Tournament' : q.r.play === 'practice' ? 'Practice' : '–', s.strokes + ' (' + toPar(s.toPar) + ')', s.scoreOnly ? '–' : { t: sg(s.sgTotal), c: tone(s.sgTotal) }]; });
-      if (more) T.push([{ t: '+' + more, c: C.mute }, { t: 'earlier rounds', c: C.mute }, '', '', '']);
-      var ya = P.table(M, y, w1, [{ h: 'Date', w: 15 }, { h: 'Course', w: 30, a: 'l' }, { h: 'Type', w: 21, a: 'l' }, { h: 'Score', w: 17 }, { h: 'SG', w: 11 }], T, rh), yb = y;
-      if (N.sums.length) { var px = M + w1 + 30, fnP = X.INSIGHTS.parLeaveFt, ph = Math.max(36, Math.min(46, room / 3)), bn = SHORT[X.bl] || B.name; P.h2(px, y + 13, 'Proximity to the pin', w2); P.t(px + w2, y + 13, bn, { a: 'r' }); P.line(px + w2 - tw(bn, 12) - 7, y + 3, px + w2 - tw(bn, 12) - 7, y + 15, C.ink, 2); yb = proxChart(P, px, y + 22, w2, proximity(N.sums, X.SG, X.bl, fnP), two ? proximity(O.sums, X.SG, X.bl, fnP) : null, ph); }
-      y = Math.max(ya, yb) + 18;
-      if (test1) testTable(P, y, TS, B, 6, 24);
+      var room = floor - y - 18, rh = Math.max(21, Math.min(30, room / Math.max(5, Math.min(N.n, X.college ? 12 : 8)))), fitN = Math.max(3, Math.floor(room / rh)), rows = N.all.slice().sort(function (a, b) { return Date.parse(b.r.date) - Date.parse(a.r.date); }), more = rows.length > fitN ? rows.length - (fitN - 1) : 0;
+      var T = (more ? rows.slice(0, fitN - 1) : rows).map(function (q) { var s = q.S; return [dstr(q.r.date), q.r.course || 'Round', q.r.play === 'tournament' ? 'Tournament' : q.r.play === 'practice' ? 'Practice' : '–', s.strokes + ' (' + toPar(s.toPar) + ')', s.scoreOnly ? '–' : { t: sg(s.sgTotal), c: tone(s.sgTotal) }, s.fwTotal ? s.fwHit + '/' + s.fwTotal : '–', s.girHoles ? s.gir + '/' + s.girHoles : '–']; });
+      if (more) T.push([{ t: '+' + more, c: C.mute }, { t: 'earlier rounds', c: C.mute }, '', '', '', '', '']);
+      P.table(M, y, CW, [{ h: 'Date', w: 11 }, { h: 'Course', w: 30, a: 'l' }, { h: 'Type', w: 17, a: 'l' }, { h: 'Score', w: 12 }, { h: 'SG', w: 9 }, { h: 'Fairways', w: 11 }, { h: 'Greens', w: 10 }], T, rh);
     }
-    if (items.length) P.darkBox(1004 - bh, 'For the next lesson', items, { max: 6 });
-    P.foot('Strokes gained are against ' + B.name + ', per 18 holes. ' + (two ? 'Change is against ' + (beforeName === 'Before' ? 'the rounds before' : beforeName) + '.' : ''), '1 of ' + total); pages.push(P); if (X.college) return pages;
-    // ---- page 2: training ----
+        if (items.length) P.darkBox(1004 - bh, 'For the next lesson', items, { max: 6 });
+    P.foot('Strokes gained are against ' + B.name + ', per 18 holes. ' + (two ? 'Change is against ' + (beforeName === 'Before' ? 'the rounds before' : beforeName) + '.' : ''), '1 of ' + total); pages.push(P); if (SGP) pages.push(shortPage()); if (X.college) return pages;
+    // ---- the last page: training ----
     P = page(); P.top(kind + ' · Training', sub); var G = [['driving', ['drive']], ['approach and wedges', ['irons', 'wedges']], ['the short game', ['chip', 'bunker']], ['putting', ['lag', 'short']]], shape = N.sums.length ? X.MYGAME.shape(cur, X.SG, X.bl) : null, VS = shape ? X.MYGAME.practiceVsGame(shape, PR.cur) : null, gap = null;
     if (VS) { gap = G.map(function (g) { var s = VS.rows.filter(function (q) { return g[1].indexOf(q.k) >= 0; }); return { n: g[0], l: sum(s, function (q) { return q.lostShare; }), p: sum(s, function (q) { return q.timeShare; }) }; }).sort(function (a, b) { return (b.l - b.p) - (a.l - a.p); })[0]; if (gap.l - gap.p < 0.15) gap = null; }
     var pc = function (v) { return Math.round(v * 100) + '%'; };
     head = !PR.cur.total ? 'No practice logged ' + (p.id === '3m' ? 'in the last 3 months' : 'in ' + p.name) : gap ? hm(PR.cur.total) + ' of practice, ' + (gap.p < 0.005 ? 'none' : pc(gap.p)) + ' of it on ' + gap.n : hm(PR.cur.total) + ' of practice' + (VS ? ', close to where strokes are lost' : '');
     var top = PR.cur.spokes.slice().sort(function (a, b) { return b.min - a.min; })[0]; sub = gap ? cap(gap.n) + (/ and /.test(gap.n) ? ' were ' : ' was ') + pc(gap.l) + ' of the strokes lost. ' : ''; if (PR.cur.total) sub += 'Most time went to ' + top.name.toLowerCase() + ' (' + pc(top.share) + ').';
     y = P.head(70, head, sub, 24) + 18;
-    if (PR.cur.total) { var lw = 330, rx = M + lw + 36, rw = CW - lw - 36, hgt = 196; P.h2(M, y + 13, 'Practice by week', lw, plural(PR.cur.sessions, 'day')); weeks(P, M, y + 22, lw, hgt, X.logs, p);
+    if (PR.cur.total) { var lw = 330, rx = M + lw + 36, rw = CW - lw - 36, hgt = 250; P.h2(M, y + 13, 'Practice by week', lw, plural(PR.cur.sessions, 'day')); weeks(P, M, y + 22, lw, hgt, X.logs, p);
       if (VS) { P.h2(rx, y + 13, 'Lost vs practiced', rw); P.t(W - M, y + 13, 'practice', { a: 'r' }); P.box(W - M - 62, y + 5, 11, 8, C.blue); P.t(W - M - 74, y + 13, 'strokes lost', { a: 'r' }); P.box(W - M - 154, y + 5, 11, 8, C.loss); lostBars(P, rx, y + 22, rw, hgt, VS.rows); }
       else { P.h2(rx, y + 13, 'Practice by skill', rw); var sk = PR.cur.spokes.filter(function (q) { return q.min; }).sort(function (a, b) { return b.min - a.min; }); sk.forEach(function (q, i) { var yy = y + 26 + i * 27; P.t(rx, yy + 13, q.name, { s: 13, c: C.ink }); P.box(rx + 90, yy + 4, (rw - 150) * q.min / sk[0].min, 12, C.blue, 2); P.t(W - M, yy + 14, hm(q.min), { s: 13, c: C.ink, a: 'r' }); }); }
       y += 22 + hgt + 22; }
     // the bottom box: homework since the last lesson, and the plan
     var hw2 = homework(X, p, N), bx = []; if (hw2) bx.push(hw2); if (X.plan && X.plan.length) bx.push({ t: 'Practice plan now', d: X.plan.slice(0, 3).map(function (q, i) { return (i + 1) + '. ' + q; }).join('  ') });
-    bh = bx.length ? P.boxH(bx, { max: 4 }) : 0; floor = 1004 - bh - (bh ? 18 : 0); var DR = drills(X, p), TP = tempo(N, X), low2 = DR.length || TP ? Math.max(DR.length ? 18 + DR.length * 26 : 0, TP ? 92 : 0) + 18 : 0;
-    if (TS) { var rr = Math.min(TS.rows.length, 12), rh2 = Math.max(20, Math.min(32, (floor - low2 - y - 18) / rr)); y = testTable(P, y, TS, B, Math.min(rr, Math.floor((floor - low2 - y - 18) / rh2)), rh2) + 18; }
-    else { P.h2(M, y + 13, 'Short game test', CW); y = P.para(M, y + 34, 'No finished test yet. It takes about 45 minutes and shows which short game shots to work on.', CW, { s: 13 }) + 12; }
-    if (DR.length) P.table(M, y, TP ? 380 : CW, [{ h: 'Drill', w: 49 }, { h: 'First', w: 14 }, { h: 'Latest', w: 15 }, { h: 'Goal', w: 22 }], DR, 26);
-    if (TP) { var tx = DR.length ? M + 416 : M, tw2 = W - M - tx; P.h2(tx, y + 13, 'Putting tempo', tw2, 'Apple Watch'); P.t(tx, y + 45, TP.r.toFixed(1) + ' : 1', { s: 28, b: 1, c: C.ink }); P.t(tx + tw(TP.r.toFixed(1) + ' : 1', 28, 1) + 12, y + 45, (TP.was ? TP.was.toFixed(1) + ' : 1 ' + inW + ' · ' : '') + 'goal 2 : 1', { s: 13 }); P.para(tx, y + 66, TP.d, tw2, { s: 13, max: 2 }); }
+    bh = bx.length ? P.boxH(bx, { max: 4 }) : 0; floor = 1004 - bh - (bh ? 18 : 0); var DR = drills(X, p), FO = focuses(X, p), tw1 = (CW - 36) / 2, rowsMax = Math.max(2, Math.floor((floor - y - 18) / 24));
+    if (FO.length) P.table(M, y, DR.length ? tw1 : CW, [{ h: 'What was practiced', w: 52 }, { h: 'Times', w: 18 }, { h: 'Time', w: 26 }], FO.slice(0, Math.min(8, rowsMax)), Math.max(24, Math.min(32, (floor - y - 18) / Math.min(8, rowsMax, FO.length))));
+    if (DR.length) P.table(FO.length ? M + tw1 + 36 : M, y, FO.length ? tw1 : CW, [{ h: 'Drill', w: 47 }, { h: 'First', w: 15 }, { h: 'Latest', w: 16 }, { h: 'Goal', w: 22 }], DR.slice(0, Math.min(8, rowsMax)), Math.max(24, Math.min(32, (floor - y - 18) / Math.min(8, rowsMax, Math.max(DR.length, FO.length)))));
+    else if (!FO.length && PR.cur.total) P.t(M, y + 12, 'No scored drills.');
     if (bx.length) P.darkBox(1004 - bh, 'Homework and plan', bx, { max: 4 });
-    P.foot(TS ? 'Short game test: ' + (TS.inside ? '' : 'none in this time frame, the last one is shown. ') + (TS.prevT ? 'Compared with the test before it.' : 'This is the first test.') : '', '2 of 2'); pages.push(P); return pages;
+    P.foot('Practice time includes lessons.', total + ' of ' + total); pages.push(P); return pages;
+
+    // ---- page 2: short game and putting ----
+    function shortPage() {
+      var Q = page(), y = 70, A = N.sums.length ? X.PUTT.analyse(X.PUTT.collect(N.all.map(function (q) { return q.r; }), X.SG, X.bl), X.SG, X.bl) : null, AO = A && O && O.sums.length ? X.PUTT.analyse(X.PUTT.collect(O.all.map(function (q) { return q.r; }), X.SG, X.bl), X.SG, X.bl) : null, bn2 = SHORT[X.bl] || B.name, TP = tempo(N, X);
+      Q.top(kind + ' · Short game and putting', sub0);
+      if (A) {
+        var put = N.areas[4], arg = N.areas[2] || 0, word = function (v) { return Math.abs(v) < 0.05 ? 'was level' : (v < 0 ? 'lost ' : 'gained ') + r1(v); }, ud = N.sums.reduce(function (t, S) { var u = upDown(S); return [t[0] + u.n, t[1] + u.of]; }, [0, 0]), uo = O ? O.sums.reduce(function (t, S) { var u = upDown(S); return [t[0] + u.n, t[1] + u.of]; }, [0, 0]) : [0, 0];
+        var bads = A.ranges.slice(1).map(function (g) { return g.rows.slice(0, 3).filter(function (q) { return q.issue === 'long' || q.issue === 'short'; }).map(function (q) { return { g: g, q: q }; }); }), all = [].concat.apply([], bads).sort(function (a, b) { return b.q.n * Math.abs(b.q.avg) - a.q.n * Math.abs(a.q.avg); })[0];
+        y = Q.head(70, 'Putting ' + word(put) + ' a round. Around the green ' + word(arg) + '.', all ? all.q.name + ' putts from ' + all.g.name.replace(' ft', '\'') + ' finish ' + r1(all.q.avg) + '\' ' + (all.q.avg > 0 ? 'long' : 'short') + ' on average, the biggest speed miss.' : A.putts ? 'No slope or distance shows a clear speed miss.' : '', 24) + 16;
+        var old = function (v, f) { return v == null ? '' : f(v) + ' ' + inW; }, pc0 = function (v) { return Math.round(v) + '%'; }, tl2 = [['Putts a round', A.holes ? r1(A.puttsRound) : '–', old(AO && AO.puttsRound, r1)], ['3-putts a round', A.holes ? r1(A.threeRound) : '–', old(AO && AO.threeRound, r1)], ['Made from 3–5\'', A.made35.n ? pc0(A.made35.pct) : '–', old(AO && AO.made35.pct, pc0)], ['Lags inside 3\'', A.lag.n ? pc0(A.lag.in3Pct) : '–', old(AO && AO.lag.in3Pct, pc0)], ['Up and down', pct(ud), uo[1] ? pct(uo) + ' ' + inW : '']];
+        if (TP) tl2.push(['Putting tempo', TP.r.toFixed(1) + ' : 1', 'goal 2 : 1']);
+        y = Q.tiles(y, tl2) + 18; var h2w = (CW - 36) / 2, D2 = byDist(N.sums); Q.h2(M, y + 13, 'Putting, by distance', h2w, 'strokes gained a round'); Q.h2(M + h2w + 36, y + 13, 'Around the green', h2w, 'strokes gained a round');
+        bars(Q, M, y + 22, h2w, D2.pt, 23); bars(Q, M + h2w + 36, y + 22, h2w, aroundGreen(N.sums), 23, 104); y += 22 + 115 + 20;
+        if (A.ranges.some(function (g) { return g.id !== 'tap' && g.n; })) { Q.h2(M, y + 13, 'Speed by slope', CW); var kx2 = W - M; Q.t(kx2, y + 13, 'average', { a: 'r' }); kx2 -= tw('average', 12) + 6; Q.line(kx2, y + 3, kx2, y + 15, C.ink, 2.2); kx2 -= 14; Q.t(kx2, y + 13, 'target', { a: 'r' }); kx2 -= tw('target', 12) + 16; Q.box(kx2, y + 4, 11, 10, C.zone); kx2 -= 12; Q.t(kx2, y + 13, 'each dot is where a putt finished', { a: 'r' }); y = slopePanels(Q, y + 22, A, A.ranges.some(function (g) { return g.rows[3] && g.rows[3].n; }) ? 38 : 48) + 8; }
+      } else y = Q.head(70, 'Short game test', 'No rounds with every shot in this time frame.', 24) + 18;
+      if (TS) { var n = TS.rows.length, r2 = Math.max(20, Math.min(30, (1000 - y - 18) / n)); testTable(Q, y, TS, B, Math.min(n, Math.floor((1000 - y - 18) / r2)), r2); }
+      else { Q.h2(M, y + 13, 'Short game test', CW); Q.para(M, y + 34, 'No finished test yet. It takes about 45 minutes and shows which short game shots to work on.', CW, { s: 13 }); }
+      Q.foot((A ? 'Lags = first putts from 20\' and over. ' : '') + (TS ? 'Short game test: ' + (TS.inside ? '' : 'none in this time frame, the last one is shown. ') + (TS.prevT ? 'compared with the one before it.' : 'this is the first one.') : ''), '2 of ' + total); return Q;
+    }
 
     function tempo(N2, X2) { var f = function (L) { return X2.PUTT.tempoStats(X2.PUTT.collect(L.map(function (q) { return q.r; }), X2.SG, X2.bl).putts); }, t = N2.all.length ? f(N2.all) : { n: 0 }; if (t.n < 5) return null; var o = O ? f(O.all) : { n: 0 }, b = mean(t.putts.map(function (q) { return q.tp.b; })); return { r: t.ratio, was: o.n >= 5 ? o.ratio : null, d: 'Backstroke ' + b.toFixed(2) + ' s. ' + (t.steady ? 'Steady' : 'Changes') + ' from putt to putt. ' + t.n + ' putts recorded.' }; }
   }
@@ -396,9 +434,12 @@
   }
   function drills(X, p) { // library drills with a score in the time frame: the first and the latest, with the goal at the latest level
     var by = {}; X.logs.filter(function (e) { return e.drill && e.score != null && inP(e, p.from, p.to); }).sort(function (a, b) { return Date.parse(a.date) - Date.parse(b.date); }).forEach(function (e) { (by[e.drill] = by[e.drill] || []).push(e); });
-    return Object.keys(by).map(function (k) { return { d: X.DRILLS.drill(k), L: by[k] }; }).filter(function (q) { return q.d; }).sort(function (a, b) { return b.L.length - a.L.length; }).slice(0, 3).map(function (q) { var f = q.L[0], l = q.L[q.L.length - 1], g = X.DRILLS.goal(q.d, l.lv), same = f.lv === l.lv;
+    return Object.keys(by).map(function (k) { return { d: X.DRILLS.drill(k), L: by[k] }; }).filter(function (q) { return q.d; }).sort(function (a, b) { return b.L.length - a.L.length; }).slice(0, 8).map(function (q) { var f = q.L[0], l = q.L[q.L.length - 1], g = X.DRILLS.goal(q.d, l.lv), same = f.lv === l.lv;
       return [q.d.name + (l.lv ? ', ' + X.DRILLS.LV[l.lv - 1].toLowerCase() : ''), { t: q.L.length > 1 ? (same ? String(f.score) : f.score + ' (' + X.DRILLS.LV[f.lv - 1].toLowerCase() + ')') : '–', c: C.mute }, { t: String(l.score), c: l.score >= g ? C.gain : C.ink }, g + ' of ' + q.d.of]; });
   }
+  function focuses(X, p) { // what the practice time went into: the focus as it was logged (else the skill), most time first
+    var by = {}, nm = {}; X.MYGAME.SPOKES.forEach(function (s) { nm[s.k] = s.name; }); X.logs.filter(function (e) { return inP(e, p.from, p.to); }).forEach(function (e) { var k = e.kind === 'lesson' ? 'Lesson' : !e.focus ? nm[e.spoke] : /^(Distance control|Mechanics|Other)$/.test(e.focus) ? nm[e.spoke] + ', ' + e.focus.toLowerCase() : e.focus, q = by[k] = by[k] || { n: 0, min: 0, d: {} }; q.min += e.min; q.d[String(e.date).slice(0, 10)] = 1; });
+    return Object.keys(by).sort(function (a, b) { return by[b].min - by[a].min; }).map(function (k) { return [k, { t: String(Object.keys(by[k].d).length), c: C.mute }, hm(by[k].min)]; }); }
   function homework(X, p, N) { // the last lesson: the time put into it since, and the strokes gained there before and after
     var L = X.logs.filter(function (e) { return e.kind === 'lesson' && Date.parse(e.date) < p.to && Date.parse(e.date) >= p.from - 45 * DAY; }).sort(function (a, b) { return Date.parse(b.date) - Date.parse(a.date); }); if (!L.length) return null;
     var id = L[0].lesson || L[0].date, A = L.filter(function (e) { return (e.lesson || e.date) === id; }), t = Date.parse(L[0].date), ks = A.map(function (e) { return e.spoke; }), SP = X.MYGAME.SPOKES.filter(function (s) { return ks.indexOf(s.k) >= 0; }), names = SP.map(function (s) { return s.name.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' and $1');

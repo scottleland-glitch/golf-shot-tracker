@@ -443,7 +443,7 @@
       return Promise.all(jobs);
     });
   }
-  // ---------- v352 (Scott): the short reports (reports.js) – the round report is one page, the coach report two ----------
+  // ---------- v352 (Scott): the short reports (reports.js) – the round report is one page, the coach report three ----------
   function reportPdf(pages, title, who, name, kind) {
     return loadJsPDF().then(function () {
       var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' }); doc.setProperties({ title: title, author: who, creator: 'Strokewise' });
@@ -790,7 +790,7 @@
       });
     });
   }
-  // v352 (Scott): the coach report – a month (or the last 3 months), two pages for your coach, or one page of results for a college coach
+  // v352 (Scott): the coach report – a month (or the last 3 months), three pages for your coach, or two pages of results for a college coach
   function grSheetHTML() {
     var g = view.grep; if (!g) return '';
     var who = mgWho(), L = REPORTS.periods(coachReportX(who)), p = L.filter(function (x) { return x.id === g.pid; })[0] || REPORTS.defaultPeriod(L), h = '<div class="pdfsheet grsheet" id="grsheet"><b>📄 Coach report</b>';
@@ -798,7 +798,7 @@
     var chip = function (act, v, t, on, id) { return '<button class="frostchip' + (on ? ' sel' : '') + '" data-act="' + act + '" data-v="' + v + '" aria-pressed="' + on + '"' + (id ? ' id="' + id + '"' : '') + '>' + esc(t) + '</button>'; };
     return h + '<div class="grpre" id="grper" role="group" aria-label="Time frame">' + L.map(function (x) { return chip('grper', x.id, x.id === '3m' ? x.name : x.name.split(' ')[0], x === p); }).join('') + '</div>' +
       '<div class="grpre" role="group" aria-label="Who it is for">' + chip('grpreset', 'coach', 'For my coach', !g.college, 'grpcoach') + chip('grpreset', 'recruit', 'For a college coach', !!g.college, 'grprecruit') + '</div>' +
-      '<p class="help" id="grwhat">' + (g.college ? 'One page: rounds, strokes gained and the short game test. No practice log.' : 'Two pages: playing (rounds, strokes gained, the next lesson) and training (practice, tests, drills).') + '</p>' +
+      '<p class="help" id="grwhat">' + (g.college ? 'Two pages: playing, and short game and putting. No practice log.' : 'Three pages: playing, short game and putting, and training (practice, drills, the plan).') + '</p>' +
       '<button class="primary big" data-act="grgo" id="grgo">Make the PDF</button><button class="txt" data-act="grclose">Cancel</button></div>';
   }
   function pdfHTML() {

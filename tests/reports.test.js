@@ -1,4 +1,4 @@
-// v352: the short reports (reports.js) – one page for a round, two for a coach. Run: node tests/reports.test.js
+// v352: the short reports (reports.js) – one page for a round, three for a coach. Run: node tests/reports.test.js
 // Every page is checked the way a reader would see it: nothing outside the margins, no two pieces of text on top of each other, the
 // numbers add up, and the wording rules hold – for a full player, a new player, 9 holes, score only, no practice, no test, a busy month.
 'use strict';
@@ -31,12 +31,14 @@ test('round report: new player, 9 holes, score only, an unfinished round', () =>
   const N = round(r, []); sound(N, 'new'); assert.match(all(N), /Still learning/); assert.ok(!/your normal range/.test(all(N)));
   sound(round(nine, p.rounds.slice(2)), 'nine'); const Q = round(so, p.rounds.slice(2)); sound(Q, 'score only'); assert.match(all(Q), /Score only/); sound(round(part, p.rounds.slice(2)), 'unfinished');
 });
-test('coach report: two pages, comparisons, the lesson and the training page', () => {
+test('coach report: three pages – playing, short game and putting, training', () => {
   const X = ctx(F.make({ now: NOW })), L = R.periods(X, NOW); assert.deepStrictEqual(L.map(p => p.id), ['2026-11', '2026-10', '2026-09', '2026-08', '3m']);
-  L.forEach(p => { const pages = R.coach(X, p); assert.strictEqual(pages.length, 2); sound(pages, p.id); });
-  const [a, b] = R.coach(X, L[0]).map(P => words(P).join('\n'));
-  for (const s of ['For the next lesson', 'Strokes gained a round', 'Approach, by distance', 'Putting, by distance', 'change', 'My Game', 'Irons 100+', 'Lag putts', 'Proximity to the pin', '30–60 yd', '60–100 yd', '100 yd +']) assert.ok(a.includes(s), 'playing has ' + s);
-  for (const s of ['Practice by week', 'Lost vs practiced', 'Short game test', 'Scratch men', 'Gate drill, medium', 'Putting tempo', 'Homework and plan', 'Practice plan now']) assert.ok(b.includes(s), 'training has ' + s);
+  L.forEach(p => { const pages = R.coach(X, p); assert.strictEqual(pages.length, 3); sound(pages, p.id); });
+  const [a, s2, b] = R.coach(X, L[0]).map(P => words(P).join('\n'));
+  for (const s of ['For the next lesson', 'Strokes gained a round', 'Approach, by distance', 'change', 'My Game', 'Irons 100+', 'Lag putts', 'Proximity to the pin', '30–60 yd', '60–100 yd', '100 yd +']) assert.ok(a.includes(s), 'playing has ' + s);
+  for (const s of ['Speed by slope', 'Uphill', 'Flat', 'Downhill', '4–8\'', '15–30\'', 'Putting, by distance', 'Around the green', 'Made from 3–5\'', 'Putting tempo', 'Short game test', 'Scratch men']) assert.ok(s2.includes(s), 'short game page has ' + s);
+  assert.ok(!/Putting, by distance|Short game test|Speed by slope/.test(a + b), 'short game and putting are on their own page');
+  for (const s of ['Practice by week', 'Lost vs practiced', 'What was practiced', 'Gate drill, medium', 'Homework and plan', 'Practice plan now']) assert.ok(b.includes(s), 'training has ' + s);
   assert.match(b, /Since the Nov 1[01] lesson/);
 });
 test('coach report: the by-distance numbers add up to the areas', () => {
@@ -55,8 +57,8 @@ test('coach report: holds together for 24 players, and when things are missing',
   go({ rounds: [], logs: [] }, 'only tests'); assert.deepStrictEqual(R.periods(ctx(p, { rounds: [], logs: [], tests: [] }), NOW), []);
   const busy = []; for (let i = 0; i < 26; i++) busy.push(Object.assign({}, p.rounds[i % 16], { id: 'b' + i, date: new Date(NOW - i * DAY).toISOString(), course: 'The Very Long Name Golf and Country Club' })); go({ rounds: busy }, 'busy month');
 });
-test('college copy: one page of results, no practice', () => {
-  const X = ctx(F.make({ now: NOW }), { college: true }), pages = R.coach(X, R.periods(X, NOW)[4]), t = all(pages); assert.strictEqual(pages.length, 1);
+test('college copy: two pages of results, no practice', () => {
+  const X = ctx(F.make({ now: NOW }), { college: true }), pages = R.coach(X, R.periods(X, NOW)[4]), t = all(pages); assert.strictEqual(pages.length, 2);
   assert.ok(/Player report/.test(t) && /Short game test/.test(t) && /Greens/.test(t)); assert.ok(!/For the next lesson|Homework|of practice|Practice by|lesson/.test(t));
 });
 test('which month it opens on', () => {

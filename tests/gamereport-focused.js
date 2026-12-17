@@ -1,4 +1,4 @@
-// v352 Coach report (was v175's game report): Practice › Report -> a month or the last 3 months -> two Letter pages for a coach, or one page of
+// v352 Coach report (was v175's game report): Practice › Report -> a month or the last 3 months -> three Letter pages for a coach, or two pages of
 // results for a college coach. The short game test's own PDF still comes from the test page.
 // Run: node tests/gamereport-focused.js  (SHOTS=<dir> for screenshots + page images). Port 8795.
 const { chromium } = require('playwright-core'); const { spawn, execSync } = require('child_process'); const fs = require('fs'); const assert = require('assert'); const path = require('path');
@@ -56,15 +56,15 @@ function make(id, date, q) { const t = T.blank(id, date, 'Scott', 'd1w');
   await page.click('#grper [data-v="3m"]'); await page.locator('#grsheet').scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + '/gr-sheet.png' });
   const make1 = async () => { await page.click('#grgo'); await page.waitForSelector('#pdfname'); return page.evaluate(async () => { const p = window.__golf.lastPdf; return { name: p.name, pages: p.pages, L: p.layout, b: Array.from(new Uint8Array(await p.blob.arrayBuffer())) }; }); };
   const C = await make1(); assert.strictEqual(C.name, 'Strokewise-Coach-Report-Scott-Last-3-months.pdf');
-  const f = OUT + '/coach-report.pdf'; fs.writeFileSync(f, Buffer.from(C.b)); const info = execSync('pdfinfo ' + f).toString(); assert.ok(/Page size:\s+612 x 792/.test(info), info); assert.match(info, /Pages:\s+2\n/);
+  const f = OUT + '/coach-report.pdf'; fs.writeFileSync(f, Buffer.from(C.b)); const info = execSync('pdfinfo ' + f).toString(); assert.ok(/Page size:\s+612 x 792/.test(info), info); assert.match(info, /Pages:\s+3\n/);
   const all = C.L.text.map(t => t.t).join('\n');
-  for (const s of ['Coach report', 'Playing', 'Training', 'Strokes gained a round', 'My Game', 'Irons 100+', 'Proximity to the pin', '30-60 yd', '60-100 yd', 'Approach, by distance', 'Putting, by distance', 'For the next lesson', 'Practice by week', 'Lost vs practiced', 'Short game test', 'PGA Tour', 'Practice plan now']) assert.ok(all.includes(s), 'coach report has ' + s);
+  for (const s of ['Coach report', 'Playing', 'Training', 'Strokes gained a round', 'My Game', 'Irons 100+', 'Proximity to the pin', '30-60 yd', '60-100 yd', 'Approach, by distance', 'Putting, by distance', 'Speed by slope', 'For the next lesson', 'Practice by week', 'Lost vs practiced', 'Short game test', 'PGA Tour', 'Practice plan now']) assert.ok(all.includes(s), 'coach report has ' + s);
   const off = C.L.text.filter(t => t.x1 > C.L.PW - C.L.M + 1.5 || t.x0 < C.L.M - 1.5 || t.y > C.L.PH - 10); assert.deepStrictEqual(off, [], 'all text inside the margins');
   if (process.env.SHOTS) execSync('pdftoppm -r 110 -png ' + f + ' ' + OUT + '/gr-coach');
   await page.screenshot({ path: OUT + '/gr-ready.png' });
-  // 2. a college coach: one page of results – no practice, no plan
-  await page.click('[data-act="pdfclose"]'); await openReport(); await page.click('#grprecruit'); assert.match(await page.textContent('#grwhat'), /^One page/);
-  const R = await make1(), rall = R.L.text.map(t => t.t).join('\n'); assert.strictEqual(R.pages, 1); assert.match(R.name, /^Strokewise-Player-Report-Scott-/);
+  // 2. a college coach: two pages of results – no practice, no plan
+  await page.click('[data-act="pdfclose"]'); await openReport(); await page.click('#grprecruit'); assert.match(await page.textContent('#grwhat'), /^Two pages/);
+  const R = await make1(), rall = R.L.text.map(t => t.t).join('\n'); assert.strictEqual(R.pages, 2); assert.match(R.name, /^Strokewise-Player-Report-Scott-/);
   assert.ok(!/Homework|Practice plan|For the next lesson|Practice by week/.test(rall), 'no practice in the college copy'); assert.ok(rall.includes('Player report') && rall.includes('Short game test'));
   await page.click('[data-act="pdfclose"]'); await openReport();
   // v193 (Scott): My Game ☰ › Tests opens the last test; the test's ☰ has Tests, Make PDF, Trend
@@ -80,6 +80,6 @@ function make(id, date, q) { const t = T.blank(id, date, 'Scott', 'd1w');
   await page.waitForFunction(() => window.__golf.lastPdf && /Short-Game-Test/.test(window.__golf.lastPdf.name) && window.__golf.lastPdf.kind === 'game' && !window.__golf.lastPdf.busy, null, { timeout: 120000 }); assert.ok(await page.$('#sgtresult [data-act="pdfshare"], #sgtresult .pdfsheet'), 'PDF panel on the test page');
   await page.click('[data-act="pdfclose"]').catch(() => {}); await page.click('#qsgthub'); await page.waitForSelector('#sgtest'); console.log('  ✓ v194: My Game bar › Tests; test bar: History, Trend, Report, New test');
   assert.deepStrictEqual(errors, []); assert.deepStrictEqual(outside, [], 'no outside requests');
-  console.log('coach', C.pages, 'pages · college', R.pages, 'page');
+  console.log('coach', C.pages, 'pages · college', R.pages, 'pages');
   await browser.close(); if (srv) srv.kill(); console.log('PASS gamereport-focused');
 })().catch(e => { console.error(e); process.exit(1); });
