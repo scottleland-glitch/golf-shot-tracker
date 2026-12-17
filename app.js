@@ -3541,11 +3541,12 @@
   // ---- v326 (Scott, watch-tempo branch): Putting tempo (beta) – off by default, per phone. On: the watch measures putting strokes
   // (the trainer in practice; the putt's tempo saved with each putt in a round – nothing shown during the round, Rules of Golf 4.3).
   var TEMPO_ON = 'golfsg.tempo.v1', TEMPO_LOG = 'golfsg.tempolog.v1';
-  function tempoOn() { try { return localStorage.getItem(TEMPO_ON) === '1'; } catch (e) { return false; } }
+  // v357 (Scott): out of Beta for 1.0 – on for everyone unless switched off in Settings › Putting tempo
+  function tempoOn() { try { return localStorage.getItem(TEMPO_ON) !== '0'; } catch (e) { return true; } }
   // v352 (Scott): two switches – Tempo training (the watch's Tempo, Practice › Tempo practice) and Stroke dynamics in rounds (the watch measures
   // each putt on the green; Round review and My Game › Putting show it). Before v352 the one switch did both, so rounds follow it until set.
   var TEMPO_RND = 'golfsg.temporound.v1';
-  function tempoRoundOn() { try { var v = localStorage.getItem(TEMPO_RND); return v == null ? tempoOn() : v === '1'; } catch (e) { return false; } }
+  function tempoRoundOn() { try { var v = localStorage.getItem(TEMPO_RND); return v == null ? tempoOn() : v === '1'; } catch (e) { return true; } }
   function tempoLog() { try { var a = JSON.parse(localStorage.getItem(TEMPO_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   // v335: kept separately – the newest 40 trainer sessions and the newest 100 validation sessions (validation no longer pushed out by practice)
   function saveTempoLog(L) { var V = L.filter(function (x) { return x.kind === 'validate'; }).slice(-100), T = L.filter(function (x) { return x.kind !== 'validate'; }).slice(-40);
@@ -3560,7 +3561,7 @@
         return '<div class="tprow tpchk"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="o" style="width:' + gp + '%"></u></i><b>' + gp + '% · ' + av + '</b></div>'; }
       var w = pct(x.hits.filter(function (h) { return h.tap; })), o = pct(x.hits.filter(function (h) { return !h.tap; }));
       return '<div class="tprow"><span>' + esc(String(x.day || '').slice(5).replace('-', '/')) + '</span><i><u class="w" style="width:' + (w || 0) + '%"></u></i><i><u class="o" style="width:' + (o || 0) + '%"></u></i><b>' + (o == null ? '–' : o + '%') + '</b></div>'; }).join('');
-    return '<div class="glass tpcard" id="tpcard"><div class="tphead"><b>Tempo <span class="tpbeta">beta</span></b><button class="primary" data-act="tlopen" id="tlopen">Live view ›</button></div>' +
+    return '<div class="glass tpcard" id="tpcard"><div class="tphead"><b>Tempo</b><button class="primary" data-act="tlopen" id="tlopen">Live view ›</button></div>' +
       '<p class="tpsub">Start Tempo on your watch and just putt – each putt shows on the watch, and here (or on a TV) a moment later. Pick My stroke or Tour stroke there or here.</p>' +
       (rows ? '<div class="tplegend"><span><u class="o"></u>green putts · average ratio</span></div>' + rows : '') + '</div>'; // v344: no more follow-the-buzz sessions
   }
@@ -3579,7 +3580,7 @@
       if (!VS.length) rows.push(setRow('Validation', '', '', { noChev: true, id: 'settvnone', sub: 'Starts on the watch: Strokewise › Practice › Tempo › Validate · no buzzes. Saved sessions show here to compare with video.' })); // v330
     }
     if (rnd) rows.push(setRow('Putts with tempo', String(tempoPutts()), '', { noChev: true, id: 'settempputts', sub: 'Recorded in rounds · see My Game › Putting › Tempo by slope' })); // v352
-    return setGrp('Beta', rows, 'settempo-grp'); // features being tried out – each its own switch, off by default; off = the app as normal
+    return setGrp('Putting tempo', rows, 'settempo-grp'); // v357: out of Beta – on by default
   }
   function setGrp(head, rows, id) { rows = rows.filter(Boolean); return rows.length ? (head ? '<p class="shead">' + head + '</p>' : '') + '<div class="sgrp"' + (id ? ' id="' + id + '"' : '') + '>' + rows.join('') + '</div>' : ''; }
   function archiveHTML() {
@@ -7818,7 +7819,7 @@
         var who = playerName(), pid = 'pr-t-' + String(e.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), pl = practice();
         if (who && !pl.some(function (x) { return x.id === pid; })) { var dy = /^\d{4}-\d{2}-\d{2}$/.test(o.day || '') ? o.day : localDayISO();
           pl.push({ id: pid, date: dy + 'T12:00:00', player: who, spoke: 'lag', focus: 'Tempo', min: Math.max(5, Math.min(120, Math.round(Number(o.min)) || 15)), type: 'reps' }); savePractice(pl); } }
-      toast(o.kind === 'validate' ? 'From your watch: validation saved ✓ (Settings › Beta)' : 'From your watch: tempo session saved to Practice ✓'); if (view.screen === 'archive') render(); return { ok: true };
+      toast(o.kind === 'validate' ? 'From your watch: validation saved ✓ (Settings › Putting tempo)' : 'From your watch: tempo session saved to Practice ✓'); if (view.screen === 'archive') render(); return { ok: true };
     },
     rounds: function () { return rounds; },
     current: function () { return localStorage.getItem(CUR); },

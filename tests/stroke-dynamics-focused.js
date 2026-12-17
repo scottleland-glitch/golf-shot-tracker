@@ -19,6 +19,9 @@ const ROOT = path.join(__dirname, '..'), ARC = require('./fixtures/arcade-78.js'
     await page.evaluate((R) => { localStorage.setItem('golfsg.steps.v1', 'off'); localStorage.setItem('golfsg.player.v1', 'Scott'); localStorage.setItem('golfsg.nameasked.v1', '1'); localStorage.setItem('golfsg.rounds.v1', JSON.stringify(R)); localStorage.setItem('golfsg.tempo.v1', '1'); }, rounds);
     await page.reload(); await page.waitForTimeout(500);
     const A = () => page.evaluate(() => window.STROKEWISE_APP);
+    // v357 (Scott): out of Beta – a phone that never touched the switches has both on
+    await page.evaluate(() => localStorage.removeItem('golfsg.tempo.v1')); await page.reload(); await page.waitForTimeout(300);
+    assert.deepStrictEqual(await page.evaluate(() => [window.STROKEWISE_APP.tempoOn(), window.STROKEWISE_APP.tempoRoundOn()]), [true, true]); ok('1.0: tempo on for everyone by default');
     // before v352 the one switch did both: rounds follow it until set
     assert.strictEqual(await page.evaluate(() => window.STROKEWISE_APP.tempoRoundOn()), true); ok('an older phone with Putting tempo on keeps rounds on');
     // My Game › Putting

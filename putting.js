@@ -458,7 +458,7 @@
     }
     function tempoCardHTML(T) {
       var s = S(), bands = T.bands.filter(function (b) { return b.avg; });
-      var h = '<div class="frostcard bzcard puatempo" id="puatempo"><h3 class="bzh">Tempo <span class="puabeta">beta</span> ' + tip('tempo', 'About tempo') + '</h3>' +
+      var h = '<div class="frostcard bzcard puatempo" id="puatempo"><h3 class="bzh">Tempo ' + tip('tempo', 'About tempo') + '</h3>' +
         tipBody('tempo', 'Measured by your Apple Watch on the putts you entered on the watch. Tempo = backstroke time ÷ time from the top to the strike; tour players are about 2:1 and keep it the same on every putt. Only the length of the stroke should change with the distance. Nothing is shown on the watch during a round (Rules of Golf 4.3).') +
         '<p class="puatline">' + esc(T.line) + '</p>' +
         '<div class="puatiles"><span><b>' + T.ratio.toFixed(1) + ':1</b><small>Tempo</small></span><span><b class="' + (T.steady ? '' : 'bad') + '">±' + T.spread.toFixed(1) + '</b><small>Putt to putt</small></span>' +

@@ -91,7 +91,7 @@ struct HoleScreen: View {
             }
             BigButton(title: store.timerActive ? "Practice · \(PTimer.name(store.timer?.cur ?? ""))" : "Practice", fill: store.test != nil && store.testCurrent != nil ? Theme.tile : Theme.green) { nav.push(.ptimer) }   // v312: the timer
             if store.tempoOn {   // v326: Putting tempo (beta) – the haptic trainer (never in a round)
-                BigButton(title: "Tempo · beta", fill: Theme.tile) { nav.push(.tempo) }
+                BigButton(title: "Tempo", fill: Theme.tile)   // v357: out of Beta { nav.push(.tempo) }
             }
             Button("Check phone") { Connectivity.shared.refresh() }.buttonStyle(TileStyle(small: true))
             Button("Close") { store.endRoundAndExit() }.buttonStyle(TileStyle(small: true))
