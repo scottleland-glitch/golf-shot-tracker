@@ -1,5 +1,5 @@
-// v175 My Game report: "Make a game report" on My Game -> pick parts (coach = everything, recruiting = results only) -> a Letter PDF with
-// a summary page, My Game, My Practice, the latest short game test (spiders, rows, up and down, way-off warnings) and the practice plan.
+// v352 Coach report (was v175's game report): Practice › Report -> a month or the last 3 months -> three Letter pages for a coach, or two pages of
+// results for a college coach. The short game test's own PDF still comes from the test page.
 // Run: node tests/gamereport-focused.js  (SHOTS=<dir> for screenshots + page images). Port 8795.
 const { chromium } = require('playwright-core'); const { spawn, execSync } = require('child_process'); const fs = require('fs'); const assert = require('assert'); const path = require('path');
 const REPO = path.join(__dirname, '..'), OUT = process.env.SHOTS || '/tmp/gamereport-test', PORT = 8795; fs.mkdirSync(OUT, { recursive: true });
@@ -50,45 +50,36 @@ function make(id, date, q) { const t = T.blank(id, date, 'Scott', 'd1w');
   assert.ok((await page.$$('#mgcvt .cvtr')).length === 4);
   await page.click('#mgperiod [data-v="3m"]');
   const openReport = async () => { if (!(await page.$('#practicepage'))) await page.click('#tbpractice'); await page.waitForSelector('#practicepage'); await page.click('#qgrep'); }; // v194: Report is on the Practice page's bar
-  // 1. the button and the sheet: coach preset ticks everything
+  // 1. the button and the sheet: opens on a month, for your coach
   assert.strictEqual(await page.$('#grbtn'), null, 'v183: no report button on the page'); await openReport(); await page.waitForSelector('#grsheet');
-  assert.deepStrictEqual(await page.$$eval('#grparts .grpart', e => e.map(b => b.getAttribute('aria-pressed'))), ['true', 'true', 'true', 'true']);
-  await page.locator('#grsheet').scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + '/gr-sheet.png' });
+  const per = await page.$$eval('#grper button', e => e.map(b => b.textContent)); assert.ok(per.length >= 2 && per[per.length - 1] === 'Last 3 months', per.join()); assert.strictEqual(await page.getAttribute('#grpcoach', 'aria-pressed'), 'true');
+  await page.click('#grper [data-v="3m"]'); await page.locator('#grsheet').scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + '/gr-sheet.png' });
   const make1 = async () => { await page.click('#grgo'); await page.waitForSelector('#pdfname'); return page.evaluate(async () => { const p = window.__golf.lastPdf; return { name: p.name, pages: p.pages, L: p.layout, b: Array.from(new Uint8Array(await p.blob.arrayBuffer())) }; }); };
-  const C = await make1();
-  assert.match(C.name, /^Strokewise-Game-Report-Scott-\d{4}-\d\d-\d\d\.pdf$/);
-  const f = OUT + '/game-report-coach.pdf'; fs.writeFileSync(f, Buffer.from(C.b));
-  const info = execSync('pdfinfo ' + f).toString(); assert.ok(/Page size:\s+612 x 792/.test(info), info); assert.strictEqual(+/Pages:\s+(\d+)/.exec(info)[1], C.pages);
+  const C = await make1(); assert.strictEqual(C.name, 'Strokewise-Coach-Report-Scott-Last-3-months.pdf');
+  const f = OUT + '/coach-report.pdf'; fs.writeFileSync(f, Buffer.from(C.b)); const info = execSync('pdfinfo ' + f).toString(); assert.ok(/Page size:\s+612 x 792/.test(info), info); assert.match(info, /Pages:\s+3\n/);
   const all = C.L.text.map(t => t.t).join('\n');
-  for (const s of ['Game report', 'MY GAME', 'SHORT GAME TEST', 'PRACTICE PLAN', 'My Game - ', 'My Practice - ', 'Short game test - ', 'Practice plan', 'Up and down', 'Practice this month', 'Lag from 30 ft', 'THE COURSE VS THE TEST', '30 yd'])
-    assert.ok(all.includes(s), 'coach report has ' + s);
-  assert.match(all, /Downhill putts: 1 of 4 made/, 'the way-off warning is in the report'); assert.match(all, /Up and down 40% \(PGA Tour about 59%\)/, 'v177: the test is scored against the player\'s benchmark');
-  const off = C.L.text.filter(t => t.x1 > C.L.PW - C.L.M + 1 || t.x0 < C.L.M - 1 || t.y > C.L.PH - 10); assert.deepStrictEqual(off, [], 'all text inside the margins');
-  if (process.env.SHOTS) execSync('pdftoppm -r 60 -png ' + f + ' ' + OUT + '/gr-coach');
+  for (const s of ['Coach report', 'Playing', 'Training', 'Strokes gained a round', 'My Game', 'Irons 100+', 'Proximity to the pin', '30-60 yd', '60-100 yd', 'Approach, by distance', 'Chip proximity', 'Speed by slope', 'For the next lesson', 'Practice by week', 'Lost vs practiced', 'Short game test', 'PGA Tour', 'Practice plan now']) assert.ok(all.includes(s), 'coach report has ' + s);
+  const off = C.L.text.filter(t => t.x1 > C.L.PW - C.L.M + 1.5 || t.x0 < C.L.M - 1.5 || t.y > C.L.PH - 10); assert.deepStrictEqual(off, [], 'all text inside the margins');
+  if (process.env.SHOTS) execSync('pdftoppm -r 110 -png ' + f + ' ' + OUT + '/gr-coach');
   await page.screenshot({ path: OUT + '/gr-ready.png' });
-  // 2. recruiting: results only – no practice minutes, no plan
-  await page.click('[data-act="pdfclose"]'); await openReport(); await page.click('#grprecruit');
-  assert.deepStrictEqual(await page.$$eval('#grparts .grpart', e => e.map(b => b.getAttribute('aria-pressed'))), ['true', 'false', 'true', 'false']);
-  const R = await make1(), rall = R.L.text.map(t => t.t).join('\n');
-  assert.ok(R.pages < C.pages, 'shorter'); assert.ok(!rall.includes('My Practice') && !rall.includes('Practice plan') && !rall.includes('PRACTICE'), 'no practice in the recruiting copy');
-  assert.ok(rall.includes('Short game test - ') && rall.includes('My Game - '));
-  if (process.env.SHOTS) { fs.writeFileSync(OUT + '/game-report-recruit.pdf', Buffer.from(R.b)); }
-  // 3. nothing ticked: a toast, no PDF
-  await page.click('[data-act="pdfclose"]'); await openReport(); for (const k of ['game', 'practice', 'test', 'plan']) await page.click('[data-act="grpart"][data-v="' + k + '"]');
-  await page.click('#grgo'); assert.ok(await page.$('#grsheet'), 'the sheet stays open');
+  // 2. a college coach: two pages of results – no practice, no plan
+  await page.click('[data-act="pdfclose"]'); await openReport(); await page.click('#grprecruit'); assert.match(await page.textContent('#grwhat'), /^Two pages/);
+  const R = await make1(), rall = R.L.text.map(t => t.t).join('\n'); assert.strictEqual(R.pages, 2); assert.match(R.name, /^Strokewise-Player-Report-Scott-/);
+  assert.ok(!/Homework|Practice plan|For the next lesson|Practice by week/.test(rall), 'no practice in the college copy'); assert.ok(rall.includes('Player report') && rall.includes('Short game test'));
+  await page.click('[data-act="pdfclose"]'); await openReport();
   // v193 (Scott): My Game ☰ › Tests opens the last test; the test's ☰ has Tests, Make PDF, Trend
   await page.evaluate(() => { window.scrollTo(0, 0); }); await page.$eval('[data-act="grclose"]', e => e.click());
   await page.click('#tbmygame'); await page.waitForSelector('#mygame');
-  assert.deepStrictEqual(await page.$$eval('#tabbar .tbbtn span', e => e.map(x => x.textContent)), ['My Game', 'Rounds', 'Practice', 'Stats'], 'v198: tab bar'); assert.deepStrictEqual(await page.$$eval('#mgqrow .qbtn span', e => e.map(x => x.textContent)), ['Tests', 'Trends', 'Dispersion']);
+  assert.deepStrictEqual(await page.$$eval('#tabbar .tbbtn span', e => e.map(x => x.textContent)), ['My Game', 'Rounds', 'Practice', 'Stats'], 'v198: tab bar'); assert.deepStrictEqual(await page.$$eval('#mgqrow .qbtn span', e => e.map(x => x.textContent)), ['Tests', 'Trends', 'Dispersion', 'Putting']);
   await page.click('#qsgtlast'); await page.waitForSelector('#sgtresult'); assert.match(await page.textContent('#sgtresult .topbar'), /Test/);
   assert.strictEqual(await page.$('#sgtmenubtn'), null, 'no ☰ on the test'); assert.deepStrictEqual(await page.$$eval('#sgtqrow .qbtn span', e => e.map(x => x.textContent)), ['History', 'Trend', 'Report', 'New test']); assert.strictEqual(await page.$('#tabbar, #pagebar'), null, 'no bottom bar on the test');
   await page.click('#qsgttrend'); await page.waitForSelector('#sgttrend'); assert.ok((await page.$$eval('.trcard', e => e.length)) >= 3, 'one card per area');
   assert.ok((await page.$$eval('.trcard[data-cat="putting"] .trrow', e => e.length)) >= 2, 'one line per station');
   assert.strictEqual(await page.$$eval('.trcard[data-cat="putting"] .trrow:first-of-type .trsvg circle', e => e.length), tests.length, 'one point per test');
   await page.click('#sgttrendback'); await page.waitForSelector('#sgtresult'); await page.click('#qsgtpdf');
-  await page.waitForFunction(() => window.__golf.lastPdf && window.__golf.lastPdf.kind === 'game' && !window.__golf.lastPdf.busy, null, { timeout: 120000 }); assert.ok(await page.$('#sgtresult [data-act="pdfshare"], #sgtresult .pdfsheet'), 'PDF panel on the test page');
+  await page.waitForFunction(() => window.__golf.lastPdf && /Short-Game-Test/.test(window.__golf.lastPdf.name) && window.__golf.lastPdf.kind === 'game' && !window.__golf.lastPdf.busy, null, { timeout: 120000 }); assert.ok(await page.$('#sgtresult [data-act="pdfshare"], #sgtresult .pdfsheet'), 'PDF panel on the test page');
   await page.click('[data-act="pdfclose"]').catch(() => {}); await page.click('#qsgthub'); await page.waitForSelector('#sgtest'); console.log('  ✓ v194: My Game bar › Tests; test bar: History, Trend, Report, New test');
   assert.deepStrictEqual(errors, []); assert.deepStrictEqual(outside, [], 'no outside requests');
-  console.log('coach', C.pages, 'pages · recruiting', R.pages, 'pages');
+  console.log('coach', C.pages, 'pages · college', R.pages, 'pages');
   await browser.close(); if (srv) srv.kill(); console.log('PASS gamereport-focused');
 })().catch(e => { console.error(e); process.exit(1); });

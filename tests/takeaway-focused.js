@@ -55,9 +55,9 @@ today.holes.forEach(h => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k 
     // v317: every tile shows where its strokes went as bars (approach by start distance), and the bars add up to the tile's number
     for (const k of ['approach', 'short']) { const t = await page.$eval('.tktile[data-area="' + k + '"]', e => ({ v: [...e.querySelectorAll('.tkbrow .tkbv')].map(x => +x.textContent), sg: +e.querySelector('.tksg').textContent }));
       if (t.v.length) assert.ok(Math.abs(t.v.reduce((a, x) => a + x, 0) - t.sg) < 0.03, k + ': ' + t.v + ' vs ' + t.sg); }
-    // v317: the order – takeaway, the SG tiles, Work on next, then the Tiger 5
-    const ord = await page.evaluate(() => ['tkhead', 'tktiles', 'tkfocus', 't5card'].map(id => (document.getElementById(id) || document.querySelector('.' + id)).getBoundingClientRect().top));
-    assert.ok(ord[0] < ord[1] && ord[1] < ord[2] && ord[2] < ord[3], 'v317 order ' + ord);
+    // v317: the order – takeaway, the SG tiles, Work on next
+    const ord = await page.evaluate(() => ['tkhead', 'tktiles', 'tkfocus'].map(id => (document.getElementById(id) || document.querySelector('.' + id)).getBoundingClientRect().top));
+    assert.ok(ord[0] < ord[1] && ord[1] < ord[2] , 'v317 order ' + ord);
     await page.screenshot({ path: OUT + 'round-stats-tight.png' });
     // v163: Where putting strokes go under the round's strokes gained
     if (!(await page.$('#rspm'))) await page.click('[data-act="sgtoggle"]'); await page.waitForSelector('#rspm #st-rsptbrk');

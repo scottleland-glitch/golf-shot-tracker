@@ -2696,12 +2696,6 @@ html body .bmwrap .stnote.bmnote { font-size: 12.5px; line-height: 1.35; color: 
 /* v175 (Scott): My Game report – pick what goes in */
 .grbtn { margin-top: 10px; }
 .grsheet .grpre { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
-.grsheet .grparts { display: grid; gap: 8px; margin-bottom: 12px; }
-.grpart { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(20,60,40,.18); background: rgba(255,255,255,.6); font-size: 15px; font-weight: 600; color: #1d2a24; }
-.grpart i { flex: 0 0 22px; height: 22px; border-radius: 6px; border: 1.5px solid #7d8c84; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 14px; color: #fff; }
-.grpart.on i { background: #1f6b3a; border-color: #1f6b3a; }
-.grpart small { margin-left: auto; font-weight: 500; color: #7d8c84; font-size: 12px; }
-.grpart[disabled] { opacity: .55; }
 /* v176 (Scott): bars under every spider – your average (grey), this test (green / red), benchmark mark */
 .sgtbars { margin: 4px 0 8px; }
 .sgtbr { display: grid; grid-template-columns: minmax(0, 118px) 1fr; gap: 10px; align-items: center; width: 100%; padding: 7px 0; border: 0; border-top: 1px solid rgba(20,60,40,.08); background: none; text-align: left; font: inherit; color: inherit; }
@@ -3705,18 +3699,6 @@ html body .holenav .hncur { min-width: 128px; padding: 12px 20px; border-radius:
 html body .holenav .hncur small { font-size: 14px; font-weight: 400; opacity: .7; }
 /* v285: a coach on an athlete's page (not My Game): whose page it is, under the title */
 html body .topbar .title span.coname { font-weight: 600; }
-/* v287 (Scott): Tiger 5 card on Round stats */
-html body .t5card { padding: 14px 16px 12px; margin: 0 0 16px; border-radius: 22px; }
-html body .t5head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-html body .t5head .label { display: block; margin: 0; }
-html body .t5head small { font-size: 13px; color: var(--frost-ink-soft, #3f5a48); }
-html body .t5head b { font-size: 40px; font-weight: 300; line-height: 1; color: #b23a2e; } html body .t5head b.zero { color: #2e7d46; }
-html body .t5row { display: grid; grid-template-columns: 24px auto 1fr; padding: 5px 0; align-items: center; gap: 8px; min-height: 38px; border-top: 1px solid rgba(120, 140, 130, .22); font-size: 15px; color: var(--frost-ink, #17301f); }
-html body .t5row .t5n { font-weight: 600; text-align: center; opacity: .45; } html body .t5row.hit .t5n { opacity: 1; color: #b23a2e; }
-html body .t5row:not(.hit) .t5l { opacity: .6; } html body .t5row .t5l { white-space: nowrap; }
-html body .t5h { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; } html body .t5h small { font-size: 12px; opacity: .6; }
-html body .roundpage .t5card button.t5hole, html body .t5card .t5hole { min-width: 28px; width: auto; height: 26px; min-height: 26px !important; line-height: 24px; padding: 0 7px !important; margin: 0; box-shadow: none; border-radius: 13px; font-size: 13px; font-weight: 600; background: rgba(178, 58, 46, .1); border: 1px solid rgba(178, 58, 46, .35); color: #8e2c22; }
-html body .t5note { font-size: 12px; line-height: 1.4; color: var(--frost-ink-soft, #3f5a48); margin: 8px 0 0; }
 /* v288 (Scott): My Game › Choose – the Stats round picker (events + ticks) under the Last rounds row */
 html body .mygamepage .mgseg button.mgchoose { flex: 1.6; }
 html body .mygamepage .mgpickbox { margin: 10px 0 4px; padding: 10px 10px 8px; border-radius: 18px; }
@@ -4148,7 +4130,7 @@ html body .setpage .setback { background: none; box-shadow: none; border: 0; min
 html body .setpage .settop.topbar { position: static; background: none; border: 0; padding: 0; margin: 0; height: 44px; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-radius: 0; }
 html body .setpage .settop.topbar button { min-width: 0; font-size: 17px; font-weight: 400; }
 .setpage .srv b { font-weight: inherit; color: inherit; }
-/* ---------- v317 (Scott): Round stats – tight and crisp. Order: score, Quick view, takeaway, SG tiles (2 columns), Work on next, Tiger 5 ---------- */
+/* ---------- v317 (Scott): Round stats – tight and crisp. Order: score, Quick view, takeaway, SG tiles (2 columns), Work on next ---------- */
 html body .roundpage.rspage .topbar.frost { margin: 2px 0 8px; padding: 4px 6px; gap: 6px; border-radius: 16px; }
 html body .roundpage.rspage .topbar .frostbtn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; font-size: 18px; }
 html body .roundpage.rspage .topbar .frostbtn.txt { width: auto; padding: 0 12px; font-size: 14px !important; border-radius: 999px; }
@@ -4200,18 +4182,6 @@ html body .roundpage.rspage .tkfocus p { margin-top: 3px; font-size: 12.5px; lin
 html body .roundpage.rspage .tkfocus .tkbasis { font-size: 11.5px; }
 html body .roundpage.rspage .tkfocus .tkdrill { margin-top: 6px; padding: 7px 9px; border-radius: 10px; font-size: 12.5px; }
 html body .roundpage.rspage .tkfocus .prdrill { margin-top: 8px; min-height: 36px; font-size: 13px; }
-html body .roundpage.rspage .t5card { padding: 9px 12px 6px; margin: 0 0 8px; border-radius: 14px; }
-html body .roundpage.rspage .t5head { margin-bottom: 4px; gap: 2px; }
-html body .roundpage.rspage .t5head > div { flex: 1; }
-html body .roundpage.rspage .t5head .label { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; }
-html body .roundpage.rspage .t5head small { font-size: 11.5px; }
-html body .roundpage.rspage .t5head b { font-size: 24px; font-weight: 700; }
-html body .roundpage.rspage .t5head .infobtn { min-height: 36px; min-width: 36px; }
-html body .roundpage.rspage .t5head .infobtn span { width: 20px; height: 20px; font-size: 12px; line-height: 18px; }
-html body .roundpage.rspage .t5row { min-height: 28px; padding: 2px 0; gap: 8px; grid-template-columns: 18px auto 1fr; font-size: 12.5px; }
-html body .roundpage.rspage .t5card button.t5hole, html body .roundpage.rspage .t5card .t5hole { min-width: 24px; height: 22px; min-height: 22px !important; line-height: 20px; padding: 0 6px !important; border-radius: 6px; font-size: 12px; }
-html body .roundpage.rspage .t5card .tippop { margin: 4px 0 4px; }
-html body .roundpage.rspage .t5note { font-size: 11px; margin: 0; }
 html body .roundpage.rspage .tkbridge { margin: 0; padding: 9px 12px 10px; border-radius: 14px; }
 html body .roundpage.rspage .tkbridge .tkth { font-size: 12.5px; }
 html body .roundpage.rspage .tkbridge p { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.4; }

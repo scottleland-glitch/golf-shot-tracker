@@ -5107,22 +5107,6 @@ html.dark .sgtudh small {
 html.dark .sgtud p {
   color: #e2e1df;
 }
-html.dark .grpart {
-  border: 1px solid rgba(159, 223, 191, 0.63);
-  background: rgba(39, 38, 35, 0.6);
-  color: #e9e8e6;
-}
-html.dark .grpart i {
-  border: 1.5px solid #9c9a92;
-  color: #ffffff;
-}
-html.dark .grpart.on i {
-  background: #1f6b3a;
-  border-color: #97e1b2;
-}
-html.dark .grpart small {
-  color: #bfbdb8;
-}
 html.dark .sgtbr {
   border: 0;
   border-top: 1px solid rgba(159, 223, 191, 0.45);
@@ -7452,31 +7436,6 @@ html.dark body .holenav .hncur {
   color: var(--frost-ink, #e5e4e2);
   background: rgba(39, 59, 82, 0.55);
   border: 1px solid rgba(120, 160, 210, 1);
-}
-html.dark body .t5head small {
-  color: var(--frost-ink-soft, #d7d6d3);
-}
-html.dark body .t5head b {
-  color: #f48b7b;
-}
-html.dark body .t5head b.zero {
-  color: #d3d2cf;
-}
-html.dark body .t5row {
-  border-top: 1px solid rgba(157, 154, 146, 0.77);
-  color: var(--frost-ink, #e9e8e6);
-}
-html.dark body .t5row.hit .t5n {
-  color: #f48b7b;
-}
-html.dark body .roundpage .t5card button.t5hole, html.dark body .t5card .t5hole {
-  box-shadow: none;
-  background: rgba(178, 58, 46, 0.1);
-  border: 1px solid rgba(244, 139, 123, 1);
-  color: #f48b7b;
-}
-html.dark body .t5note {
-  color: var(--frost-ink-soft, #d7d6d3);
 }
 html.dark body .mygamepage .mgpickbox .stnote {
   color: #d8d7d4;

@@ -1405,3 +1405,12 @@ Open from the **+** menu → **Stats** (New round · Rounds · Stats · My Bag �
 - The watch now sends a 200 Hz trace for each stroke (`hifi()` in tempo-core.js / TempoDetect.swift), live during trainer sessions (`tstroke` messages) and saved with round putts (`tp.hf`).
 - A finished trainer session is logged to Practice (Lag putting · Tempo · minutes).
 - Includes v328 (keep your backstroke, forward = half of it).
+
+### v354 – Short reports (reports.js)
+- **Round PDF is one page** (was 14+): the verdict, the numbers against your normal, strokes gained by area, the scorecard, three pictures (tee, approach, putting speed by slope) and what to work on next.
+- **Coach report** replaces the Game report (Practice › Report, also when a coach looks at an athlete): a month or the last 3 months, three pages. 1 Playing: the My Game spider, strokes gained by area, approach by distance, proximity to the pin (30–60, 60–100, 100+ yd), every round, the next lesson. 2 Short game and putting: strokes gained by distance, chip proximity (0–10, 10–20, 20–30 yd, bunker), speed by slope, the short game test, tempo. 3 Training: practice by week and by focus, strokes lost vs practice time, drills, homework and the plan. **For a college coach** = pages 1 and 2, no practice.
+- Pages are lists of drawing steps, so the phone makes a PDF and the coach site shows the same pages (`coach/lib/reports.js`, copied unchanged – copy it again after a change here).
+- The short game test keeps its own PDF (the test page's Report button). The Stats PDF is unchanged.
+- Tests: `tests/reports.test.js` (layout, sums, wording, missing data), `tests/pdf-focused.js`, `tests/gamereport-focused.js`.
+- **Tiger 5 is gone** (Scott): the Round stats card, the Stats section and row, the reports, the coach site and the counting code in sg.js.
+- Proximity: every approach shot, in feet, against what the benchmark leaves from the same spots. Left out: layups, penalties and OB, and shots from over 100 yd that stop 30+ yd from the pin.
