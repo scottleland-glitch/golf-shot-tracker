@@ -83,6 +83,14 @@ test('v352: a forward press into the takeaway does not lose the putt, and does n
     assert.strictEqual(S.length, 1, 'found: press ' + amp + ', pause ' + gap); near(S[0].back, 0.6, 0.03, 'back'); near(S[0].ratio, 2, 0.15, 'ratio'); }));
   const d = press(T.synth({ strokes: [{ t0: 3, back: 0.6, fwd: 0.3, deg: 14, hit: false }], dur: 8, seed: 6 }), 3, 0.3, 0); assert.strictEqual(T.detect(d.gyro, d.acc).length, 0, 'no strike, no putt');
 });
+test('v355 (Scott): the post-putt refractory period – nothing counts for 5 s after a putt\'s strike', () => {
+  const two = (gap) => T.detect(...((d) => [d.gyro, d.acc])(T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }, { t0: 1.5 + gap, back: 0.6, fwd: 0.3, deg: 10 }], dur: 3 + gap + 2 })));
+  assert.strictEqual(two(3).length, 1, 'a second putt 3 s later is blinded'); assert.strictEqual(two(6).length, 2, '6 s later both count');
+});
+test('v355 (Scott): the pause before the putt is 0.7 s – a 0.5 s pause (walking, turning round) is not enough', () => {
+  const w = (still) => { const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [0, 1.5 - still], dur: 4.5 }), why = []; return { n: T.detect(d.gyro, d.acc, (x, y, z) => why.push(z)).length, why }; };
+  assert.strictEqual(w(1.0).n, 1, 'a 1 s address'); const r = w(0.5); assert.strictEqual(r.n, 0, 'a 0.5 s pause'); assert.ok(r.why.includes('not still before'), String(r.why));
+});
 test('writes the shared vectors for the Swift copy', () => {
   const cases = [
     { name: 'tour 2:1', o: { strokes: [{ t0: 1.5, back: 0.64, fwd: 0.32, deg: 12 }], dur: 4, ahz: 400 } },

@@ -15,7 +15,7 @@
   var C = {
     ON: 0.10,        // rad/s: moving (the wrist turns faster than this)
     STILL: 0.05,     // rad/s: still
-    PRE_STILL: 0.4,  // s of stillness before a stroke (address)
+    PRE_STILL: 0.7,  // s of stillness before a stroke (address). v355 (Scott: walking to the ball or turning round passed): was 0.4
     GAP: 0.25,       // s: a dip shorter than this doesn't end a stroke (the wrist slows to nothing at the top)
     POST_STILL: 0.25, // s of stillness after it (holding the finish) – the first arm swing of walking away has none
     FLOOR: 0.025,    // rad/s: below this the wrist is not turning at all (the stroke's true start)
@@ -26,11 +26,12 @@
     IMP_MIN_G: 0.04, IMP_X: 6, // the strike: a jolt of 0.04 g+ and 6× the stroke's usual jolt (v336, Scott's 3-footers: 0.08 / 4× missed a clean 0.07 g spike)
     RATIO_MIN: 0.4, RATIO_MAX: 5, // outside this the stroke is thrown out (not a putting stroke). v339: was 0.8 – a fast-back, decelerating putt (0.4 back, 0.8 to impact) is still a putt
     // v345 (Scott): jolt first – every ball strike is a candidate, then the motion around it is checked, cheapest and most decisive first:
-    // 1 jolt (low trigger) · 2 the spike dies away (a strike, not a rattle) · 3 still before, within LOOK s (3.2 = the longest backstroke 1.6 + forward 1.2 + 0.4 still) · 4 one plane, back then through
+    // 1 jolt (low trigger) · 2 the spike dies away (a strike, not a rattle) · 3 still before, within LOOK s (3.5 = the longest backstroke 1.6 + forward 1.2 + 0.7 still) · 4 one plane, back then through
     // · 5 two humps (forward bigger, a putting-sized turn) · 6 the strike in the forward stroke's terminal phase · 7 still after (the pause to
     // watch the ball – practice strokes don't have it) · 8 durations and ratio. A stroke with no strike is not a putt.
-    TRIG_G: 0.025, TRIG_X: 4, SUPPRESS: 0.3, RING_S: 0.03, RING_FRAC: 0.4, LOOK: 3.2, PLANE: 0.8, FINE_HZ: 200, FOLLOW: 1.5, SIZE_MIN: 1, SIZE_MAX: 45, PLACE_FROM: 0.5,
-    PRESS_MAX: 0.8, PRESS_AREA: 0.5 // v352 (Scott): a forward press – up to 0.8 s before the backstroke, turning at most half as far
+    TRIG_G: 0.025, TRIG_X: 4, SUPPRESS: 0.3, RING_S: 0.03, RING_FRAC: 0.4, LOOK: 3.5, PLANE: 0.8, FINE_HZ: 200, FOLLOW: 1.5, SIZE_MIN: 1, SIZE_MAX: 45, PLACE_FROM: 0.5,
+    PRESS_MAX: 1.2, PRESS_AREA: 0.5, // v352 (Scott): a forward press – up to 1.2 s before the backstroke (v355: was 0.8; a press, then a pause under the 0.7 s address), turning at most half as far
+    PPRP: 5 // v355 (Scott): post-putt refractory period – for 5 s after a putt's strike nothing can be a putt (walking to the ball, turning round)
   };
   function mag(s) { return Math.sqrt(s.x * s.x + s.y * s.y + s.z * s.z); }
   function smooth(S) {
@@ -100,7 +101,7 @@
     }
     hits.forEach(function (ci) {
       var pk = J[ci].j; tJ = J[ci].t;
-      if (tJ <= used) return; // in the follow-through of a putt already found
+      if (tJ <= used) return; // in the follow-through of a putt already found, or its refractory period (v355)
       // 2 the spike dies away (a ball strike is one sharp knock; a bump or a rattle rings on)
       var lo = Infinity, q2 = ci + 1; for (; q2 < J.length && J[q2].t <= tJ + C.RING_S; q2++) lo = Math.min(lo, J[q2].j);
       if (q2 >= J.length) return; // not all sampled yet – look again later
@@ -164,7 +165,7 @@
       // v352 (Scott): a forward press running straight into the backstroke was taken for the backstroke itself. If nothing fits, leave the press off and judge once more.
       if (v.why) { var a2 = afterPress(S, a, h); if (a2 > a) { v2 = judge(a2, h); if (!v2.why) v = v2; } }
       if (v.why) return R(v.t0, v.t1, v.why);
-      used = Math.max(v.end, S[b].t);
+      used = Math.max(v.end, S[b].t, tJ + C.PPRP); // v355: blind for PPRP s after the strike
       out.push(v.s);
     });
     // v347 (Scott): movements with no strike are not reported at all – Validate lists only what had a jolt

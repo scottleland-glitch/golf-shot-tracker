@@ -24,6 +24,7 @@ final class TempoEngine: ObservableObject {
     private var gyro: [MotionSample] = []
     private var acc: [MotionSample] = []
     private var seen: [TempoStroke] = []          // every stroke found while running (deduplicated by start)
+    private var lastHit = -Double.infinity          // v355: the last putt's strike – nothing counts for PPRP s after it (on q)
     private var mm: CMMotionManager? = nil
     private var tasks: [Task<Void, Never>] = []
     private var timer: DispatchSourceTimer? = nil
@@ -97,7 +98,8 @@ final class TempoEngine: ObservableObject {
     /// detect() reports every jolt itself once the wrist has settled, so there is no separate search for lone jolts here: that one listed a putt's
     /// own strike as "jolt with no stroke" when the wrist took more than 2 s to settle, before the putt was counted.
     private func scanRejects(_ rej: [TempoDetect.Reject]) {
-        for r in TempoDetect.newRejects(rej, strokes: seen, told: &rejSeen) {
+        let lh = lastHit
+        for r in TempoDetect.newRejects(rej, strokes: seen, told: &rejSeen) where !(r.key > lh && r.key < lh + TempoDetect.PPRP) {   // v355: nothing is even looked at in the refractory period
             let p = TempoStroke(start: r.start, top: (r.start + r.finish) / 2, hit: r.finish, finish: r.finish, back: 0, fwd: 0, ratio: 0, size: 0, src: "none", pre: 0)
             DispatchQueue.main.async { self.onReject?(p, r.why) }
         }
@@ -218,6 +220,8 @@ final class TempoEngine: ObservableObject {
         for s in found where !seen.contains(where: { abs($0.start - s.start) < 0.05 }) {
             seen.append(s)
             if seen.count > 200 { seen.removeFirst(seen.count - 200) }
+            if s.hit > lastHit && s.hit < lastHit + TempoDetect.PPRP { continue }   // v355 (Scott): the post-putt refractory period – blind for 5 s
+            if s.hit > lastHit { lastHit = s.hit }
             DispatchQueue.main.async { self.lastStroke = s; self.onStroke?(s) }
         }
         if onReject != nil { scanRejects(rej) }
@@ -287,7 +291,7 @@ final class TempoTrainer: ObservableObject {
     @Published private(set) var lastMiss = ""   // v351: Validate – why the last knock was not counted as a putt
     static let TRAIN = 10, FADE_HALF = 6, FADE_OFF = 6, PACE_N = 10
 
-    // v343 (Scott): Check – just putt, phone in the pocket. After each putt: a tap code (1 green · 2 amber · 3 red) and a card – the ratio,
+    // v343 (Scott): Check – just putt, phone in the pocket. After each putt: 2 taps (v355: was a 1 / 2 / 3 grade code), 1 tap when ready again, and a card – the ratio,
     // the stroke (a thin line) over the 2:1 target (shaded) built from its own backstroke. Lowering the wrist after looking clears it (v347).
     // Grades mirror TEMPOLIVE.grade on the phone (v349: a backstroke over 0.80 s is red first of all; Tour stroke: amber outside 0.55–0.75 s back): red outside 1.8–2.2:1 or clearly slowing into the ball; amber outside 1.9–2.1:1
     // or the forward stroke peaking 20 ms+ before the strike; green otherwise.
@@ -329,8 +333,18 @@ final class TempoTrainer: ObservableObject {
         grades.append(c.grade); ratios.append(c.r)
         checkLog.append(["b": s.back, "f": s.fwd, "r": s.ratio, "sz": s.size, "src": s.src, "g": c.grade])
         card = c; cardUp = true; cardSeen = wristUp   // already looking: lowering the wrist clears it
+        putted(s)
+    }
+    /// v355 (Scott): two taps when a putt is counted, one tap when the watch is ready for the next – at the end of the 5 s refractory period after the strike.
+    /// (The grade-coded 1 / 2 / 3 taps are gone – the card shows the grade.)
+    private var readyN = 0
+    private func putted(_ s: TempoStroke) {
         let g = gen
-        for k in 0...c.grade { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(k)) { [weak self] in if let self = self, g == self.gen { self.tap(last: true) } } }
+        tap(last: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in if let self = self, g == self.gen { self.tap(last: true) } }
+        readyN += 1
+        let r = readyN, wait = Swift.min(TempoDetect.PPRP, Swift.max(0.6, TempoDetect.PPRP - (TempoEngine.now() - s.hit)))
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in if let self = self, g == self.gen, r == self.readyN { self.tap(last: true) } }
     }
     static func grade(ratio: Double, back: Double, tour: Bool, decel: Bool, early: Bool) -> (Int, String) {
         let r = (ratio * 10).rounded() / 10   // graded on the ratio as shown (one decimal), like the phone
@@ -440,6 +454,7 @@ final class TempoTrainer: ObservableObject {
             guard let self = self, g == self.gen, self.phase == .validate else { return }
             self.vals.append(VStroke(s: s, tr: TempoEngine.shared.traceOf(s)))
             self.live(s, beat: nil)   // v329: also live on the phone
+            self.putted(s)   // v355: 2 taps counted, 1 tap ready
         }
         TempoEngine.shared.need("trainer", true)
     }

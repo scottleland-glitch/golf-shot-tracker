@@ -45,7 +45,7 @@ struct TempoScreen: View {
                 Button("My stroke") { tr.tour = false }.buttonStyle(TileStyle(fill: tr.tour ? Theme.tile : Theme.green, small: true))
                 Button("Tour stroke") { tr.tour = true }.buttonStyle(TileStyle(fill: tr.tour ? Theme.green : Theme.tile, small: true))
             }
-            Text("Just putt. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
+            Text("Just putt. 2 taps: putt counted · 1 tap: ready for the next.").font(.footnote).foregroundColor(.secondary)
             Text("Result taps").font(.footnote).foregroundColor(.secondary)   // v340: stronger taps – tap one to feel it
             HStack(spacing: 4) {
                 Button("Light") { tr.strength = 0; tr.tap(last: false) }
@@ -90,7 +90,7 @@ struct TempoScreen: View {
                 TempoCheck(card: c).frame(height: 54)
             } else {
                 Text(tr.grades.isEmpty ? "Tempo" : "Ready").font(.system(size: 16, weight: .semibold))
-                Text("Putt a ball. 1 tap good · 2 close · 3 off.").font(.footnote).foregroundColor(.secondary)
+                Text("Putt a ball. 2 taps: putt counted · 1 tap: ready for the next.").font(.footnote).foregroundColor(.secondary)
                 if !tr.grades.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(Array(tr.grades.suffix(10).enumerated()), id: \.offset) { _, g in Circle().fill(TempoCheck.color(g)).frame(width: 10, height: 10) }

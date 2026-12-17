@@ -32,7 +32,7 @@ struct TempoStroke: Codable, Equatable {
 }
 
 enum TempoDetect {
-    static let ON = 0.10, STILL = 0.05, PRE_STILL = 0.4, GAP = 0.25, POST_STILL = 0.25, FLOOR = 0.025, SMOOTH = 0.025
+    static let ON = 0.10, STILL = 0.05, PRE_STILL = 0.7, GAP = 0.25, POST_STILL = 0.25, FLOOR = 0.025, SMOOTH = 0.025   // v355 (Scott): PRE_STILL was 0.4 – walking to the ball or turning round passed
     static let BACK_MIN = 0.20, BACK_MAX = 1.6, FWD_MIN = 0.12, FWD_MAX = 1.2, FWD_AREA = 0.7, START_FRAC = 0.03
     static let IMP_MIN_G = 0.04, IMP_X = 6.0, RATIO_MIN = 0.4, RATIO_MAX = 5.0   // v336: was 0.08 / 4 – a clean 0.07 g 3-footer was missed. v339: RATIO_MIN was 0.8 – a decelerating putt is still a putt
 
@@ -88,8 +88,9 @@ enum TempoDetect {
     /// 1 jolt (low trigger) · 2 the spike dies away · 3 still before, within LOOK s · 4 one plane, back then through · 5 two humps · 6 the strike in
     /// the forward stroke's terminal phase · 7 still after (the pause to watch the ball) · 8 durations and ratio. No strike = not a putt.
     /// With no accelerometer: detectMotion. Same as detect() in tempo-core.js.
-    static let TRIG_G = 0.025, TRIG_X = 4.0, SUPPRESS = 0.3, RING_S = 0.03, RING_FRAC = 0.4, LOOK = 3.2, PLANE = 0.8, FOLLOW = 1.5, SIZE_MIN = 1.0, SIZE_MAX = 45.0, PLACE_FROM = 0.5
-    static let PRESS_MAX = 0.8, PRESS_AREA = 0.5   // v352 (Scott): a forward press – up to 0.8 s before the backstroke, turning at most half as far
+    static let TRIG_G = 0.025, TRIG_X = 4.0, SUPPRESS = 0.3, RING_S = 0.03, RING_FRAC = 0.4, LOOK = 3.5, PLANE = 0.8, FOLLOW = 1.5, SIZE_MIN = 1.0, SIZE_MAX = 45.0, PLACE_FROM = 0.5
+    static let PPRP = 5.0   // v355 (Scott): post-putt refractory period – nothing can be a putt for 5 s after a putt's strike
+    static let PRESS_MAX = 1.2, PRESS_AREA = 0.5   // v352 (Scott): a forward press – up to 1.2 s before the backstroke (v355: was 0.8), turning at most half as far
     static func jolts(_ acc: [MotionSample]) -> [(t: Double, j: Double)] {
         var J: [(t: Double, j: Double)] = []
         guard acc.count > 1 else { return J }
@@ -251,7 +252,7 @@ enum TempoDetect {
                 if a2 > a1 { let v3 = judge(a2, h); if v3.stroke != nil { v = v3 } }
             }
             guard let found = v.stroke else { R(v.t0, v.t1, v.why); continue }
-            used = Swift.max(v.t1, S[b].t)
+            used = Swift.max(v.t1, S[b].t, tJ + PPRP)   // v355: blind for PPRP s after the strike
             out.append(found)
         }
         // v347 (Scott): movements with no strike are not reported at all – Validate lists only what had a jolt
