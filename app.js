@@ -84,7 +84,27 @@
   function ptSave(o) { if (typeof roGuard === 'function' && roGuard()) return; try { if (o) localStorage.setItem(PTK, JSON.stringify(o)); else localStorage.removeItem(PTK); } catch (e) {} try { if (window.STROKEWISE_WATCH) window.STROKEWISE_WATCH.changed(); } catch (e) {} }
   function ptLog(list) { var lst = practice(), n = 0; list.forEach(function (e) { if (!lst.some(function (x) { return x.id === e.id; })) { lst.push(e); n++; } }); if (n) savePractice(lst); return n; }
   var PTUI = PTIMER.ui({ view: view, render: function () { render(); }, toast: function (m) { toast(m); }, who: function () { return playerName(); }, load: ptLoad, save: ptSave, logEntries: ptLog,
-    get watch() { return !!window.STROKEWISE_WATCH; } });
+    get watch() { return !!window.STROKEWISE_WATCH; }, tempoOn: function () { return tempoOn(); }, tempoPanel: function () { return ptTempoPanel(); } });
+  // v356 (Scott): Putting › Working on › Tempo – the last putt from the watch (ratio, grade, its stroke over the target) and today's count, on the practice screen.
+  function ptTempoPanel() {
+    var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    var L = tStrokes().filter(function (x) { return x.kind !== 'reject' && x.hf && (x.at || x.t || 0) >= t0.getTime(); }), how = tempoAimGet().v;
+    var head = '<span class="h"><span>Tempo · last putt</span><em>Open tempo ›</em></span>';
+    if (!L.length) return '<button class="pttempo" data-act="tlopen" id="pttempo">' + head + '<span class="s">Start Tempo on your watch and putt – each putt shows here.</span></button>';
+    var G = L.map(function (x) { var M = TEMPOLIVE.measures(x.hf); return { x: x, M: M, g: TEMPOLIVE.grade(M, how) }; }), last = G[G.length - 1], M = last.M, gr = last.g;
+    var green = G.filter(function (o) { return o.g.g === 0; }).length, avg = G.reduce(function (t, o) { return t + (o.M.ratio || 0); }, 0) / G.length;
+    // the stroke (speed from the takeaway) over the target: the 2:1 shape at this backstroke (or the Tour stroke), the watch card's model
+    var hf = last.x.hf, I = hf.i, dt = 1 / hf.hz, sp = [], tg = [], A = 0;
+    for (var i = I[0]; i <= Math.min(hf.s.length - 1, I[3] + Math.round(0.1 / dt)); i++) sp.push(Math.abs(hf.s[i]) / 100);
+    for (var j = I[0]; j < I[1]; j++) A += Math.abs(hf.s[j]) / 100 * dt;
+    var ai = TEMPOLIVE.aim(M.back, how), tb = ai.b, tf = ai.f, to = 1.7 * tf, Aw = A * tb / Math.max(0.01, M.back);
+    for (var t = 0; t <= tb + tf + to; t += dt) tg.push(t <= tb ? Math.PI / 2 * Math.sin(Math.PI * t / tb) * Aw / tb : t <= tb + tf ? 2 * Math.pow(Math.sin(Math.PI / 2 * (t - tb) / tf), 2) * Aw / tf : 2 * Math.pow(1 - Math.min(1, (t - tb - tf) / to), 1.4) * Aw / tf);
+    var n = Math.max(sp.length, tg.length), top = Math.max.apply(null, sp.concat(tg).concat([0.01])) * 1.08, W = 150, H = 46;
+    var pts = function (V) { return V.map(function (v, k) { return (W * k / (n - 1)).toFixed(1) + ',' + (H - H * Math.max(0, v) / top).toFixed(1); }).join(' '); };
+    return '<button class="pttempo" data-act="tlopen" id="pttempo">' + head + '<span class="m"><span><span class="r g' + gr.g + '">' + (M.ratio || 0).toFixed(1) + '<small> : 1</small></span><span class="g g' + gr.g + '">' + esc(gr.why) + '</span></span>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,' + H + ' ' + pts(tg) + ' ' + (W * (tg.length - 1) / (n - 1)).toFixed(1) + ',' + H + '" fill="#30d158" fill-opacity=".3"/><polyline points="' + pts(sp) + '" fill="none" stroke="' + ['#30d158', '#EF9F27', '#ff6b5a'][gr.g] + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></span>' +
+      '<span class="s">' + G.length + ' putt' + (G.length === 1 ? '' : 's') + ' today · ' + green + ' green (' + Math.round(100 * green / G.length) + '%) · avg ' + avg.toFixed(1) + ' : 1</span></button>';
+  }
   // v166 Short game test screens (shortgame-ui.js); the functions below are hoisted
   var SGTUI = SGTEST.ui({ SG: SG, view: view, tests: sgTests, saveTests: saveSgTests, players: function () { return mgPlayers(); }, me: playerName, same: samePlayer,
     baselineOf: function (who) { return myBench(who); }, // v177: the player's benchmark (tests are scored against it, whatever they were taken with)
@@ -7786,7 +7806,7 @@
       var L = tStrokes().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); L.push(o);
       var keepT = function (L2, nS, nR) { var Sx = L2.filter(function (x) { return x.kind !== 'reject'; }).slice(-nS), Rx = L2.filter(function (x) { return x.kind === 'reject'; }).slice(-nR), k = {}; Sx.concat(Rx).forEach(function (x) { k[x.id] = 1; }); return L2.filter(function (x) { return k[x.id]; }); }; // v339: thrown-out movements kept apart (newest 150) so they never push strokes out
       try { localStorage.setItem(TSK, JSON.stringify(keepT(L, 250, 150))); } catch (x) { try { localStorage.setItem(TSK, JSON.stringify(keepT(L, 60, 30))); } catch (x2) {} }
-      if (view.screen === 'tempolive') TLUI.arrived(e.id); return { ok: true };
+      if (view.screen === 'tempolive') TLUI.arrived(e.id); else if (view.screen === 'ptimer') render(); return { ok: true }; // v356: the practice screen's Tempo panel
     },
     tempoIn: function (e) {
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }

@@ -4036,6 +4036,20 @@ html body .sgttally .sgttal.on .sgttaladd { padding-right: 84px; }
 .ptchips{display:flex;flex-wrap:wrap;gap:8px}
 .ptchip{border:0;border-radius:22px;background:#2c2c2e;color:#fff;font-size:15px;font-weight:600;min-height:44px;padding:0 16px}
 .ptchip.on{background:#0b5d1e;box-shadow:0 0 0 2px #2fb052}
+/* v356 (Scott): the clock on the area's line, smaller; six equal Working on buttons; Tempo's live panel; time bars */
+.pthead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:6px}
+.pthead .ptclock{font-size:44px;margin:0;text-align:right}
+.ptwo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.ptwo .ptchip{border-radius:14px;min-height:52px;padding:4px 6px;font-size:15px;line-height:1.15}
+.pttempo{display:block;width:100%;text-align:left;margin-top:10px;background:#0f1a12;border:1px solid #1f3a26;border-radius:14px;padding:10px 12px;color:#fff;font:inherit}
+.pttempo .h{display:flex;justify-content:space-between;font-size:12px;color:#8e8e93} .pttempo .h em{font-style:normal;color:#2fb052}
+.pttempo .m{display:flex;align-items:center;gap:12px;margin-top:2px} .pttempo .r{font-size:34px;font-weight:800;line-height:1} .pttempo .r small{font-size:15px;color:#8e8e93;font-weight:600}
+.pttempo .r,.pttempo .g{display:block} .pttempo .g{font-size:12px;font-weight:700;margin-top:2px} .pttempo svg{flex:1;height:46px} .pttempo .s{font-size:12px;color:#8e8e93;margin-top:4px}
+.pttempo .g0,.pttempo .r.g0{color:#30d158} .pttempo .g1,.pttempo .r.g1{color:#EF9F27} .pttempo .g2,.pttempo .r.g2{color:#ff6b5a}
+.ptbars{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.ptbar{display:grid;grid-template-columns:104px minmax(0,1fr) 46px;align-items:center;gap:8px;font-size:14px;color:#c7c7cc}
+.ptbar i{height:10px;background:#1c1c1e;border-radius:5px;overflow:hidden} .ptbar u{display:block;height:100%;width:0;background:#2f6b3a;border-radius:5px;transition:width .4s}
+.ptbar b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:#e5e5ea} .ptbar.on span{color:#fff;font-weight:700} .ptbar.on u{background:#2fb052}
 .ptgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ptgrid.g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ptarea{border:0;border-radius:16px;background:#2c2c2e;color:#fff;min-height:54px;font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
