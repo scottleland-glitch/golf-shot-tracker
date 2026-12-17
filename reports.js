@@ -1,9 +1,9 @@
-/* reports.js – v352 (Scott): the two short reports. Pages are 816 x 1056 (US Letter at 96 px an inch).
+/* reports.js – v354 (Scott): the two short reports. Pages are 816 x 1056 (US Letter at 96 px an inch).
  *
- *   ROUND REPORT, one page: the verdict, the numbers, strokes gained by area against your normal, the scorecard with the Tiger 5,
+ *   ROUND REPORT, one page: the verdict, the numbers, strokes gained by area against your normal, the scorecard,
  *     three pictures (tee, approach, putting speed by slope) and what to work on next.
- *   COACH REPORT, two pages for a month (or the last 3 months): 1 playing – against the month before, by area and by distance, every
- *     round, the Tiger 5, three things for the next lesson; 2 training – practice by week, strokes lost vs practice time, the short
+ *   COACH REPORT, two pages for a month (or the last 3 months): 1 playing – the My Game spider, against the month before, by area and by
+ *     distance, proximity to the pin, every round, three things for the next lesson; 2 training – practice by week, strokes lost vs practice time, the short
  *     game test, drills, putting tempo, homework and the plan. The college coach copy is page 1 only: results, no practice.
  *
  * A page is a list of drawing steps (text, lines, boxes, dots, curves), so the phone can draw it into a PDF and the coach site can also
@@ -136,7 +136,7 @@
     return y;
   }
   function areaKey(P, y, normal) { P.t(W - M, y, 'this round', { a: 'r' }); var x = W - M - tw('this round', 12) - 11; P.dot(x, y - 4, 5, C.ink); if (normal) { x -= 14; P.t(x, y, 'your normal range', { a: 'r' }); x -= tw('your normal range', 12) + 24; P.box(x, y - 8.5, 18, 9, C.band, 4.5); } }
-  function scorecard(P, y, r, S, T5) {
+  function scorecard(P, y, r, S) {
     var n = r.holes.length, lw = 60, tot = 56, cw = (CW - lw - tot) / n, cx = function (i) { return M + lw + cw * (i + 0.5); }, tx = W - M - tot / 2, row = function (name, rh, cell, total, o) { P.t(M, y + rh / 2 + 4, name); for (var i = 0; i < n; i++) cell(i, y + rh / 2); P.t(tx, y + rh / 2 + 4.5, total, Object.assign({ a: 'm', s: 13, c: C.ink }, o || {})); y += rh; P.line(M, y, W - M, y); };
     P.t(M, y + 11, 'Hole'); for (var h = 0; h < n; h++) P.t(cx(h), y + 11, String(h + 1), { a: 'm' }); P.t(tx, y + 11, 'Total', { a: 'm' }); y += 17; P.line(M, y, W - M, y, C.head);
     row('Par', 22, function (i, m) { P.t(cx(i), m + 4, String(r.holes[i].par || ''), { a: 'm', c: C.ink }); }, String(sum(r.holes, function (x) { return Number(x.par) || 0; })));
@@ -145,7 +145,6 @@
       P.t(x, m + 5, String(a.strokes), { a: 'm', s: 14, c: d >= 2 ? '#ffffff' : d === 1 ? C.loss : d < 0 ? C.gain : C.ink }); }, String(S.strokes), { b: 1 });
     if (S.puttHoles) row('Putts', 22, function (i, m) { var a = S.holes[i]; if (!a || !a.done || a.off || (a.scoreOnly && !a.puttsKnown)) return; P.t(cx(i), m + 4, String(a.putts), { a: 'm', c: a.putts >= 3 ? C.loss : C.ink }); }, String(S.putts));
     if (!S.scoreOnly) row('SG', 22, function (i, m) { var a = S.holes[i]; if (!a || !a.done || a.off) return; P.t(cx(i), m + 4, sg(a.sg), { a: 'm', c: tone(a.sg) }); }, sg(S.sgTotal), { b: 1, c: tone(S.sgTotal) });
-    row('Tiger 5', 22, function (i, m) { var k = T5.hole[i + 1] || 0; for (var q = 0; q < k; q++) P.dot(cx(i) + (q - (k - 1) / 2) * 8, m, 3, C.loss); }, String(T5.n));
     return y;
   }
   function teePic(P, x, y, w, h, S) {
@@ -194,22 +193,48 @@
     L.forEach(function (q) { var m = y + rh / 2, b = Math.abs(q.per || 0) / mx * k; P.t(x, m + 4, q.n, { s: 13, c: C.ink }); if (q.per != null) P.box(q.per < 0 ? z - b : z, m - 5.5, Math.max(1, b), 11, tone(q.per), 2); P.t(x + w, m + 5, sg(q.per), { s: 13, b: 1, c: tone(q.per), a: 'r' }); y += rh; });
     P.line(z, y0, z, y, C.axis); return y;
   }
-  function changeChart(P, y, A, rh, names) { // dumbbells: the time before → now
-    var two = !!names.prev, x0 = M + 150, x1 = W - M - 100, all = [0]; A.forEach(function (a) { all.push(a.v); if (two) all.push(a.u); });
+  function changeChart(P, xl, w, y, A, rh, names) { // dumbbells: the time before → now
+    var two = !!names.prev, xr = xl + w, x0 = xl + 116, x1 = xr - (two ? 92 : 48), nx = xr - (two ? 50 : 0), all = [0]; A.forEach(function (a) { all.push(a.v); if (two) all.push(a.u); });
     var lo = Math.min.apply(null, all.concat([-0.8])), hi = Math.max.apply(null, all.concat([0.4])), pad = (hi - lo) * 0.06; lo -= pad; hi += pad; var X = function (v) { return x0 + (v - lo) / (hi - lo) * (x1 - x0); };
-    P.t(x0, y + 11, 'strokes lost'); P.t(X(0), y + 11, '0', { a: 'm' }); P.t(W - M - 60, y + 11, names.cur, { a: 'r' }); if (two) P.t(W - M, y + 11, 'change', { a: 'r' }); y += 18;
-    A.forEach(function (a) { var m = y + rh / 2, d = two ? a.v - a.u : 0, k = d > 0.15 ? C.gain : d < -0.15 ? C.loss : C.axis; P.line(M, y, W - M, y); P.line(X(0), m - 9, X(0), m + 9, C.axis); P.t(M, m + 5, a.n, { s: 14, c: C.ink });
+    P.t(x0, y + 11, 'lost'); P.t(X(0), y + 11, '0', { a: 'm' }); P.t(nx, y + 11, names.cur, { a: 'r' }); if (two) P.t(xr, y + 11, 'change', { a: 'r' }); y += 18;
+    A.forEach(function (a) { var m = y + rh / 2, d = two ? a.v - a.u : 0, k = d > 0.15 ? C.gain : d < -0.15 ? C.loss : C.axis; P.line(xl, y, xr, y); P.line(X(0), m - 9, X(0), m + 9, C.axis); P.t(xl, m + 5, a.n, { s: 14, c: C.ink });
       if (two) { P.line(X(a.u), m, X(a.v), m, k, 4); P.dot(X(a.u), m, 5.5, '#ffffff', C.axis, 2); } P.dot(X(a.v), m, 6.5, two && k !== C.axis ? k : C.ink);
-      P.t(W - M - 60, m + 5, sg(a.v), { s: 14, b: 1, c: tone(a.v), a: 'r' }); if (two) P.t(W - M, m + 5, sg(d), { s: 13, c: k === C.axis ? C.mute : k, a: 'r' }); y += rh; });
+      P.t(nx, m + 5, sg(a.v), { s: 14, b: 1, c: tone(a.v), a: 'r' }); if (two) P.t(xr, m + 5, sg(d), { s: 13, c: k === C.axis ? C.mute : k, a: 'r' }); y += rh; });
     return y;
+  }
+
+  // My Game's spider (the same spokes and scales as mygame.js): the dashed ring = the benchmark, grey = the time before, green = now
+  function spider(P, cx, cy, R, cur, prev, MG) {
+    var n = MG.SPOKES.length, at = function (i, r) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }, ring = function (f) { return MG.SPOKES.map(function (s, i) { return at(i, f(s, i)); }); }, rad = function (Z) { return ring(function (s, i) { var v = Z.spokes[i].value; return v == null ? R * MG.RING : MG.radius(s, v, R); }); };
+    if (prev) P.path(rad(prev), { f: '#e3e7e4', z: 1 }); P.path(rad(cur), { f: '#c9e6d5', z: 1 });
+    for (var k = 1; k <= 4; k++) P.path(ring(function () { return R * k / 4; }), { st: '#d3dad5', z: 1 }); MG.SPOKES.forEach(function (s, i) { var e = at(i, R); P.line(cx, cy, e[0], e[1], '#d3dad5'); });
+    var B = ring(function () { return R * MG.RING; }); B.forEach(function (a, i) { var b = B[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), q = Math.round(L / 8); for (var j = 0; j < q; j++) { var t = j / q, u = (j + 0.5) / q; P.line(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, C.ink, 1.3); } });
+    if (prev) P.path(rad(prev), { st: '#8a9a8f', sw: 2, z: 1 }); P.path(rad(cur), { st: C.gain, sw: 2.5, z: 1 }); rad(cur).forEach(function (q, i) { if (cur.spokes[i].value != null) P.dot(q[0], q[1], 4, C.gain, '#ffffff'); });
+    MG.SPOKES.forEach(function (s, i) { var q = at(i, R + 12), side = Math.abs(q[0] - cx) < 8 ? 'm' : q[0] > cx ? 'l' : 'r', v = cur.spokes[i].value, dy = i === 0 ? -16 : q[1] > cy + R * 0.6 ? 8 : 0; P.t(q[0], q[1] + dy, s.name, { a: side, c: C.ink }); P.t(q[0], q[1] + dy + 14, v == null ? 'no shots' : sg(v), { a: side, b: 1, c: tone(v) }); });
+  }
+  // proximity to the pin: how far from the hole approach shots finished, in feet, by the distance they were hit from. The mark is what the
+  // benchmark leaves from the very same spots. Left out: penalties and OB, and shots from over 100 yd that stopped 30+ yd from the pin
+  // (lay-ups and punch-outs: not shots at the flag).
+  var PX = [{ n: '30–60 yd', lo: 30, hi: 60 }, { n: '60–100 yd', lo: 60, hi: 100 }, { n: '100 yd +', lo: 100, hi: 1e9 }];
+  function proximity(sums, SG, bl, par) {
+    var o = PX.map(function (b) { return { n: b.n, shots: 0, ft: 0, par: 0, on: 0 }; });
+    sums.forEach(function (S) { S.holes.forEach(function (a) { if (!a || !a.done || a.off || !a.shots) return; a.shots.forEach(function (s) {
+      if (s.layup || s.cat !== 'approach' || s.start.lie === 'green' || s.ob || s.penStrokes > 0) return; var d = s.start.dist, ft = s.end.lie === 'holed' ? 0 : s.end.lie === 'green' ? s.end.dist : s.end.dist * 3; if (d > 100 && ft > 90) return;
+      for (var i = 0; i < PX.length; i++) if (d >= PX[i].lo && d < PX[i].hi) { o[i].shots++; o[i].ft += ft; o[i].par += par(SG, s, bl); if (s.end.lie === 'green' || s.end.lie === 'holed') o[i].on++; return; } }); }); });
+    o.forEach(function (q) { if (q.shots) { q.ft /= q.shots; q.par /= q.shots; } else q.ft = q.par = null; }); return o;
+  }
+  function proxChart(P, x, y, w, now, was, rh) { // bar = now, grey bar = the time before, black mark = the benchmark; shorter is better
+    var x0 = x + 74, x1 = x + w - 44, mx = Math.max.apply(null, [30].concat(now.map(function (q) { return Math.max(q.ft || 0, q.par || 0); }), (was || []).map(function (q) { return q.ft || 0; }))), K = (x1 - x0) / mx;
+    now.forEach(function (q, i) { var m = y + rh / 2, u = was && was[i].shots ? was[i] : null; P.t(x, m - 1, q.n, { s: 13, c: C.ink }); P.t(x, m + 13, q.shots ? q.shots + (q.shots === 1 ? ' shot' : ' shots') : 'no shots');
+      if (q.shots) { var k = q.ft <= q.par * 1.05 ? C.gain : q.ft >= q.par * 1.25 ? C.loss : C.axis; P.box(x0, m - 10, Math.max(2, q.ft * K), 12, k, 2); if (u) P.box(x0, m + 5, Math.max(2, u.ft * K), 6, '#c3cbc5', 2); P.line(x0 + q.par * K, m - 14, x0 + q.par * K, m + 13, C.ink, 2); P.t(x + w, m, Math.round(q.ft) + '\'', { s: 14, b: 1, c: k === C.axis ? C.ink : k, a: 'r' }); P.t(x + w, m + 14, '(' + Math.round(q.par) + '\')', { a: 'r' }); }
+      y += rh; }); return y;
   }
 
   // ---------- the round report ----------
   // X: { SG, INSIGHTS, PUTT, round, history (the player's other finished rounds before it, newest first), bl, who, rating, diff, recs }
   function round(X) {
     var SG = X.SG, r = X.round, S = SG.summarize(r, X.bl), B = SG.baseline(X.bl), P = page(), past = (X.history || []).slice(0, 20).map(function (q) { return { r: q, S: SG.summarize(q, X.bl) }; }).filter(function (q) { return nH(q.S) >= 9; });
-    var T = S.scoreOnly ? { ok: false, reason: 'Score only: no shots were entered, so there are no strokes gained.' } : X.INSIGHTS.build(Object.assign({}, r, { baseline: X.bl }), (X.history || []).filter(function (q) { return !q.scoreOnly; }), SG, { baselineName: B.name }), V = T.ok ? T.verdict : null, t5 = SG.tiger5(r, S), T5 = { n: t5.n, hole: {} };
-    Object.keys(t5.by).forEach(function (k) { t5.by[k].forEach(function (h) { T5.hole[h] = (T5.hole[h] || 0) + 1; }); });
+    var T = S.scoreOnly ? { ok: false, reason: 'Score only: no shots were entered, so there are no strokes gained.' } : X.INSIGHTS.build(Object.assign({}, r, { baseline: X.bl }), (X.history || []).filter(function (q) { return !q.scoreOnly; }), SG, { baselineName: B.name }), V = T.ok ? T.verdict : null;
     var low = V ? V.rows.filter(function (v) { return v.status === 'low' && v.value < 0; }).sort(function (a, b) { return a.delta - b.delta; })[0] : null, head, sub;
     if (low) { head = cap(low.word) + ' cost you the round: ' + r1(low.value) + ' strokes lost, ' + r1(low.delta) + ' more than your normal'; var why = T.checks.filter(function (f) { return f.area === low.k && f.qualifies; }).sort(function (a, b) { return b.lost - a.lost; })[0]; sub = (why ? why.text + ' ' : '') + V.sub; }
     else if (V) { head = (V.headline || T.headline).replace(/\.$/, ''); sub = V.headline ? V.sub : T.lede; if (T.focus && T.focus.text && T.focus.id !== 'area') sub = (sub ? sub + ' ' : '') + T.focus.text; }
@@ -220,12 +245,11 @@
     if (!S.scoreOnly) tl.push(['Strokes gained', sg(S.sgTotal), 'vs ' + (SHORT[X.bl] || B.name), tone(S.sgTotal)], ['Fairways', S.fwHit + '/' + S.fwTotal, norm(function (q) { return q.fwTotal ? q.fwHit / q.fwTotal * S.fwTotal : null; })]);
     tl.push(['Greens', S.girHoles ? S.gir + '/' + S.girHoles : '–', norm(function (q) { return q.girHoles ? q.gir / q.girHoles * S.girHoles : null; })], ['Putts', S.puttHoles ? String(S.putts) : '–', norm(function (q) { return q.puttHoles ? q.putts / q.puttHoles * S.puttHoles : null; })]);
     if (!S.scoreOnly) tl.push(['Up and down', ud.n + '/' + ud.of, norm(function (q) { var u = upDown(q); return u.of && ud.of ? u.n / u.of * ud.of : null; })]);
-    tl.push(['Tiger 5', String(T5.n), norm(function (q, h) { return SG.tiger5(h, q).n / nH(q) * nH(S); })]);
     y = P.tiles(y, tl) + 13;
     if (V) { var any = V.rows.some(function (v) { return v.known; }), box = [];
       P.h2(M, y + 13, 'Strokes gained by area', CW); areaKey(P, y + 13, any); y += 18;
       y = areaChart(P, y, V.rows.map(function (v) { return { n: v.name, v: v.value, lo: v.known ? v.lo : null, hi: v.hi, bad: v.status === 'low', good: v.status === 'high', word: !v.known ? 'Still learning' : v.status === 'low' ? 'Worse than normal' : v.status === 'high' ? 'Better than normal' : 'Normal for you' }; }), 31) + 12; }
-    y = scorecard(P, y, r, S, T5) + 15;
+    y = scorecard(P, y, r, S) + 15;
     if (V) {
       var pw = 230, gap = (CW - 3 * pw) / 2, ph = 152, SR = speedRows(X.PUTT.collect([r], SG, X.bl).putts, X.PUTT), items;
       if (X.recs === false) items = V.coach.slice(0, 2).map(function (c) { return { t: areaName(c.area), d: say(c.text) }; });
@@ -236,7 +260,7 @@
         var x = M + i * (pw + gap); P.h2(x, y + 13, q[0], pw); P.para(x, y + 24 + ph + 17, q[1](x), pw, { s: 13, lh: 17, max: 2 }); });
       y = P.darkBox(1004 - bh, X.recs === false ? 'Miss patterns' : 'Work on next', items, { max: 3 });
     }
-    P.foot([X.rating ? 'Course rating ' + X.rating.rating.toFixed(1) + ' · slope ' + X.rating.slope + (X.diff != null ? ' · differential ' + X.diff.toFixed(1) : '') + '.' : '', 'Tiger 5: ' + (X.rating ? 'par-5 bogey, double, 3-putt, bogey inside 150, blown easy save.' : 'bogey on a par 5, double or worse, 3-putt, bogey from inside 150 yd, blown easy save.')].filter(Boolean).join(' '), '1 of 1');
+    P.foot('Strokes gained are against ' + B.name + '.' + (X.rating ? ' Course rating ' + X.rating.rating.toFixed(1) + ' · slope ' + X.rating.slope + (X.diff != null ? ' · differential ' + X.diff.toFixed(1) : '') + '.' : ''), '1 of 1');
     return [P];
   }
   // "Putting" on its own says little: when this round's putts ran long (or short) on one slope, the practice is that slope
@@ -261,15 +285,14 @@
   function inP(q, a, b) { var t = Date.parse(q.date); return t >= a && t < b; }
   function stats(list, X) { // averages over rounds, per 18 holes
     var R = list.filter(function (r) { return !r.scoreOnly; }), Ss = R.map(function (r) { return X.SG.summarize(r, X.bl); }), holes = sum(Ss, nH), all = list.map(function (r) { return { r: r, S: X.SG.summarize(r, X.bl) }; }), sc = all.map(function (q) { return X.SG.score18(q.S); }).filter(function (v) { return v != null; }), per = function (v) { return holes ? v / holes * 18 : null; };
-    var t5 = { n: 0, by: {} }, h5 = 0; X.SG.T5_RULES.forEach(function (q) { t5.by[q.id] = 0; }); all.forEach(function (q) { var T = X.SG.tiger5(q.r, q.S); h5 += nH(q.S); t5.n += T.n; X.SG.T5_RULES.forEach(function (z) { t5.by[z.id] += T.by[z.id].length; }); });
-    return { n: list.length, sums: Ss, all: all, score: mean(sc), sg: per(sum(Ss, function (S) { return S.sgTotal; })), areas: AREAS.map(function (a) { return per(sum(Ss, function (S) { return S.cats[a.k].sg; })); }), t5: t5, t5per: h5 ? t5.n / h5 * 18 : null, t5holes: h5,
+    return { n: list.length, sums: Ss, all: all, score: mean(sc), sg: per(sum(Ss, function (S) { return S.sgTotal; })), areas: AREAS.map(function (a) { return per(sum(Ss, function (S) { return S.cats[a.k].sg; })); }),
       fw: [sum(Ss, function (S) { return S.fwHit; }), sum(Ss, function (S) { return S.fwTotal; })], gir: [sum(all, function (q) { return q.S.gir; }), sum(all, function (q) { return q.S.girHoles; })] };
   }
   // three things for the next lesson: repeated misses (tee, approach, wedges), what the putting analysis found, checks way off in the test
   function lesson(N, X, test) {
     var out = [], NAME = { puttspeed: 'Long putts', puttline: 'Putts from 4–15\'', wedgedist: 'Wedges', irondist: 'Approaches', ironside: 'Approaches', teeside: 'Drives' }, lossOf = {}; AREAS.forEach(function (a, i) { lossOf[a.k] = N.areas[i] == null ? 0 : -N.areas[i]; });
     var pt = X.PUTT.analyse(X.PUTT.collect(N.all.map(function (q) { return q.r; }), X.SG, X.bl), X.SG, X.bl).findings || [];
-    pt.filter(function (f) { return f.sev > 0 && !/green reading/i.test(f.title) && f.focus !== 'Green reading'; }).slice(0, 2).forEach(function (f, i) { out.push({ area: 'putting', t: say(f.title), d: say(f.text), w: lossOf.putting + f.sev * 0.5 - i * 0.8 }); });
+    pt.filter(function (f) { return f.sev > 0 && !/green reading/i.test(f.title) && f.focus !== 'Green reading'; }).slice(0, 2).forEach(function (f, i) { out.push({ area: 'putting', t: say(f.title), d: say(f.text).replace(/ ?Costs about [\d.]+ strokes a round\./, '').replace(/ ?Enter the read on more straight putts[^.]*\./, '').replace(/ ?Fix the start line first[^.]*\./, ' Fix the start line first.'), w: lossOf.putting + f.sev * 0.5 - i * 0.8 }); });
     X.INSIGHTS.patterns(N.sums, X.SG, X.bl).forEach(function (p) { if (p.area === 'putting' && out.some(function (o) { return o.area === 'putting'; })) return;
       out.push({ area: p.area, t: (NAME[p.id] || areaName(p.area)) + ' ' + p.dir.replace('finished ', 'finish ').replace('missed ', 'miss ').replace(/^(left|right)$/, 'miss $1'), d: say(p.text.replace(/ over your last \d+ rounds| this round/, '')) + ' ' + say(p.ask), w: lossOf[p.area] + Math.min(1, p.lost / Math.max(1, N.n) * 0.3) }); });
     // an approach distance that loses half a stroke a round or more, when no one miss explains it
@@ -303,26 +326,31 @@
       if (N.n < 3) lede.push('Only ' + plural(N.n, 'round') + ', so read it lightly.'); }
     y = P.head(70, head, lede.filter(Boolean).join(' ')) + 14;
     var was = function (v, f) { return O && v != null ? f(v) + ' ' + inW : ''; }, tour = cur.filter(function (r) { return r.play === 'tournament'; }).length, pct = function (a) { return a[1] ? Math.round(100 * a[0] / a[1]) + '%' : '–'; };
-    var tl = [['Avg score', N.score == null ? '–' : r1(N.score), was(O && O.score, r1)], ['Strokes gained', sg(N.sg), was(O && O.sg, sg), tone(N.sg)], ['Tiger 5 a round', N.t5per == null ? '–' : r1(N.t5per), was(O && O.t5per, r1)]];
-    if (X.college) tl.push(['Greens', pct(N.gir), O && O.gir[1] ? pct(O.gir) + ' ' + inW : ''], ['Fairways', pct(N.fw), O && O.fw[1] ? pct(O.fw) + ' ' + inW : '']); else tl.push(['Practice', PR.cur.total ? hm(PR.cur.total) : '0m', PR.prev && beforeName !== 'Before' ? hm(PR.prev.total) + ' ' + inW : '']);
+    var tl = [['Avg score', N.score == null ? '–' : r1(N.score), was(O && O.score, r1)], ['Strokes gained', sg(N.sg), was(O && O.sg, sg), tone(N.sg)], ['Greens', pct(N.gir), O && O.gir[1] ? pct(O.gir) + ' ' + inW : '']];
+    if (X.college) tl.push(['Fairways', pct(N.fw), O && O.fw[1] ? pct(O.fw) + ' ' + inW : '']); else tl.push(['Practice', PR.cur.total ? hm(PR.cur.total) : '0m', PR.prev && beforeName !== 'Before' ? hm(PR.prev.total) + ' ' + inW : '']);
     tl.push(['Rounds', String(N.n), tour ? tour + ' tournament' : '']); y = P.tiles(y, tl) + 17;
-    var items = X.college ? [] : N.sums.length ? lesson(N, X, TS) : [], bh = items.length ? P.boxH(items, { max: 7 }) : 0, floor = 1004 - bh - (bh ? 16 : 0);
+    var items = X.college ? [] : N.sums.length ? lesson(N, X, TS) : [], bh = items.length ? P.boxH(items, { max: 6 }) : 0, floor = 1004 - bh - (bh ? 16 : 0);
     if (N.sums.length) {
-      P.h2(M, y + 13, 'Strokes gained a round, by area', CW); if (two) { P.t(W - M, y + 13, p.short, { a: 'r' }); var kx = W - M - tw(p.short, 12) - 11; P.dot(kx, y + 9, 5, C.ink); kx -= 14; P.t(kx, y + 13, beforeName, { a: 'r' }); P.dot(kx - tw(beforeName, 12) - 10, y + 9, 4.5, '#ffffff', C.axis, 2); }
-      y = changeChart(P, y + 18, two ? CH : AREAS.map(function (a, i) { return { n: a.n, v: N.areas[i] }; }), 29, { cur: p.short, prev: two ? beforeName : null }) + 16;
+      // the spider (My Game's) beside the areas: the shape at a glance, then the numbers
+      var sw2 = 300, ax = M + sw2 + 34, aw = CW - sw2 - 34, gm = X.MYGAME.shape(cur, X.SG, X.bl), gp = two ? X.MYGAME.shape(prev, X.SG, X.bl) : null;
+      P.h2(M, y + 13, 'My Game', sw2); P.h2(ax, y + 13, 'Strokes gained a round', aw); spider(P, M + sw2 / 2, y + 127, 72, gm, gp, X.MYGAME);
+      if (two) { P.t(W - M, y + 13, p.short, { a: 'r' }); var kx = W - M - tw(p.short, 12) - 11; P.dot(kx, y + 9, 5, C.ink); kx -= 14; P.t(kx, y + 13, beforeName, { a: 'r' }); P.dot(kx - tw(beforeName, 12) - 10, y + 9, 4.5, '#ffffff', C.axis, 2); }
+      var ky = y + 13, kb = M + sw2; P.t(kb, ky, SHORT[X.bl] || B.name, { a: 'r' }); kb -= tw(SHORT[X.bl] || B.name, 12) + 22; [0, 6, 12].forEach(function (q) { P.line(kb + q, ky - 4, kb + q + 4, ky - 4, C.ink, 1.5); }); if (two) { kb -= 10; P.t(kb, ky, beforeName, { a: 'r' }); P.box(kb - tw(beforeName, 12) - 16, ky - 9, 11, 9, '#c3cbc5', 2); }
+      changeChart(P, ax, aw, y + 18, two ? CH : AREAS.map(function (a, i) { return { n: a.n, v: N.areas[i] }; }), 38, { cur: p.short, prev: two ? beforeName : null }); y += 18 + 18 + 190 + 18;
       var D = byDist(N.sums), hw = (CW - 36) / 2; P.h2(M, y + 13, 'Approach, by distance', hw, 'strokes gained a round'); P.h2(M + hw + 36, y + 13, 'Putting, by distance', hw, 'strokes gained a round'); bars(P, M, y + 21, hw, D.ap, 20);
       var mis = missDirs([].concat.apply([], N.sums.map(function (S) { return S.apprMiss; }))), mt = mis.short + mis.long + mis.left + mis.right; if (mt) P.para(M, y + 21 + 60 + 17, 'Missed greens: ' + ['short', 'long', 'left', 'right'].filter(function (k) { return mis[k]; }).map(function (k) { return mis[k] + ' ' + k; }).join(', ') + '.', hw, { s: 13, lh: 17, max: 2 });
       y = bars(P, M + hw + 36, y + 21, hw, D.pt, 20) + 16;
     }
     if (N.n) {
-      var test1 = X.college && TS, room = floor - y - 18 - (test1 ? 18 + 6 * 24 + 18 : 0), five = X.SG.T5_RULES.length, rh = Math.max(21, Math.min(30, room / Math.max(five, Math.min(N.n, 8)))), fitN = Math.max(3, Math.floor(room / rh)), rows = N.all.slice().sort(function (a, b) { return Date.parse(b.r.date) - Date.parse(a.r.date); }), more = rows.length > fitN ? rows.length - (fitN - 1) : 0, w1 = 396, w2 = CW - w1 - 30;
-      var shown = more ? rows.slice(0, fitN - 1) : rows, T = shown.map(function (q) { var s = q.S; return [dstr(q.r.date), q.r.course || 'Round', q.r.play === 'tournament' ? 'Tournament' : q.r.play === 'practice' ? 'Practice' : '–', s.strokes + ' (' + toPar(s.toPar) + ')', s.scoreOnly ? '–' : { t: sg(s.sgTotal), c: tone(s.sgTotal) }, String(X.SG.tiger5(q.r, s).n)]; });
-      if (more) T.push([{ t: '+' + more, c: C.mute }, { t: 'earlier rounds', c: C.mute }, '', '', '', '']);
-      var ya = P.table(M, y, w1, [{ h: 'Date', w: 15 }, { h: 'Course', w: 30, a: 'l' }, { h: 'Type', w: 21, a: 'l' }, { h: 'Score', w: 17 }, { h: 'SG', w: 11 }, { h: 'Tiger 5', w: 12 }], T, rh), mx = Math.max.apply(null, X.SG.T5_RULES.map(function (q) { return N.t5.by[q.id]; }));
-      var yb = P.table(M + w1 + 30, y, w2, [{ h: 'Tiger 5, ' + (N.n === 1 ? '1 round' : 'all ' + N.n + ' rounds'), w: 60 }, { h: 'Count', w: 17 }, { h: 'A round', w: 20 }], X.SG.T5_RULES.map(function (q) { var v = N.t5.by[q.id]; return [q.name, { t: String(v), c: v && v === mx ? C.loss : C.ink }, r1(v / N.t5holes * 18)]; }), rh); y = Math.max(ya, yb) + 18;
+      var test1 = X.college && TS, room = floor - y - 18 - (test1 ? 18 + 6 * 24 + 18 : 0), rh = Math.max(21, Math.min(30, room / Math.max(5, Math.min(N.n, 8)))), fitN = Math.max(3, Math.floor(room / rh)), rows = N.all.slice().sort(function (a, b) { return Date.parse(b.r.date) - Date.parse(a.r.date); }), more = rows.length > fitN ? rows.length - (fitN - 1) : 0, w1 = 396, w2 = CW - w1 - 30;
+      var shown = more ? rows.slice(0, fitN - 1) : rows, T = shown.map(function (q) { var s = q.S; return [dstr(q.r.date), q.r.course || 'Round', q.r.play === 'tournament' ? 'Tournament' : q.r.play === 'practice' ? 'Practice' : '–', s.strokes + ' (' + toPar(s.toPar) + ')', s.scoreOnly ? '–' : { t: sg(s.sgTotal), c: tone(s.sgTotal) }]; });
+      if (more) T.push([{ t: '+' + more, c: C.mute }, { t: 'earlier rounds', c: C.mute }, '', '', '']);
+      var ya = P.table(M, y, w1, [{ h: 'Date', w: 15 }, { h: 'Course', w: 30, a: 'l' }, { h: 'Type', w: 21, a: 'l' }, { h: 'Score', w: 17 }, { h: 'SG', w: 11 }], T, rh), yb = y;
+      if (N.sums.length) { var px = M + w1 + 30, fnP = X.INSIGHTS.parLeaveFt, ph = Math.max(36, Math.min(46, room / 3)), bn = SHORT[X.bl] || B.name; P.h2(px, y + 13, 'Proximity to the pin', w2); P.t(px + w2, y + 13, bn, { a: 'r' }); P.line(px + w2 - tw(bn, 12) - 7, y + 3, px + w2 - tw(bn, 12) - 7, y + 15, C.ink, 2); yb = proxChart(P, px, y + 22, w2, proximity(N.sums, X.SG, X.bl, fnP), two ? proximity(O.sums, X.SG, X.bl, fnP) : null, ph); }
+      y = Math.max(ya, yb) + 18;
       if (test1) testTable(P, y, TS, B, 6, 24);
     }
-    if (items.length) P.darkBox(1004 - bh, 'For the next lesson', items, { max: 7 });
+    if (items.length) P.darkBox(1004 - bh, 'For the next lesson', items, { max: 6 });
     P.foot('Strokes gained are against ' + B.name + ', per 18 holes. ' + (two ? 'Change is against ' + (beforeName === 'Before' ? 'the rounds before' : beforeName) + '.' : ''), '1 of ' + total); pages.push(P); if (X.college) return pages;
     // ---- page 2: training ----
     P = page(); P.top(kind + ' · Training', sub); var G = [['driving', ['drive']], ['approach and wedges', ['irons', 'wedges']], ['the short game', ['chip', 'bunker']], ['putting', ['lag', 'short']]], shape = N.sums.length ? X.MYGAME.shape(cur, X.SG, X.bl) : null, VS = shape ? X.MYGAME.practiceVsGame(shape, PR.cur) : null, gap = null;
@@ -382,6 +410,6 @@
   }
   function fileName(kind, who, tag) { var w = function (s) { return String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; return ['Strokewise', kind, w(who), w(tag)].filter(Boolean).join('-') + '.pdf'; }
 
-  var API = { W: W, H: H, M: M, round: round, coach: coach, periods: periods, defaultPeriod: defaultPeriod, svg: svg, pdf: pdf, fileName: fileName, textWidth: tw, wrap: wrap, byDist: byDist, upDown: upDown, testOf: testOf };
+  var API = { W: W, H: H, M: M, round: round, coach: coach, periods: periods, defaultPeriod: defaultPeriod, svg: svg, pdf: pdf, fileName: fileName, textWidth: tw, wrap: wrap, proximity: proximity, byDist: byDist, upDown: upDown, testOf: testOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.REPORTS = API;
 })(this);

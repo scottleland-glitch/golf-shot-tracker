@@ -187,3 +187,4 @@ Tested (on Linux, in this repo):
 - Tempo and Validate say when no motion arrives, with the workout's message if it could not start. Validate shows why the last knock was not counted.
 - Detection: a putt turned down on the takeaway-to-strike plane is judged once more on the whole movement (the rule before Dec 15), so nothing that rule counted is lost. Below 200 knock samples a second the "spike dies away" check is skipped.
 - Validate shows what arrives ("Motion 200/s · knocks 800/s · workout on").
+- v352: a forward press that runs straight into the backstroke no longer loses the putt: when nothing fits, the press (up to 0.8 s, at most half the backstroke's turn) is left off and the stroke is judged once more. The 0.4 s of stillness is needed before the press, not between the press and the takeaway.

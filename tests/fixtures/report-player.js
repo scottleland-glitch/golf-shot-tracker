@@ -8,7 +8,7 @@
     const hole = (par, yds, late) => { // late = the last month: better chipping, worse downhill speed
       const rows = [R(yds, 'tee', '', par > 3 ? { club: 'Dr' } : {})]; let left = yds, lie = 'tee';
       if (par > 3) { const hit = 225 + rnd() * 45, fw = rnd() < 0.6; left -= hit; lie = fw ? 'fairway' : 'rough'; rows.push(R(left, lie, fw ? '' : rnd() < 0.72 ? 'right' : 'left')); }
-      if (par === 5 && left > 215) { left = 70 + rnd() * 50; rows.push(R(left, 'fairway', '')); }
+      if (par === 5 && left > 215) { left = 35 + rnd() * 85; rows.push(R(left, 'fairway', '')); }
       const gir = rnd() < (left > 170 ? 0.42 : left > 120 ? 0.58 : 0.8); let first, dir;
       if (gir) { first = 6 + rnd() * (left / 5); dir = pick(['short', 'shortleft', 'long', 'left', 'right', 'shortright']); }
       else { rows.push(R(5 + rnd() * 20, rnd() < 0.2 ? 'bunker' : pick(['rough', 'fairway']), rnd() < 0.62 ? pick(['short', 'shortright']) : pick(['long', 'left', 'right']))); first = late ? 2 + rnd() * 7 : 4 + rnd() * 14; dir = pick(['short', 'long', 'left']); }

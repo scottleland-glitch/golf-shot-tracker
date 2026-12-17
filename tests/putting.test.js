@@ -199,3 +199,18 @@ test('v342: 0–3 ft range of its own; misses split short / hole high / long wit
   assert.strictEqual(G.misses, G.split.short + G.split.high + G.split.long);
   const S = A.ranges.find((g) => g.id === 'short'); assert.strictEqual(S.split.t3, 0, 'a second putt is never counted as the 3-putt');
 });
+
+test('v352: stroke ratio by slope – putts with tempo by distance group and slope, graded as shown (1.9–2.1 green, 1.8–2.2 amber)', () => {
+  const rd = round('r', [[[20, 'up-s', 'short'], [3, 'up-s', '']], [[22, 'down-s', 'long'], [2, 'down-s', '']], [[18, 'down-s', 'short'], [2, 'down-s', '']],
+    [[25, 'down-s', 'left'], [1, 'down-s', '']], [[16, 'flat-s', '']], [[19, 'up-s', '']]]);
+  const tps = [2.04, 1.7, 1.76, 1.79, 2.15, 1.95]; // first putt of each hole
+  rd.holes.forEach((h, i) => { h.rows[1].tp = { r: tps[i], b: 0.7, f: 0.7 / tps[i] }; });
+  const A = run([rd]), G = A.ratio.find((g) => g.id === 'mid');
+  assert.strictEqual(G.n, 6); assert.strictEqual(G.noTempo, 0);
+  const row = (id) => G.rows.find((x) => x.id === id);
+  assert.deepStrictEqual([row('up').n, row('flat').n, row('down').n], [2, 1, 3]);
+  assert.deepStrictEqual(row('down').pts.map((p) => p.g), [2, 1, 1], '1.70 red, 1.76 → 1.8 amber, 1.79 → 1.8 amber');
+  assert.strictEqual(G.green, 2); assert.strictEqual(G.worst.id, 'down', 'downhill averages 1.75 – the row to fix');
+  const S = A.ratio.find((g) => g.id === 'tap'); assert.strictEqual(S.n, 0); assert.ok(S.noTempo > 0, 'the short second putts had no tempo');
+  assert.deepStrictEqual([1.95, 2.1, 1.84, 2.16, 1.74].map(PUTT.ratioGrade), [0, 0, 1, 1, 2]);
+});

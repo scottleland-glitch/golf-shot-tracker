@@ -1406,9 +1406,11 @@ Open from the **+** menu → **Stats** (New round · Rounds · Stats · My Bag �
 - A finished trainer session is logged to Practice (Lag putting · Tempo · minutes).
 - Includes v328 (keep your backstroke, forward = half of it).
 
-### v352 – Short reports (reports.js)
-- **Round PDF is one page** (was 14+): the verdict, the numbers against your normal, strokes gained by area, the scorecard with the Tiger 5, three pictures (tee, approach, putting speed by slope) and what to work on next.
-- **Coach report** replaces the Game report (Practice › Report, also when a coach looks at an athlete): a month or the last 3 months. Page 1 playing, page 2 training. **For a college coach** = one page of results, no practice.
+### v354 – Short reports (reports.js)
+- **Round PDF is one page** (was 14+): the verdict, the numbers against your normal, strokes gained by area, the scorecard, three pictures (tee, approach, putting speed by slope) and what to work on next.
+- **Coach report** replaces the Game report (Practice › Report, also when a coach looks at an athlete): a month or the last 3 months. Page 1 playing (the My Game spider, strokes gained by area and distance, proximity to the pin from 30–60, 60–100 and 100+ yd, the next lesson), page 2 training. **For a college coach** = one page of results, no practice.
 - Pages are lists of drawing steps, so the phone makes a PDF and the coach site shows the same pages (`coach/lib/reports.js`, copied unchanged – copy it again after a change here).
 - The short game test keeps its own PDF (the test page's Report button). The Stats PDF is unchanged.
 - Tests: `tests/reports.test.js` (layout, sums, wording, missing data), `tests/pdf-focused.js`, `tests/gamereport-focused.js`.
+- **Tiger 5 is gone** (Scott): the Round stats card, the Stats section and row, the reports, the coach site and the counting code in sg.js.
+- Proximity: every approach shot, in feet, against what the benchmark leaves from the same spots. Left out: layups, penalties and OB, and shots from over 100 yd that stop 30+ yd from the pin.

@@ -29,7 +29,8 @@
     // 1 jolt (low trigger) · 2 the spike dies away (a strike, not a rattle) · 3 still before, within LOOK s (3.2 = the longest backstroke 1.6 + forward 1.2 + 0.4 still) · 4 one plane, back then through
     // · 5 two humps (forward bigger, a putting-sized turn) · 6 the strike in the forward stroke's terminal phase · 7 still after (the pause to
     // watch the ball – practice strokes don't have it) · 8 durations and ratio. A stroke with no strike is not a putt.
-    TRIG_G: 0.025, TRIG_X: 4, SUPPRESS: 0.3, RING_S: 0.03, RING_FRAC: 0.4, LOOK: 3.2, PLANE: 0.8, FINE_HZ: 200, SIZE_MIN: 1, SIZE_MAX: 45, PLACE_FROM: 0.5
+    TRIG_G: 0.025, TRIG_X: 4, SUPPRESS: 0.3, RING_S: 0.03, RING_FRAC: 0.4, LOOK: 3.2, PLANE: 0.8, FINE_HZ: 200, FOLLOW: 1.5, SIZE_MIN: 1, SIZE_MAX: 45, PLACE_FROM: 0.5,
+    PRESS_MAX: 0.8, PRESS_AREA: 0.5 // v352 (Scott): a forward press – up to 0.8 s before the backstroke, turning at most half as far
   };
   function mag(s) { return Math.sqrt(s.x * s.x + s.y * s.y + s.z * s.z); }
   function smooth(S) {
@@ -68,6 +69,20 @@
   /** v345: all putts in the samples, oldest first – jolt first (see C). acc: user acceleration (g). With no accelerometer, detectMotion (the motion-only
    *  detector, strokes without a strike count). onReject (optional, Validate): (start, end, why, key) for each jolt or movement thrown out;
    *  key = the jolt's time (the movement's start when there is no accelerometer), see newRejects(). */
+  /** v352: where the backstroke starts when the movement begins with a forward press (the wrist turning the way the putt goes, before going back);
+   *  -1 = no press. Worked out backwards from the strike h: forward stroke, backstroke, then what is left from a on is the press. */
+  function afterPress(S, a, h) {
+    var u = axis(S, a, h), p = [], k, f = 0; for (k = a; k <= h; k++) p.push(S[k].x * u[0] + S[k].y * u[1] + S[k].z * u[2]);
+    for (k = p.length - 1; k >= 0 && S[a + k].t >= S[h].t - 0.12; k--) if (Math.abs(p[k]) > Math.abs(f)) f = p[k]; // the forward stroke's way, at the strike
+    if (Math.abs(f) < C.ON) return -1;
+    if (f > 0) for (k = 0; k < p.length; k++) p[k] = -p[k];
+    var i = p.length - 1, back = 0, press = 0;
+    while (i >= 0 && p[i] < C.ON) i--;          // back through the forward stroke to the backstroke
+    while (i >= 0 && p[i] > 0) { back += p[i]; i--; } // and to where that began
+    if (i < 1) return -1;
+    for (k = 0; k <= i; k++) press += Math.abs(p[k]);
+    return S[a + i].t - S[a].t <= C.PRESS_MAX && press <= C.PRESS_AREA * back ? a + i + 1 : -1;
+  }
   function jolts(acc) { var J = []; for (var n = 1; n < acc.length; n++) { var x = acc[n], w = acc[n - 1]; J.push({ t: x.t, j: Math.sqrt((x.x - w.x) * (x.x - w.x) + (x.y - w.y) * (x.y - w.y) + (x.z - w.z) * (x.z - w.z)) }); } return J; }
   function detect(gyro, acc, onReject) {
     if (!gyro || gyro.length < 10) return [];
@@ -100,14 +115,17 @@
       if (a > h) return R(tJ - 0.4, tJ + 0.1, 'jolt with no stroke'); // still right up to the knock: a tap or a bump, no stroke
       if (a < 0) return R(tJ - C.LOOK, tJ, 'not still before');
       while (a > 0 && mag(S[a - 1]) > C.FLOOR) a--; // back to where the wrist really started to turn
-      // the end of the movement (the forward stroke, then the follow-through)
-      var lastOn = h, e2 = h; for (; e2 < S.length; e2++) { if (mag(S[e2]) > C.ON) lastOn = e2; else if (mag(S[e2]) < C.STILL && S[e2].t - S[lastOn].t > C.GAP) break; }
-      if (e2 >= S.length) return; // still moving – look again later
-      var b = lastOn, post = stillAfter(S, b); if (post == null) return;
+      // the end of the movement (the forward stroke, then the follow-through) – or FOLLOW s after the strike, whichever comes first.
+      // v352 (Scott): no pause needed after the putt – players walk straight to the ball, and watching a lag putt roll the wrist drifts on.
+      // The jolt and the stillness before the takeaway already make it a putt; waiting for stillness after it lost most putts.
+      var tCap = tJ + C.FOLLOW, lastOn = h, e2 = h, ended = false;
+      for (; e2 < S.length && S[e2].t <= tCap; e2++) { if (mag(S[e2]) > C.ON) lastOn = e2; else if (mag(S[e2]) < C.STILL && S[e2].t - S[lastOn].t > C.GAP) { ended = true; break; } }
+      if (!ended && S[S.length - 1].t < tCap) return; // the follow-through isn't all in yet – look again later
+      var b = lastOn;
       // v351: judged first on the plane from the takeaway to the strike; if that says no, once more on the whole movement (the rule before Dec 15),
       // so a putt the old rule counted is never lost.
       var no = function (t0, t1, why) { return { t0: t0, t1: t1, why: why }; };
-      var judge = function (to) {
+      var a1 = a, judge = function (a, to) {
         // 4 one plane, back then through
         // The plane comes from the takeaway to the strike only (Scott, Dec 15): b runs on until the wrist is still, so lifting the putter or turning the
         // wrist after the putt used to tilt it, which moved the top (a 1.9:1 putt read 1.0:1) or threw the putt out.
@@ -133,17 +151,18 @@
         // 6 the strike in the forward stroke's terminal phase: from halfway up its rise to its end
         var r50 = top; while (r50 < iPeakF && -p[r50] < C.PLACE_FROM * peakF) r50++;
         if (tJ < S[a + r50].t || tJ > tFinish + 0.01) return no(tStart, tFinish, 'strike not in the forward stroke');
-        // 7 the pause after it (watching the ball) – practice strokes don't have it
-        if (post < C.POST_STILL) return no(tStart, tFinish, 'not still after');
+        // 7 (v352: no pause after the putt is needed)
         // 8 durations and ratio
         var fwd = tJ - tTop;
         if (fwd < C.FWD_MIN || fwd > C.FWD_MAX) return no(tStart, tFinish, fwd < C.FWD_MIN ? 'forward too short' : 'forward too long');
         var ratio = back / fwd;
         if (ratio < C.RATIO_MIN || ratio > C.RATIO_MAX) return no(tStart, tFinish, 'tempo ratio out of range');
         return { s: { start: r3(tStart), top: r3(tTop), hit: r3(tJ), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
-          size: Math.round(size * 10) / 10, src: 'impact', pre: r2(stillBefore(S, a)) }, end: tFinish };
+          size: Math.round(size * 10) / 10, src: 'impact', pre: r2(stillBefore(S, a1)) }, end: tFinish };
       };
-      var v = judge(h); if (v.why) { var v2 = judge(b); if (!v2.why) v = v2; }
+      var v = judge(a, h), v2; if (v.why) { v2 = judge(a, b); if (!v2.why) v = v2; }
+      // v352 (Scott): a forward press running straight into the backstroke was taken for the backstroke itself. If nothing fits, leave the press off and judge once more.
+      if (v.why) { var a2 = afterPress(S, a, h); if (a2 > a) { v2 = judge(a2, h); if (!v2.why) v = v2; } }
       if (v.why) return R(v.t0, v.t1, v.why);
       used = Math.max(v.end, S[b].t);
       out.push(v.s);

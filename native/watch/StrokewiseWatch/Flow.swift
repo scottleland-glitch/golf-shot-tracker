@@ -136,7 +136,7 @@ func pickLie(_ fin: String, draft: ShotDraft, store: WatchStore, nav: Nav) {
     d.fin = fin
     d.rd = nil
     // v326: a putt's finish tapped – the last real stroke since the ball got to the green (practice strokes and walking are left out)
-    if !d.edit, d.tp == nil, store.tempoOn, Rules.lieOf(store.model.hole(d.hole).rows, d.k) == "green" { d.tp = TempoEngine.shared.takePutt() }
+    if !d.edit, d.tp == nil, store.tempoRoundOn, Rules.lieOf(store.model.hole(d.hole).rows, d.k) == "green" { d.tp = TempoEngine.shared.takePutt() }
     if ReadAsk.wanted(d, store) {
         nav.push(.readSlope(d))            // v289: a putt – the read first (two taps or Skip), then on as usual
     } else {

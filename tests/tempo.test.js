@@ -40,9 +40,17 @@ test('v345 jolt first: each kind of thing thrown out says why', () => {
   r = why({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10, hit: false }], dur: 4.5 }, (d) => d.acc.forEach((a) => { if (Math.abs(a.t - 1.8) < 0.0006) a.x += 0.2; }));
   assert.strictEqual(r.n, 0); assert.ok(r.w.some((y) => /strike not in the forward stroke|one direction only/.test(y)), 'a knock in the backstroke: ' + r.w);
 });
-test('v345 jolt first: no pause after the strike (walked straight off) – not a putt', () => {
+test('v352 (Scott): no pause needed after the strike – walking straight off to the ball is still a putt, with the right tempo', () => {
   const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [2.75, 6], dur: 6 }), w = [];
-  assert.strictEqual(T.detect(d.gyro, d.acc, (a, b, y) => w.push(y)).length, 0, 'kept: ' + w);
+  const S = T.detect(d.gyro, d.acc, (a, b, y) => w.push(y)); assert.strictEqual(S.length, 1, 'thrown out: ' + w); near(S[0].ratio, 2.0, 0.2);
+  const d2 = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [2.4, 6], dur: 6 });
+  assert.strictEqual(T.detect(d2.gyro, d2.acc).length, 1, 'walking off even sooner');
+});
+test('v352: a putt is reported once the follow-through is in, not held until the wrist is still', () => {
+  const d = T.synth({ strokes: [{ t0: 1.5, back: 0.6, fwd: 0.3, deg: 10 }], walk: [2.75, 9], dur: 9 });
+  const cut = (L, t) => L.filter((x) => x.t <= t);
+  assert.strictEqual(T.detect(cut(d.gyro, 3.3), cut(d.acc, 3.3)).length, 0, 'not yet – follow-through still coming');
+  assert.strictEqual(T.detect(cut(d.gyro, 4.0), cut(d.acc, 4.0)).length, 1, '1.5 s after the strike it is in, though still walking');
 });
 
 // Scott's 8 putts, Dec 15: the top was up to 140 ms off, because the stroke's plane was worked out from the wrist's movement after the putt too.
@@ -67,15 +75,24 @@ test('Validate: a counted putt is never in the thrown-out list too, and a real k
   assert.strictEqual(seen.length, 4, 'putts'); assert.strictEqual(list.length, 1, 'thrown out: ' + JSON.stringify(list)); near(list[0].key, 21, 0.01, 'the knock');
 });
 
+// v352 (Scott): a forward press – the wrist turns the way the putt goes, then straight back – was read as the backstroke, and the putt was lost.
+const press = (d, t0, amp, gap) => { let m = null; d.gyro.forEach((g) => { if (g.t > t0 && g.t < t0 + 0.4 && (!m || Math.hypot(g.x, g.y, g.z) > Math.hypot(m.x, m.y, m.z))) m = { x: g.x, y: g.y, z: g.z }; });
+  const L = Math.hypot(m.x, m.y, m.z); d.gyro.forEach((g) => { const u = (g.t - (t0 - gap - 0.25)) / 0.25; if (u > 0 && u < 1) { const k = -amp * Math.sin(Math.PI * u) / L; g.x += k * m.x; g.y += k * m.y; g.z += k * m.z; } }); return d; };
+test('v352: a forward press into the takeaway does not lose the putt, and does not count as backstroke', () => {
+  [0.15, 0.3].forEach((amp) => [0, 0.15, 0.3, 0.6].forEach((gap) => { const d = press(T.synth({ strokes: [{ t0: 3, back: 0.6, fwd: 0.3, deg: 14 }], dur: 8, seed: 6 }), 3, amp, gap), S = T.detect(d.gyro, d.acc);
+    assert.strictEqual(S.length, 1, 'found: press ' + amp + ', pause ' + gap); near(S[0].back, 0.6, 0.03, 'back'); near(S[0].ratio, 2, 0.15, 'ratio'); }));
+  const d = press(T.synth({ strokes: [{ t0: 3, back: 0.6, fwd: 0.3, deg: 14, hit: false }], dur: 8, seed: 6 }), 3, 0.3, 0); assert.strictEqual(T.detect(d.gyro, d.acc).length, 0, 'no strike, no putt');
+});
 test('writes the shared vectors for the Swift copy', () => {
   const cases = [
     { name: 'tour 2:1', o: { strokes: [{ t0: 1.5, back: 0.64, fwd: 0.32, deg: 12 }], dur: 4, ahz: 400 } },
     { name: 'no strike', o: { strokes: [{ t0: 1.5, back: 0.64, fwd: 0.32, deg: 12 }], dur: 4, acc: false } },
     { name: 'slow 40-footer', o: { strokes: [{ t0: 1.5, back: 1.2, fwd: 0.55, deg: 30 }], dur: 5, ahz: 400 } },
     { name: 'practice then putt', o: { strokes: [{ t0: 1, back: 0.5, fwd: 0.3, deg: 8, hit: false }, { t0: 3.2, back: 0.66, fwd: 0.3, deg: 9 }], dur: 5.5, ahz: 400 } },
-    { name: 'putter lifted after the putt', o: { strokes: [{ t0: 2, back: 0.6, fwd: 0.3, deg: 12 }], dur: 6, ahz: 400, seed: 5 }, lift: 2 }];
+    { name: 'putter lifted after the putt', o: { strokes: [{ t0: 2, back: 0.6, fwd: 0.3, deg: 12 }], dur: 6, ahz: 400, seed: 5 }, lift: 2 },
+    { name: 'forward press into the takeaway', o: { strokes: [{ t0: 2, back: 0.6, fwd: 0.3, deg: 14 }], dur: 5, ahz: 400, seed: 6 }, press: 0.3 }];
   const r4 = v => Math.round(v * 1e4) / 1e4, rs = s => ({ t: s.t, x: r4(s.x), y: r4(s.y), z: r4(s.z) }); // rounded first: both copies read exactly these numbers
-  const out = cases.map(c => { const d = T.synth(c.o); if (c.lift) lift(d, c.o.strokes[0].t0, c.lift); const G = d.gyro.map(rs), A = c.o.acc === false ? [] : d.acc.map(rs), S = T.detect(G, A.length ? A : null), p = T.pick(S);
+  const out = cases.map(c => { const d = T.synth(c.o); if (c.lift) lift(d, c.o.strokes[0].t0, c.lift); if (c.press) press(d, c.o.strokes[0].t0, c.press, 0); const G = d.gyro.map(rs), A = c.o.acc === false ? [] : d.acc.map(rs), S = T.detect(G, A.length ? A : null), p = T.pick(S);
     return { name: c.name, gyro: G.map(s => [s.t, s.x, s.y, s.z]), acc: A.map(s => [s.t, s.x, s.y, s.z]), strokes: S, pick: p ? S.indexOf(p) : -1, trace: p ? T.trace(G, p) : null }; });
   fs.writeFileSync(path.join(__dirname, 'fixtures', 'tempo-vectors.json'), JSON.stringify(out));
   assert.ok(out.every(c => c.strokes.length));

@@ -88,7 +88,8 @@ enum TempoDetect {
     /// 1 jolt (low trigger) · 2 the spike dies away · 3 still before, within LOOK s · 4 one plane, back then through · 5 two humps · 6 the strike in
     /// the forward stroke's terminal phase · 7 still after (the pause to watch the ball) · 8 durations and ratio. No strike = not a putt.
     /// With no accelerometer: detectMotion. Same as detect() in tempo-core.js.
-    static let TRIG_G = 0.025, TRIG_X = 4.0, SUPPRESS = 0.3, RING_S = 0.03, RING_FRAC = 0.4, LOOK = 3.2, PLANE = 0.8, SIZE_MIN = 1.0, SIZE_MAX = 45.0, PLACE_FROM = 0.5
+    static let TRIG_G = 0.025, TRIG_X = 4.0, SUPPRESS = 0.3, RING_S = 0.03, RING_FRAC = 0.4, LOOK = 3.2, PLANE = 0.8, FOLLOW = 1.5, SIZE_MIN = 1.0, SIZE_MAX = 45.0, PLACE_FROM = 0.5
+    static let PRESS_MAX = 0.8, PRESS_AREA = 0.5   // v352 (Scott): a forward press – up to 0.8 s before the backstroke, turning at most half as far
     static func jolts(_ acc: [MotionSample]) -> [(t: Double, j: Double)] {
         var J: [(t: Double, j: Double)] = []
         guard acc.count > 1 else { return J }
@@ -113,6 +114,22 @@ enum TempoDetect {
             out.append(r)
         }
         return out
+    }
+    /// v352: where the backstroke starts when the movement begins with a forward press; -1 = no press. Same as afterPress() in tempo-core.js.
+    private static func afterPress(_ S: [MotionSample], _ a: Int, _ h: Int) -> Int {
+        let u = axis(S, a, h)
+        var p: [Double] = []
+        for m in a...h { let d: Double = S[m].x * u[0] + S[m].y * u[1] + S[m].z * u[2]; p.append(d) }
+        var f = 0.0, k = p.count - 1
+        while k >= 0 && S[a + k].t >= S[h].t - 0.12 { if abs(p[k]) > abs(f) { f = p[k] }; k -= 1 }   // the forward stroke's way, at the strike
+        if abs(f) < ON { return -1 }
+        if f > 0 { p = p.map { -$0 } }
+        var i = p.count - 1, back = 0.0, press = 0.0
+        while i >= 0 && p[i] < ON { i -= 1 }                 // back through the forward stroke to the backstroke
+        while i >= 0 && p[i] > 0 { back += p[i]; i -= 1 }    // and to where that began
+        if i < 1 { return -1 }
+        for m in 0...i { press += abs(p[m]) }
+        return S[a + i].t - S[a].t <= PRESS_MAX && press <= PRESS_AREA * back ? a + i + 1 : -1
     }
     /// One look at a movement: the stroke, or why it is not one and the stretch that was judged.
     private struct Judged { var stroke: TempoStroke?; var t0: Double; var t1: Double; var why: String }
@@ -161,16 +178,21 @@ enum TempoDetect {
             if a > h { R(tJ - 0.4, tJ + 0.1, "jolt with no stroke"); continue }
             if a < 0 { R(tJ - LOOK, tJ, "not still before"); continue }
             while a > 0 && S[a - 1].mag > FLOOR { a -= 1 }
-            // the end of the movement, and the stillness after it
-            var lastOn = h, e2 = h
-            while e2 < S.count { if S[e2].mag > ON { lastOn = e2 } else if S[e2].mag < STILL && S[e2].t - S[lastOn].t > GAP { break }; e2 += 1 }
-            if e2 >= S.count { continue }
+            // the end of the movement – or FOLLOW s after the strike, whichever comes first. v352 (Scott): no pause needed after the putt
+            // (players walk straight to the ball; watching a lag putt roll the wrist drifts on). Same as tempo-core.js.
+            let tCap = tJ + FOLLOW
+            var lastOn = h, e2 = h, ended = false
+            while e2 < S.count && S[e2].t <= tCap {
+                if S[e2].mag > ON { lastOn = e2 } else if S[e2].mag < STILL && S[e2].t - S[lastOn].t > GAP { ended = true; break }
+                e2 += 1
+            }
+            if !ended && S[S.count - 1].t < tCap { continue }   // the follow-through isn't all in yet – look again later
             let b = lastOn
-            guard let post = stillAfter(S, b) else { continue }
             // v351: judged first on the plane from the takeaway to the strike; if that says no, once more on the whole movement (the rule before
             // Dec 15), so a putt the old rule counted is never lost.
             func no(_ t0: Double, _ t1: Double, _ why: String) -> Judged { Judged(stroke: nil, t0: t0, t1: t1, why: why) }
-            func judge(_ to: Int) -> Judged {
+            let a1 = a
+            func judge(_ a: Int, _ to: Int) -> Judged {
                 // 4 one plane, back then through
                 // The plane comes from the takeaway to the strike only (Scott, Dec 15): b runs on until the wrist is still, so lifting the putter or
                 // turning the wrist after the putt used to tilt it, which moved the top (a 1.9:1 putt read 1.0:1) or threw the putt out.
@@ -210,19 +232,24 @@ enum TempoDetect {
                 var r50 = top
                 while r50 < iPeakF && -p[r50] < PLACE_FROM * peakF { r50 += 1 }
                 if tJ < S[a + r50].t || tJ > tFinish + 0.01 { return no(tStart, tFinish, "strike not in the forward stroke") }
-                // 7 the pause after it
-                if post < POST_STILL { return no(tStart, tFinish, "not still after") }
+                // 7 (v352: no pause after the putt is needed)
                 // 8 durations and ratio
                 let fwd = tJ - tTop
                 if fwd < FWD_MIN || fwd > FWD_MAX { return no(tStart, tFinish, fwd < FWD_MIN ? "forward too short" : "forward too long") }
                 let ratio = back / fwd
                 if ratio < RATIO_MIN || ratio > RATIO_MAX { return no(tStart, tFinish, "tempo ratio out of range") }
                 let s = TempoStroke(start: r3(tStart), top: r3(tTop), hit: r3(tJ), finish: r3(tFinish), back: r3(back), fwd: r3(fwd), ratio: r2(ratio),
-                                    size: (size * 10).rounded() / 10, src: "impact", pre: r2(stillBefore(S, a)))
+                                    size: (size * 10).rounded() / 10, src: "impact", pre: r2(stillBefore(S, a1)))
                 return Judged(stroke: s, t0: tStart, t1: tFinish, why: "")
             }
-            var v = judge(h)
-            if v.stroke == nil { let v2 = judge(b); if v2.stroke != nil { v = v2 } }
+            var v = judge(a1, h)
+            if v.stroke == nil { let v2 = judge(a1, b); if v2.stroke != nil { v = v2 } }
+            // v352 (Scott): a forward press running straight into the backstroke was taken for the backstroke itself. If nothing fits, leave the
+            // press off and judge once more.
+            if v.stroke == nil {
+                let a2 = afterPress(S, a1, h)
+                if a2 > a1 { let v3 = judge(a2, h); if v3.stroke != nil { v = v3 } }
+            }
             guard let found = v.stroke else { R(v.t0, v.t1, v.why); continue }
             used = Swift.max(v.t1, S[b].t)
             out.append(found)

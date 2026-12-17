@@ -58,7 +58,7 @@ function make(id, date, q) { const t = T.blank(id, date, 'Scott', 'd1w');
   const C = await make1(); assert.strictEqual(C.name, 'Strokewise-Coach-Report-Scott-Last-3-months.pdf');
   const f = OUT + '/coach-report.pdf'; fs.writeFileSync(f, Buffer.from(C.b)); const info = execSync('pdfinfo ' + f).toString(); assert.ok(/Page size:\s+612 x 792/.test(info), info); assert.match(info, /Pages:\s+2\n/);
   const all = C.L.text.map(t => t.t).join('\n');
-  for (const s of ['Coach report', 'Playing', 'Training', 'Strokes gained a round, by area', 'Approach, by distance', 'Putting, by distance', 'For the next lesson', 'Practice by week', 'Lost vs practiced', 'Short game test', 'PGA Tour', 'Practice plan now']) assert.ok(all.includes(s), 'coach report has ' + s);
+  for (const s of ['Coach report', 'Playing', 'Training', 'Strokes gained a round', 'My Game', 'Irons 100+', 'Proximity to the pin', '30-60 yd', '60-100 yd', 'Approach, by distance', 'Putting, by distance', 'For the next lesson', 'Practice by week', 'Lost vs practiced', 'Short game test', 'PGA Tour', 'Practice plan now']) assert.ok(all.includes(s), 'coach report has ' + s);
   const off = C.L.text.filter(t => t.x1 > C.L.PW - C.L.M + 1.5 || t.x0 < C.L.M - 1.5 || t.y > C.L.PH - 10); assert.deepStrictEqual(off, [], 'all text inside the margins');
   if (process.env.SHOTS) execSync('pdftoppm -r 110 -png ' + f + ' ' + OUT + '/gr-coach');
   await page.screenshot({ path: OUT + '/gr-ready.png' });

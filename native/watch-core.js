@@ -225,7 +225,7 @@
   /** The compact picture of the round the watch shows. acks = [{ id, ok, why }]. */
   function buildState(round, acks, extra) {
     var SG = SGx(); extra = extra || {};
-    if (!round || !round.holes) return { v: VERSION, ts: Date.now(), roundId: null, acks: (acks || []).slice(-ACK_SENT), tempo: extra.tempo ? true : undefined }; // v326: the trainer works with no round
+    if (!round || !round.holes) return { v: VERSION, ts: Date.now(), roundId: null, acks: (acks || []).slice(-ACK_SENT), tempo: extra.tempo ? true : undefined, tempoRound: extra.tempoRound === undefined ? undefined : !!extra.tempoRound }; // v326: the trainer works with no round; v352: rounds' own switch
     var cur = firstOpenHole(round), holes = [], done = 0, strokes = 0, par = 0;
     round.holes.forEach(function (h, i) {
       var a = SG.analyzeHole(h);
@@ -234,7 +234,7 @@
     });
     return { v: VERSION, ts: Date.now(), roundId: round.id, course: round.course || '', tee: round.tee || '', player: round.player || '',
       upd: Date.parse(round.updated || round.date) || 0, over: done >= 18, hole: cur, pars: round.holes.map(function (h) { return h.par || 4; }), holes: holes, holesDone: done, strokesDone: strokes, parDone: par,
-      acks: (acks || []).slice(-ACK_SENT), clubs: clubsOut(extra.clubs), tempo: extra.tempo ? true : undefined };
+      acks: (acks || []).slice(-ACK_SENT), clubs: clubsOut(extra.clubs), tempo: extra.tempo ? true : undefined, tempoRound: extra.tempoRound === undefined ? undefined : !!extra.tempoRound }; // v352
   }
   function pushAck(acks, id, ok, why) { acks = (acks || []).filter(function (a) { return a.id !== id; }); acks.push(ok ? { id: id, ok: 1 } : { id: id, ok: 0, why: why || '' }); return acks.slice(-ACK_MAX); }
   function knows(acks, id) { return (acks || []).some(function (a) { return a.id === id; }); }

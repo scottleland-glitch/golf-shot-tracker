@@ -195,6 +195,15 @@ final class TempoEngine: ObservableObject {
         noteNow = n
         DispatchQueue.main.async { self.sensorNote = n }
     }
+    /// v352 (Scott: nothing for the first 3–4 putts, then it works): the fast 200 Hz sensors need the workout, and the workout comes up a
+    /// moment after Tempo opens – until then the engine sat on silent streams or the 100 Hz backup until the silence check caught up.
+    /// As soon as the workout is running, start again on the fast sensors.
+    func workoutRunning() {
+        guard !users.isEmpty else { return }
+        q.sync { silentStarts = 0 }
+        restarts += 1
+        stop(); start()
+    }
     /// The app came back to the front (wrist raised): if the stream went quiet while it was away, restart it now rather than at the next check.
     func wake() { q.async { [weak self] in self?.watchdog() } }
 
@@ -354,13 +363,13 @@ final class TempoTrainer: ObservableObject {
                 act = Array(v[st...end])
                 var A = 0.0; for j in st..<top { A += v[j] * dt }
                 let want = aim(back: Double(top - st) * dt, tour: tour)
-                let tb = want.back, tf = want.fwd, to = tf
+                let tb = want.back, tf = want.fwd, to = 1.7 * tf   // v352: the follow-through 1.7× the time to the ball, slowing gradually (TEMPOLIVE FO_MODEL)
                 let N = Int(((tb + tf + to) / dt).rounded()) + 1
                 for k in 0..<N {
                     let t = Double(k) * dt
                     if t <= tb { tgt.append(Double.pi / 2 * sin(Double.pi * t / tb) * A / tb) }
                     else if t <= tb + tf { let u = (t - tb) / tf; tgt.append(2 * pow(sin(Double.pi / 2 * u), 2) * A / tf) }
-                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(2 * pow(cos(Double.pi / 2 * u), 2) * A / to) }
+                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(2 * pow(1 - u, 1.4) * A / tf) }
                 }
                 let k = Swift.max(1, Swift.max(act.count, tgt.count) / 110)   // the same step for both, so they stay lined up
                 let a0 = act, t0 = tgt

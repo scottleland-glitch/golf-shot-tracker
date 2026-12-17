@@ -13,7 +13,7 @@ function sound(pages, what) {
     B.forEach((a, i) => B.slice(i + 1).forEach(b => assert.ok(!(a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5), at + ': "' + a.t + '" is on top of "' + b.t + '"')));
     P.ops.filter(o => o.k === 'r').forEach(o => assert.ok(o.x >= R.M - 1 && o.x + o.w <= R.W - R.M + 1 && o.y + o.h <= 1008, at + ': box outside the page'));
     P.ops.forEach(o => Object.keys(o).forEach(k => assert.ok(typeof o[k] !== 'number' || isFinite(o[k]), at + ': bad number in ' + JSON.stringify(o))));
-    const t = words(P).join(' ').replace('edge, not past it', ''); assert.ok(!/undefined|NaN|null|slip|practis|green reading|\bpast\b/i.test(t), at + ': wording – ' + (/.{30}(undefined|NaN|null|slip|practis|green reading|\bpast\b).{30}/i.exec(t) || [t])[0]);
+    const t = words(P).join(' ').replace('edge, not past it', ''); assert.ok(!/undefined|NaN|null|slip|practis|green reading|\bpast\b|tiger/i.test(t), at + ': wording – ' + (/.{30}(undefined|NaN|null|slip|practis|green reading|\bpast\b).{30}/i.exec(t) || [t])[0]);
   });
 }
 
@@ -23,7 +23,7 @@ test('round report: one page that holds together over 40 made-up rounds', () => 
 });
 test('round report: the numbers are the app\'s own', () => {
   const p = F.make({ now: NOW }), r = p.rounds[0], S = SG.summarize(r, 'scm'), t = words(round(r, p.rounds.slice(1))[0]);
-  for (const s of [String(S.strokes), S.fwHit + '/' + S.fwTotal, S.gir + '/' + S.girHoles, String(S.putts), String(SG.tiger5(r, S).n), 'Work on next', 'your normal range', 'Off the tee', 'Putting speed, 8\' and over']) assert.ok(t.includes(s), 'has ' + s);
+  for (const s of [String(S.strokes), S.fwHit + '/' + S.fwTotal, S.gir + '/' + S.girHoles, String(S.putts), 'Work on next', 'your normal range', 'Off the tee', 'Putting speed, 8\' and over']) assert.ok(t.includes(s), 'has ' + s);
 });
 test('round report: new player, 9 holes, score only, an unfinished round', () => {
   const p = F.make({ now: NOW }), r = p.rounds[1], nine = Object.assign({}, r, { holes: r.holes.slice(0, 9) }), so = Object.assign({}, r, { scoreOnly: true, holes: r.holes.map(h => ({ par: h.par, so: true, score: h.par + 1, putts: 2, finished: true, rows: [] })) });
@@ -34,14 +34,19 @@ test('round report: new player, 9 holes, score only, an unfinished round', () =>
 test('coach report: two pages, comparisons, the lesson and the training page', () => {
   const X = ctx(F.make({ now: NOW })), L = R.periods(X, NOW); assert.deepStrictEqual(L.map(p => p.id), ['2026-11', '2026-10', '2026-09', '2026-08', '3m']);
   L.forEach(p => { const pages = R.coach(X, p); assert.strictEqual(pages.length, 2); sound(pages, p.id); });
-  const [a, b] = R.coach(X, L[0]).map(P => words(P).join('\n')), n = X.rounds.filter(r => r.date >= '2026-11').length;
-  for (const s of ['For the next lesson', 'Strokes gained a round, by area', 'Approach, by distance', 'Putting, by distance', 'change', 'Tiger 5, all ' + n + ' rounds']) assert.ok(a.includes(s), 'playing has ' + s);
+  const [a, b] = R.coach(X, L[0]).map(P => words(P).join('\n'));
+  for (const s of ['For the next lesson', 'Strokes gained a round', 'Approach, by distance', 'Putting, by distance', 'change', 'My Game', 'Irons 100+', 'Lag putts', 'Proximity to the pin', '30–60 yd', '60–100 yd', '100 yd +']) assert.ok(a.includes(s), 'playing has ' + s);
   for (const s of ['Practice by week', 'Lost vs practiced', 'Short game test', 'Scratch men', 'Gate drill, medium', 'Putting tempo', 'Homework and plan', 'Practice plan now']) assert.ok(b.includes(s), 'training has ' + s);
   assert.match(b, /Since the Nov 1[01] lesson/);
 });
 test('coach report: the by-distance numbers add up to the areas', () => {
   const X = ctx(F.make({ now: NOW })), Ss = X.rounds.slice(0, 5).map(r => SG.summarize(r, 'scm')), D = R.byDist(Ss), tot = k => Ss.reduce((t, S) => t + S.cats[k].sg, 0);
   assert.ok(Math.abs(D.pt.reduce((t, x) => t + x.sg, 0) - tot('putting')) < 1e-6, 'putting'); assert.ok(Math.abs(D.ap.reduce((t, x) => t + x.sg, 0) - tot('approach')) < 1e-6, 'approach');
+});
+test('proximity: three distances, feet, the same spots for the benchmark; lay-ups, punch-outs and penalties left out', () => {
+  const s = (dist, end, x) => Object.assign({ cat: 'approach', start: { lie: 'fairway', dist }, end }, x || {}), S = { holes: [{ done: true, shots: [s(40, { lie: 'green', dist: 10 }), s(59, { lie: 'rough', dist: 10 }), s(60, { lie: 'holed', dist: 0 }), s(100, { lie: 'green', dist: 30 }), s(210, { lie: 'fairway', dist: 80 }), s(150, { lie: 'green', dist: 24 }), s(150, { lie: 'green', dist: 24 }, { penStrokes: 1 }), s(80, { lie: 'green', dist: 5 }, { layup: true })] }] };
+  assert.deepStrictEqual(R.proximity([S], SG, 'scm', () => 20).map(q => [q.shots, q.ft, q.par]), [[2, 20, 20], [1, 0, 20], [2, 27, 20]]);
+  const p = F.make({ now: NOW }), real = R.proximity(p.rounds.slice(0, 5).map(r => SG.summarize(r, 'scm')), SG, 'scm', INSIGHTS.parLeaveFt); real.forEach(q => assert.ok(q.shots > 0 && q.par > 5 && q.par < 80, JSON.stringify(q)));
 });
 test('coach report: holds together for 24 players, and when things are missing', () => {
   for (let s = 1; s <= 24; s++) { const X = ctx(F.make({ now: NOW, seed: s * 131, rounds: 4 + s })); R.periods(X, NOW).forEach(p => { sound(R.coach(X, p), 'seed ' + s + ' ' + p.id); sound(R.coach(Object.assign({}, X, { college: true }), p), 'college ' + s + ' ' + p.id); }); }

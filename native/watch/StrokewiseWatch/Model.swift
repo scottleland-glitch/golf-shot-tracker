@@ -92,7 +92,8 @@ struct PhoneState: Codable, Equatable {
     var practice: PracticeInfo? = nil   // v281: drills for the Practice screens (nil = the practice plan is off on the phone)
     var ptimer: PTimer? = nil           // v312: the practice timer (also a finished one, so the watch sees it end)
     var sgt: SgtInfo? = nil             // v312: the short game test that is open on the phone, as steps
-    var tempo: Bool? = nil              // v326: Settings › Putting tempo (beta) is on on the phone
+    var tempo: Bool? = nil              // v326: Settings › Putting tempo (beta) is on on the phone; v352: Tempo training
+    var tempoRound: Bool? = nil         // v352: Settings › Stroke dynamics in rounds (missing = follows tempo, as before v352)
     var tempoAim: String? = nil         // v350: My stroke / Tour stroke tapped on the phone: "my:<ms>" or "tour:<ms>" (the time makes each tap new)
 }
 
