@@ -32,7 +32,11 @@ struct TempoScreen: View {
         }
         .navigationTitle("Tempo")
         .onAppear { store.tempoTrainer(true) }
-        .onDisappear { store.tempoTrainer(false) }
+        .onDisappear {
+            // v356 (Scott: the Practice › Tempo bars never filled): leaving with the back arrow dropped the session – send it however Tempo is left
+            if tr.phase == .check, !tr.grades.isEmpty, let j = tr.checkJSON() { store.logTempo(j); tr.stop() }
+            store.tempoTrainer(false)
+        }
         .onChange(of: scene) { p in tr.wrist(p == .active) }
     }
 

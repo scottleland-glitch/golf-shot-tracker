@@ -102,12 +102,14 @@ struct PhoneState: Codable, Equatable {
 struct PTArea: Codable, Equatable {
     var ms: Double = 0
     var f: [String] = []
+    var fm: [String: Double] = [:]   // v356: ms on each Working on choice (ptimer.js fm)
     init(ms: Double = 0, f: [String] = []) { self.ms = ms; self.f = f }
-    private enum CodingKeys: String, CodingKey { case ms, f }
+    private enum CodingKeys: String, CodingKey { case ms, f, fm }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         ms = Swift.max(0, ((try? c.decodeIfPresent(Double.self, forKey: .ms)) ?? nil) ?? 0)
         f = ((try? c.decodeIfPresent([String].self, forKey: .f)) ?? nil) ?? []
+        fm = ((try? c.decodeIfPresent([String: Double].self, forKey: .fm)) ?? nil) ?? [:]
     }
 }
 
@@ -123,9 +125,10 @@ struct PTimer: Codable, Equatable {
     var A: [String: PTArea] = [:]
     var done: Bool = false
     var drop: Bool = false
+    var fs: String = ""         // v356: the one Working on choice selected now (ptimer.js fs)
 
     init(id: String, day: String, u: Double, src: String = "watch") { self.id = id; self.day = day; self.u = u; self.src = src }
-    private enum CodingKeys: String, CodingKey { case id, day, u, run, cur, ses, at, src, A, done, drop }
+    private enum CodingKeys: String, CodingKey { case id, day, u, run, cur, ses, at, src, A, done, drop, fs }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -139,10 +142,11 @@ struct PTimer: Codable, Equatable {
         A = ((try? c.decodeIfPresent([String: PTArea].self, forKey: .A)) ?? nil) ?? [:]
         done = ((try? c.decodeIfPresent(Bool.self, forKey: .done)) ?? nil) ?? false
         drop = ((try? c.decodeIfPresent(Bool.self, forKey: .drop)) ?? nil) ?? false
+        fs = (try? c.decodeIfPresent(String.self, forKey: .fs)) ?? ""
     }
 
     static let areas: [(k: String, name: String, focus: [String])] = [
-        ("putt", "Putting", ["Speed", "Lag", "Start line", "Breaking", "Green reading"]),
+        ("putt", "Putting", ["Speed", "Lag", "Start line", "Breaking", "Green reading", "Tempo"]),   // v356: Tempo (shown with Tempo training on)
         ("chip", "Chipping", ["Long", "Short", "Flop"]),
         ("bunker", "Bunker", ["Short", "Long", "Launch angle", "Entry point"]),
         ("wedges", "Wedges", ["Distance control", "Dispersion"]),
@@ -165,18 +169,25 @@ struct PTimer: Codable, Equatable {
         let d = Swift.max(0, t - at)
         ses += d
         A[cur, default: PTArea()].ms += d
+        if !fs.isEmpty { A[cur, default: PTArea()].fm[fs, default: 0] += d }   // v356: and the selected Working on choice
         at = t
     }
     mutating func switchTo(_ k: String, t: Double = PTimer.nowMs()) {
-        bank(t); cur = k; if A[k] == nil { A[k] = PTArea() }; run = true; at = t; u = t
+        bank(t); if cur != k { fs = "" }; cur = k; if A[k] == nil { A[k] = PTArea() }; run = true; at = t; u = t   // v356: a new area starts with nothing selected
     }
     mutating func pause(t: Double = PTimer.nowMs()) { bank(t); run = false; at = 0; u = t }
     mutating func resume(t: Double = PTimer.nowMs()) { guard !cur.isEmpty else { return }; run = true; at = t; u = t }
+    /// v356 (Scott): one Working on choice at a time – tapping another switches to it, tapping the selected one clears it (ptimer.js tick).
     mutating func tick(_ f: String, t: Double = PTimer.nowMs()) {
         guard PTimer.focus(cur).contains(f) else { return }
+        bank(t)
+        fs = fs == f ? "" : f
         var a = A[cur] ?? PTArea()
-        if let i = a.f.firstIndex(of: f) { a.f.remove(at: i) } else { a.f.append(f) }
+        if !fs.isEmpty && !a.f.contains(f) { a.f.append(f) }
         A[cur] = a; u = t
+    }
+    func focusMs(_ k: String, _ f: String, now: Double = PTimer.nowMs()) -> Double {
+        (A[k]?.fm[f] ?? 0) + (run && cur == k && fs == f && at > 0 ? Swift.max(0, now - at) : 0)
     }
     mutating func finish(discard: Bool, t: Double = PTimer.nowMs()) { pause(t: t); done = true; drop = discard; u = t }
     static func clock(_ ms: Double) -> String {

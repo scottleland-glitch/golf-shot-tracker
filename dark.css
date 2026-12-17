@@ -8219,6 +8219,50 @@ html.dark .ptchip.on {
   background: #0b5d1e;
   box-shadow: 0 0 0 2px #2fb052;
 }
+html.dark .pttempo {
+  background: #0f1a12;
+  border: 1px solid #abd2b5;
+  color: #ffffff;
+}
+html.dark .pttempo .h {
+  color: #bab8b3;
+}
+html.dark .pttempo .h em {
+  color: #97e3ac;
+}
+html.dark .pttempo .r small {
+  color: #bab8b3;
+}
+html.dark .pttempo .s {
+  color: #bab8b3;
+}
+html.dark .pttempo .g0, html.dark .pttempo .r.g0 {
+  color: #90e6a6;
+}
+html.dark .pttempo .g1, html.dark .pttempo .r.g1 {
+  color: #eac48a;
+}
+html.dark .pttempo .g2, html.dark .pttempo .r.g2 {
+  color: #f48b7b;
+}
+html.dark .ptbar {
+  color: #cccbc7;
+}
+html.dark .ptbar i {
+  background: #6b6861;
+}
+html.dark .ptbar u {
+  background: #2f6b3a;
+}
+html.dark .ptbar b {
+  color: #e9e8e6;
+}
+html.dark .ptbar.on span {
+  color: #ffffff;
+}
+html.dark .ptbar.on u {
+  background: #2fb052;
+}
 html.dark .ptarea {
   border: 0;
   background: #2c2c2e;

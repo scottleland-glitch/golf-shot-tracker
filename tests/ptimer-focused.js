@@ -27,7 +27,8 @@ const ROOT = __dirname + '/../', PORT = 8993, OUT = process.argv[2] || '', ok = 
     await page.click('#ptresumebar'); await page.waitForSelector('#ptclock'); ok('Practice shows the timer bar; Open goes back');
     await page.click('#ptend'); await page.waitForSelector('#ptask'); await shot('5-finish'); await page.click('#ptsave'); await page.waitForSelector('#practicepage');
     const L = await page.evaluate(() => JSON.parse(localStorage.getItem('golfsg.practice.v1')).map(e => [e.spoke, e.min, e.focus, e.src]));
-    assert.deepStrictEqual(L, [['lag', 10, 'Speed', 'timer'], ['short', 10, 'Start line', 'timer'], ['chip', 25, 'Flop', 'timer']]); ok('logged ' + JSON.stringify(L));
+    // v356 (Scott): one Working on choice at a time, split by time – Speed was replaced by Start line at once, so the 20 min are short putts
+    assert.deepStrictEqual(L, [['short', 20, 'Start line', 'timer'], ['chip', 25, 'Flop', 'timer']]); ok('logged ' + JSON.stringify(L));
     assert.ok(!(await page.$('#ptresumebar'))); await shot('6-logged');
     // from the watch: a newer timer replaces this one; a finished one logs once
     const r = await page.evaluate(() => { const A = window.STROKEWISE_APP, t = JSON.parse(localStorage.getItem('golfsg.ptimer.v1')).u + 1000, w = { id: 'ptwatch1', day: new Date(t).toISOString().slice(0, 10), u: t, run: false, cur: 'drive', ses: 30 * 60e3, at: 0, src: 'watch', A: { drive: { ms: 30 * 60e3, f: ['Shot shape'] } } };

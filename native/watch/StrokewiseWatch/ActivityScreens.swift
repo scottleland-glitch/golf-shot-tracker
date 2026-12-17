@@ -64,19 +64,19 @@ struct PTimerScreen: View {
     }
 }
 
-/// Tick what you worked on (any number) – the clock keeps running. Switch is here too.
+/// What you're working on – one at a time (v356) – the clock keeps running. Switch is here too.
 struct PTFocusScreen: View {
     @EnvironmentObject var store: WatchStore
     @EnvironmentObject var nav: Nav
 
     var body: some View {
-        let t = store.timer, cur = t?.cur ?? "", on = t?.A[cur]?.f ?? []
+        let t = store.timer, cur = t?.cur ?? "", sel = t?.fs ?? "", L = PTimer.focus(cur).filter { $0 != "Tempo" || store.tempoOn }   // v356
         return ScrollView {
             VStack(spacing: 5) {
-                ForEach(PTimer.focus(cur), id: \.self) { f in
+                ForEach(L, id: \.self) { f in
                     Button { store.changeTimer { $0.tick(f) } } label: {
-                        HStack { Text(f).lineLimit(1).minimumScaleFactor(0.7); Spacer(); Text(on.contains(f) ? "✓" : "") }.padding(.horizontal, 8)
-                    }.buttonStyle(TileStyle(fill: on.contains(f) ? Theme.green : Theme.tile))
+                        HStack { Text(f).lineLimit(1).minimumScaleFactor(0.7); Spacer(); Text(sel == f ? "✓" : "") }.padding(.horizontal, 8)
+                    }.buttonStyle(TileStyle(fill: sel == f ? Theme.green : Theme.tile))
                 }
                 Text("The timer keeps running").font(.system(size: 11)).foregroundColor(Theme.dim)
                 Button("Switch area") { nav.path.removeLast(); nav.push(.ptSwitch) }.buttonStyle(TileStyle(small: true))
