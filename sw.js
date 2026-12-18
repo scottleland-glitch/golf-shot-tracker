@@ -252,7 +252,8 @@
 // v364: tournament rounds turn My Bag distances off (phone club keys / picker, watch club list and distance-left)
 // v365: 'Slowing into ball' judged clear of the impact's own spike and dip (smoothed speed up to 25 ms before the strike)
 // v366: the coach tour – the first time on Athletes, and Settings › Coach › How coach mode works; Coach guide link
-const CACHE = 'golf-sg-v366';
+// v367: a 1-month free trial (Apple's introductory offer) in place of the 5 free rounds – paywall, Settings › Subscription, Terms, Privacy
+const CACHE = 'golf-sg-v367';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
