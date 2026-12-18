@@ -79,7 +79,7 @@
     }, function (e) { launchBusy = false; log('watch app launch failed: ' + (e && e.message || e)); });
   }
   function push(force) {
-    var r = currentRound(), st = Core.buildState(r, loadAcks(), { clubs: app() && app().clubs ? app().clubs() : [], tempo: !!(app() && app().tempoOn && app().tempoOn()), tempoRound: !!(app() && app().tempoRoundOn ? app().tempoRoundOn() : app() && app().tempoOn && app().tempoOn()) }); // v352: rounds have their own switch
+    var r = currentRound(), st = Core.buildState(r, loadAcks(), { clubs: app() && app().clubs ? app().clubs(r) : [], tempo: !!(app() && app().tempoOn && app().tempoOn()), tempoRound: !!(app() && app().tempoRoundOn ? app().tempoRoundOn() : app() && app().tempoOn && app().tempoOn()) }); // v352: rounds have their own switch
     try { var aim = app() && app().tempoAim ? app().tempoAim() : null; if (aim) st.tempoAim = aim; } catch (e) {} // v350: My stroke / Tour stroke picked on the phone
     try { var pr = app() && app().practice ? app().practice() : null; if (pr) st.practice = pr; } catch (e) { log('practice for the watch failed: ' + (e && e.message || e)); } // v281: drills
     try { var A0 = app(); if (A0 && A0.ptimer) { var tm = A0.ptimer(); if (tm) st.ptimer = tm; } if (A0 && A0.sgt) { var tg0 = A0.sgt(); if (tg0) st.sgt = tg0; } } catch (e) { log('timer / test for the watch failed: ' + (e && e.message || e)); } // v312
