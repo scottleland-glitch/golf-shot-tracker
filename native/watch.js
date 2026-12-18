@@ -96,7 +96,7 @@
   // ---- watch → phone ----
   function bySeq(a, b) { return (a.ev.seq || 0) - (b.ev.seq || 0) || (a.ev.t || 0) - (b.ev.t || 0); }
   function process(items) {
-    var A = app(), acks = loadAcks(), list = [], qids = [], touched = {}, later = {};
+    var A = app(), acks = loadAcks(), list = [], qids = [], touched = {}, later = {}, lastHole = {};
     (items || []).forEach(function (it) { qids.push(it.qid); try { var e = JSON.parse(it.json); if (e && e.id) list.push({ ev: e, qid: it.qid }); } catch (x) {} });
     list.sort(bySeq);
     list.forEach(function (it) {
@@ -135,10 +135,10 @@
       if (!A || !r || A.current() !== e.roundId) res = { ok: false, reason: 'noround' };
       else { try { res = Core.applyEvent(r, e); } catch (x) { res = { ok: false, reason: 'bad' }; } }
       if (e.type === 'end') { if (res.ok) log('the watch ended its round tracking (workout saved); the round itself stays open on the phone'); }
-      else if (res.ok) touched[e.roundId] = r;
+      else if (res.ok) { touched[e.roundId] = r; if (e.hole >= 0) lastHole[e.roundId] = Math.max(e.hole, lastHole[e.roundId] == null ? -1 : lastHole[e.roundId]); } // v363: the phone follows the watch to this hole
       acks = Core.pushAck(acks, e.id, res.ok, res.reason);
     });
-    Object.keys(touched).forEach(function (id) { A.commit(touched[id]); }); // the app's own save() + redraw (live sharing, backup)
+    Object.keys(touched).forEach(function (id) { A.commit(touched[id], lastHole[id]); }); // the app's own save() + redraw (live sharing, backup)
     saveAcks(acks); // right after the save, so a relaunch can't apply the same undo / delete twice
     qids = qids.filter(function (q) { return !later[q]; });
     return Promise.resolve(qids.length ? P.ack({ qids: qids }) : null).then(function () { return push(true); }, function () { return push(true); });

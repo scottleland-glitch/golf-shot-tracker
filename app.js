@@ -7947,12 +7947,19 @@
       savePractice(lst); render();
       toast('From your watch: ' + d.name + ' ' + sc + '/' + d.of + (R.up ? ' – level up! 🎉' : R.hit ? ' ✓' : '')); return { ok: true, up: R.up };
     },
-    commit: function (r) { // a watch event changed round r: save it exactly like a phone edit and redraw (not while someone is typing)
+    commit: function (r, hole) { // a watch event changed round r: save it exactly like a phone edit and redraw (not while someone is typing)
       if (typeof roGuard === 'function' && roGuard()) return;
       r.updated = new Date().toISOString();
       if (!view.preview && view.roundId === r.id) { view.edk = null; view.menu = null; view.hzPend = null; view.dirk = null; }
+      var ae = document.activeElement, typing = !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)), moved = false;
+      // v363 (Scott: the watch was on hole 4, the phone still showed hole 1 – holes 2–4 filled in behind it): the phone's hole screen follows the
+      // watch forward – to the hole just played on, or the next one once it's holed out. Never back, never while typing or mid-edit.
+      if (!typing && !view.preview && view.roundId === r.id && view.screen === 'hole' && !view.stEdit && hole >= 0 && hole < r.holes.length) {
+        var tgt = r.holes[hole] && r.holes[hole].finished && hole + 1 < r.holes.length ? hole + 1 : hole;
+        if (tgt > view.hole) { view.hole = tgt; view.stUndo = false; moved = true; }
+      }
       save();
-      var ae = document.activeElement; if (!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) render();
+      if (!typing) { render(); if (moved) window.scrollTo(0, 0); }
     }
   };
   coInit(); render(); linkInit(); // v303 linkInit: a round link opens "Add this round?". v212: coInit opens a coach's Athletes / an invite link
