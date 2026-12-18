@@ -27,7 +27,7 @@ const done18 = (i) => Object.assign(ARC.round(), { id: 'f' + i, player: 'Sam', d
     const home = async () => { await p.click('#navbtn').catch(() => {}); await p.click('[data-act="home"]').catch(() => {}); await p.waitForSelector('#home'); };
     const settingsStat = async () => { await p.click('#navbtn'); await p.click('[data-act="archive"]'); await p.click('#setpay'); await p.waitForSelector('#paystat'); await p.waitForTimeout(200); return p.textContent('#paystat'); };
     // the paywall: Subscribe → round starts
-    assert.strictEqual(await start(), true, '5 used → paywall'); await p.waitForSelector('#paybuy:not([disabled])'); await p.click('#paybuy'); await p.waitForSelector('#stepcard, .holecard'); ok('Subscribe → the round starts');
+    assert.strictEqual(await start(), true, 'not subscribed → paywall'); await p.waitForSelector('#paybuy:not([disabled])'); await p.click('#paybuy'); await p.waitForSelector('#stepcard, .holecard'); ok('Subscribe → the round starts');
     // the 3-second recheck answers "inactive" (the TestFlight bug) – the known paid-through date wins
     await p.waitForTimeout(3600); assert.ok(await p.evaluate(() => window.__ent) >= 2, 'rechecked'); assert.strictEqual(await p.evaluate(() => window.__golf.pay().st && window.__golf.pay().st.active), true, 'still active after the recheck');
     ok('the 3-second recheck comes back empty → still Active (paid through tomorrow)');

@@ -1,4 +1,5 @@
-// StrokeWise v309 (v361: subscription check fallbacks + Keychain paid-through date) – the subscription (StoreKit 2, no server) and a Keychain counter for the free rounds.
+// StrokeWise v309 (v361: subscription check fallbacks + Keychain paid-through date; v367: the 1-month free trial – Apple's introductory offer,
+// set in App Store Connect, replaces the 5 free rounds) – the subscription (StoreKit 2, no server) and a small Keychain store.
 // The web app asks through the plugin (StrokewiseWatchPlugin: store* / keychain*), wrapped as window.STROKEWISE_STORE in native/native.js.
 // StoreKit 2 checks Apple's signed transactions on the phone, works offline, and restores on a new iPhone with the same Apple ID.
 // Only on when the build turns it on (Info.plist StrokewisePaywall = true, set by native/ios-setup.sh with STROKEWISE_PAYWALL=1).
@@ -33,11 +34,20 @@ final class StrokewiseStore {
 
     func products(_ ids: [String]) async throws -> [[String: Any]] {
         let list = try await Product.products(for: ids)
-        return list.map { p in
+        var out: [[String: Any]] = []
+        for p in list {
             var o: [String: Any] = ["id": p.id, "displayPrice": p.displayPrice, "displayName": p.displayName, "description": p.description]
-            if let s = p.subscription { o["unit"] = Self.unit(s.subscriptionPeriod.unit); o["count"] = s.subscriptionPeriod.value }
-            return o
+            if let s = p.subscription {
+                o["unit"] = Self.unit(s.subscriptionPeriod.unit); o["count"] = s.subscriptionPeriod.value
+                // v367: the free trial (introductory offer) and whether this Apple ID can still have it (Apple gives it once per subscription group)
+                if let io = s.introductoryOffer, io.paymentMode == .freeTrial {
+                    o["trialUnit"] = Self.unit(io.period.unit); o["trialCount"] = io.period.value
+                    o["trialEligible"] = await s.isEligibleForIntroOffer
+                }
+            }
+            out.append(o)
         }
+        return out
     }
 
     /// v324 (Scott, Dec 12): the purchase is tied to the app's window. Without it, newer iOS can't show Apple's purchase sheet –
@@ -54,7 +64,7 @@ final class StrokewiseStore {
             case .verified(let t):
                 // v361: answer from the verified transaction itself – don't ask currentEntitlements, which can still be empty here
                 await t.finish()
-                var o: [String: Any] = ["result": "purchased", "active": t.revocationDate == nil, "productId": t.productID]
+                var o: [String: Any] = ["result": "purchased", "active": t.revocationDate == nil, "productId": t.productID, "trial": t.offerType == .introductory]
                 if let e = t.expirationDate { o["expires"] = e.timeIntervalSince1970 * 1000; o["active"] = t.revocationDate == nil && e > Date(); Self.saveExpiry(e) }
                 return o
             case .unverified: return ["result": "unverified", "active": false]
@@ -73,7 +83,7 @@ final class StrokewiseStore {
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.productType == .autoRenewable, t.revocationDate == nil else { continue }
             if let e = t.expirationDate, e <= now { continue }
-            return Self.active(t.productID, t.expirationDate, source: "entitlements")
+            return Self.active(t.productID, t.expirationDate, source: "entitlements", trial: t.offerType == .introductory)
         }
         var revoked = false
         // 2a) the subscription group's status: each status carries its own signed transaction and renewal state
@@ -86,13 +96,13 @@ final class StrokewiseStore {
                 var exp = t.expirationDate
                 // in the grace period Apple keeps access open past the transaction's date, until the grace period ends
                 if st.state == .inGracePeriod, case .verified(let ri) = st.renewalInfo, let g = ri.gracePeriodExpirationDate { exp = max(exp ?? g, g) }
-                if let e = exp, e > now { return Self.active(t.productID, e, source: "status") }
+                if let e = exp, e > now { return Self.active(t.productID, e, source: "status", trial: t.offerType == .introductory) }
             }
         }
         // 2b) the latest transaction for the product
         if let r = await Transaction.latest(for: Self.monthlyID), case .verified(let t) = r {
             if t.revocationDate != nil { revoked = true }
-            else if let e = t.expirationDate, e > now { return Self.active(t.productID, e, source: "latest") }
+            else if let e = t.expirationDate, e > now { return Self.active(t.productID, e, source: "latest", trial: t.offerType == .introductory) }
         }
         if revoked { Self.clearExpiry(); return ["active": false, "revoked": true] }
         // 3) the Keychain: paid through a date we saw on a verified transaction
@@ -113,8 +123,8 @@ final class StrokewiseStore {
         return o
     }
 
-    private static func active(_ productId: String, _ exp: Date?, source: String) -> [String: Any] {
-        var o: [String: Any] = ["active": true, "productId": productId, "source": source]
+    private static func active(_ productId: String, _ exp: Date?, source: String, trial: Bool = false) -> [String: Any] {
+        var o: [String: Any] = ["active": true, "productId": productId, "source": source, "trial": trial]
         if let e = exp { o["expires"] = e.timeIntervalSince1970 * 1000; saveExpiry(e) }
         return o
     }
