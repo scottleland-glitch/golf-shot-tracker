@@ -36,7 +36,7 @@ const ROOT = path.join(__dirname, '..'), OUT = process.argv[2], ok = (m) => cons
     }
     assert.strictEqual(await page.$('#toursheet'), null); ok('Done closes it');
     // the backstroke target peaks 60% of the way back
-    const pk = await page.evaluate(() => { let m = 0, u = 0; for (let i = 0; i <= 100; i++) { const v = TEMPOLIVE.backShape(i / 100); if (v > m) { m = v; u = i / 100; } } return u; }); assert.strictEqual(pk, 0.6); ok('target backstroke peaks 60% of the way back');
+    const pk = await page.evaluate(() => { let m = 0, u = 0; for (let i = 0; i <= 100; i++) { const v = TEMPOLIVE.backShape(i / 100); if (v > m) { m = v; u = i / 100; } } return u; }); assert.strictEqual(pk, 0.63); ok('target backstroke peaks 63% of the way back (v362: the pro-stroke model)');
     assert.deepStrictEqual(errs, []); ok('no page errors');
     console.log('PASS tempo-tour-focused');
   } catch (e) { console.error(e); process.exitCode = 1; } finally { await b.close(); srv.kill(); }

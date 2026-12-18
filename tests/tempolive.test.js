@@ -129,3 +129,16 @@ test('v349 (Scott): My stroke – over 0.80 s back is red whatever the ratio, un
   assert.deepStrictEqual(g(0.62, 0.31, 'tour'), [0, 'Good']); assert.deepStrictEqual(g(0.9, 0.45, 'tour'), [2, 'Slow back']); assert.deepStrictEqual(g(0.78, 0.6, 'tour'), [2, 'Slow through'], 'red before amber');
   assert.deepStrictEqual(L.aim(0.6, 'my'), { b: 0.6, f: 0.3 }); assert.deepStrictEqual(L.aim(0.95, 'my'), { b: 0.8, f: 0.4 }, 'the target stops at the limit'); assert.deepStrictEqual(L.aim(0.95, 'tour'), { b: 0.62, f: 0.31 });
 });
+// v362 (Scott: the back of the Tour stroke's forward hump was chopped off): the pro-stroke model – areas 1, back peak at 63%, forward peak at
+// impact, ≈1.95× the back peak, and the follow-through starts at the impact speed (the old one dropped to 1/1.7 of it at the strike).
+test('Tour stroke model: pro-stroke shape, no step at the strike', () => {
+  const n = 20000; let a = 0, f = 0, pk = 0, pu = 0;
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; a += L.backShape(u) / n; f += L.fwdShape(u) / n; if (L.backShape(u) > pk) { pk = L.backShape(u); pu = u; } }
+  assert.ok(Math.abs(a - 1) < 1e-3 && Math.abs(f - 1) < 1e-3, 'areas ' + a + ' ' + f);
+  assert.ok(Math.abs(pu - 0.63) < 0.01, 'back peak at ' + pu);
+  for (let u = 0; u < 1; u += 0.05) assert.ok(L.fwdShape(u) <= L.fwdShape(1) + 1e-9, 'forward peaks at impact');
+  const ratio = L.fwdShape(1) * 2 / pk; assert.ok(ratio > 1.9 && ratio < 2.0, 'peak ratio ' + ratio);
+  const { hf } = stroke(0.62, 0.31, 5), p = L.prescribed(hf, 0.62, 0.31), v = p.v.map(Math.abs);
+  const at = v[p.hit], after = v[p.hit + 1];
+  assert.ok(Math.abs(after - at) / at < 0.03, 'no step at the strike: ' + at + ' → ' + after);
+});

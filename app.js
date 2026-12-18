@@ -99,7 +99,7 @@
     for (var i = I[0]; i <= Math.min(hf.s.length - 1, I[3] + Math.round(0.1 / dt)); i++) sp.push(Math.abs(hf.s[i]) / 100);
     for (var j = I[0]; j < I[1]; j++) A += Math.abs(hf.s[j]) / 100 * dt;
     var ai = TEMPOLIVE.aim(M.back, how), tb = ai.b, tf = ai.f, to = 1.7 * tf, Aw = A * tb / Math.max(0.01, M.back);
-    for (var t = 0; t <= tb + tf + to; t += dt) tg.push(t <= tb ? TEMPOLIVE.backShape(t / tb) * Aw / tb : t <= tb + tf ? 2 * Math.pow(Math.sin(Math.PI / 2 * (t - tb) / tf), 2) * Aw / tf : 2 * Math.pow(1 - Math.min(1, (t - tb - tf) / to), 1.4) * Aw / tf);
+    for (var t = 0; t <= tb + tf + to; t += dt) tg.push(t <= tb ? TEMPOLIVE.backShape(t / tb) * Aw / tb : t <= tb + tf ? TEMPOLIVE.fwdShape((t - tb) / tf) * Aw / tf : TEMPOLIVE.followShape((t - tb - tf) / to) * Aw / tf); // v362
     var n = Math.max(sp.length, tg.length), top = Math.max.apply(null, sp.concat(tg).concat([0.01])) * 1.08, W = 150, H = 46;
     var pts = function (V) { return V.map(function (v, k) { return (W * k / (n - 1)).toFixed(1) + ',' + (H - H * Math.max(0, v) / top).toFixed(1); }).join(' '); };
     return '<button class="pttempo" data-act="tlopen" id="pttempo">' + head + '<span class="m"><span><span class="r g' + gr.g + '">' + (M.ratio || 0).toFixed(1) + '<small> : 1</small></span><span class="g g' + gr.g + '">' + esc(gr.why) + '</span></span>' +
@@ -2537,10 +2537,10 @@
   function tempoTourFirst() { try { if (localStorage.getItem(TEMPO_TOUR)) return; localStorage.setItem(TEMPO_TOUR, '1'); } catch (e) { return; } if (!view.tour) view.tour = { i: 0, kind: 'tempo' }; }
   /** A speed trace as SVG points: back (TEMPOLIVE.backShape, peak 60% of the way back), through to the strike, a gradual follow-through. */
   function ttCurve(x0, tb, tf, to, hb, hf, base, wob, ph) {
-    var P = [], pk = TEMPOLIVE.backShape(0.6), j = 0, add = function (x, h) { var w = wob && h > 3 ? wob * Math.sin(j * 0.7 + (ph || 0)) : 0; j++; P.push(x.toFixed(1) + ' ' + (base - h - w).toFixed(1)); };
+    var P = [], pk = TEMPOLIVE.backShape(0.63), j = 0, add = function (x, h) { var w = wob && h > 3 ? wob * Math.sin(j * 0.7 + (ph || 0)) : 0; j++; P.push(x.toFixed(1) + ' ' + (base - h - w).toFixed(1)); };
     for (var i = 0; i <= 30; i++) add(x0 + tb * i / 30, TEMPOLIVE.backShape(i / 30) / pk * hb);
-    for (var k = 1; k <= 16; k++) add(x0 + tb + tf * k / 16, Math.pow(Math.sin(Math.PI / 2 * k / 16), 2) * hf);
-    for (var m = 1; m <= 20; m++) add(x0 + tb + tf + to * m / 20, Math.pow(1 - m / 20, 1.4) * hf);
+    for (var k = 1; k <= 16; k++) add(x0 + tb + tf * k / 16, TEMPOLIVE.fwdShape(k / 16) / TEMPOLIVE.FWD_PEAK * hf);   // v362: the pro-stroke model
+    for (var m = 1; m <= 20; m++) add(x0 + tb + tf + to * m / 20, TEMPOLIVE.followShape(m / 20) / TEMPOLIVE.FWD_PEAK * hf);
     return 'M' + P.join(' L');
   }
   function ttWatch(inner) { return '<div class="ttw" aria-hidden="true">' + inner + '</div>'; }

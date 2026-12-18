@@ -46,15 +46,25 @@
   // v358 (Scott: the first half of every Tour backstroke showed blue, the second half orange): a backstroke is not a free pendulum. The
   // shoulders start the putter from rest, so speed builds slowly, peaks about 60% of the way back, then the putter is stopped fairly quickly
   // at the top. His raw trace (Dec 15) peaks at 62%; the sine peaked at 50% and was too fast early, too slow late. Area 1 over a unit time.
-  var BK = { a: 2.4, b: 1.6, k: 28.1558 };   // speed ∝ u^2.4 (1−u)^1.6, peak at u = 0.6; k makes the area 1
-  function backShape(u) { return u <= 0 || u >= 1 ? 0 : BK.k * Math.pow(u, BK.a) * Math.pow(1 - u, BK.b); }
+  // v362 (Scott: the Tour stroke should be the best inference of a tour player's, not his): the published pro-stroke model ("Resonance in
+  // Putting", arXiv 0903.1762) – a force at twice the putter's resonant frequency. Speed ∝ |cos θ − cos 2θ| for θ 0…π: the backstroke is
+  // θ 0…2π/3 (peak 63% of the way back, as v358 found), the top at 2π/3, impact at π with the speed at its peak (no acceleration left).
+  // 2:1 falls out of the physics. Fitted to a pro, the real impact speed was a bit higher than the model, so the forward stroke is blended
+  // 60/40 with the old sin² build (peak ratio ≈ 1.95 instead of 1.78). After impact it falls off quickly: (1 − m)².
+  var RES = { kb: 1.6122661015, kf: 0.8061330508, w: 0.4 };
+  var FWD_PEAK = (1 - RES.w) * RES.kf * 2 + RES.w * 2;   // the forward shape's value at impact (area 1 over a unit time)
+  function resSpeed(th) { return Math.abs(Math.cos(th) - Math.cos(2 * th)); }
+  function backShape(u) { return u <= 0 || u >= 1 ? 0 : RES.kb * resSpeed(2 * Math.PI / 3 * u); }   // area 1 over a unit time
+  function fwdShape(u) { u = Math.max(0, Math.min(1, u)); return (1 - RES.w) * RES.kf * resSpeed(2 * Math.PI / 3 + Math.PI / 3 * u) + RES.w * 2 * Math.pow(Math.sin(Math.PI / 2 * u), 2); }   // area 1, peak at impact
+  function followShape(m) { m = Math.max(0, Math.min(1, m)); return FWD_PEAK * Math.pow(1 - m, 2); }   // on the forward stroke's scale (× area ÷ forward time)
   function modelShape() {
     var b = [], f = [], o = [];
     for (var k = 0; k < NPH[0]; k++) b.push(backShape(k / (NPH[0] - 1)));          // v358: area 1 over a unit time, peak 60% of the way back
-    for (var j = 0; j < NPH[1]; j++) f.push(-2 * Math.pow(Math.sin(Math.PI / 2 * j / (NPH[1] - 1)), 2));  // area −1, peak at the strike
+    for (var j = 0; j < NPH[1]; j++) f.push(-fwdShape(j / (NPH[1] - 1)));  // v362: area −1, peak at the strike
     // follow-through: from the strike's speed down to still, no step (v349). v352 (Scott: the stroke could never match the back side): a real putter
     // slows gradually after the ball – 1.7× as long as the stroke to the ball (his lag putt: 0.53 s against 0.31 s), quicker at first, then steady.
-    for (var m = 0; m < NPH[2]; m++) o.push(-2 * Math.pow(1 - m / (NPH[2] - 1), 1.4));
+    // v362: scaled by the follow-through's own time in prescribed(), so × FO_MODEL here – it starts at the impact speed, no step
+    for (var m = 0; m < NPH[2]; m++) o.push(-followShape(m / (NPH[2] - 1)) * FO_MODEL);
     return { n: 0, p: [b, f, o], fo: FO_MODEL, model: true };
   }
 
@@ -165,7 +175,7 @@
         '<p class="tlbig g' + GR.g + '">' + (M.ratio == null ? '–' : M.ratio.toFixed(1)) + '<span>:1</span></p><p class="tlsm"><b class="tlwhy g' + GR.g + '">' + esc(GR.why) + '</b> · ' + (tour ? 'tour stroke' : 'target 2:1') + '</p>' +
         '<p class="tlrow">Back <b class="' + (ok(M.back - tb, 0.04) ? 'g' : 'a') + '">' + f2(M.back) + ' s</b> <small>target ' + f2(tb) + '</small></p>' +
         '<p class="tlrow">Through <b class="' + (ok(M.fwd - tf, 0.03) ? 'g' : 'a') + '">' + f2(M.fwd) + ' s</b> <small>target ' + f2(tf) + '</small></p>' +
-        '<p class="tlrow">Peak ratio <b class="' + (M.peakRatio >= 1.8 && M.peakRatio <= 3 ? 'g' : 'a') + '">' + (M.peakRatio ? M.peakRatio.toFixed(1) + '×' : '–') + '</b> <small>2–2.5×</small></p>' +
+        '<p class="tlrow">Peak ratio <b class="' + (M.peakRatio >= 1.8 && M.peakRatio <= 3 ? 'g' : 'a') + '">' + (M.peakRatio ? M.peakRatio.toFixed(1) + '×' : '–') + '</b> <small>1.8–2.2×</small></p>' +
         '<p class="tlrow">Peak vs strike <b class="' + (M.peakVsHit >= -15 ? 'g' : 'a') + '">' + (M.peakVsHit >= 0 ? '+' : '−') + Math.abs(Math.round(M.peakVsHit)) + ' ms</b></p>' +
         (last.late != null ? '<p class="tlrow">Takeaway <b class="' + (ok(last.late, 0.08) ? 'g' : 'a') + '">' + (last.late >= 0 ? '+' : '−') + Math.abs(Math.round(last.late * 1000)) + ' ms</b> <small>vs the first tap</small></p>' : '') +
         '<p class="tlverd">' + esc(verdict(M, tb, tf)) + '</p>' +
@@ -191,6 +201,6 @@
     return { html: html, act: act, arrived: arrived };
   }
 
-  var api = { grade: grade, aim: aim, AIM: AIM, WIN: WIN, measures: measures, shapeOf: shapeOf, modelShape: modelShape, backShape: backShape, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
+  var api = { grade: grade, aim: aim, AIM: AIM, WIN: WIN, measures: measures, shapeOf: shapeOf, modelShape: modelShape, backShape: backShape, fwdShape: fwdShape, followShape: followShape, FWD_PEAK: FWD_PEAK, prescribed: prescribed, verdict: verdict, ui: ui, GOOD: GOOD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TEMPOLIVE = api;
 })(this);

@@ -13,12 +13,23 @@ import Combine
 
 final class TempoEngine: ObservableObject {
     static let shared = TempoEngine()
-    /// v358: the target backstroke's speed at u (0…1 of the way back), area 1 over a unit time. Speed builds from rest, peaks 60% of the way
-    /// back, then the putter is stopped at the top (Scott's trace: peak at 62%; the old sine peaked at 50%). Same as TEMPOLIVE.backShape.
+    /// v362: the Tour stroke – the published pro-stroke model (speed ∝ |cos θ − cos 2θ|, a force at twice the putter's resonant frequency;
+    /// "Resonance in Putting"). Same as TEMPOLIVE.backShape / fwdShape / followShape. Each section: area 1 over a unit time.
+    private static func resSpeed(_ th: Double) -> Double { abs(cos(th) - cos(2 * th)) }
+    static let fwdPeak = 0.6 * 0.8061330508 * 2 + 0.4 * 2
+    /// The backstroke at u (0…1 of the way back): builds from rest, peaks 63% of the way back, stops at the top.
     static func backShape(_ u: Double) -> Double {
         if u <= 0 || u >= 1 { return 0 }
-        return 28.1558 * pow(u, 2.4) * pow(1 - u, 1.6)
+        return 1.6122661015 * resSpeed(2 * Double.pi / 3 * u)
     }
+    /// The forward stroke at u (0…1 from the top to impact): starts smoothly, builds, peaks at impact (blended 60/40 with sin², as the pro's
+    /// real impact speed was a bit above the model).
+    static func fwdShape(_ u: Double) -> Double {
+        let x = Swift.max(0, Swift.min(1, u))
+        return 0.6 * 0.8061330508 * resSpeed(2 * Double.pi / 3 + Double.pi / 3 * x) + 0.4 * 2 * pow(sin(Double.pi / 2 * x), 2)
+    }
+    /// After impact, m 0…1 of the follow-through, on the forward stroke's scale: falls off quickly from the impact speed.
+    static func followShape(_ m: Double) -> Double { let x = Swift.max(0, Swift.min(1, m)); return fwdPeak * pow(1 - x, 2) }
     @Published private(set) var running = false
     @Published private(set) var lastStroke: TempoStroke? = nil
     var onStroke: ((TempoStroke) -> Void)? = nil
@@ -389,9 +400,9 @@ final class TempoTrainer: ObservableObject {
                 let N = Int(((tb + tf + to) / dt).rounded()) + 1
                 for k in 0..<N {
                     let t = Double(k) * dt
-                    if t <= tb { tgt.append(TempoEngine.backShape(t / tb) * A / tb) }   // v358: peak 60% of the way back (TEMPOLIVE.backShape)
-                    else if t <= tb + tf { let u = (t - tb) / tf; tgt.append(2 * pow(sin(Double.pi / 2 * u), 2) * A / tf) }
-                    else { let u = Swift.min(1, (t - tb - tf) / to); tgt.append(2 * pow(1 - u, 1.4) * A / tf) }
+                    if t <= tb { tgt.append(TempoEngine.backShape(t / tb) * A / tb) }   // v362: the pro-stroke model (TEMPOLIVE)
+                    else if t <= tb + tf { tgt.append(TempoEngine.fwdShape((t - tb) / tf) * A / tf) }
+                    else { tgt.append(TempoEngine.followShape((t - tb - tf) / to) * A / tf) }
                 }
                 let k = Swift.max(1, Swift.max(act.count, tgt.count) / 110)   // the same step for both, so they stay lined up
                 let a0 = act, t0 = tgt
