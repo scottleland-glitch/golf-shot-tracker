@@ -117,7 +117,7 @@ test('v343: Check grade – green 1.9–2.1, amber to 1.8–2.2 or easing off, r
   const sw = require('fs').readFileSync(__dirname + '/../native/watch/StrokewiseWatch/TempoEngine.swift', 'utf8');
   ['if decel { return (2, "Slowing into ball") }', 'if r < 1.8 { return (2, "Slow through") }', 'if r > 2.2 { return (2, "Quick through") }', 'if early { return (1, "Easing off") }',
     'if b > BACK_LIMIT { return (2, "Slow back") }', 'if tour && b > TOUR_HI { return (1, "A bit slow back") }', 'if tour && b < TOUR_LO { return (1, "Quick back") }', 'BACK_LIMIT = 0.80, TOUR_BACK = 0.62, TOUR_FWD = 0.31, TOUR_LO = 0.55, TOUR_HI = 0.75',
-    'if r < 1.9 { return (1, "A bit slow through") }', 'if r > 2.1 { return (1, "A bit quick through") }', '< -20', 'v[hit] < 0.85 * pBefore'].forEach((x) => assert.ok(sw.includes(x), 'watch rule: ' + x));
+    'if r < 1.9 { return (1, "A bit slow through") }', 'if r > 2.1 { return (1, "A bit quick through") }', '< -20', 'sm(end) < 0.85 * pk && ipk < end', 'Int((0.025 / dt).rounded())', 'Int((0.0125 / dt).rounded())'].forEach((x) => assert.ok(sw.includes(x), 'watch rule: ' + x));
 });
 
 test('v349 (Scott): My stroke – over 0.80 s back is red whatever the ratio, under it 2:1 as before; Tour stroke – also close to a tour backstroke', () => {
@@ -141,4 +141,17 @@ test('Tour stroke model: pro-stroke shape, no step at the strike', () => {
   const { hf } = stroke(0.62, 0.31, 5), p = L.prescribed(hf, 0.62, 0.31), v = p.v.map(Math.abs);
   const at = v[p.hit], after = v[p.hit + 1];
   assert.ok(Math.abs(after - at) / at < 0.03, 'no step at the strike: ' + at + ' → ' + after);
+});
+// v364 (Scott: an on-time 2.0:1 stroke graded "Slowing into ball"): the impact's spike-then-dip at the strike is not slowing into the ball.
+test('decel: the impact spike and dip at the strike is not slowing; a real slow-down before it is', () => {
+  const hz = 200, st = 20, top = 146, hit = 210, fin = 330, s = new Array(400).fill(0);
+  for (let i = st; i <= top; i++) s[i] = 60 * Math.sin(Math.PI * (i - st) / (top - st));            // back (plus)
+  const fwd = (u) => -150 * Math.sin(Math.PI / 2 * u);                                                 // building to the strike
+  for (let i = top; i <= hit; i++) s[i] = fwd((i - top) / (hit - top));
+  for (let i = hit; i <= fin; i++) s[i] = -150 * (1 - (i - hit) / (fin - hit));
+  const imp = s.slice(); imp[hit - 2] = -195; imp[hit - 1] = -170; imp[hit] = -90; imp[hit + 1] = -120;   // the jolt: spike, then dip at the strike
+  const M = (arr) => L.measures({ hz, s: arr, i: [st, top, hit, fin] });
+  assert.strictEqual(M(imp).decel, false, 'impact ringing is not a decel');
+  const dec = s.slice(); for (let i = top; i <= hit; i++) { const u = (i - top) / (hit - top); dec[i] = u < 0.6 ? fwd(u / 0.6) : -150 * (1 - 0.6 * (u - 0.6) / 0.4); }
+  assert.strictEqual(M(dec).decel, true, 'peaks 60% of the way down, then slows to the ball');
 });

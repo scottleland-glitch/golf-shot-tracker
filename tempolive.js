@@ -13,6 +13,17 @@
   // resample v[a..b] to n points
   function seg(v, a, b, n) { var out = []; for (var k = 0; k < n; k++) { var x = a + (b - a) * k / (n - 1), i = Math.floor(x), f = x - i; out.push(i + 1 <= b ? v[i] * (1 - f) + v[i + 1] * f : v[b]); } return out; }
 
+  // v364 (Scott: a 2.0:1, on-time stroke graded "Slowing into ball"): the impact itself jolts the gyro – a spike, then a dip, right at the
+  // strike – so the speed AT the strike sample can read 15%+ under the peak on a putt that was still speeding up. Slowing is judged on the
+  // smoothed speed (25 ms average), up to 25 ms before the strike, clear of the impact. Same rule on the watch (TempoEngine.card).
+  function decelOf(v, top, hit, dt) {
+    var g = Math.max(1, Math.round(0.025 / dt)), w = Math.max(1, Math.round(0.0125 / dt)), end = hit - g;
+    if (end <= top + 2) return false;
+    var sm = function (i) { var t = 0, n = 0; for (var k = i - w; k <= i + w; k++) if (k >= top && k <= end) { t += Math.abs(v[k]); n++; } return n ? t / n : 0; };
+    var pk = 0, ipk = top; for (var i = top; i <= end; i++) { var x = sm(i); if (x > pk) { pk = x; ipk = i; } }
+    return pk > 0 && sm(end) < 0.85 * pk && ipk < end;
+  }
+
   /** The numbers for one stroke from its high-fidelity curve. */
   function measures(hf) {
     var v = vel(hf), dt = 1 / hf.hz, I = hf.i, st = I[0], top = I[1], hit = I[2], fin = I[3];
@@ -20,10 +31,9 @@
     for (var i = st; i <= top; i++) pb = Math.max(pb, Math.abs(v[i]));
     for (var j = top; j <= fin; j++) if (Math.abs(v[j]) > pf) { pf = Math.abs(v[j]); ipf = j; }
     for (var k = top + 1; k <= hit; k++) slope = Math.max(slope, (Math.abs(v[k]) - Math.abs(v[k - 1])) / dt);
-    var atHit = Math.abs(v[hit] || 0), pfBefore = 0; for (var m = top; m <= hit; m++) pfBefore = Math.max(pfBefore, Math.abs(v[m]));
     var back = (top - st) * dt, fwd = (hit - top) * dt, follow = (fin - hit) * dt;
     return { back: back, fwd: fwd, follow: follow, ratio: fwd > 0 ? back / fwd : null, peakB: pb, peakF: pf, peakRatio: pb ? pf / pb : null,
-      peakVsHit: (ipf - hit) * dt * 1000, slope: slope, decel: pfBefore > 0 && atHit < 0.85 * pfBefore && ipf < hit, jab: fwd > 0 && follow / fwd < 0.35 };
+      peakVsHit: (ipf - hit) * dt * 1000, slope: slope, decel: decelOf(v, top, hit, dt), jab: fwd > 0 && follow / fwd < 0.35 };
   }
 
   /** The player's stroke shape: good strokes, each section resampled and scaled to a backstroke of area 1, then averaged. */

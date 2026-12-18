@@ -365,6 +365,20 @@ final class TempoTrainer: ObservableObject {
         let r = readyN, wait = Swift.min(TempoDetect.PPRP, Swift.max(0.6, TempoDetect.PPRP - (TempoEngine.now() - s.hit)))
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in if let self = self, g == self.gen, r == self.readyN { self.tap(last: true) } }
     }
+    /// v364: slowing into the ball, judged on the 25 ms-smoothed speed up to 25 ms before the strike – the impact's own spike and dip at the
+    /// strike made on-time putts read "Slowing into ball". v = |speed| (rad/s). Same as TEMPOLIVE decelOf.
+    static func decelOf(_ v: [Double], top: Int, hit: Int, dt: Double) -> Bool {
+        let g = Swift.max(1, Int((0.025 / dt).rounded())), w = Swift.max(1, Int((0.0125 / dt).rounded())), end = hit - g
+        if end <= top + 2 || end >= v.count { return false }
+        func sm(_ i: Int) -> Double {
+            var t = 0.0, n = 0.0
+            for k in (i - w)...(i + w) where k >= top && k <= end { t += v[k]; n += 1 }
+            return n > 0 ? t / n : 0
+        }
+        var pk = 0.0, ipk = top
+        for i in top...end { let x = sm(i); if x > pk { pk = x; ipk = i } }
+        return pk > 0 && sm(end) < 0.85 * pk && ipk < end
+    }
     static func grade(ratio: Double, back: Double, tour: Bool, decel: Bool, early: Bool) -> (Int, String) {
         let r = (ratio * 10).rounded() / 10   // graded on the ratio as shown (one decimal), like the phone
         let b = (back * 100).rounded() / 100  // and the backstroke to 0.01 s
@@ -387,10 +401,9 @@ final class TempoTrainer: ObservableObject {
             let v = h.s.map { abs(Double($0)) / 100 }, dt = 1 / Double(h.hz)
             let st = h.i[0], top = h.i[1], fin = Swift.min(h.i[3], v.count - 1), hit = Swift.min(h.i[2], fin)
             if st >= 0, st < top, top <= hit {
-                var pAll = 0.0, ipf = top, pBefore = 0.0
+                var pAll = 0.0, ipf = top
                 for j in top...fin where v[j] > pAll { pAll = v[j]; ipf = j }
-                for j in top...hit { pBefore = Swift.max(pBefore, v[j]) }
-                decel = pBefore > 0 && v[hit] < 0.85 * pBefore && ipf < hit
+                decel = TempoEngine.decelOf(v, top: top, hit: hit, dt: dt)   // v364: clear of the impact's spike and dip
                 early = Double(ipf - hit) * dt * 1000 < -20
                 let end = Swift.min(v.count - 1, fin + Int(0.1 / dt))
                 act = Array(v[st...end])
