@@ -403,7 +403,7 @@ final class TempoTrainer: ObservableObject {
             if st >= 0, st < top, top <= hit {
                 var pAll = 0.0, ipf = top
                 for j in top...fin where v[j] > pAll { pAll = v[j]; ipf = j }
-                decel = TempoEngine.decelOf(v, top: top, hit: hit, dt: dt)   // v364: clear of the impact's spike and dip
+                decel = TempoTrainer.decelOf(v, top: top, hit: hit, dt: dt)   // v364: clear of the impact's spike and dip
                 early = Double(ipf - hit) * dt * 1000 < -20
                 let end = Swift.min(v.count - 1, fin + Int(0.1 / dt))
                 act = Array(v[st...end])
