@@ -247,7 +247,8 @@
 // v359: privacy policy brought up to date (subscription, Sign in with Apple, putting tempo, Photos, coach site)
 // v360: putts in the phone's order on the watch (distance, read, Putt, finish); Putt screen with Skip, mirrored on the phone; Strike tempo row
 // v361: subscription – an empty StoreKit check no longer drops a paying user to free (status / latest-transaction fallback, Keychain paid-through date, rechecks on Settings, paywall, foreground; Restore survives a sync error)
-const CACHE = 'golf-sg-v361';
+// v362: the Tour stroke is the published pro-stroke model (back and forward), with no step at the strike
+const CACHE = 'golf-sg-v362';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];
