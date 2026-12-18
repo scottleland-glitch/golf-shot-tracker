@@ -29,6 +29,8 @@ final class TempoEngine: ObservableObject {
     private let q = DispatchQueue(label: "strokewise.tempo", qos: .userInitiated)
     private var gyro: [MotionSample] = []
     private var acc: [MotionSample] = []
+    private var grav: [MotionSample] = []         // v361: gravity in the watch's frame (g) – which way the forearm points
+    private var badPosture: [Double] = []         // v361: starts of strokes thrown out for posture (reported once)
     private var seen: [TempoStroke] = []          // every stroke found while running (deduplicated by start)
     private var lastHit = -Double.infinity          // v355: the last putt's strike – nothing counts for PPRP s after it (on q)
     private var mm: CMMotionManager? = nil
@@ -121,7 +123,7 @@ final class TempoEngine: ObservableObject {
 
     private func start() {
         var simple = false
-        q.sync { gyro.removeAll(); acc.removeAll(); seen.removeAll(); startedAt = Date(); gotG = Date(); gotA = Date(); hadA = false; simple = silentStarts >= 2 }
+        q.sync { gyro.removeAll(); acc.removeAll(); grav.removeAll(); badPosture.removeAll(); seen.removeAll(); startedAt = Date(); gotG = Date(); gotA = Date(); hadA = false; simple = silentStarts >= 2 }
         if !simple, #available(watchOS 10.0, *), CMBatchedSensorManager.isDeviceMotionSupported {
             let bsm = CMBatchedSensorManager()
             stopBatched = { bsm.stopDeviceMotionUpdates(); bsm.stopAccelerometerUpdates() }
@@ -129,7 +131,8 @@ final class TempoEngine: ObservableObject {
                 do {
                     for try await batch in bsm.deviceMotionUpdates() {
                         let S = batch.map { MotionSample(t: $0.timestamp, x: $0.rotationRate.x, y: $0.rotationRate.y, z: $0.rotationRate.z) }
-                        self?.q.async { self?.gyro.append(contentsOf: S); self?.gotG = Date(); self?.silentStarts = 0 }
+                        let Gv = batch.map { MotionSample(t: $0.timestamp, x: $0.gravity.x, y: $0.gravity.y, z: $0.gravity.z) }   // v361
+                        self?.q.async { self?.gyro.append(contentsOf: S); self?.grav.append(contentsOf: Gv); self?.gotG = Date(); self?.silentStarts = 0 }
                     }
                 } catch { if !Task.isCancelled { self?.fallback() } }   // v347: a stop (cancel) is not a failure – no fallback stream left running
             })
@@ -164,7 +167,8 @@ final class TempoEngine: ObservableObject {
             guard let dm = dm else { return }
             let g = MotionSample(t: dm.timestamp, x: dm.rotationRate.x, y: dm.rotationRate.y, z: dm.rotationRate.z)
             let a = MotionSample(t: dm.timestamp, x: dm.userAcceleration.x, y: dm.userAcceleration.y, z: dm.userAcceleration.z)
-            self?.q.async { self?.gyro.append(g); self?.acc.append(a); self?.gotG = Date(); self?.gotA = Date(); self?.silentStarts = 0 }
+            let gv = MotionSample(t: dm.timestamp, x: dm.gravity.x, y: dm.gravity.y, z: dm.gravity.z)   // v361
+            self?.q.async { self?.gyro.append(g); self?.acc.append(a); self?.grav.append(gv); self?.gotG = Date(); self?.gotA = Date(); self?.silentStarts = 0 }
         }
         mm = m
     }
@@ -217,15 +221,38 @@ final class TempoEngine: ObservableObject {
     /// The app came back to the front (wrist raised): if the stream went quiet while it was away, restart it now rather than at the next check.
     func wake() { q.async { [weak self] in self?.watchdog() } }
 
+    /// v361: the most the forearm can be from straight down at address (°). Putting, the arms hang and the forearm points down
+    /// (about 20–45°); sitting with the hand in the lap, or holding the watch up to read it, it is near level (70–90°).
+    static let POSTURE_MAX = 60.0
+    /// v361 (on the queue): the forearm's angle from straight down just before the takeaway – gravity along the watch's x axis, which runs
+    /// along the forearm (9 → 3 o'clock, the crown toward the hand). nil = no gravity samples there (then the stroke is not judged on it).
+    private func forearmTilt(_ s: TempoStroke) -> Double? {
+        let G = grav.filter { $0.t >= s.start - 0.5 && $0.t <= s.start }
+        guard G.count >= 5 else { return nil }
+        let n = Double(G.count)
+        let x = G.reduce(0.0) { $0 + $1.x } / n, y = G.reduce(0.0) { $0 + $1.y } / n, z = G.reduce(0.0) { $0 + $1.z } / n
+        let m = (x * x + y * y + z * z).squareRoot()
+        guard m > 0.3 else { return nil }
+        return acos(min(1.0, abs(x) / m)) * 180.0 / Double.pi
+    }
     /// On the queue: drop old samples, find strokes in the last WINDOW seconds, report new ones.
     private func scan() {
         guard let tEnd = gyro.last?.t else { return }
         if let i = gyro.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { gyro.removeFirst(i) }
         if let i = acc.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { acc.removeFirst(i) }
+        if let i = grav.firstIndex(where: { $0.t >= tEnd - TempoEngine.KEEP }), i > 0 { grav.removeFirst(i) }
         let G = gyro.filter { $0.t >= tEnd - TempoEngine.WINDOW }, A = acc.filter { $0.t >= tEnd - TempoEngine.WINDOW }
         var rej: [TempoDetect.Reject] = []
         let found = onReject == nil ? TempoDetect.detect(gyro: G, acc: A) : TempoDetect.detect(gyro: G, acc: A, onReject: { r in rej.append(r) })
-        for s in found where !seen.contains(where: { abs($0.start - s.start) < 0.05 }) {
+        for s in found where !seen.contains(where: { abs($0.start - s.start) < 0.05 }) && !badPosture.contains(where: { abs($0 - s.start) < 0.05 }) {
+            // v361 (Scott: sitting down with the Putt screen open, it caught a "putt"): at address the arms hang, so the forearm points down –
+            // a stroke made with it level (sitting, the hand in the lap, reading the watch) is not a putt. Never counted, shown in Validate.
+            if let tilt = forearmTilt(s), tilt > TempoEngine.POSTURE_MAX {
+                badPosture.append(s.start); if badPosture.count > 100 { badPosture.removeFirst(badPosture.count - 100) }
+                let why = "not putting posture (forearm \(Int(tilt.rounded()))° from straight down)"
+                DispatchQueue.main.async { self.onReject?(s, why) }
+                continue
+            }
             seen.append(s)
             if seen.count > 200 { seen.removeFirst(seen.count - 200) }
             if s.hit > lastHit && s.hit < lastHit + TempoDetect.PPRP { continue }   // v355 (Scott): the post-putt refractory period – blind for 5 s
