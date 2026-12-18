@@ -4486,3 +4486,21 @@ html body.stepdark .roundpage.holepage .tline .sgchip.neg { background: rgba(255
 /* v352 (Scott): Round review putting tile – the round's stroke ratio */
 .tktile .tkratio { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 2px; padding: 3px 6px; border-radius: 6px; background: rgba(31, 157, 85, .09); font-size: 13px; }
 .tktile .tkratio span, .tktile .tkratio b { white-space: nowrap; } .tktile .tkratio b.rg0 { color: #1f7a44; } .tktile .tkratio b.rg1 { color: #b8780c; } .tktile .tkratio b.rg2 { color: #c0442f; }
+
+/* v366: the coach tour's pictures */
+html body #toursheet .tour.ct .tourpic { background: linear-gradient(#cfe0d6, #eef2e8); }
+.ttcard.ctc { font-size: 14px; } .ttcard.ctc .ttm { margin-bottom: 8px; }
+.ctcode { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: #f3f6f1; border: 1px solid rgba(23,48,31,.12); }
+.ctcode small { display: block; font-size: 11px; color: #5b6660; text-transform: uppercase; letter-spacing: .04em; } .ctcode b { font-size: 22px; letter-spacing: .12em; }
+.ctcode em { font-style: normal; font-weight: 700; color: #fff; background: #1f6f4a; border-radius: 999px; padding: 7px 12px; font-size: 13px; }
+.ctempty { margin-top: 10px; padding: 16px 10px; border: 1.5px dashed #c5d0c8; border-radius: 12px; text-align: center; } .ctempty b { display: block; } .ctempty small { color: #5b6770; }
+.ctrow { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #eef1ec; } .ctrow:last-child { border-bottom: 0; }
+.ctrow > i { width: 32px; height: 32px; border-radius: 50%; color: #fff; font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ctrow b { display: block; font-size: 14px; } .ctrow small { color: #5b6770; font-size: 12px; } .ctrow strong { font-size: 18px; }
+.cttags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .cttags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+.cttags .n { background: #e3eefb; color: #1f5fa8; } .cttags .r { background: #fbe4e1; color: #a5281b; } .cttags .a { background: #fbf0d9; color: #85590a; }
+.ctsw { margin: 0; font-size: 13px; color: #1f6f4a; font-weight: 600; } .ctsw b { color: #17301f; margin-left: 8px; font-size: 16px; }
+.ctro { margin: 8px 0 0 !important; font-size: 12.5px; color: #5b6770; }
+.ctweb { display: flex; align-items: center; gap: 5px; margin: 0 0 10px !important; padding: 6px 8px; background: #eef1ec; border-radius: 8px; } .ctweb span { width: 8px; height: 8px; border-radius: 50%; background: #c5cdc7; } .ctweb small { margin-left: 8px; color: #5b6770; }
+.ctwtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; } .ctwtiles i { height: 34px; border-radius: 9px; }
+html body #toursheet .ttlink { color: #1f6f4a; font-weight: 700; text-decoration: none; }

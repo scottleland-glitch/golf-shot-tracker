@@ -2578,13 +2578,35 @@
       { html: round, h: 'During rounds', list: ['On the green your watch asks the putt’s distance and read, then shows Putt. Putt, and it says Putt caught – Skip if it missed one.', 'Only “Putt caught” shows during the round. The stroke and its ratio wait until after it (Rules of Golf 4.3).', 'Scorecard › Strike tempo counts the putts caught on each hole. Round review shows Stroke ratio.', 'My Game › Putting › Tempo by slope shows if your tempo changes uphill, downhill or on long putts.'], foot: 'Turn it off with Stroke dynamics in rounds.' },
       { html: prac, h: 'Find your tempo', list: ['Start practice › Putting, then pick Tempo under Working on.', 'After each putt your watch shows the stroke over the target. Lower your wrist and it clears.', 'Your phone keeps score for the session: putts today, how many were Good, and your average ratio.', 'Keep putting until a Good tempo feels automatic. Then take it to the course.'] }];
   }
+  // ---- v366 (Scott): the coach tour – the first time someone lands on Athletes as a coach (after Create my team or Sign in), and from
+  // Settings › Coach › How coach mode works. Three cards (the team code – an empty list is normal until someone joins –, the list and its
+  // tags, an athlete's pages) and one on the website (same account at strokewise.app/coach, and the coach guide). Skip any time.
+  var COACH_TOUR = 'golfsg.coachtour.v1', COACH_GUIDE = 'https://strokewise.app/coach-guide.html';
+  function coachTourFirst() { try { if (localStorage.getItem(COACH_TOUR)) return; localStorage.setItem(COACH_TOUR, '1'); } catch (e) { return; } view.tour = { i: 0, kind: 'coach' }; }
+  function coachTourPages() {
+    var c = (SYNCX && SYNCX.coach()) || {}, code = c.code || 'QK7-4MZ';
+    var card = function (nm, col, sc, when, tags) { return '<div class="ctrow"><i style="background:' + col + '">' + nm.charAt(0) + '</i><span><b>' + nm + '</b><small>' + when + '</small>' +
+      (tags.length ? '<span class="cttags">' + tags.map(function (t) { return '<em class="' + t[1] + '">' + t[0] + '</em>'; }).join('') + '</span>' : '') + '</span><strong>' + sc + '</strong></div>'; };
+    var codePic = '<div class="ttcard ctc"><p class="ttm">Athletes · ' + esc(c.teamName || 'Your team') + '</p><div class="ctcode"><span><small>Team code</small><b>' + esc(code) + '</b></span><em>+ Invite</em></div>' +
+      '<div class="ctempty"><b>No athletes yet</b><small>They show up here once they join</small></div></div>';
+    var listPic = '<div class="ttcard ctc">' + card('Avery Cole', '#7a5ab0', '77.4', 'Round · 2 h ago', [['New: 1 round', 'n'], ['Putting slipping', 'r']]) +
+      card('Jordan Pike', '#3f7fbf', '81.2', 'Practice logged · yesterday', [['Short game test due', 'a']]) + card('Riley Tran', '#3f9a63', '72.8', 'Round · 3 days ago', []) + '</div>';
+    var pagePic = '<div class="ttcard ctc"><p class="ctsw">‹ Athletes <b>Avery Cole ▾</b></p><p class="ttm">1 of 12 · swipe the name for the next</p>' +
+      '<p class="ttchips"><i class="on">My Game</i><i>Rounds</i><i>Practice</i></p><p class="ttchips"><i>Trends</i><i>Stats</i><i>Tests</i></p><p class="ctro">Read-only: you see it all, you can’t change it</p></div>';
+    var webPic = '<div class="ttcard ctc"><p class="ctweb"><span></span><span></span><span></span><small>strokewise.app/coach</small></p><div class="ctwtiles"><i style="background:#6b4aa3"></i><i style="background:#2b66a6"></i><i style="background:#2c7446"></i><i style="background:#a3404c"></i></div><p class="ttm">Same team, on a bigger screen</p></div>';
+    return [
+      { html: codePic, h: 'Send your team code', t: ['Your athletes enter this code once, in Strokewise under Settings › Coach. Or tap + Invite to send them a link.', 'Your list stays empty until someone joins. That’s normal: nothing is broken, it’s waiting for your athletes.'] },
+      { html: listPic, h: 'Your athletes', list: ['Each athlete shows their last-5 average score and when they last played or practiced.', 'Blue tags are new: rounds, tests or practice you haven’t opened yet.', 'Red needs a look, like part of their game slipping. Amber is a nudge, like a short game test due or no rounds in 3 weeks.'] },
+      { html: pagePic, h: 'Tap an athlete', t: ['You get their My Game, Rounds, Practice, Trends and Stats, the same pages they see. You can read everything but change nothing.', 'Tap their name at the top to jump to another athlete, or swipe it.'] },
+      { html: webPic, h: 'Also on a computer', t: ['Sign in at strokewise.app/coach with the same email and password. Same team, same athletes, plus monthly coach reports.'], link: [COACH_GUIDE, 'Read the coach guide'], foot: 'Watch this again in Settings › Coach.' }];
+  }
   function tourSheet() {
     var o = document.getElementById('toursheet'); if (o) o.remove();
-    if (!view.tour || document.querySelector('#cosheets .cssheet, #prsheets .cssheet')) return; /* another sheet first (e.g. Share with Coach) – the tour waits */ var tt = view.tour.kind === 'tempo', P = tt ? tempoTourPages() : tourPages(playerName()), i = Math.max(0, Math.min(view.tour.i || 0, P.length - 1)), p = P[i], last = i === P.length - 1;
+    if (!view.tour || document.querySelector('#cosheets .cssheet, #prsheets .cssheet')) return; /* another sheet first (e.g. Share with Coach) – the tour waits */ var tk = view.tour.kind, tt = tk === 'tempo' || tk === 'coach', P = tk === 'coach' ? coachTourPages() : tk === 'tempo' ? tempoTourPages() : tourPages(playerName()), i = Math.max(0, Math.min(view.tour.i || 0, P.length - 1)), p = P[i], last = i === P.length - 1;
     var pic = p.html ? p.html : p.watch ? watchMockHTML(scoreOnly()) : '<img src="tour/' + p.img + '.webp" alt="" width="390" height="700">'; // v358: the tempo tour draws its pictures
-    document.body.insertAdjacentHTML('beforeend', '<div id="toursheet"><div class="csback tourback"></div><div class="cssheet tour' + (tt ? ' tt' : '') + '" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourh">' +
+    document.body.insertAdjacentHTML('beforeend', '<div id="toursheet"><div class="csback tourback"></div><div class="cssheet tour' + (tt ? ' tt' : '') + (tk === 'coach' ? ' ct' : '') + '" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourh">' +
       '<div class="tourpic' + (p.watch || p.dark ? ' watch' : '') + (p.wide ? ' wide' : '') + '">' + pic + '</div><div class="tourbody"><h3 id="tourh">' + esc(p.h) + '</h3>' +
-      (tt ? (p.list ? '<ul class="ttlist">' + p.list.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '') + (p.t || []).map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + (p.foot ? '<p class="ttfoot">' + esc(p.foot) + '</p>' : '') : p.steps ? '<ol class="toursteps">' + p.steps.map(function (s) { var a = s.split(' – '); return '<li><b>' + esc(a[0]) + '</b> ' + esc(a[1]) + '</li>'; }).join('') + '</ol>' : '<p>' + esc(p.t) + '</p>') +
+      (tt ? (p.list ? '<ul class="ttlist">' + p.list.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '') + (p.t || []).map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + (p.link ? '<p><a class="ttlink" id="tourlink" href="' + p.link[0] + '" target="_blank" rel="noopener">' + esc(p.link[1]) + ' ›</a></p>' : '') + (p.foot ? '<p class="ttfoot">' + esc(p.foot) + '</p>' : '') : p.steps ? '<ol class="toursteps">' + p.steps.map(function (s) { var a = s.split(' – '); return '<li><b>' + esc(a[0]) + '</b> ' + esc(a[1]) + '</li>'; }).join('') + '</ol>' : '<p>' + esc(p.t) + '</p>') +
       '<div class="tourdots" aria-label="Page ' + (i + 1) + ' of ' + P.length + '">' + P.map(function (x, k) { return '<i' + (k === i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
       '<div class="tourbtns">' + (last ? '<span></span>' : '<button class="tourskip" id="tourskip" data-act="tourskip">Skip</button>') +
       (i ? '<button class="tourprev" id="tourprev" data-act="tourstep" data-v="-1">Back</button>' : '') +
@@ -3497,6 +3519,7 @@
     h += '</div>';
     h += '<div class="card frost cshare" id="coachcard">' + (c ? '<p class="csp">Coach account: <b>' + esc(c.email || '') + '</b>' + (c.teamName ? '<br>' + esc(c.teamName) + ' · code <b>' + esc(c.code || '') + '</b>' : '') + '</p>' +
       '<div class="csrow"><button class="cspri" data-act="athletes" id="coathletes">Athletes</button><button class="cssec" data-act="copw" id="copw">Change password</button></div>' +
+      '<div class="csrow"><button class="txt cslink" data-act="cotour" id="cotour">How coach mode works</button><a class="txt cslink" href="' + COACH_GUIDE + '" target="_blank" rel="noopener" id="coguide">Coach guide ›</a></div>' +
       (view.coPw ? '<div class="csform"><input type="password" id="copwnew" placeholder="New password (6+ characters)" autocomplete="new-password"><button class="cspri" data-act="copwsave" id="copwsave">Save</button></div>' : '') +
       '<div class="csrow"><button class="txt cslink" data-act="coout" id="coout">Sign out</button>' + (view.coDel ? '<button class="cswarn" data-act="codelyes" id="codelyes">Delete account and team</button><button class="txt cslink" data-act="codelno">Cancel</button>' : '<button class="txt cslink" data-act="codel" id="codel">Delete coach account</button>') + '</div>'
       : '<p class="csp">Coach other golfers? See them all in one place.</p><button class="cssec" data-act="coopen" id="coopen">I\'m a coach</button>') + '</div>';
@@ -3554,9 +3577,10 @@
         (act === 'cosignup' ? SYNCX.coachSignUp(email, pw, nm, tm) : SYNCX.coachSignIn(email, pw)).then(function (c) {
           view.co = null; view.coFirst = false; CO.cache = {}; CO.loaded = false;
           if (!c.team) { toast('Signed in – no team yet'); view.screen = 'archive'; render(); return; }
-          view.screen = 'athletes'; render(); coPull(); }, function (e) { C0.busy = false; C0.err = authMsg(e); render(); }); return true; }
+          view.screen = 'athletes'; coachTourFirst(); render(); coPull(); }, function (e) { C0.busy = false; C0.err = authMsg(e); render(); }); return true; }
       case 'coforgot': { var em = val('coemail'), C1 = view.co; if (!em.trim()) { C1.err = 'Type your email first.'; render(); return true; }
         SYNCX.coachReset(em).then(function () { C1.err = null; C1.msg = 'Check your email for a link to set a new password.'; C1.email = em; render(); }, function (e) { C1.err = authMsg(e); render(); }); return true; }
+      case 'cotour': try { localStorage.setItem(COACH_TOUR, '1'); } catch (e) {} view.tour = { i: 0, kind: 'coach' }; render(); return true; // v366
       case 'copw': view.coPw = !view.coPw; render(); return true;
       case 'copwsave': SYNCX.coachPassword(val('copwnew')).then(function () { view.coPw = false; toast('Password changed'); render(); }, function (e) { toast(authMsg(e)); }); return true;
       case 'coout': exitAthlete(); SYNCX.coachSignOut(); CO.cache = {}; CO.loaded = false; view.screen = 'archive'; toast('Signed out'); render(); return true;

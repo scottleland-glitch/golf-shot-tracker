@@ -28,6 +28,7 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js'), FF = r
   async function phone(name, data) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await ctx.route('**/config.js*', r => r.fulfill({ contentType: 'application/javascript', body: conf }));
+    await ctx.addInitScript(() => { try { localStorage.setItem('golfsg.coachtour.v1', '1'); } catch (e) {} }); // v366: the coach tour has its own test (coach-tour-focused.js)
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(name + ': ' + e)); await p.goto('http://127.0.0.1:' + PORT + '/?x=' + now);
     await p.evaluate(({ name, data }) => { localStorage.setItem('golfsg.player.v1', name); localStorage.setItem('golfsg.nameasked.v1', '1'); if (data) { localStorage.setItem('golfsg.rounds.v1', JSON.stringify(data.R)); localStorage.setItem('golfsg.practice.v1', JSON.stringify(data.P)); localStorage.setItem('golfsg.mybench.v1', JSON.stringify({ [name]: 'd1w' })); } }, { name, data });
     await p.reload(); await p.waitForSelector('#home'); return p;
@@ -116,6 +117,7 @@ const ARC = require('/home/claude/golf-app/tests/fixtures/arcade-78.js'), FF = r
   // 6. v217: a brand-new phone – first screen "I play / I coach"
   async function fresh(path) { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await ctx.route('**/config.js*', r => r.fulfill({ contentType: 'application/javascript', body: conf }));
+    await ctx.addInitScript(() => { try { localStorage.setItem('golfsg.coachtour.v1', '1'); } catch (e) {} }); // v366: the coach tour has its own test (coach-tour-focused.js)
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push('fresh: ' + e)); await p.goto('http://127.0.0.1:' + PORT + (path || '/')); return p; }
   const nc = await fresh(); await nc.waitForSelector('#suwelcome'); assert.ok(await nc.$('#sucoach'), 'v305: I coach athletes on the setup Welcome');
   if (OUT) await nc.screenshot({ path: OUT + '/welcome.png' });
