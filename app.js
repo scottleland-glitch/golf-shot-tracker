@@ -1929,20 +1929,34 @@
   function payUsed() { return Math.max(payUsedHere(), PAY.kc || 0); }
   function payActive() { return !!(PAY.st && PAY.st.active); }
   function payKcSync() { var S = window.STROKEWISE_STORE, n = payUsedHere(); if (S && n > (PAY.kc || 0)) { PAY.kc = n; S.kcSet(PAY.KC, n).catch(function () {}); } }
+  // v361 (Scott, Dec 17 – TestFlight, iOS 27.2): StoreKit's check can come back empty for a subscription Apple just confirmed. An "inactive"
+  // answer never replaces an active status whose paid-through date is still ahead – unless StoreKit saw the purchase refunded (revoked).
+  function payMerge(e) { e = e || { active: false }; var cur = PAY.st;
+    if (!e.active && !e.revoked && cur && cur.active && cur.expires && cur.expires > Date.now()) return cur;
+    return e; }
+  var payBusyRefresh = null;
   function payRefresh() {
     var S = window.STROKEWISE_STORE; if (!S) return Promise.resolve();
+    if (payBusyRefresh) return payBusyRefresh; // v361: Settings, the paywall and coming back to the app can all ask at once – one check
     var redraw = function () { if (view.screen === 'paywall' || view.screen === 'archive' || view.screen === 'home' || view.screen === 'summary') render(); };
     S.products([PAY.ID]).then(function (l) { PAY.prod = (l || [])[0] || null; redraw(); }, function () {});
     S.kcGet(PAY.KC).then(function (v) { PAY.kc = Math.max(PAY.kc || 0, +v || 0); payKcSync(); redraw(); }, function () {});
-    return S.entitlement().then(function (e) { PAY.st = e || { active: false }; redraw(); }, function () {});
+    payBusyRefresh = S.entitlement().then(function (e) { payBusyRefresh = null; var was = payActive(); PAY.st = payMerge(e);
+      // subscribed outside the app (Settings › Subscriptions) while the paywall from Start round was open → start the round
+      if (!was && payActive() && view.screen === 'paywall' && view.payGo) { var c = view.payCourse; view.payCourse = null; view.payGo = false; toast('Subscribed – thank you!'); newRound(c || ''); return; }
+      redraw(); }, function () { payBusyRefresh = null; });
+    return payBusyRefresh;
   }
-  window.STROKEWISE_STORE_READY = function () { payRefresh(); try { window.STROKEWISE_STORE.onChange(function () { payRefresh(); }); } catch (e) {} };
+  window.STROKEWISE_STORE_READY = function () { payRefresh(); try { window.STROKEWISE_STORE.onChange(function () { payRefresh(); }); } catch (e) {}
+    // v361: check again whenever the app comes back to the foreground
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') payRefresh(); });
+    try { var CA = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (CA && CA.addListener) CA.addListener('resume', function () { payRefresh(); }); } catch (e) {} };
   if (window.STROKEWISE_STORE) window.STROKEWISE_STORE_READY();
   // + › Start round: free rounds left or subscribed → start; otherwise check with the App Store once more, then the subscription screen
   function payStart(course) {
     if (!payOn() || payActive()) { newRound(course); return; }
     payKcSync(); if (payUsed() < PAY.FREE) { newRound(course); return; }
-    payRefresh().then(function () { if (payActive()) newRound(course); else { view.payCourse = course; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); } });
+    payRefresh().then(function () { if (payActive()) newRound(course); else { view.payCourse = course; view.payGo = true; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); } });
   }
   // v309 (Scott): the counter where players see it – after a free round (Round stats) and on Home for the last 2 free rounds
   function payLeft() { return Math.max(0, PAY.FREE - payUsed()); }
@@ -1984,9 +1998,9 @@
   function payAct(act) {
     if (!/^pay/.test(act)) return false; var S = window.STROKEWISE_STORE;
     // v323: a finished purchase counts even if the App Store's list of active subscriptions hasn't caught up yet (it is checked again just after)
-    var done = function (r) { PAY.busy = false; if (r && (r.active || r.result === 'purchased')) { PAY.st = r.active ? r : { active: true }; if (!r.active) setTimeout(payRefresh, 3000); toast('Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen === 'paywall') newRound(c || ''); else render(); return true; } return false; };
-    if (act === 'payclose') { view.screen = 'home'; view.payCourse = null; render(); return true; }
-    if (act === 'payopen') { view.payCourse = ''; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); return true; }
+    var done = function (r) { PAY.busy = false; if (r && (r.active || r.result === 'purchased')) { PAY.st = r.active ? r : Object.assign({}, r, { active: true }); view.payGo = false; setTimeout(payRefresh, 3000); /* v361: purchase() now returns the paid-through date, which payMerge keeps */ toast('Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen === 'paywall') newRound(c || ''); else render(); return true; } return false; };
+    if (act === 'payclose') { view.screen = 'home'; view.payCourse = null; view.payGo = false; render(); return true; }
+    if (act === 'payopen') { view.payCourse = ''; view.payGo = false; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); payRefresh(); return true; } // v361: check on open
     if (act === 'paymanage') { window.open('https://apps.apple.com/account/subscriptions', '_blank'); return true; }
     if (!S) return true;
     if (act === 'paybuy') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
@@ -1995,8 +2009,8 @@
         PAY.err = res === 'pending' || res === 'cancelled' ? null : 'Apple didn\'t confirm the purchase. If you were charged, tap Restore Purchases.'; render(); },
         function (e) { PAY.busy = false; PAY.err = (e && e.message) || 'The purchase didn\'t go through. Nothing was charged.'; render(); }); return true; }
     if (act === 'payrestore') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
-      S.restore().then(function (r) { if (done(r)) return; PAY.st = r || { active: false }; if (view.screen === 'paywall') PAY.err = 'No active subscription on this Apple ID.'; else toast('No active subscription on this Apple ID'); render(); },
-        function (e) { PAY.busy = false; PAY.err = (e && e.message) || 'Couldn\'t reach the App Store. Try again.'; if (view.screen !== 'paywall') toast(PAY.err); render(); }); return true; }
+      S.restore().then(function (r) { if (done(r)) return; PAY.st = payMerge(r); if (payActive()) { render(); return; } if (view.screen === 'paywall') PAY.err = 'No active subscription on this Apple ID.'; else toast('No active subscription on this Apple ID'); render(); },
+        function (e) { PAY.busy = false; var m = e && e.message; PAY.err = !m || /SKInternalErrorDomain|SKErrorDomain|error \d+/i.test(m) ? 'Couldn\'t reach the App Store. Try again.' : m; if (view.screen !== 'paywall') toast(PAY.err); render(); }); return true; } // v361: native restore only fails when the check after it also found nothing
     return false;
   }
   // open the share sheet for a team code and look the coach up straight away
@@ -7252,7 +7266,7 @@
       case 'resume': exitAthlete(); view.from = null; view.holeFrom = null; view.roundId = localStorage.getItem(CUR); goHole(firstOpenHole(round()), true); return;
       case 'open': view.pdf = null; view.addr = null; view.send = null; view.mv = null; view.roundId = b.getAttribute('data-id'); view.from = view.screen === 'history' ? 'history' : null; view.screen = 'summary'; view.map = null; render(); window.scrollTo(0, 0); return;
       case 'home': view.screen = 'home'; view.from = null; view.hmenu = null; view.mgBack = null; view.inRound = false; view.exitAsk = false; break;
-      case 'archive': view.screen = 'archive'; view.hmenu = null; render(); window.scrollTo(0, 0); return;
+      case 'archive': view.screen = 'archive'; view.hmenu = null; render(); window.scrollTo(0, 0); if (payOn()) payRefresh(); return; // v361: Settings checks the subscription
       case 'plus': view.hmenu = view.hmenu === 'menu' ? null : 'menu'; render(); return;
       case 'hnav': view.hmenu = view.hmenu === 'nav' ? null : 'nav'; render(); return; // v191: ☰ – places to go
       case 'newform': view.hmenu = 'new'; render(); var ci = document.getElementById('course'); if (ci) ci.focus(); return;
@@ -7410,7 +7424,7 @@
       case 'tourgo': view.tour = { i: 0 }; render(); return;
       case 'tempotour': try { localStorage.setItem(TEMPO_TOUR, '1'); } catch (e) {} view.tour = { i: 0, kind: 'tempo' }; render(); return; // v358
       case 'setname': setName((document.getElementById('pname') || {}).value); if (view.setSub === 'name' && !view.editName) { view.setSub = null; render(); } return;
-      case 'setsub': view.setSub = v || null; view.editName = v === 'name'; view.notice = null; render(); window.scrollTo(0, 0); if (v === 'name') { var pi0 = document.getElementById('pname'); if (pi0) pi0.focus(); } return; // v315: a Settings detail page
+      case 'setsub': view.setSub = v || null; view.editName = v === 'name'; view.notice = null; render(); window.scrollTo(0, 0); if (v === 'pay' && payOn()) payRefresh(); if (v === 'name') { var pi0 = document.getElementById('pname'); if (pi0) pi0.focus(); } return; // v315: a Settings detail page
       case 'editname': if (view.screen === 'archive') view.setSub = 'name'; view.editName = true; render(); var pi = document.getElementById('pname'); if (pi) pi.focus(); return;
       case 'cancelname': view.editName = false; view.needName = null; if (view.setSub === 'name') view.setSub = null; render(); return;
       case 'histplayer': view.histPlayer = v || null; render(); return;
@@ -8021,7 +8035,7 @@
     document.addEventListener('touchend', function (e) { if (sx == null || view.replay == null || view.rpGreen) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return; var b = document.querySelector('#replayview .rpnav button[data-act="rphole"]' + (dx < 0 ? ':last-of-type' : ':first-of-type'));
       if (b && !b.disabled) b.click(); }, { passive: true }); })();
-  window.__golf = { view: function () { return view; }, render: function () { render(); }, backTarget: function () { var t = backTarget(); return t && t !== 'home' ? (t.getAttribute('data-act') || t.className) : t; }, card: function () { return view.card; }, statsData: function () { return statsData(); }, statsRound: function (id, bl) { return statsRound(rounds.filter(function (r) { return r.id === id; })[0], bl || ''); }, scorecardHTML: function () { var r = round(); return r ? scorecardHTML(r, SG.summarize(r, blOf(r))) : ''; }, d1Bench: d1Bench, proxBench: proxBench, PROX_BENCH: PROX_BENCH, proxZoomFt: proxZoomFt, proxSVG: proxSVG, csvFor: csvFor, rounds: function () { return rounds; },
+  window.__golf = { pay: function () { return PAY; }, payRefresh: function () { return payRefresh(); }, view: function () { return view; }, render: function () { render(); }, backTarget: function () { var t = backTarget(); return t && t !== 'home' ? (t.getAttribute('data-act') || t.className) : t; }, card: function () { return view.card; }, statsData: function () { return statsData(); }, statsRound: function (id, bl) { return statsRound(rounds.filter(function (r) { return r.id === id; })[0], bl || ''); }, scorecardHTML: function () { var r = round(); return r ? scorecardHTML(r, SG.summarize(r, blOf(r))) : ''; }, d1Bench: d1Bench, proxBench: proxBench, PROX_BENCH: PROX_BENCH, proxZoomFt: proxZoomFt, proxSVG: proxSVG, csvFor: csvFor, rounds: function () { return rounds; },
     syncSnap: syncSnap,
     enterAthlete: function (A) { CO.cache[A.uid] = A; CO.loaded = true; enterAthlete(A.uid); if (!view.screen || view.screen === 'home' || view.screen === 'athletes') view.screen = 'mygame'; render(); },
     exitAthlete: function () { exitAthlete(); render(); } };
