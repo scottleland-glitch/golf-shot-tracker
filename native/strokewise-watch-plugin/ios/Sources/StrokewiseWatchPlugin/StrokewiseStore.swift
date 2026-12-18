@@ -1,4 +1,4 @@
-// StrokeWise v309 – the subscription (StoreKit 2, no server) and a Keychain counter for the free rounds.
+// StrokeWise v309 (v361: subscription check fallbacks + Keychain paid-through date) – the subscription (StoreKit 2, no server) and a Keychain counter for the free rounds.
 // The web app asks through the plugin (StrokewiseWatchPlugin: store* / keychain*), wrapped as window.STROKEWISE_STORE in native/native.js.
 // StoreKit 2 checks Apple's signed transactions on the phone, works offline, and restores on a new iPhone with the same Apple ID.
 // Only on when the build turns it on (Info.plist StrokewisePaywall = true, set by native/ios-setup.sh with STROKEWISE_PAYWALL=1).
@@ -10,6 +10,10 @@ import UIKit
 final class StrokewiseStore {
     static let shared = StrokewiseStore()
     static var enabled: Bool { (Bundle.main.object(forInfoDictionaryKey: "StrokewisePaywall") as? Bool) == true }
+    static let monthlyID = "com.strokewise.app.monthly"
+    /// v361: the paid-through date (ms since 1970) of the last verified subscription transaction, kept in the Keychain so an empty
+    /// StoreKit check (seen on TestFlight, iOS 27.2: currentEntitlements empty right after a verified purchase) can't drop a paying user to free.
+    static let expiryKey = "subscriptionExpiresMs"
     var onChange: (() -> Void)?
     private var updates: Task<Void, Never>?
 
@@ -18,7 +22,10 @@ final class StrokewiseStore {
         guard updates == nil else { return }
         updates = Task.detached { [weak self] in
             for await result in Transaction.updates {
-                if case .verified(let t) = result { await t.finish() }
+                if case .verified(let t) = result {
+                    await t.finish()
+                    if t.productID == StrokewiseStore.monthlyID { if t.revocationDate != nil { StrokewiseStore.clearExpiry() } else if let e = t.expirationDate { StrokewiseStore.saveExpiry(e) } } // v361
+                }
                 await MainActor.run { self?.onChange?() }
             }
         }
@@ -44,7 +51,12 @@ final class StrokewiseStore {
         switch r {
         case .success(let v):
             switch v {
-            case .verified(let t): await t.finish(); var o = await entitlement(); o["result"] = "purchased"; return o
+            case .verified(let t):
+                // v361: answer from the verified transaction itself – don't ask currentEntitlements, which can still be empty here
+                await t.finish()
+                var o: [String: Any] = ["result": "purchased", "active": t.revocationDate == nil, "productId": t.productID]
+                if let e = t.expirationDate { o["expires"] = e.timeIntervalSince1970 * 1000; o["active"] = t.revocationDate == nil && e > Date(); Self.saveExpiry(e) }
+                return o
             case .unverified: return ["result": "unverified", "active": false]
             }
         case .userCancelled: return ["result": "cancelled", "active": false]
@@ -54,21 +66,65 @@ final class StrokewiseStore {
     }
 
     /// The active auto-renewing subscription, if any (verified by StoreKit; refunded / revoked ones don't count).
+    /// v361: 1) Transaction.currentEntitlements; 2) if that is empty, the product's subscription status and Transaction.latest(for:);
+    /// 3) if both find nothing, the paid-through date saved in the Keychain, until that date. A revoked (refunded) transaction clears it.
     func entitlement() async -> [String: Any] {
+        let now = Date()
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.productType == .autoRenewable, t.revocationDate == nil else { continue }
-            var o: [String: Any] = ["active": true, "productId": t.productID]
-            if let e = t.expirationDate { o["expires"] = e.timeIntervalSince1970 * 1000 }
-            return o
+            if let e = t.expirationDate, e <= now { continue }
+            return Self.active(t.productID, t.expirationDate, source: "entitlements")
+        }
+        var revoked = false
+        // 2a) the subscription group's status: each status carries its own signed transaction and renewal state
+        if let p = try? await Product.products(for: [Self.monthlyID]).first, let statuses = try? await p.subscription?.status {
+            let ok: [Product.SubscriptionInfo.RenewalState] = [.subscribed, .inGracePeriod, .inBillingRetryPeriod]
+            for st in statuses {
+                guard case .verified(let t) = st.transaction else { continue }
+                if t.revocationDate != nil { revoked = true; continue }
+                guard ok.contains(st.state) else { continue }
+                var exp = t.expirationDate
+                // in the grace period Apple keeps access open past the transaction's date, until the grace period ends
+                if st.state == .inGracePeriod, case .verified(let ri) = st.renewalInfo, let g = ri.gracePeriodExpirationDate { exp = max(exp ?? g, g) }
+                if let e = exp, e > now { return Self.active(t.productID, e, source: "status") }
+            }
+        }
+        // 2b) the latest transaction for the product
+        if let r = await Transaction.latest(for: Self.monthlyID), case .verified(let t) = r {
+            if t.revocationDate != nil { revoked = true }
+            else if let e = t.expirationDate, e > now { return Self.active(t.productID, e, source: "latest") }
+        }
+        if revoked { Self.clearExpiry(); return ["active": false, "revoked": true] }
+        // 3) the Keychain: paid through a date we saw on a verified transaction
+        if let ms = Double(StrokewiseKeychain.get(Self.expiryKey) ?? ""), ms > now.timeIntervalSince1970 * 1000 {
+            return ["active": true, "productId": Self.monthlyID, "expires": ms, "source": "keychain"]
         }
         return ["active": false]
     }
 
     /// Restore Purchases (Apple requires the button): ask the App Store to sync, then check again.
+    /// v361: AppStore.sync() can throw (SKInternalErrorDomain 14 on TestFlight) – still run the check, and only fail if it finds nothing.
     func restore() async throws -> [String: Any] {
-        try await AppStore.sync()
-        return await entitlement()
+        var syncError: Error?
+        do { try await AppStore.sync() } catch { syncError = error }
+        let o = await entitlement()
+        if (o["active"] as? Bool) == true { return o }
+        if let e = syncError { throw e }
+        return o
     }
+
+    private static func active(_ productId: String, _ exp: Date?, source: String) -> [String: Any] {
+        var o: [String: Any] = ["active": true, "productId": productId, "source": source]
+        if let e = exp { o["expires"] = e.timeIntervalSince1970 * 1000; saveExpiry(e) }
+        return o
+    }
+    /// Only ever moves the saved date later (a renewal); a refund clears it.
+    static func saveExpiry(_ e: Date) {
+        let ms = e.timeIntervalSince1970 * 1000
+        if let old = Double(StrokewiseKeychain.get(expiryKey) ?? ""), old >= ms { return }
+        StrokewiseKeychain.set(expiryKey, String(Int64(ms)))
+    }
+    static func clearExpiry() { StrokewiseKeychain.set(expiryKey, "0") }
 
     private static func unit(_ u: Product.SubscriptionPeriod.Unit) -> String {
         switch u { case .day: return "day"; case .week: return "week"; case .month: return "month"; case .year: return "year"; @unknown default: return "month" }
