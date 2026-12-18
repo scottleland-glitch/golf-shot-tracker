@@ -3953,7 +3953,12 @@
   // v293 (Scott): club quick keys – the bag club whose carry is closest to the distance (Driver off the tee on a par 4 / 5), with the club either
   // side of it (club up / club down); More ▾ has the rest of the bag. The likely club is filled in for you (row.clubAuto) and follows the
   // distance until you tap a club yourself. No carries in the bag → the plain club list, as before.
+  // v364 (Scott): tournament rounds – no My Bag distances during the round (Rules of Golf 4.3: no club advice or condition-adjusted
+  // yardages from a device in competition). No carries on the club keys or the picker, no "your number" club filled in from the
+  // distance, and the watch gets club names only (so it suggests nothing and predicts no distance left from a carry).
+  function noBagYds(r) { r = r || round(); return !!(r && r.play === 'tournament'); }
   function clubPlan(h, k, row) {
+    if (noBagYds()) return null;
     var b = bag(), L = BAG.pickerClubs(b).filter(function (c) { return c.carry > 0 && !/^putter$/i.test(c.code); }); if (L.length < 3) return null;
     var cy = function (c) { return b.useCond ? (BAG.clubCarry(c, b) || c.carry) : c.carry; }, d = +row.dist, tee = k === 0, par = Number(h.par) || 4, i;
     var drv = L.map(function (c) { return /^driver$/i.test(c.code); }).indexOf(true);
@@ -3979,7 +3984,7 @@
       '<option value="" disabled' + (inQ ? ' selected' : '') + '>More…</option>' + rest.map(function (c) { return '<option value="' + esc(c.code) + '"' + (row.club === c.code ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select></span></div>';
   }
   function clubChoices(cur) {
-    var b = bag(), L = BAG.pickerClubs(b), out = L.length ? L.map(function (c) { var a = b.useCond && c.carry ? BAG.clubCarry(c, b) : null;
+    var b = bag(), off = noBagYds(), L = BAG.pickerClubs(b), out = L.length ? L.map(function (c) { var a = !off && b.useCond && c.carry ? BAG.clubCarry(c, b) : null;
       return { code: c.code, label: c.code + (a ? ' · ' + Math.round(a) : '') }; }) : SG.CLUBS.map(function (c) { return { code: c, label: c }; });
     if (cur && !out.some(function (x) { return x.code === cur; })) out.push({ code: cur, label: cur });
     if (!out.some(function (x) { return /^putter$/i.test(x.code); })) out.push({ code: 'Putter', label: 'Putter' }); // v181 (Scott): putting from off the green – the fringe, a tight fairway
@@ -4039,7 +4044,7 @@
       '<div class="bcslide"><div class="bclbl"><span>Elevation</span><b id="bagelevv">' + fmtFt(b.cond.elev) + '</b></div><input type="range" id="bagelev" min="0" max="9000" step="100" value="' + b.cond.elev + '" aria-label="Elevation in feet"><div class="bcends"><span>Sea level</span><span>9,000 ft</span></div></div>' +
       '<div class="bcslide"><div class="bclbl"><span>Temperature</span><b id="bagtempv">' + Math.round(b.cond.temp) + '°F</b></div><input type="range" id="bagtemp" min="30" max="110" step="1" value="' + b.cond.temp + '" aria-label="Temperature in °F"><div class="bcends"><span>30°F</span><span>110°F</span></div></div>';
     if (co) h += '<div class="bcrow"><button class="frostchip bcreset" id="bagreset" data-act="bagact" data-v="reset"' + (same ? ' disabled' : '') + '>↺ Back to my baseline</button></div>' +
-      '<label class="bcuse"><input type="checkbox" id="baguse"' + (b.useCond ? ' checked' : '') + '> Show these carries in the club picker during a round</label>' +
+      '<label class="bcuse"><input type="checkbox" id="baguse"' + (b.useCond ? ' checked' : '') + '> Show these carries in the club picker during a round</label><p class="bchint">Tournament rounds never show My Bag distances.</p>' +
       '<p class="bcnote">Estimates from air density: thinner (higher) or warmer air means less drag and lift, so the ball carries a bit farther. Wind, humidity, ball temperature and firm or soft ground are not included.</p></div></div>';
     if (co && view.bagDaHelp) h += daHelpHTML();
     h += '<div class="bagsort" role="group" aria-label="Sort clubs"><button class="frostchip' + (b.sort === 'club' ? ' sel' : '') + '" data-act="bagact" data-v="sortclub">By club</button><button class="frostchip' + (b.sort === 'carry' ? ' sel' : '') + '" data-act="bagact" data-v="sortcarry">By carry</button></div>';
@@ -7260,8 +7265,8 @@
       case 'livestop': if (!live || !r || !confirm('Stop sharing? The link will stop showing this round.')) return; live.stop(r.id); view.liveCard = false; toast('Sharing stopped'); render(); return;
       case 'plweek': { var sc0 = document.getElementById('plscroll'), sl = sc0 ? sc0.scrollLeft : null; view.plWeek = +v; render(); var sc1 = document.getElementById('plscroll'); if (sc1 && sl != null) sc1.scrollLeft = sl; return; } // v184
       case 'plbench': try { localStorage.setItem('golfsg.plbench.v1', plBenchOn() ? '0' : '1'); } catch (e) {} render(); return;
-      case 'newplay': view.newPlay = v; [].forEach.call(document.querySelectorAll('[data-act="newplay"]'), function (x) { var on = x.getAttribute('data-v') === v; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on); }); return; // no re-render: keeps a typed course name
-      case 'rplay': { var rp = round(); if (rp) { rp.play = v; save(); toast(v === 'tournament' ? 'Tagged as a tournament round' : 'Tagged as a practice round'); render(); } return; }
+      case 'newplay': view.newPlay = v; if (v === 'tournament') toast('Tournament round: My Bag distances are off for this round'); [].forEach.call(document.querySelectorAll('[data-act="newplay"]'), function (x) { var on = x.getAttribute('data-v') === v; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on); }); return; // no re-render: keeps a typed course name
+      case 'rplay': { var rp = round(); if (rp) { rp.play = v; save(); toast(v === 'tournament' ? 'Tagged as a tournament round – My Bag distances are off' : 'Tagged as a practice round'); render(); } return; }
       case 'new': exitAthlete(); view.from = null; view.holeFrom = null; view.hmenu = null; view.newBl = null; payStart(((document.getElementById('course') || {}).value || '').trim()); return; /* v309: 5 free rounds, then the subscription */ // v295: your own round – never inside an athlete's view
       case 'resume': exitAthlete(); view.from = null; view.holeFrom = null; view.roundId = localStorage.getItem(CUR); goHole(firstOpenHole(round()), true); return;
       case 'open': view.pdf = null; view.addr = null; view.send = null; view.mv = null; view.roundId = b.getAttribute('data-id'); view.from = view.screen === 'history' ? 'history' : null; view.screen = 'summary'; view.map = null; render(); window.scrollTo(0, 0); return;
@@ -7910,8 +7915,8 @@
     rounds: function () { return rounds; },
     current: function () { return localStorage.getItem(CUR); },
     // v253: the clubs for the watch's club list, longest first, with the carry for today's conditions when My Bag has one
-    clubs: function () { var b = bag(), L = BAG.pickerClubs(b);
-      return L.length ? L.map(function (c) { var y = c.carry > 0 ? (b.useCond ? BAG.clubCarry(c, b) : c.carry) : null; return y ? { c: c.code, y: Math.round(y) } : { c: c.code }; }) : SG.CLUBS.filter(function (c) { return !/^putter$/i.test(c); }).map(function (c) { return { c: c }; }); },
+    clubs: function (r) { var b = bag(), L = BAG.pickerClubs(b), off = noBagYds(r || rounds.filter(function (x) { return x.id === localStorage.getItem(CUR); })[0]); // v364: tournament – names only
+      return L.length ? L.map(function (c) { var y = !off && c.carry > 0 ? (b.useCond ? BAG.clubCarry(c, b) : c.carry) : null; return y ? { c: c.code, y: Math.round(y) } : { c: c.code }; }) : SG.CLUBS.filter(function (c) { return !/^putter$/i.test(c); }).map(function (c) { return { c: c }; }); },
     // v281 (Scott): practice drills on the watch – today's assigned drills (the Practice next list) and the whole library at each drill's level.
     // null when the practice plan is off for this player (the watch then shows no Practice button).
     practice: function () { return null; }, // v312 (Scott): the watch's Practice is the timer now (ptimer) – no drill lists or sessions
