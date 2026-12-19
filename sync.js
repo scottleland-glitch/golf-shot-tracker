@@ -133,12 +133,23 @@
       o = o || {}; var M = S.me; if (!M) return Promise.reject(err('noaccount', 'Not signed in'));
       var acc = M.acc, k = lc(M.player), L = S.links[k], res = { revoked: !appleCode ? null : false }, done = function () { delete S.me; if (L) delete S.links[k]; persist(); return res; };
       var hdr = { 'Content-Type': 'application/json' }; if (o.iosBundle) hdr['X-Ios-Bundle-Identifier'] = o.iosBundle;
-      return token(acc).then(function (t) { return appleCode ? call(AUTH2 + '/accounts:revokeToken?key=' + encodeURIComponent(KEYP), { method: 'POST', headers: hdr,
+      // v368: Firebase refuses accounts:delete when the sign-in is more than 5 minutes old (CREDENTIAL_TOO_OLD_LOGIN_AGAIN) – a refreshed
+      // token keeps the old sign-in time. With the fresh Apple confirmation from the Delete account tap (o.idToken + o.nonce), sign in to
+      // Firebase again first, so the token used below is seconds old. It must be the same account, or nothing is deleted.
+      var nonce = o.nonce || o.rawNonce;
+      var fresh = o.idToken ? post('accounts:signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(o.idToken) + '&providerId=apple.com' + (nonce ? '&nonce=' + encodeURIComponent(nonce) : ''),
+          requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true }).then(function (j) {
+          if ((j.localId || j.user_id) !== acc.uid) throw err('otheraccount', 'That Apple ID isn\'t the one signed in here – nothing was deleted. Sign in with the same Apple ID and try again.');
+          fromAuth(j, acc); persist(); })
+        : Promise.resolve();
+      return fresh.then(function () { return token(acc); }).then(function (t) { return appleCode ? call(AUTH2 + '/accounts:revokeToken?key=' + encodeURIComponent(KEYP), { method: 'POST', headers: hdr,
           body: JSON.stringify({ idToken: t, providerId: 'apple.com', tokenType: 'CODE', token: appleCode }) })
           .then(function () { res.revoked = true; }, function (e) { if (e && e.code === 'offline') throw e; res.revokeError = e && e.message; }) : null; })
         .then(function () { return db(acc, 'data/' + acc.uid, 'DELETE'); })
         .then(function () { return L && L.team ? db(acc, 'teams/' + fkey(L.team) + '/members/' + acc.uid, 'DELETE').catch(function () {}) : null; })
-        .then(function () { return token(acc).then(function (t) { return post('accounts:delete', { idToken: t }); }); })
+        .then(function () { return token(acc).then(function (t) { return post('accounts:delete', { idToken: t }); }).catch(function (e) {
+          // v368: never show Firebase's raw code
+          if (/CREDENTIAL_TOO_OLD/.test(String(e && e.message))) throw err('tooold', 'Please sign out, sign back in, and try deleting again.'); throw e; }); })
         .then(done);
     };
     api.check = function (player) {

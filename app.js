@@ -1906,8 +1906,10 @@
     if (act === 'acctdelno') { view.acct = {}; render(); return true; }
     if (act === 'acctdelyes') { var M = SYNCX.me(), who = playerName(); A.busy = true; A.err = null; render();
       // Apple: a fresh authorization code to revoke the token (Apple requires the revoke when an account is deleted)
-      var code = M && M.provider === 'apple' && AUTHX.apple() ? AUTHX.credential().then(function (c) { return c.code || c.authorizationCode; }) : Promise.resolve(null);
-      code.then(function (c) { if (M && M.provider === 'apple' && !c) throw new Error('Apple didn\'t confirm – try again.'); return SYNCX.deleteAccount(c, { iosBundle: window.STROKEWISE_AUTH && window.STROKEWISE_AUTH.bundleId }); })
+      // v368: the same fresh Apple confirmation also gives Firebase a fresh sign-in (idToken + nonce), so the delete isn't refused as an old login
+      var cred = M && M.provider === 'apple' && AUTHX.apple() ? AUTHX.credential() : Promise.resolve(null);
+      cred.then(function (a) { var c = a && (a.code || a.authorizationCode); if (M && M.provider === 'apple' && !c) throw new Error('Apple didn\'t confirm – try again.');
+        return SYNCX.deleteAccount(c || null, { iosBundle: window.STROKEWISE_AUTH && window.STROKEWISE_AUTH.bundleId, idToken: a && a.idToken, nonce: a && (a.rawNonce || a.nonce) }); })
         .then(function (r) { eraseLocalPlayer(who); view.acct = null; view.setup = null; view.screen = 'home';
           // v308: Apple refused the revoke – the account is gone; tell the player how to remove Strokewise from their Apple ID themselves
           if (r && r.revoked === false) alert('Account deleted. To also remove Strokewise from your Apple ID, open Settings › your name › Sign in with Apple › Strokewise › Stop Using.'); else toast('Account deleted'); render(); window.scrollTo(0, 0); },
