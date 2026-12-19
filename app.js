@@ -1919,7 +1919,7 @@
     return false;
   }
   // v305/v309: full-screen pages (setup, subscription) – no tab bar, page bar or leftover sheets
-  function bareScreen() { ['cosheets', 'prsheets', 'toursheet', 'tabbar', 'pagebar'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); }); document.body.classList.remove('hastab', 'hasrbar'); }
+  function bareScreen() { ['cosheets', 'prsheets', 'toursheet', 'tabbar', 'pagebar'].forEach(function (id) { var o = document.getElementById(id); if (o) o.remove(); }); document.body.classList.remove('hastab', 'hasrbar', 'onhome', 'noscroll'); } // v369 (Scott): the paywall opened from Home › Start round kept Home's scroll lock (body.onhome) – it wouldn't scroll
   // ---------- v309 (Scott): the subscription, $2.99 a month (iPhone app only; StoreKit 2 through native/native.js) ----------
   // v367 (Scott, Dec 18): a 1-month free trial in place of the 5 free rounds. The trial is Apple's introductory offer, set in App Store Connect:
   // Apple decides who can still have it (once per Apple ID), shows it on the purchase sheet, and charges $2.99 when it ends unless cancelled.

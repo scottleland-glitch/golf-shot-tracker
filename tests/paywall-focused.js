@@ -30,6 +30,10 @@ const nine = () => { const r = Object.assign(ARC.round(), { id: 'n9', player: 'S
     assert.match(await p.textContent('#paywall .sufine'), /When it ends, \$2\.99 is charged to your Apple ID unless you cancel at least 24 hours before the trial ends/);
     assert.ok(await p.$('#paywall a[href="terms.html"]') && await p.$('#paywall a[href="privacy.html"]')); assert.match(await p.textContent('#paywall'), /Restore Purchases/);
     assert.doesNotMatch(await p.textContent('#paywall'), /free round/i);
+    // v369 (Scott): opened from Home › Start round, the paywall scrolls (Home's scroll lock used to stay on)
+    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.body).overflowY), 'visible', 'body not locked');
+    await p.evaluate(() => window.scrollTo(0, 10000)); assert.ok(await p.evaluate(() => window.scrollY) > 0, 'the paywall scrolls');
+    await p.evaluate(() => window.scrollTo(0, 0)); ok('paywall from Start round scrolls');
     if (OUT) await p.screenshot({ path: OUT + '/pay-trial.png' });
     await p.click('#payclose'); await p.waitForSelector('#home'); assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('golfsg.rounds.v1')).length), 0, 'nothing started');
     ok('new player: Start round → "Try Strokewise free", free for 1 month then $2.99, trial terms, Terms + Privacy, Restore; ‹ Home starts nothing');
