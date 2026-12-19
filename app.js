@@ -1888,6 +1888,7 @@
       '<button class="suapple acctapple" data-act="acctin" id="acctin"' + (A.busy ? ' disabled' : '') + '>Continue with Apple</button></div>';
     h += '<p class="csp" id="acctwho">Signed in with Apple</p><p class="csmuted">' + (M.email ? esc(M.email) + ' · ' : '') + 'your rounds, tests and practice are backed up to your account.</p>';
     if (A.del) return h + '<div class="acctdel" id="acctdelask" role="alertdialog" aria-labelledby="acctdelh"><p class="csp" id="acctdelh"><b>Delete your account?</b></p><p class="csmuted">This deletes your account and everything saved to it, signs Strokewise out of your Apple ID, and erases this player\'s rounds, tests, practice and baseline from this iPhone. It can\'t be undone.</p>' +
+      (payOn() ? '<p class="csmuted" id="acctdelsub"><b>Deleting your account doesn\'t cancel your subscription.</b> Cancel it in Settings › Subscription › Manage.</p>' : '') + // v370 (Scott, Dec 19): billing is Apple's, not the account's
       (A.err ? '<p class="notice bad" id="acctdelerr">' + esc(A.err) + '</p>' : '') + '<div class="csrow"><button class="cswarn" data-act="acctdelyes" id="acctdelyes"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? 'Deleting…' : 'Delete account') + '</button><button class="cssec" data-act="acctdelno">Cancel</button></div></div></div>';
     return h + '<div class="csrow"><button class="txt cslink" data-act="acctout" id="acctout">Sign out</button><button class="txt cslink acctdellink" data-act="acctdel" id="acctdel">Delete account</button></div></div>';
   }
@@ -1990,7 +1991,9 @@
     var done = function (r) { PAY.busy = false; if (r && (r.active || r.result === 'purchased')) { PAY.st = r.active ? r : Object.assign({}, r, { active: true }); view.payGo = false; setTimeout(payRefresh, 3000); /* v361: purchase() now returns the paid-through date, which payMerge keeps */ toast(r && r.trial ? 'Your free month has started' : 'Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen === 'paywall') newRound(c || ''); else render(); return true; } return false; };
     if (act === 'payclose') { view.screen = 'home'; view.payCourse = null; view.payGo = false; render(); return true; }
     if (act === 'payopen') { view.payCourse = ''; view.payGo = false; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); payRefresh(); return true; } // v361: check on open
-    if (act === 'paymanage') { window.open('https://apps.apple.com/account/subscriptions', '_blank'); return true; }
+    // v370 (Scott, Dec 19): Apple's in-app sheet (lists TestFlight subscriptions too, with Cancel); the web page only if the sheet isn't there
+    if (act === 'paymanage') { var openWeb = function () { window.open('https://apps.apple.com/account/subscriptions', '_blank'); };
+      if (S && S.manage) { S.manage().then(function () { payRefresh(); }, openWeb); } else openWeb(); return true; }
     if (!S) return true;
     if (act === 'paybuy') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
       S.purchase(PAY.ID).then(function (r) { if (done(r)) return; var res = r && r.result; // v323: never come back to the screen without a word
@@ -3605,7 +3608,7 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState !== 'visible') { syncLeave(); return; } syncDirty(1000); if (coachOn() && (view.screen === 'athletes' || CO.view)) coPull(true); });
   }
   // v315 (Scott): Settings – tight, precise: one 44-pt row per setting (like the iPhone's Settings), small section labels, values on the
-  // right; Baseline, Coach, Subscription and the Apple account open on their own page. Courses left Settings (they save as you play).
+  // right; Baseline, Coach, Subscription and the Strokewise account (v370: was "Apple account") open on their own page. Courses left Settings (they save as you play).
   function setRow(label, value, act, o) { o = o || {};
     var inner = '<span class="srl">' + label + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</span>' + (value != null && value !== '' ? '<span class="srv">' + value + '</span>' : '') + (o.noChev ? '' : '<span class="src" aria-hidden="true">›</span>');
     if (o.label) return '<label class="srow' + (o.cls ? ' ' + o.cls : '') + '" for="' + o.label + '"' + (o.id ? ' id="' + o.id + '"' : '') + '>' + inner + '</label>';
@@ -3663,7 +3666,7 @@
     var sub = view.setSub, top = function (t, back) { return '<div class="settop topbar"><button class="setback" data-act="' + back + '" id="setbackbtn">‹ ' + (back === 'home' ? 'Home' : 'Settings') + '</button></div><h1 class="settitle">' + t + '</h1>'; };
     if (sub) { // a detail page: the card as it was, in the new frame
       var body = sub === 'name' ? playerHTML() : sub === 'baseline' ? baselineCardHTML() : sub === 'coach' ? coachCardHTML().replace(/^<h2>[^<]*<\/h2>/, '') : sub === 'pay' ? payCardHTML().replace(/^<h2>[^<]*<\/h2>/, '') : sub === 'acct' ? accountCardHTML().replace(/^<h2>[^<]*<\/h2>/, '') : '';
-      var T = { name: 'Name', baseline: 'Baseline', coach: 'Coach', pay: 'Subscription', acct: 'Apple account' }[sub] || '';
+      var T = { name: 'Name', baseline: 'Baseline', coach: 'Coach', pay: 'Subscription', acct: 'Strokewise account' }[sub] || '';
       return '<div class="setpage setsub" id="setsub-' + sub + '">' + top(T, 'setsub') + (view.notice ? '<p class="notice ' + (view.notice.bad ? 'bad' : 'good') + '" role="status">' + esc(view.notice.text) + '</p>' : '') + '<div class="setcard">' + body + '</div></div>';
     }
     var h = '<div class="setpage archivepage" id="setpage">' + top('Settings', 'home');
@@ -3684,7 +3687,7 @@
     var M = syncOn() && typeof SYNCX !== 'undefined' ? SYNCX.me() : null, L = syncOn() && who ? SYNCX.link(who) : null;
     h += setGrp('Account', [payOn() ? setRow('Subscription', payStatus(), 'setsub', { v: 'pay', id: 'setpay' }) : '',
       syncOn() ? setRow('Coach', L && L.team ? 'Sharing' : 'Not sharing', 'setsub', { v: 'coach', id: 'setcoach' }) : '',
-      accountCardHTML() ? setRow('Apple account', M ? 'Signed in' : 'Not signed in', 'setsub', { v: 'acct', id: 'setacct' }) : '']);
+      accountCardHTML() ? setRow('Strokewise account', M ? 'Signed in with Apple' : 'Not signed in', 'setsub', { v: 'acct', id: 'setacct' }) : '']);
     var nC = courses().length, any = rounds.length || nC || bag().clubs.length || WEDGES.count(wedges());
     h += setGrp('Data', [setRow('Back up rounds', '', 'backup', { id: 'setbackup', dis: !any, sub: 'Rounds, courses, My Bag and Wedges in one file' }),
       setRow('Restore from backup', '', '', { label: 'restorefile', id: 'setrestore' }) + '<input type="file" id="restorefile" accept=".json,application/json" hidden>',

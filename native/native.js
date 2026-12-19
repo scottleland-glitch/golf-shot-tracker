@@ -27,7 +27,7 @@
   // window.STROKEWISE_STORE: products(ids), purchase(id), entitlement(), restore(), kcGet(key), kcSet(key, value), onChange(fn).
   if (W && W.storeAvailable) { try { W.storeAvailable().then(function (r) { if (!r || !r.available) return;
     window.STROKEWISE_STORE = { products: function (ids) { return W.storeProducts({ ids: ids }).then(function (o) { return (o && o.products) || []; }); },
-      purchase: function (id) { return W.storePurchase({ id: id }); }, entitlement: function () { return W.storeEntitlement(); }, restore: function () { return W.storeRestore(); },
+      purchase: function (id) { return W.storePurchase({ id: id }); }, entitlement: function () { return W.storeEntitlement(); }, restore: function () { return W.storeRestore(); }, manage: function () { return W.storeManage(); }, /* v370 Apple's Manage / Cancel sheet */
       kcGet: function (k) { return W.keychainGet({ key: k }).then(function (o) { return o && o.value != null ? o.value : null; }); }, kcSet: function (k, v) { return W.keychainSet({ key: k, value: String(v) }); },
       onChange: function (fn) { try { W.addListener('storeChange', fn); } catch (e) {} } };
     if (typeof window.STROKEWISE_STORE_READY === 'function') window.STROKEWISE_STORE_READY(); }, function () {}); } catch (e) {} }

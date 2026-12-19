@@ -17,7 +17,7 @@ const done18 = (i) => Object.assign(ARC.round(), { id: 'f' + i, player: 'Sam', d
       window.STROKEWISE_STORE = { products: (ids) => Promise.resolve([{ id: ids[0], displayPrice: '$2.99', displayName: 'Strokewise Monthly', unit: 'month', count: 1 }]),
         purchase: () => Promise.resolve({ result: 'purchased', active: true, productId: 'com.strokewise.app.monthly', expires: Date.now() + 864e5 }),
         entitlement: () => { window.__ent++; return Promise.resolve(Object.assign({}, window.__entAnswer)); },
-        restore: () => window.__restoreThrows ? Promise.reject(new Error('The operation couldn’t be completed. (SKInternalErrorDomain error 14.)')) : Promise.resolve(Object.assign({}, window.__entAnswer)),
+        manage: () => { window.__manage = (window.__manage || 0) + 1; return Promise.resolve({}); }, restore: () => window.__restoreThrows ? Promise.reject(new Error('The operation couldn’t be completed. (SKInternalErrorDomain error 14.)')) : Promise.resolve(Object.assign({}, window.__entAnswer)),
         kcGet: (key) => Promise.resolve(k[key] != null ? String(k[key]) : null), kcSet: (key, v) => { k[key] = v; return Promise.resolve({ ok: true }); }, onChange: () => {} }; });
     const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(String(e))); p.on('dialog', (d) => d.accept());
     await p.goto('http://127.0.0.1:' + PORT + '/');
@@ -39,6 +39,7 @@ const done18 = (i) => Object.assign(ARC.round(), { id: 'f' + i, player: 'Sam', d
     await p.evaluate(() => { window.__entAnswer = { active: false }; });
     n0 = await p.evaluate(() => window.__ent); const stat = await settingsStat(); assert.ok(await p.evaluate(() => window.__ent) > n0, 'Settings › Subscription checked');
     assert.match(stat, /Active · renews/); ok('Settings › Subscription checks again; an empty answer keeps "Active · renews …"');
+    await p.click('#paymanage'); await p.waitForFunction(() => window.__manage === 1); ok('Manage opens Apple\'s in-app subscription sheet (TestFlight subscriptions can be cancelled there), not the web page');
     // foreground → checks
     n0 = await p.evaluate(() => window.__ent); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(200);
     assert.ok(await p.evaluate(() => window.__ent) > n0, 'foreground checked'); assert.strictEqual(await p.evaluate(() => window.__golf.pay().st.active), true); ok('back to the foreground: checks, stays Active');

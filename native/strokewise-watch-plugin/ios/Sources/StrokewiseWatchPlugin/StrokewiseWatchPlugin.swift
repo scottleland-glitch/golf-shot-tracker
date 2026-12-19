@@ -2,6 +2,7 @@
 import Foundation
 import Capacitor
 import UIKit
+import StoreKit
 
 @objc(StrokewiseWatchPlugin)
 public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatchListener {
@@ -20,6 +21,7 @@ public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatch
         CAPPluginMethod(name: "storePurchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "storeEntitlement", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "storeRestore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "storeManage", returnType: CAPPluginReturnPromise),     // v370 Apple's own Manage / Cancel sheet
         CAPPluginMethod(name: "keychainGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keychainSet", returnType: CAPPluginReturnPromise)
     ]
@@ -92,6 +94,17 @@ public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatch
     @objc func storeEntitlement(_ call: CAPPluginCall) { Task { call.resolve(await StrokewiseStore.shared.entitlement()) } }
     @objc func storeRestore(_ call: CAPPluginCall) {
         Task { do { call.resolve(try await StrokewiseStore.shared.restore()) } catch { call.reject(error.localizedDescription) } }
+    }
+    /// v370 (Scott, Dec 19): Apple's in-app subscription sheet (with Cancel). The web page (apps.apple.com/account/subscriptions) only lists
+    /// App Store purchases, so a TestFlight subscription had no Cancel there; this sheet shows TestFlight and App Store subscriptions alike.
+    @objc func storeManage(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard let scene = self.bridge?.viewController?.view.window?.windowScene
+                ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) else {
+                call.reject("No window to show the subscription sheet on."); return
+            }
+            do { try await AppStore.showManageSubscriptions(in: scene); call.resolve([:]) } catch { call.reject(error.localizedDescription) }
+        }
     }
     @objc func keychainGet(_ call: CAPPluginCall) {
         guard let k = call.getString("key") else { call.reject("key is required"); return }
