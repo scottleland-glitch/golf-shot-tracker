@@ -31,6 +31,16 @@
       kcGet: function (k) { return W.keychainGet({ key: k }).then(function (o) { return o && o.value != null ? o.value : null; }); }, kcSet: function (k, v) { return W.keychainSet({ key: k, value: String(v) }); },
       onChange: function (fn) { try { W.addListener('storeChange', fn); } catch (e) {} } };
     if (typeof window.STROKEWISE_STORE_READY === 'function') window.STROKEWISE_STORE_READY(); }, function () {}); } catch (e) {} }
+  // v371: links that open in a new page (Terms, Privacy, Support, the guide, course-data credits…) open in Safari's in-app sheet with a Done button,
+  // instead of replacing the app's own page. The app's own pages are opened from the web copy (app.strokewise.app – the same files), since the
+  // sheet only shows web addresses. Older builds without openPage, or if the sheet can't open: the link opens as before.
+  if (W) document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[target="_blank"]') : null; if (!a || ev.defaultPrevented) return;
+    var raw = a.getAttribute('href') || '', u; try { u = new URL(raw, location.href); } catch (e) { return; }
+    var url = u.origin === location.origin ? 'https://app.strokewise.app' + u.pathname + u.search + u.hash : /^https?:$/.test(u.protocol) ? u.href : null;
+    if (!url) return; ev.preventDefault();
+    Promise.resolve().then(function () { return W.openPage({ url: url }); }).catch(function () { window.open(raw, '_blank'); });
+  }, true);
   if (!Share) return;
   var abort = function () { var e; try { e = new DOMException('Share canceled', 'AbortError'); } catch (x) { e = new Error('Share canceled'); e.name = 'AbortError'; } return e; };
   var b64 = function (file) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = function () { no(r.error); }; r.readAsDataURL(file); }); };
