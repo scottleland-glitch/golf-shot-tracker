@@ -5,6 +5,10 @@ Renamed to **Pin High** (title, home-screen label, header, PDF). Storage keys (`
 Phone web app for tracking every golf shot and strokes gained against a selectable baseline (PGA Tour by default).
 Static files only: no backend, no build step. Data is stored on the phone (localStorage).
 
+## App Store polish (v371)
+- **Paid-through date per Apple ID:** the Keychain date from v361 now also stores which Apple ID it belongs to (`AppTransaction.appTransactionID`, iOS 18.4+, looked up at most once per launch). On a shared or handed-down iPhone, another Apple ID doesn't inherit it. If the Apple ID can't be told (offline, older iOS), the date still counts, so a paying user is never dropped. Dates saved before v371 have no owner and still count until they run out.
+- **Links:** every link that opens a new page (Terms, Privacy, Support, the guide, course-data credits) opens in Safari's in-app sheet with Done (plugin `openPage`, SFSafariViewController) instead of replacing the app's page. The app's own pages open from app.strokewise.app (the same files). Builds without `openPage`: the link opens as before.
+
 ## Subscription check fix (v361)
 - **The bug (TestFlight, iOS 27.2):** Apple confirmed the subscription, but `Transaction.currentEntitlements` came back empty, so the 3-second recheck after Subscribe set the app back to free – Settings showed the free-round count and every Start round showed the paywall. Restore failed with SKInternalErrorDomain error 14.
 - **StrokewiseStore.swift:** `entitlement()` checks `currentEntitlements`, then the product's subscription status (subscribed / grace period / billing retry, verified, not revoked, paid-through date ahead – in the grace period, the grace period's end), then `Transaction.latest(for:)`, then the paid-through date saved in the Keychain (`subscriptionExpiresMs`). `purchase()` answers straight from the verified transaction (active + expires) and saves that date. Renewals move the date later; a refund (revoked) clears it and answers `revoked: true`. `restore()` runs the check even when `AppStore.sync()` throws and only fails if the check finds nothing.

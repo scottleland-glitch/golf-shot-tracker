@@ -3,6 +3,7 @@ import Foundation
 import Capacitor
 import UIKit
 import StoreKit
+import SafariServices
 
 @objc(StrokewiseWatchPlugin)
 public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatchListener {
@@ -22,6 +23,7 @@ public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatch
         CAPPluginMethod(name: "storeEntitlement", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "storeRestore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "storeManage", returnType: CAPPluginReturnPromise),     // v370 Apple's own Manage / Cancel sheet
+        CAPPluginMethod(name: "openPage", returnType: CAPPluginReturnPromise),        // v371 Terms / Privacy / guide in an in-app browser sheet
         CAPPluginMethod(name: "keychainGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keychainSet", returnType: CAPPluginReturnPromise)
     ]
@@ -104,6 +106,16 @@ public class StrokewiseWatchPlugin: CAPPlugin, CAPBridgedPlugin, StrokewiseWatch
                 call.reject("No window to show the subscription sheet on."); return
             }
             do { try await AppStore.showManageSubscriptions(in: scene); call.resolve([:]) } catch { call.reject(error.localizedDescription) }
+        }
+    }
+    /// v371: Terms, Privacy, Support and the guide open in Safari's in-app sheet (Done brings you straight back), instead of replacing the app's page.
+    @objc func openPage(_ call: CAPPluginCall) {
+        guard let s = call.getString("url"), let url = URL(string: s), ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { call.reject("Not a web address"); return }
+        DispatchQueue.main.async {
+            guard let vc = self.bridge?.viewController else { call.reject("No window"); return }
+            let sf = SFSafariViewController(url: url)
+            sf.dismissButtonStyle = .done
+            vc.present(sf, animated: true) { call.resolve([:]) }
         }
     }
     @objc func keychainGet(_ call: CAPPluginCall) {

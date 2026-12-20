@@ -1,4 +1,4 @@
-// StrokeWise v309 (v361: subscription check fallbacks + Keychain paid-through date; v367: the 1-month free trial – Apple's introductory offer,
+// StrokeWise v309 (v371: the saved paid-through date belongs to the Apple ID that bought it; v361: subscription check fallbacks + Keychain paid-through date; v367: the 1-month free trial – Apple's introductory offer,
 // set in App Store Connect, replaces the 5 free rounds) – the subscription (StoreKit 2, no server) and a small Keychain store.
 // The web app asks through the plugin (StrokewiseWatchPlugin: store* / keychain*), wrapped as window.STROKEWISE_STORE in native/native.js.
 // StoreKit 2 checks Apple's signed transactions on the phone, works offline, and restores on a new iPhone with the same Apple ID.
@@ -15,6 +15,9 @@ final class StrokewiseStore {
     /// v361: the paid-through date (ms since 1970) of the last verified subscription transaction, kept in the Keychain so an empty
     /// StoreKit check (seen on TestFlight, iOS 27.2: currentEntitlements empty right after a verified purchase) can't drop a paying user to free.
     static let expiryKey = "subscriptionExpiresMs"
+    /// v371: which Apple ID that date belongs to (AppTransaction.appTransactionID – one per Apple ID per app, iOS 18.4+), so the next person
+    /// to use a shared or handed-down iPhone doesn't inherit it. Empty = saved before v371 / older iOS.
+    static let expiryOwnerKey = "subscriptionExpiresOwner"
     var onChange: (() -> Void)?
     private var updates: Task<Void, Never>?
 
@@ -105,9 +108,17 @@ final class StrokewiseStore {
             else if let e = t.expirationDate, e > now { return Self.active(t.productID, e, source: "latest", trial: t.offerType == .introductory) }
         }
         if revoked { Self.clearExpiry(); return ["active": false, "revoked": true] }
-        // 3) the Keychain: paid through a date we saw on a verified transaction
+        // 3) the Keychain: paid through a date we saw on a verified transaction – v371: only for the Apple ID that bought it
         if let ms = Double(StrokewiseKeychain.get(Self.expiryKey) ?? ""), ms > now.timeIntervalSince1970 * 1000 {
-            return ["active": true, "productId": Self.monthlyID, "expires": ms, "source": "keychain"]
+            let who = StrokewiseKeychain.get(Self.expiryOwnerKey) ?? ""
+            if who.isEmpty { return ["active": true, "productId": Self.monthlyID, "expires": ms, "source": "keychain"] }   // saved before v371
+            if let me = await Self.appleAccountID() {
+                if me == who { return ["active": true, "productId": Self.monthlyID, "expires": ms, "source": "keychain"] }
+                Self.clearExpiry()   // another Apple ID on this iPhone (shared or handed-down phone) – its date isn't theirs
+            } else {
+                // couldn't tell who is signed in (offline, App Store not answering): don't drop a paying user to free
+                return ["active": true, "productId": Self.monthlyID, "expires": ms, "source": "keychain"]
+            }
         }
         return ["active": false]
     }
@@ -131,13 +142,38 @@ final class StrokewiseStore {
     /// Only ever moves the saved date later (a renewal); a refund clears it.
     static func saveExpiry(_ e: Date) {
         let ms = e.timeIntervalSince1970 * 1000
-        if let old = Double(StrokewiseKeychain.get(expiryKey) ?? ""), old >= ms { return }
-        StrokewiseKeychain.set(expiryKey, String(Int64(ms)))
+        Task {
+            let S = StrokewiseStore.self
+            let me = await S.appleAccountID()
+            let who = StrokewiseKeychain.get(S.expiryOwnerKey) ?? ""
+            // the same Apple ID (or unknown): only ever move the date later; a different Apple ID: replace it
+            if let old = Double(StrokewiseKeychain.get(S.expiryKey) ?? ""), old >= ms, me == nil || who.isEmpty || who == me { return }
+            StrokewiseKeychain.set(S.expiryKey, String(Int64(ms)))
+            if let me = me { StrokewiseKeychain.set(S.expiryOwnerKey, me) }
+        }
     }
-    static func clearExpiry() { StrokewiseKeychain.set(expiryKey, "0") }
+    static func clearExpiry() { StrokewiseKeychain.set(expiryKey, "0"); StrokewiseKeychain.set(expiryOwnerKey, "") }
+
+    /// v371: an id for the Apple ID signed in to the App Store on this iPhone – the same for every install by that Apple ID, different for
+    /// another Apple ID. Nil when it can't be told (iOS before 18.4, offline, not signed in).
+    /// Asked at most once per launch (the answer, or that there wasn't one, is kept): the App Store may ask to sign in when it has nothing cached.
+    static func appleAccountID() async -> String? { await AccountIDCache.shared.get() }
 
     private static func unit(_ u: Product.SubscriptionPeriod.Unit) -> String {
         switch u { case .day: return "day"; case .week: return "week"; case .month: return "month"; case .year: return "year"; @unknown default: return "month" }
+    }
+}
+
+private actor AccountIDCache {
+    static let shared = AccountIDCache()
+    private var asked = false
+    private var value: String?
+    func get() async -> String? {
+        if asked { return value }
+        asked = true
+        guard #available(iOS 18.4, *) else { return nil }
+        if let r = try? await AppTransaction.shared, case .verified(let a) = r { value = a.appTransactionID }
+        return value
     }
 }
 
