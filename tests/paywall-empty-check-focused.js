@@ -52,7 +52,7 @@ const done18 = (i) => Object.assign(ARC.round(), { id: 'f' + i, player: 'Sam', d
     await p.evaluate(() => { window.__restoreThrows = true; }); await p.click('#payopen'); await p.waitForSelector('#payrestore:not([disabled])'); await p.click('#payrestore'); await p.waitForSelector('#payerr');
     const e = await p.textContent('#payerr'); assert.doesNotMatch(e, /SKInternal/); assert.match(e, /App Store/); ok('Restore failing with nothing found: "Couldn\'t reach the App Store", not "SKInternalErrorDomain error 14"');
     // a refund (revoked) does drop it, paid-through date or not
-    await p.evaluate(() => { window.__golf.pay().st = { active: true, expires: Date.now() + 864e5 }; window.__entAnswer = { active: false, revoked: true }; }); await p.click('#payclose'); await p.waitForSelector('#home');
+    await p.evaluate(() => { window.__golf.pay().st = { active: true, expires: Date.now() + 864e5 }; window.__entAnswer = { active: false, revoked: true }; }); await p.click('#payclose'); await p.waitForSelector('#paycard'); // v372: back to Settings › Subscription, where it was opened
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(300);
     assert.strictEqual(await p.evaluate(() => window.__golf.pay().st.active), false, 'revoked → not active'); ok('a refunded (revoked) subscription still drops to free');
     // an expired paid-through date doesn't hold it either

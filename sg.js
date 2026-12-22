@@ -368,6 +368,7 @@
     return { shots: [], bad: null, problem: '', complete: sc > 0, finished: !!hole.finished, rows: 0, liveStrokes: sc, strokes: sc, penalties: 0, putts: pt == null ? 0 : pt, puttsKnown: pt != null,
       done: done, gir: pt == null ? null : sc - pt <= par - 2, girShot: null, regShot: null, fairway: null, pin: normPin(hole.pin), appr: null, prox: null, sg: 0, scoreOnly: true };
   }
+  function startOf(r) { var v = r && r.start; return v > 0 && v === Math.floor(v) && r.holes && r.holes.length === 18 && v < 18 ? v : 0; }
   function analyzeHole(hole, baseline) {
     if (hole && hole.so) return scoreHole(hole);
     var bad = null, problem = '', complete = null, finished = true, rowsFmt = !!hole.rows, nRows = 0, liveStrokes = 0, raw = hole.rows || hole.shots || [];
@@ -981,7 +982,10 @@
     YARDS: YARDS, OFF_GREEN: OFF_GREEN, FEET: FEET, PUTTS: PUTTS,
     // v150: the ONE place the app version lives – must equal the sw.js cache name ('golf-sg-' + VERSION). It sits in a cached file,
     // so Settings shows the version of the code actually running (config.js is network-first and could run ahead).
-    LONG_PAST_MAX_YD: LONG_PAST_MAX_YD, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v371' };
+    LONG_PAST_MAX_YD: LONG_PAST_MAX_YD,
+    // v372 (Scott): a round can start on any hole (shotgun, or off 10) – r.start = that hole (0 = hole 1). Play goes start … 18, 1 … the hole before.
+    startOf: startOf, holeAfter: function (r, i) { var N = r.holes.length, s = startOf(r); return (i - s + N) % N >= N - 1 ? -1 : (i + 1) % N; }, holeBefore: function (r, i) { var N = r.holes.length; return i === startOf(r) ? -1 : (i - 1 + N) % N; },
+    holePos: function (r, i) { var N = r.holes.length; return (i - startOf(r) + N) % N; }, firstOpen: function (r) { var N = r.holes.length, s = startOf(r); for (var j = 0; j < N; j++) { var i = (s + j) % N; if (!analyzeHole(r.holes[i]).done) return i; } return (s + N - 1) % N; }, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v372' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SG = api;
 })(this);

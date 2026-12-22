@@ -5,6 +5,16 @@ Renamed to **Pin High** (title, home-screen label, header, PDF). Storage keys (`
 Phone web app for tracking every golf shot and strokes gained against a selectable baseline (PGA Tour by default).
 Static files only: no backend, no build step. Data is stored on the phone (localStorage).
 
+## Starting on any hole (v372)
+- New round › *Not starting on hole 1?* picks the hole (`round.start`, 0-based; missing = hole 1). Order of play is start … 18, 1 … (`SG.holeAfter / holeBefore / firstOpen / holePos`); Resume, next / previous, undo, the watch and live sharing all use it. Holes keep their own numbers, so the scorecard and stats don't change.
+- Forgot to pick it? The first hole finished sets it if no other hole has shots, or hole ☰ › *I started on hole n*.
+- Started on 10 and played 9: *End round after 9* on hole 18 saves holes 10–18 as a 9-hole round (`round.back`, shown with numbers 10–18). Tests: `tests/start-hole-focused.js`.
+
+## Locked view without a subscription (v372)
+- iPhone app only (`payOn()`). Every page opens, but only its top shows; the rest is blurred (`#paypeek`) and doesn't scroll. On those pages only navigation works; anything else opens the subscription screen (`payGate`, a capture-phase click handler: new buttons are locked by default – add navigation to `PAY_NAV`).
+- Always open: Home, Settings (backup, CSV export, account, coach sharing), Help, a round already in progress, and a coach's view of athletes. New full pages are blurred unless added to `PAY_OPEN`.
+- Practice, tests and tempo sessions sent from the watch wait on the phone and are saved once subscribed. Subscribing returns to the page you were on. Tests: `tests/paywall-peek-focused.js`.
+
 ## Subscription check fix (v361)
 - **The bug (TestFlight, iOS 27.2):** Apple confirmed the subscription, but `Transaction.currentEntitlements` came back empty, so the 3-second recheck after Subscribe set the app back to free – Settings showed the free-round count and every Start round showed the paywall. Restore failed with SKInternalErrorDomain error 14.
 - **StrokewiseStore.swift:** `entitlement()` checks `currentEntitlements`, then the product's subscription status (subscribed / grace period / billing retry, verified, not revoked, paid-through date ahead – in the grace period, the grace period's end), then `Transaction.latest(for:)`, then the paid-through date saved in the Keychain (`subscriptionExpiresMs`). `purchase()` answers straight from the verified transaction (active + expires) and saves that date. Renewals move the date later; a refund (revoked) clears it and answers `revoked: true`. `restore()` runs the check even when `AppStore.sync()` throws and only fails if the check finds nothing.

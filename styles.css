@@ -4504,3 +4504,21 @@ html body #toursheet .tour.ct .tourpic { background: linear-gradient(#cfe0d6, #e
 .ctweb { display: flex; align-items: center; gap: 5px; margin: 0 0 10px !important; padding: 6px 8px; background: #eef1ec; border-radius: 8px; } .ctweb span { width: 8px; height: 8px; border-radius: 50%; background: #c5cdc7; } .ctweb small { margin-left: 8px; color: #5b6770; }
 .ctwtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; } .ctwtiles i { height: 34px; border-radius: 9px; }
 html body #toursheet .ttlink { color: #1f6f4a; font-weight: 700; text-decoration: none; }
+
+/* v372 (Scott): no subscription – the top of the page shows, the rest is blurred behind the subscription card */
+body.paypeek { overflow: hidden; } body.paypeek #app, body.paypeek #app * { touch-action: none !important; }
+body.paypeek #app input, body.paypeek #app select, body.paypeek #app textarea { pointer-events: none; }
+html body.paypeek .mygamepage .sheet-back.mgback { z-index: 91; } html body.paypeek .mygamepage .mgmenu { z-index: 92; }
+#paypeek { position: fixed; left: 0; right: 0; top: 40vh; bottom: 0; z-index: 85; }
+#paypeek i { position: absolute; left: 0; right: 0; } #paypeek .pkb1 { top: 0; height: 44px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+#paypeek .pkb2 { top: 44px; bottom: 0; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+#paypeek .pkcard { position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 24px); max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 20px; border-radius: 20px; background: #111312; color: #fff; text-align: center; box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
+body.hastab #paypeek .pkcard { bottom: calc(env(safe-area-inset-bottom) + 104px); }
+#paypeek .pkcard b { display: block; font-size: 20px; line-height: 1.2; font-weight: 700; } #paypeek .pkcard p { margin: 6px 0 14px; font-size: 15px; line-height: 1.35; color: #b4b7b2; }
+#paypeek .pkcard button { width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #299e45; color: #fff; font-size: 17px; font-weight: 700; }
+
+/* v372 (Scott): New round – starting on another hole */
+.startpick { margin: 8px 0 4px; } .startpick .startask { border: 0; background: none; padding: 8px 4px; min-height: 44px; font-size: 16px; font-weight: 600; color: #2f6b3f; text-align: left; } .startpick [hidden] { display: none !important; }
+.startgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .startgrid button { min-height: 44px; border: 0; border-radius: 12px; background: rgba(23, 48, 31, .08); color: #17301f; font-size: 17px; font-weight: 600; padding: 0; } .startgrid button.sel { background: #2f6b3f; color: #fff; }
+.startpick p { margin: 8px 4px 0; font-size: 14px; color: #47604f; }
+html.dark .startpick .startask { color: #6fcf8a; } html.dark .startgrid button { background: rgba(255, 255, 255, .12); color: #f3f1ea; } html.dark .startgrid button.sel { background: #299e45; color: #fff; } html.dark .startpick p { color: #c4c1b8; }

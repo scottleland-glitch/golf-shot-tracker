@@ -82,6 +82,7 @@ struct PhoneState: Codable, Equatable {
     var upd: Double? = nil      // when the round last changed (ms since 1970)
     var over: Bool? = nil       // all 18 holes done
     var hole: Int? = nil
+    var start: Int? = nil       // v372: the hole the round started on (0 = hole 1; missing = hole 1)
     var pars: [Int]? = nil
     var holes: [HoleState]? = nil
     var holesDone: Int? = nil

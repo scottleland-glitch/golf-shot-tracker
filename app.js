@@ -253,10 +253,11 @@
     var nc = view.newC && courseById(view.newC.id), tee = view.newC && view.newC.tee;
     if (!nc && course) { nc = courses().filter(function (c) { return c.name.trim().toLowerCase() === course.toLowerCase(); })[0]; tee = null; } // typed a saved course's name
     if (nc && (!course || course.toLowerCase() === nc.name.toLowerCase())) { r.course = nc.name; r.courseId = nc.id; r.tee = tee || (nc.tees[0] || {}).name || ''; COURSES.prefill(r.holes, nc, r.tee); }
+    if (view.newStart > 0) r.start = view.newStart; view.newStart = 0; view.newStartOpen = false; // v372
     view.newC = null; view.newAdd = false; view.crsOpen = false;
     rounds.unshift(r); save();
     view.roundId = r.id; localStorage.setItem(CUR, r.id); view.holeFrom = null; view.st = null; view.edk = null; // v295: a new round isn't a review
-    goHole(0, true);
+    goHole(SG.startOf(r), true);
   }
   function goHole(i, focus) {
     view.screen = 'hole'; view.stEdit = null; view.stUndo = false; view.hole = Math.max(0, Math.min(round().holes.length - 1, i)); /* v219: a 9-hole round stops at 9 */ view.menu = null; if (!view.preview && view.from !== 'history' && view.roundId === localStorage.getItem(CUR)) view.inRound = true; // v189 view.edk = null; view.parEdit = null; view.liveCard = false; view.dirk = null; view.pinOpen = false;
@@ -267,13 +268,27 @@
   function focusDist(k) { var el = document.querySelector('input[data-row="' + k + '"]');
     if (!el && view.screen === 'hole' && document.querySelector('.tline[data-k="' + k + '"]')) { view.edk = { h: view.hole, k: k }; render(); el = document.querySelector('input[data-row="' + k + '"]'); } // v115: open that shot's cells first
     if (el) el.focus(); }
+  // v372 (Scott): off 10 or a shotgun start. While a round is being played, next / previous follow the order of play (sg.js holeAfter); a round in review goes 1 → 18.
+  function inPlay(r) { return !!r && r.id === localStorage.getItem(CUR); }
+  function holeNext() { var r = round(), i = view.hole; return inPlay(r) ? SG.holeAfter(r, i) : i < r.holes.length - 1 ? i + 1 : -1; }
+  function holePrev() { var r = round(), i = view.hole; return inPlay(r) ? SG.holeBefore(r, i) : i - 1; }
+  function hNo(i) { var r = round(); return i + 1 + (r && r.back ? 9 : 0); } // a back-9 round keeps its hole numbers, 10–18
+  function untouched9(L) { return !L.some(function (x) { return played9(x) || x.score > 0; }); }
+  function nineEnd(r) { if (r.holes.length !== 18) return ''; var s = SG.startOf(r); return s === 0 && view.hole === 8 && untouched9(r.holes.slice(9)) ? 'front' : s === 9 && view.hole === 17 && untouched9(r.holes.slice(0, 9)) ? 'back' : ''; }
+  function cutNine(r) { var w = nineEnd(r); if (!w) return false; r.holes = w === 'front' ? r.holes.slice(0, 9) : r.holes.slice(9); r.nine = true; if (w === 'back') { r.back = true; delete r.start; view.hole -= 9; } return true; }
+  // the first hole finished isn't hole 1 and nobody said so: that's where the round started
+  function autoStart(r, i) { if (!inPlay(r) || r.start != null || !(i > 0) || r.holes.length !== 18) return; if (r.holes.some(function (h, j) { return j !== i && (played9(h) || h.score > 0); })) return; r.start = i; }
+  function startTxt(s) { return s ? 'Holes ' + (s + 1) + (s < 17 ? '–18' : '') + ', then 1' + (s > 1 ? '–' + s : '') : 'Holes 1–18'; }
+  function startPickHTML() { var s = view.newStart || 0, op = !!view.newStartOpen || s > 0;
+    return '<div class="startpick" id="startpick"><button type="button" class="startask" data-act="startask" id="startask" aria-expanded="' + op + '">Not starting on hole 1?</button><div id="startgrid" class="startgrid" role="group" aria-label="Starting hole"' + (op ? '' : ' hidden') + '>' +
+      Array.apply(null, Array(18)).map(function (x, i) { return '<button type="button" class="' + (i === s ? 'sel' : '') + '" data-act="startpick" data-v="' + i + '" aria-pressed="' + (i === s) + '" aria-label="Start on hole ' + (i + 1) + '">' + (i + 1) + '</button>'; }).join('') + '</div><p id="startnote"' + (op ? '' : ' hidden') + '>' + startTxt(s) + '</p></div>'; }
   function played9(h) { return !!h.finished || h.rows.length > 1; } // v220: a shot entered past the tee (the tee yardage may be filled in from the course)
   function started(h) { return h.rows.length > 1 || h.rows[0].dist !== '' || !!h.finished; }
   // ---------- rendering ----------
   // in-round look: B = sky gradient (default), A = light-blue accents on the photo (?theme=A or localStorage golfsg.roundTheme = A).
   function roundTheme() { var t = (location.search.match(/[?&]theme=([AB])/) || [])[1] || localStorage.getItem('golfsg.roundTheme'); return t === 'A' ? ' theme-blue' : ' theme-sky'; }
   function render() {
-    var el = document.getElementById('app');
+    var el = document.getElementById('app'), pk0 = document.getElementById('paypeek'); if (pk0) pk0.remove(); document.body.classList.remove('paypeek'); // v372
     if (view.screen !== 'summary') view.map = null;
     // v277: a hole replay opened from Dispersion borrows the round (view.roundId) – give it back when the replay closes or the page changes
     if (view.dspRp && (view.screen !== 'disp' || view.replay == null)) { var rp0 = view.dspRp; view.dspRp = null; view.roundId = rp0.prev; view.replay = null; view.rpGreen = false; setTimeout(function () { window.scrollTo(0, rp0.y); }, 0); }
@@ -313,7 +328,7 @@
     else if (view.screen === 'putting') el.innerHTML = PUTTUI.html(); // v325 putting analysis
     else if (view.screen === 'tempoval') el.innerHTML = TVUI.html(); // v327 (Beta) tempo vs video
     else if (view.screen === 'tempovals') el.innerHTML = TVUI.listHTML(); // v335 every validation session
-    else if (view.screen === 'tempolive') { tempoTourFirst(); el.innerHTML = TLUI.html(); } // v358: the tour the first time // v329 (Beta) tempo practice, live
+    else if (view.screen === 'tempolive') { if (!payLocked()) tempoTourFirst(); el.innerHTML = TLUI.html(); } // v358: the tour the first time // v329 (Beta) tempo practice, live
     else if (view.screen === 'disp') { var dh; try { dh = DISPUI.html(); } catch (e) { if (window.console) console.error(e); try { localStorage.removeItem('golfsg.simopts.v1'); } catch (e2) {} view.disp = null; dh = DISPUI.html(); } el.innerHTML = dh + (view.dspRp && view.replay != null ? replayHTML() : ''); } // v277: + the hole replay opened from a ball; v245; v273: a choice that can't be drawn starts the page fresh instead of breaking
     else if (view.screen === 'profile') { view.screen = 'archive'; el.innerHTML = archiveHTML(); } // v102: old Profile → Settings
     else if (view.screen === 'wedges') el.innerHTML = wedgesHTML();
@@ -345,6 +360,7 @@
     document.body.classList.toggle('hasrbar', rbOn || !!pb);
     if (view.screen === 'tempoval' || view.screen === 'tempovals') TVUI.mount(); // v327
     if (view.screen === 'disp') DISPUI.mount(); // v245: draw the dispersion picture (and run its animation)
+    payPeekDraw(); // v372: no subscription – the top of the page, the rest blurred
   }
   // v123: on the round-page map sheets, long legend sentences without a symbol ("Rings = feet from the hole…") move under the legend as a note, which infoize() puts behind ⓘ
   function legendNotes(root) {
@@ -1926,11 +1942,43 @@
   // ---------- v309 (Scott): the subscription, $2.99 a month (iPhone app only; StoreKit 2 through native/native.js) ----------
   // v367 (Scott, Dec 18): a 1-month free trial in place of the 5 free rounds. The trial is Apple's introductory offer, set in App Store Connect:
   // Apple decides who can still have it (once per Apple ID), shows it on the purchase sheet, and charges $2.99 when it ends unless cancelled.
-  // Only starting a NEW round asks for it: every round, stat, test, practice log, backup and coach share stays open. Coaches viewing athletes
-  // and the web app are never asked.
+  // v372 (Scott, Dec 21): without it every page still opens, but shows only its top – the rest is blurred (payPeek) – and anything that adds or
+  // changes data opens the subscription screen (payGate). Always open: Home, Settings (backup, CSV, account, coach), Help, a round in progress.
+  // Coaches viewing athletes and the web app are never asked.
   var PAY = { ID: 'com.strokewise.app.monthly', st: null, prod: null, busy: false, err: null, msg: null };
   function payOn() { return !!window.STROKEWISE_STORE && !CO.view; }
   function payActive() { return !!(PAY.st && PAY.st.active); }
+  // ---------- v372: the locked view ----------
+  function payLocked() { return payOn() && !!PAY.st && !payActive(); } // PAY.st is null until the App Store check answers: a subscriber never sees a flash of blur
+  var PAY_OPEN = { home: 1, archive: 1, about: 1, help: 1, athletes: 1, restorepick: 1, paywall: 1 };
+  function payPeek() { return payLocked() && !PAY_OPEN[view.screen] && (view.screen !== 'hole' || !!round()) && !liveOn(); } // a round already started can be finished
+  // on a blurred page only getting around works …
+  var PAY_NAV = /^(home|hnav|plus|tbplus|newform|archive|help|about|athletes|history|stats|mygame|gopractice|gotrends|bag|wedges|birdie|compare|courses|open|info|mgplus|sgtopen|sgtlast|puaopen|dspopen|ptopen|tlopen|sessopen|namechange)$|^pay|(back|close|cancel|leave)$/;
+  // … and on the open pages (Home, Settings) these ask for the subscription
+  var PAY_ADD = /^(prlog|planlog|dspadd|sgtnew|sgtstart|sgtresume|sessstart|drlog|addopen|addyes)$/;
+  function payGate(ev) {
+    if (!payLocked()) return; var t = ev.target; if (!t || !t.closest || t.closest('#paypeek')) return;
+    var b = t.closest('[data-act]'), act = b ? b.getAttribute('data-act') : '', v = b && b.getAttribute('data-v'), stop;
+    if (payPeek()) { if (!t.closest('#app')) stop = b && !PAY_NAV.test(act) && t.closest('#prsheets, #toursheet') && !/^tour/.test(act);
+      else if (!b) stop = !!t.closest('input, select, textarea, label, button, a');
+      else stop = !PAY_NAV.test(act) && !/^‹\s*\S/.test(b.textContent.trim()); }
+    else stop = !!b && (PAY_ADD.test(act) || (/^settempo(round)?$/.test(act) && v === '1'));
+    if (!stop) return; ev.stopImmediatePropagation(); ev.preventDefault(); payShow();
+  }
+  document.addEventListener('click', payGate, true);
+  document.addEventListener('touchmove', function (ev) { if (document.body.classList.contains('paypeek') && ev.cancelable) ev.preventDefault(); }, { passive: false }); // the blurred part can't be scrolled up into view
+  window.addEventListener('scroll', function () { if (window.scrollY > 0 && document.body.classList.contains('paypeek')) window.scrollTo(0, 0); });
+  function payShow() { view.payBack = { screen: view.screen, sub: view.setSub, addr: view.addr }; view.hmenu = null; view.mgMenu = null; view.payCourse = null; view.payGo = false; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); payRefresh(); }
+  function payReturn() { var k = view.payBack; view.payBack = null; view.payCourse = null; view.payGo = false; view.screen = (k && k.screen) || 'home'; if (k) { view.setSub = k.sub; view.addr = k.addr; } render(); window.scrollTo(0, 0); }
+  function payPeekDraw() {
+    var o = document.getElementById('paypeek'); if (o) o.remove(); var on = payPeek(); document.body.classList.toggle('paypeek', on); if (!on || view.addr) return; // a round opened from a link: its sheet, then Add asks
+    var tr = payTrial();
+    document.body.insertAdjacentHTML('beforeend', '<div id="paypeek"><i class="pkb1" aria-hidden="true"></i><i class="pkb2" aria-hidden="true"></i><div class="pkcard" role="region" aria-label="Subscription"><b>' +
+      (tr ? 'See the rest free for ' + esc(tr) : 'Subscribe to see the rest') + '</b><p>' + (tr ? 'Then ' + esc(payPrice()) + ' a month. Cancel any time.' : esc(payPrice()) + ' a month. Everything you\'ve entered is saved.') +
+      '</p><button data-act="payopen" id="peekgo">' + (tr ? 'Start free ' + esc(tr) : 'Subscribe') + '</button></div></div>');
+    window.scrollTo(0, 0);
+  }
+  function payUnlocked() { try { var W = window.STROKEWISE_WATCH; if (W && W.drain) W.drain().then(function () { W.push(true); }); } catch (e) {} } // practice from the watch that waited while locked
   function payTrial() { var P = PAY.prod; return P && P.trialEligible && P.trialCount ? (P.trialCount > 1 ? P.trialCount + ' ' + P.trialUnit + 's' : '1 ' + P.trialUnit) : ''; } // "1 month" while this Apple ID can still have it
   function payPrice() { return PAY.prod ? PAY.prod.displayPrice : '$2.99'; }
   // v361 (Scott, Dec 17 – TestFlight, iOS 27.2): StoreKit's check can come back empty for a subscription Apple just confirmed. An "inactive"
@@ -1943,11 +1991,12 @@
     var S = window.STROKEWISE_STORE; if (!S) return Promise.resolve();
     if (payBusyRefresh) return payBusyRefresh; // v361: Settings, the paywall and coming back to the app can all ask at once – one check
     var redraw = function () { if (view.screen === 'paywall' || view.screen === 'archive' || view.screen === 'home' || view.screen === 'summary') render(); };
-    S.products([PAY.ID]).then(function (l) { PAY.prod = (l || [])[0] || null; redraw(); }, function () {});
-    payBusyRefresh = S.entitlement().then(function (e) { payBusyRefresh = null; var was = payActive(); PAY.st = payMerge(e);
+    S.products([PAY.ID]).then(function (l) { PAY.prod = (l || [])[0] || null; if (payPeek()) payPeekDraw(); else redraw(); }, function () {});
+    payBusyRefresh = S.entitlement().then(function (e) { payBusyRefresh = null; var was = payActive(), lk = payLocked(); PAY.st = payMerge(e);
       // subscribed outside the app (Settings › Subscriptions) while the paywall from Start round was open → start the round
       if (!was && payActive() && view.screen === 'paywall' && view.payGo) { var c = view.payCourse; view.payCourse = null; view.payGo = false; toast('Subscribed – thank you!'); newRound(c || ''); return; }
-      redraw(); }, function () { payBusyRefresh = null; });
+      if (lk && payActive()) { payUnlocked(); if (view.screen === 'paywall') { toast('Subscribed – thank you!'); payReturn(); return; } }
+      if (lk !== payLocked()) render(); else redraw(); }, function () { payBusyRefresh = null; });
     return payBusyRefresh;
   }
   window.STROKEWISE_STORE_READY = function () { payRefresh(); try { window.STROKEWISE_STORE.onChange(function () { payRefresh(); }); } catch (e) {}
@@ -1958,15 +2007,15 @@
   // + › Start round: subscribed or in the free trial → start; otherwise check with the App Store once more, then the subscription screen
   function payStart(course) {
     if (!payOn() || payActive()) { newRound(course); return; }
-    payRefresh().then(function () { if (payActive()) newRound(course); else { view.payCourse = course; view.payGo = true; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); } });
+    payRefresh().then(function () { if (payActive()) newRound(course); else { view.payBack = null; view.payCourse = course; view.payGo = true; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); } });
   }
   // v367: no free-round counter any more – the trial's end date is in Settings › Subscription (and on Apple's own reminders)
   function paywallHTML() {
     var P = PAY.prod, price = P ? P.displayPrice : null, per = P && P.unit ? (P.count > 1 ? P.count + ' ' + P.unit + 's' : P.unit) : 'month', tr = payTrial();
     var li = ['Unlimited rounds, every shot and strokes gained', 'Trends, Stats and My Game', 'Short game tests and a practice plan that adjusts every week', 'Apple Watch entry, coach sharing and round reports'];
-    return '<div class="supage su-pay" id="paywall"><div class="sutop"><button class="sutop-b" data-act="payclose" id="payclose">‹ Home</button><span></span><span></span></div>' +
+    return '<div class="supage su-pay" id="paywall"><div class="sutop"><button class="sutop-b" data-act="payclose" id="payclose">‹ ' + (view.payBack && view.payBack.screen !== 'home' ? 'Back' : 'Home') + '</button><span></span><span></span></div>' +
       (tr ? '<p class="sueye" id="payeye">Free for ' + esc(tr) + '</p><h1 class="suh">Try Strokewise free</h1><p class="susub">Play, practice and test for ' + esc(tr) + ' on us. Cancel before it ends and you won\'t be charged.</p>'
-        : '<p class="sueye" id="payeye">Strokewise subscription</p><h1 class="suh">Keep tracking with Strokewise</h1><p class="susub">Your rounds, stats and Trends stay right where they are. Subscribe to start new rounds.</p>') +
+        : '<p class="sueye" id="payeye">Strokewise subscription</p><h1 class="suh">Keep tracking with Strokewise</h1><p class="susub">Everything you\'ve entered is saved. Subscribe to pick up where you left off.</p>') +
       '<ul class="suwel-l paylist">' + li.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
       '<div class="suplan payprice" id="payprice">' + (tr ? '<div class="suplan-h"><b>' + esc(price || '…') + '</b><span>a ' + esc(per) + ' after ' + esc(tr) + ' free</span></div>' /* Apple 3.1.2: the billed amount is the biggest price on the screen */ : '<div class="suplan-h"><b>' + esc(price || '…') + '</b><span>a ' + esc(per) + '</span></div>') +
       '<p class="sunote">' + (tr ? 'You won\'t be charged today. ' : '') + 'Renews automatically until you cancel. Cancel any time in Settings › your name › Subscriptions.</p></div>' +
@@ -1983,27 +2032,27 @@
     if (!payOn()) return ''; var A = payActive(), T = A && PAY.st.trial, ex = payDate(PAY.st && PAY.st.expires), tr = payTrial();
     return '<h2>Subscription</h2><div class="card frost cshare paycard" id="paycard"><p class="csp" id="paystat">' +
       (T ? '<b>Free trial</b>' + (ex ? ' · ends ' + esc(ex) + ', then ' + esc(payPrice()) + ' a month' : '') : A ? '<b>Active</b>' + (ex ? ' · renews ' + esc(ex) : '') : '<b>Not subscribed</b>') + '</p>' +
-      (T ? '<p class="csmuted">Cancel before then in Manage and you won\'t be charged.</p>' : A ? '' : '<p class="csmuted">' + (tr ? 'Try it free for ' + esc(tr) + ', then ' + esc(payPrice()) + ' a month. You need it to start new rounds – everything you\'ve entered stays open.' : 'Subscribe to start new rounds – everything you\'ve entered stays open.') + '</p>') +
+      (T ? '<p class="csmuted">Cancel before then in Manage and you won\'t be charged.</p>' : A ? '' : '<p class="csmuted">' + (tr ? 'Try it free for ' + esc(tr) + ', then ' + esc(payPrice()) + ' a month. It opens rounds, stats, practice and tests in full.' : 'Subscribe to open rounds, stats, practice and tests in full. Everything you\'ve entered is saved.') + '</p>') +
       '<div class="csrow">' + (A ? '' : '<button class="cspri" data-act="payopen" id="payopen">' + (tr ? 'Start free ' + esc(tr) : 'Subscribe') + '</button>') + '<button class="txt cslink" data-act="payrestore" id="payrestore2">Restore Purchases</button>' +
       '<button class="txt cslink" data-act="paymanage" id="paymanage">Manage</button></div></div>';
   }
   function payAct(act) {
     if (!/^pay/.test(act)) return false; var S = window.STROKEWISE_STORE;
     // v323: a finished purchase counts even if the App Store's list of active subscriptions hasn't caught up yet (it is checked again just after)
-    var done = function (r) { PAY.busy = false; if (r && (r.active || r.result === 'purchased')) { PAY.st = r.active ? r : Object.assign({}, r, { active: true }); view.payGo = false; setTimeout(payRefresh, 3000); /* v361: purchase() now returns the paid-through date, which payMerge keeps */ toast(r && r.trial ? 'Your free month has started' : 'Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen === 'paywall') newRound(c || ''); else render(); return true; } return false; };
-    if (act === 'payclose') { view.screen = 'home'; view.payCourse = null; view.payGo = false; render(); return true; }
-    if (act === 'payopen') { view.payCourse = ''; view.payGo = false; PAY.err = null; PAY.msg = null; view.screen = 'paywall'; render(); window.scrollTo(0, 0); payRefresh(); return true; } // v361: check on open
+    var done = function (r) { PAY.busy = false; if (r && (r.active || r.result === 'purchased')) { var go = view.payGo; PAY.st = r.active ? r : Object.assign({}, r, { active: true }); view.payGo = false; payUnlocked(); setTimeout(payRefresh, 3000); /* v361: purchase() now returns the paid-through date, which payMerge keeps */ toast(r && r.trial ? 'Your free month has started' : 'Subscribed – thank you!'); var c = view.payCourse; view.payCourse = null; if (view.screen !== 'paywall') render(); else if (go) newRound(c || ''); else payReturn(); return true; } return false; };
+    if (act === 'payclose') { payReturn(); return true; } // v372: back to the page it was opened from
+    if (act === 'payopen') { payShow(); return true; } // v361: check on open
     // v370 (Scott, Dec 19): Apple's in-app sheet (lists TestFlight subscriptions too, with Cancel); the web page only if the sheet isn't there
     if (act === 'paymanage') { var openWeb = function () { window.open('https://apps.apple.com/account/subscriptions', '_blank'); };
       if (S && S.manage) { S.manage().then(function () { payRefresh(); }, openWeb); } else openWeb(); return true; }
     if (!S) return true;
     if (act === 'paybuy') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
       S.purchase(PAY.ID).then(function (r) { if (done(r)) return; var res = r && r.result; // v323: never come back to the screen without a word
-        PAY.msg = res === 'pending' ? 'Waiting for approval – the round can start once it\'s approved.' : res === 'cancelled' ? 'The purchase was cancelled. Nothing was charged.' : null;
+        PAY.msg = res === 'pending' ? 'Waiting for approval – Strokewise opens once it\'s approved.' : res === 'cancelled' ? 'The purchase was cancelled. Nothing was charged.' : null;
         PAY.err = res === 'pending' || res === 'cancelled' ? null : 'Apple didn\'t confirm the purchase. If you were charged, tap Restore Purchases.'; render(); },
         function (e) { PAY.busy = false; PAY.err = (e && e.message) || 'The purchase didn\'t go through. Nothing was charged.'; render(); }); return true; }
     if (act === 'payrestore') { PAY.busy = true; PAY.err = null; PAY.msg = null; render();
-      S.restore().then(function (r) { if (done(r)) return; PAY.st = payMerge(r); if (payActive()) { render(); return; } if (view.screen === 'paywall') PAY.err = 'No active subscription on this Apple ID.'; else toast('No active subscription on this Apple ID'); render(); },
+      S.restore().then(function (r) { if (done(r)) return; PAY.st = payMerge(r); if (payActive()) { if (view.screen === 'paywall') payReturn(); else render(); return; } if (view.screen === 'paywall') PAY.err = 'No active subscription on this Apple ID.'; else toast('No active subscription on this Apple ID'); render(); },
         function (e) { PAY.busy = false; var m = e && e.message; PAY.err = !m || /SKInternalErrorDomain|SKErrorDomain|error \d+/i.test(m) ? 'Couldn\'t reach the App Store. Try again.' : m; if (view.screen !== 'paywall') toast(PAY.err); render(); }); return true; } // v361: native restore only fails when the check after it also found nothing
     return false;
   }
@@ -2060,7 +2109,7 @@
     else if (view.hmenu) {
       h += '<div class="sheet-back" data-act="menuclose"></div><div class="hsheet glass' + (view.hmenu === 'nav' ? ' navsheet" id="navmenu"' : '" id="plusmenu"') + ' role="menu">';
       if (view.hmenu === 'new') h += '<div class="sheet-h">New round</div>' + newCourseHTML() +
-        playPickHTML('newplay', view.newPlay || lastPlay(), 'This round is') + '<label class="lbl" for="newbl">Compare my shots against</label>' + blSelect('newbl', view.newBl || myBench(playerName())) + newPlayerHTML() +
+        playPickHTML('newplay', view.newPlay || lastPlay(), 'This round is') + startPickHTML() + '<label class="lbl" for="newbl">Compare my shots against</label>' + blSelect('newbl', view.newBl || myBench(playerName())) + newPlayerHTML() +
         '<button class="sheet-go" data-act="new">Start round</button><button class="sheet-item muted" data-act="plus">Back</button>';
       else if (view.hmenu === 'nav') h += (coachOn() ? '<button class="sheet-item" role="menuitem" data-act="athletes" id="navathletes">Athletes</button>' : '') + '<button class="sheet-item" role="menuitem" data-act="history">Rounds</button><button class="sheet-item" role="menuitem" data-act="stats">Stats</button><button class="sheet-item' + benchBang() + '" role="menuitem" data-act="mygame">My Game</button><button class="sheet-item" role="menuitem" data-act="bag">My Bag</button><button class="sheet-item" role="menuitem" data-act="archive">Settings</button><button class="sheet-item" role="menuitem" data-act="help">Help</button>';
       else h += '<button class="sheet-item" role="menuitem" data-act="newform">New round</button><button class="sheet-item" role="menuitem" data-act="prlog">Log practice</button><button class="sheet-item" role="menuitem" data-act="sgtopen">Short game test</button>' + (CO.view ? '' : '<button class="sheet-item" role="menuitem" data-act="dspadd">Add sim shots</button>');
@@ -4547,19 +4596,19 @@
   });
   // v242 (Scott): a score-only hole – − score +, putts (optional), on to the next hole; the card fills in underneath
   function scoreHoleHTML(r) {
-    var h = r.holes[view.hole], S = SG.summarize(r, blOf(r)), par = Number(h.par) || 4, sc = h.score > 0 ? h.score : par, last = view.hole >= r.holes.length - 1;
+    var h = r.holes[view.hole], S = SG.summarize(r, blOf(r)), par = Number(h.par) || 4, sc = h.score > 0 ? h.score : par, last = holeNext() < 0;
     var yd = SG.holeYards ? SG.holeYards(h) : 0, reviewing = !!view.holeFrom || (r.id !== localStorage.getItem(CUR) && !view.preview);
     var ttl = '<div class="title"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><span>' + (S.holesDone ? toPar(S.toPar) + ' thru ' + S.holesDone + ' · ' + S.strokes : 'Score only') + '</span></div>';
     var o = reviewing ? '<div class="topbar frost rvtop"><button class="txt frostbtn holeback" data-act="holeback" id="holeback">‹ Round stats</button>' + ttl + '</div>' // v284: same as a shot-by-shot review
-      : '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' + ttl +
+      : '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (holePrev() < 0 ? ' disabled' : '') + '>‹</button>' + ttl +
       '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (last ? ' disabled' : '') + '>›</button></div>';
     o += reviewing ? (r.id === localStorage.getItem(CUR) ? liveBarHTML(r) : '') : liveBarHTML(r);
-    o += '<div class="holecard frostcard soho" id="sohole"><div class="sohead"><b>Hole ' + (view.hole + 1) + '</b><span class="sopar"><button class="sopb" data-act="sopar" data-v="-1" aria-label="Par down">−</button>Par ' + par + '<button class="sopb" data-act="sopar" data-v="1" aria-label="Par up">+</button>' + (yd ? ' · ' + yd + ' yd' : '') + '</span></div>' +
+    o += '<div class="holecard frostcard soho" id="sohole"><div class="sohead"><b>Hole ' + hNo(view.hole) + '</b><span class="sopar"><button class="sopb" data-act="sopar" data-v="-1" aria-label="Par down">−</button>Par ' + par + '<button class="sopb" data-act="sopar" data-v="1" aria-label="Par up">+</button>' + (yd ? ' · ' + yd + ' yd' : '') + '</span></div>' +
       '<div class="sostep"><button class="sobtn" data-act="soscore" data-v="-1" aria-label="One less"' + (sc <= 1 ? ' disabled' : '') + '>−</button><b id="soscore" class="' + (h.score > 0 ? '' : 'pre') + '" aria-live="polite">' + sc + '</b><button class="sobtn" data-act="soscore" data-v="1" aria-label="One more">+</button></div>' +
       '<p class="soname">' + esc(h.score > 0 ? scoreName(sc - par) : 'Tap − or + if it wasn\'t par') + '</p>' +
       '<div class="solbl">PUTTS <span>(optional)</span></div><div class="soputts" role="radiogroup" aria-label="Putts">' + [0, 1, 2, 3, 4].map(function (n) { var on = h.putts === n; return '<button class="soput' + (on ? ' on' : '') + '" data-act="soputts" data-v="' + n + '" role="radio" aria-checked="' + on + '"' + (n > sc ? ' disabled' : '') + '>' + (n === 4 ? '4+' : n) + '</button>'; }).join('') + '</div>' +
-      '<button class="primary big sonext" data-act="sonext" id="sonext">' + (last ? 'Finish round – see your card' : (h.finished ? 'Hole ' + (view.hole + 2) + ' ›' : 'Save · Hole ' + (view.hole + 2) + ' ›')) + '</button>' +
-      (view.hole === 8 && r.holes.length === 18 && !r.holes.slice(9).some(function (x) { return x.finished || x.score > 0; }) ? '<button class="big frostbtn end9" data-act="sonine" id="sonine">⛳ End round after 9</button>' : '') +
+      '<button class="primary big sonext" data-act="sonext" id="sonext">' + (last ? 'Finish round – see your card' : (h.finished ? 'Hole ' + hNo(holeNext()) + ' ›' : 'Save · Hole ' + hNo(holeNext()) + ' ›')) + '</button>' +
+      (nineEnd(r) ? '<button class="big frostbtn end9" data-act="sonine" id="sonine">⛳ End round after 9</button>' : '') +
       soCardHTML(r, view.hole) + '</div>';
     return o;
   }
@@ -4592,10 +4641,11 @@
     // v299 (Scott): entering shots step by step – one big sticky header (‹ Hole 7 ›, Par 4 · 404 yd · SI 5) that never scrolls away, with the course/total, Share live, pin and ☰ on one small line
     if (stOn) return stHoleHTML(r, h, a, S, fin, lv, pin);
     var out = rv ? '<div class="topbar frost rvtop"><button class="txt frostbtn holeback" data-act="holeback" id="holeback">‹ Round stats</button>' + ttl + '</div>'
-      : '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' + ttl +
-      '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (view.hole >= r.holes.length - 1 ? ' disabled' : '') + '>›</button></div>';
+      : '<div class="topbar frost"><button class="frostbtn" data-act="prev" aria-label="Previous hole"' + (holePrev() < 0 ? ' disabled' : '') + '>‹</button>' + ttl +
+      '<button class="frostbtn" data-act="next" aria-label="Next hole"' + (holeNext() < 0 ? ' disabled' : '') + '>›</button></div>';
     if (lv) out += '<div class="holetop holetop2">' + liveBarHTML(r) + '<button class="frostbtn holemore" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button></div>' +
       (view.holeMenu ? '<div class="sheet-back hmback" data-act="holemenu"></div><div class="hsheet glass holemenu" id="holemenu" role="menu"><button class="sheet-item" role="menuitem" data-act="home">Home</button>' +
+      (inPlay(r) && r.holes.length === 18 && view.hole !== SG.startOf(r) ? '<button class="sheet-item" role="menuitem" data-act="starthere" id="starthere">I started on hole ' + (view.hole + 1) + '</button>' : '') + // v372
         '<button class="sheet-item" role="menuitem" data-act="stmode" id="stmode">' + (localStorage.getItem('golfsg.steps.v1') === 'off' ? 'Enter shots step by step' : 'Use the full card for every shot') + '</button>' + // v293
         '<button class="sheet-item danger" role="menuitem" data-act="discard" data-id="' + esc(r.id) + '">Discard round</button></div>' : '') + // v188: Home + Discard live in ⋯
       ''; // v189
@@ -4628,19 +4678,19 @@
     }
     // v219 (Scott): end the round after 9 – on hole 9, while holes 10–18 are untouched
     // v220: a course fills in every tee yardage, so 'untouched' means no shots entered and not finished
-    var can9 = view.hole === 8 && r.holes.length === 18 && !r.holes.slice(9).some(played9);
+    var can9 = !!nineEnd(r);
     if (can9) out += '<button class="big frostbtn end9" data-act="finish9" id="finish9"' + (fin || (a.complete && h.par) ? '' : ' disabled') + '>⛳ End round after 9 – see stats</button>';
     out += '</div>';
-    var nxt = view.hole < r.holes.length - 1
-      ? '<button class="' + (fin ? 'primary ' : 'frostbtn ') + 'big" data-act="next">' + (started(r.holes[view.hole + 1]) ? 'Hole ' + (view.hole + 2) + ' ›' : 'Add Hole ' + (view.hole + 2) + ' ⊕') + '</button>'
-      : '<button class="primary big" data-act="summary" data-end="1">Finish round – see stats</button>' + (r.holes.length === 9 && r.nine ? '<button class="big frostbtn" data-act="addback9" id="addback9">Add the back 9 ⊕</button>' : '');
-    if (lv) out += '<div class="nextrow" id="nextrow">' + (view.hole > 0 ? '<button class="frostbtn big" data-act="prev" id="prevhole">‹ Hole ' + view.hole + '</button>' : '') + nxt + '</div>'; // v188: previous + next hole at the bottom; Home / Scorecard & stats are in the bar and ⋯
+    var hn = holeNext(), hp = holePrev(), nxt = hn >= 0
+      ? '<button class="' + (fin ? 'primary ' : 'frostbtn ') + 'big" data-act="next">' + (started(r.holes[hn]) ? 'Hole ' + hNo(hn) + ' ›' : 'Add Hole ' + hNo(hn) + ' ⊕') + '</button>'
+      : '<button class="primary big" data-act="summary" data-end="1">Finish round – see stats</button>' + (r.holes.length === 9 && r.nine ? '<button class="big frostbtn" data-act="addback9" id="addback9">Add the ' + (r.back ? 'front' : 'back') + ' 9 ⊕</button>' : '');
+    if (lv) out += '<div class="nextrow" id="nextrow">' + (hp >= 0 ? '<button class="frostbtn big" data-act="prev" id="prevhole">‹ Hole ' + hNo(hp) + '</button>' : '') + nxt + '</div>'; // v188: previous + next hole at the bottom; Home / Scorecard & stats are in the bar and ⋯
     else {
       var N = r.holes.length; // v284 (Scott): reviewing – one small pill, ‹ Hole n ›, instead of the big Hole n+1 button
-      if (rv) nxt = '<div class="holenav" id="holenav"><button class="frostbtn hnarrow" data-act="prev" id="hnprev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
-        '<span class="hncur" id="hncur">Hole ' + (view.hole + 1) + '<small> of ' + N + '</small></span>' +
-        '<button class="frostbtn hnarrow" data-act="next" id="hnnext" aria-label="Next hole"' + (view.hole >= N - 1 ? ' disabled' : '') + '>›</button></div>' +
-        (view.hole >= N - 1 && N === 9 && r.nine ? '<button class="big frostbtn" data-act="addback9" id="addback9">Add the back 9 ⊕</button>' : '');
+      if (rv) nxt = '<div class="holenav" id="holenav"><button class="frostbtn hnarrow" data-act="prev" id="hnprev" aria-label="Previous hole"' + (holePrev() < 0 ? ' disabled' : '') + '>‹</button>' +
+        '<span class="hncur" id="hncur">Hole ' + hNo(view.hole) + '<small> of ' + N + '</small></span>' +
+        '<button class="frostbtn hnarrow" data-act="next" id="hnnext" aria-label="Next hole"' + (holeNext() < 0 ? ' disabled' : '') + '>›</button></div>' +
+        (view.hole >= N - 1 && N === 9 && r.nine ? '<button class="big frostbtn" data-act="addback9" id="addback9">Add the ' + (r.back ? 'front' : 'back') + ' 9 ⊕</button>' : '');
       out += nxt + '<button class="big rpbtn frostbtn" data-act="replay" data-v="' + view.hole + '">▶ Hole replay</button>';
       out += '<div class="row sub"><button class="txt frostbtn" data-act="home">Home</button><button class="txt frostbtn" data-act="summary">Scorecard &amp; stats</button></div>' +
         '<button class="danger discard frostdanger" data-act="discard" data-id="' + esc(r.id) + '">🗑 Discard round</button>';
@@ -4655,6 +4705,7 @@
   }
   function holeMenuHTML(r) {
     return view.holeMenu ? '<div class="sheet-back hmback" data-act="holemenu"></div><div class="hsheet glass holemenu" id="holemenu" role="menu"><button class="sheet-item" role="menuitem" data-act="home">Home</button>' +
+      (inPlay(r) && r.holes.length === 18 && view.hole !== SG.startOf(r) ? '<button class="sheet-item" role="menuitem" data-act="starthere" id="starthere">I started on hole ' + (view.hole + 1) + '</button>' : '') + // v372
       '<button class="sheet-item" role="menuitem" data-act="stmode" id="stmode">' + (localStorage.getItem('golfsg.steps.v1') === 'off' ? 'Enter shots step by step' : 'Use the full card for every shot') + '</button>' +
       '<button class="sheet-item danger" role="menuitem" data-act="discard" data-id="' + esc(r.id) + '">Discard round</button></div>' : '';
   }
@@ -4665,8 +4716,8 @@
     var out = '<div class="sthole" id="sthole"><div class="sth2"><span class="shcourse" id="shcourse"><b>' + (r.course ? esc(r.course) : 'Round') + '</b><br>' + tot + '</span>' +
       (lv ? liveBarHTML(r) : '') + /* v320 (Scott): Share live up here; the pin pill is gone – the pin is asked in the steps */
       (lv ? '<button class="holemore shmenu" data-act="holemenu" id="holemore" aria-label="Menu: Home, discard round" aria-expanded="' + !!view.holeMenu + '">' + ICON_MENU + '</button>' : '') + '</div>' +
-      '<div class="sth1"><button class="sharr" data-act="prev" id="shprev" aria-label="Previous hole"' + (view.hole === 0 ? ' disabled' : '') + '>‹</button>' +
-      holeHeadHTML(r, h, fin) + '<button class="sharr" data-act="next" id="shnext" aria-label="Next hole"' + (view.hole >= N - 1 ? ' disabled' : '') + '>›</button></div></div>';
+      '<div class="sth1"><button class="sharr" data-act="prev" id="shprev" aria-label="Previous hole"' + (holePrev() < 0 ? ' disabled' : '') + '>‹</button>' +
+      holeHeadHTML(r, h, fin) + '<button class="sharr" data-act="next" id="shnext" aria-label="Next hole"' + (holeNext() < 0 ? ' disabled' : '') + '>›</button></div></div>';
     if (lv) out += holeMenuHTML(r);
     out += '<div class="holecard stholecard" id="stholecard">';
     var act = fin ? -1 : stRow(h), thead = false, th = '<div class="thead" id="thead" aria-hidden="true"><span>#</span><span>Hit</span><span>Club</span><span>Loc</span><span>SG</span></div>';
@@ -4679,12 +4730,12 @@
       out += tightHTML(h, a, k, false); // v302: tappable on a finished hole too – reopens it and edits that shot
     });
     if (fin) { // v300: a finished hole – its result, the way on, and Edit this hole (back into the steps, tap any shot to change it)
-      var dd = a.strokes - h.par, last = view.hole >= N - 1;
-      out += '<div class="stepcard" id="stepcard" data-step="fin"><div class="sthead"><span class="stn">Hole ' + (view.hole + 1) + ' done</span>' + stLiveHTML() + '</div><div class="stdone"><div class="stscore" id="stscore">' + a.strokes + '</div><div class="stq stname">' + scoreName(a.strokes, h.par) + '</div>' +
+      var dd = a.strokes - h.par, last = holeNext() < 0;
+      out += '<div class="stepcard" id="stepcard" data-step="fin"><div class="sthead"><span class="stn">Hole ' + hNo(view.hole) + ' done</span>' + stLiveHTML() + '</div><div class="stdone"><div class="stscore" id="stscore">' + a.strokes + '</div><div class="stq stname">' + scoreName(a.strokes, h.par) + '</div>' +
         '<div class="stsub">Par ' + h.par + ' · ' + toPar(dd).replace(/^E$/, 'Even') + ' · SG <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
-        (view.hole === 8 && N === 18 && !r.holes.slice(9).some(played9) ? '<button class="stnext end9" data-act="finish9" id="finish9">⛳ End round after 9 – see stats</button>' : '') +
-        (last ? '<button class="stnext" data-act="summary" data-end="1" id="stsumm">Finish round – see stats</button>' + (N === 9 && r.nine ? '<button class="stnext end9" data-act="addback9" id="addback9">Add the back 9 ⊕</button>' : '')
-          : '<button class="stnext" data-act="next" id="stnexthole">' + (started(r.holes[view.hole + 1]) ? 'Hole ' + (view.hole + 2) + ' ›' : 'Go to Hole ' + (view.hole + 2) + ' ›') + '</button>') +
+        (nineEnd(r) ? '<button class="stnext end9" data-act="finish9" id="finish9">⛳ End round after 9 – see stats</button>' : '') +
+        (last ? '<button class="stnext" data-act="summary" data-end="1" id="stsumm">Finish round – see stats</button>' + (N === 9 && r.nine ? '<button class="stnext end9" data-act="addback9" id="addback9">Add the ' + (r.back ? 'front' : 'back') + ' 9 ⊕</button>' : '')
+          : '<button class="stnext" data-act="next" id="stnexthole">' + (started(r.holes[holeNext()]) ? 'Hole ' + hNo(holeNext()) + ' ›' : 'Go to Hole ' + hNo(holeNext()) + ' ›') + '</button>') +
         '<div class="stfoot"><button class="stlink" data-act="reopen" id="streopen">✎ Edit this hole</button>' + (lv ? '<button class="stlink" data-act="replay" data-v="' + view.hole + '" id="rpcard">▶ Replay</button>' : '') + '</div></div></div>';
     }
     out += '</div>';
@@ -4749,7 +4800,7 @@
   // ---------- v115: hole header + tight shot lines ----------
   function activeRow(h) { var n = h.rows.length, e = view.edk; return e && e.h === view.hole && e.k < n ? e.k : n - 1; }
   function holeCard(r, i) { // scorecard facts for this hole from the saved course: yards for the tee played, par, stroke index
-    var c = r && r.courseId ? courseById(r.courseId) : null; if (!c) return {};
+    var c = r && r.courseId ? courseById(r.courseId) : null; if (!c) return {}; if (r.back) i += 9; // v372
     var t = (c.tees || []).filter(function (x) { return x.name === r.tee; })[0] || (c.tees || [])[0];
     var y = t && t.yards && t.yards[i], si = c.hcp && c.hcp[i], p = c.pars && c.pars[i];
     return { yd: y > 0 ? +y : null, si: si > 0 ? +si : null, par: p >= 3 && p <= 6 ? +p : null };
@@ -4761,7 +4812,7 @@
       return '<button type="button" data-act="par" data-v="' + p + '" class="' + (+h.par === p ? 'sel' : '') + '" aria-label="Par ' + p + '">' + p + '</button>'; }).join('') + '</span>';
     else if (fixed) par = '<span class="hpar" id="hpar">Par ' + h.par + '</span>';
     else par = '<button type="button" class="hpar hparbtn" id="hpar" data-act="paredit" aria-label="Par ' + h.par + ' – tap to change">Par ' + h.par + ' <small>✎</small></button>';
-    return '<div class="hc-head"><h2>Hole ' + (i + 1) + '</h2><div class="hmeta" id="hmeta">' + (yd ? '<span class="hyd" id="hyd">' + yd + ' yd</span>' : '') + par +
+    return '<div class="hc-head"><h2>Hole ' + hNo(i) + '</h2><div class="hmeta" id="hmeta">' + (yd ? '<span class="hyd" id="hyd">' + yd + ' yd</span>' : '') + par +
       (C.si ? '<span class="hsi" id="hsi">SI ' + C.si + '</span>' : '') + '</div></div>';
   }
   var END_NAME = { fairway: 'Fairway', rough: 'Rough', deep: 'Deep rough', bunker: 'Bunker', green: 'Green', hazard: 'Hazard', trees: 'Trees', tee: 'Tee' };
@@ -4969,12 +5020,12 @@
       var toU = fv === 'unp' ? 'Penalty drop' : fv === 'hazard' ? 'Hazard' : ((FIN_LIST.filter(function (x) { return x[0] === fv; })[0] || [])[1] || fv || '?');
       return { hole: c, k: k, text: 'Hole ' + (c + 1) + ': shot ' + (k + 1) + ' · ' + fromU + ' → ' + String(toU).replace(/\s*\+1$/, '') };
     }
-    var p = c > 0 && r.holes[c - 1]; if (p && (p.finished || SG.analyzeHole(p).complete) && p.rows.length) return { hole: c - 1, reopen: true, text: 'Reopen hole ' + c + ': ' + SG.analyzeHole(p).strokes + ' (' + toPar(SG.analyzeHole(p).strokes - p.par) + ')' };
+    var pi = SG.holeBefore(r, c), p = pi >= 0 && r.holes[pi]; if (p && (p.finished || SG.analyzeHole(p).complete) && p.rows.length) return { hole: pi, reopen: true, text: 'Reopen hole ' + (pi + 1) + ': ' + SG.analyzeHole(p).strokes + ' (' + toPar(SG.analyzeHole(p).strokes - p.par) + ')' };
     return null;
   }
   function applyUndo(hi) {
     var r = round(), h = r.holes[hi], rows = h.rows, last = rows.length - 1, row = rows[last];
-    if (rows.length === 1 && !(row.holeOut || row.loc === 'holedx')) { if (hi > 0) return applyUndo(hi - 1); return; }
+    if (rows.length === 1 && !(row.holeOut || row.loc === 'holedx')) { var bi = SG.holeBefore(r, hi); if (bi >= 0) return applyUndo(bi); return; }
     if (row.holeOut || row.loc === 'holed' || (last === 0 && row.loc === 'holedx')) { if (row.holeOut && last > 0) delete row.holeOut; else if (last === 0) row.loc = 'tee'; else rows.pop(); }
     else rows.pop();
     h.finished = false; view.hzPend = null; save();
@@ -4998,8 +5049,8 @@
     if (holedNow && !s) { // the hole's result, like the watch
       var dd = a.strokes - h.par, nm = scoreName(a.strokes, h.par);
       out += '<div class="stdone"><div class="stflag">⛳</div><div class="stscore" id="stscore">' + a.strokes + '</div><div class="stq stname">' + nm + '</div><div class="stsub">Par ' + h.par + ' · ' + toPar(dd).replace(/^E$/, 'Even') + ' · SG <b class="' + sgCls(a.sg) + '">' + fmtSG(a.sg) + '</b></div>' +
-        '<button class="stnext" data-act="stdone" id="stdone">' + (view.hole < round().holes.length - 1 ? 'Finish hole · Hole ' + (view.hole + 2) + ' ›' : 'Finish hole ✓') + '</button>' +
-        (view.hole === 8 && round().holes.length === 18 && !round().holes.slice(9).some(played9) ? '<button class="stnext end9" data-act="finish9" id="finish9">⛳ End round after 9 – see stats</button>' : '') + // v299: on the done card now that the step screen has no rows below
+        '<button class="stnext" data-act="stdone" id="stdone">' + (holeNext() >= 0 ? 'Finish hole · Hole ' + hNo(holeNext()) + ' ›' : 'Finish hole ✓') + '</button>' +
+        (nineEnd(round()) ? '<button class="stnext end9" data-act="finish9" id="finish9">⛳ End round after 9 – see stats</button>' : '') + // v299: on the done card now that the step screen has no rows below
         '<button class="stlink" data-act="stdoneonly" id="stdoneonly">Finish hole – stay here</button>' + (view.stUndo ? '' : '<button class="stlink stundolink" data-act="stundoask" id="stundoask">↶ Undo last shot</button>') + '</div></div>';
       return out;
     }
@@ -5242,7 +5293,7 @@
   function scorecardData(r, S) {
     var n = r.holes.length, idx = r.holes.map(function (h, i) { return i; });
     var H = idx.map(function (i) { var d = scHole(r.holes[i], S.holes[i]); if (d && S.holes[i] && S.holes[i].off) d.off = true; return d; });
-    var groups = [['OUT', 'out', idx.filter(function (i) { return i < 9; })]];
+    var groups = [[r.back ? 'IN' : 'OUT', 'out', idx.filter(function (i) { return i < 9; })]];
     if (n > 9) groups.push(['IN', 'in', idx.filter(function (i) { return i >= 9; })]);
     groups.push(['TOT', 'tot', idx]);
     var sum = function (a) { return a.reduce(function (t, x) { return t + x; }, 0); };
@@ -5255,7 +5306,7 @@
         sums: groups.map(function (g) { return t(g[2].map(function (i) { return H[i]; }).filter(Boolean), g[2], g); }) });
     };
     gname = 'score';
-    R('Hole', 'shole', function (i) { return N(i + 1); }, function (L, I, g) { return N(g[0]); });
+    R('Hole', 'shole', function (i) { return N(i + 1 + (r.back ? 9 : 0)); }, function (L, I, g) { return N(g[0]); });
     R('Par', 'spar', function (i) { return N(Number(r.holes[i].par) || ''); }, function (L, I) { return N(sum(I.map(function (i) { return Number(r.holes[i].par) || 0; }))); });
     R('Length', 'syds', function (i) { return N(SG.holeYards(r.holes[i]) || ''); }, function (L, I) { return N(sum(I.map(function (i) { return SG.holeYards(r.holes[i]) || 0; })) || ''); });
     R('Score', 'sscore', function (i, d) { return d ? { t: String(d.strokes), k: 'mark', mark: d.mark } : { t: '', k: '', blank: true }; },
@@ -5528,7 +5579,7 @@
     o += '<div class="card frost sosum" id="sosum"><div class="sotot"><div><b id="sostrokes">' + (S.holesDone ? S.strokes : '–') + '</b><small>Score</small></div><div><b>' + (S.holesDone ? toPar(S.toPar) : '–') + '</b><small>To par</small></div>' +
       '<div><b>' + (S.puttHoles ? S.putts : '–') + '</b><small>Putts' + (S.puttHoles && S.puttHoles < S.holesDone ? ' (' + S.puttHoles + ' holes)' : '') + '</small></div><div><b>' + (S.girHoles ? S.gir + '/' + S.girHoles : '–') + '</b><small>Greens</small></div></div>';
     var nine = function (a) { var b = Math.min(a + 9, n); if (a >= n) return ''; var pr = 0, sc = 0, pt = 0, ptK = 0;
-      var t = '<table class="sotab"><tr><th>Hole</th>'; for (var i = a; i < b; i++) t += '<th>' + (i + 1) + '</th>'; t += '<th>' + (a ? 'In' : 'Out') + '</th></tr><tr><td>Par</td>';
+      var t = '<table class="sotab"><tr><th>Hole</th>'; for (var i = a; i < b; i++) t += '<th>' + (i + 1 + (r.back ? 9 : 0)) + '</th>'; t += '<th>' + (a || r.back ? 'In' : 'Out') + '</th></tr><tr><td>Par</td>';
       for (i = a; i < b; i++) { pr += Number(r.holes[i].par) || 4; t += '<td>' + (Number(r.holes[i].par) || 4) + '</td>'; } t += '<td>' + pr + '</td></tr><tr class="sc"><td>Score</td>';
       for (i = a; i < b; i++) { var h = r.holes[i], d = h.finished && h.score > 0 ? h.score - (Number(h.par) || 4) : null; if (d != null) sc += h.score; t += '<td class="' + (d == null ? '' : d < 0 ? 'under' : d > 0 ? 'over' : '') + '"><button data-act="goHole" data-i="' + i + '">' + (d == null ? '·' : h.score) + '</button></td>'; }
       t += '<td>' + (sc || '·') + '</td></tr><tr><td>Putts</td>'; for (i = a; i < b; i++) { var p2 = r.holes[i].putts; if (p2 != null) { pt += p2; ptK++; } t += '<td>' + (p2 == null ? '' : p2) + '</td>'; } return t + '<td>' + (ptK ? pt : '') + '</td></tr></table>'; };
@@ -5853,7 +5904,7 @@
   function pinHTML() {
     var h = round().holes[view.hole], pin = SG.normPin(h.pin);
     var out = '<div class="mapview" id="pinview" role="dialog" aria-label="Pin location">' +
-      '<div class="maphead"><b>Hole ' + (view.hole + 1) + ' – pin location</b><button class="close" data-act="pinclose" aria-label="Close">✕ Close</button></div>' +
+      '<div class="maphead"><b>Hole ' + hNo(view.hole) + ' – pin location</b><button class="close" data-act="pinclose" aria-label="Close">✕ Close</button></div>' +
       '<p class="help">Tap the part of the green where the pin is. <b>Front = toward you</b> (bottom), back = far side.</p>' +
       '<div class="pinwrap"><div class="pinlbl">BACK ↑</div><div class="pingreen" id="pingreen">';
     SG.PIN_GRID.forEach(function (rw) { rw.forEach(function (c) {
@@ -6639,7 +6690,7 @@
   function replayHTML() {
     var r = round(), hi = view.replay, h = r.holes[hi], R = replaySVG(h, hi), A = R.A, n = r.holes.length;
     // v191 (Scott): the title and the hole arrows stay pinned at the top; the hole fits the screen; swipe left / right for the next / previous hole
-    return '<div class="mapview" id="replayview" role="dialog" aria-label="Hole replay"><div class="rpsticky"><div class="maphead"><b>Hole ' + (hi + 1) + ' replay</b><button class="close" data-act="rpclose" aria-label="Close replay">✕ Close</button></div>' +
+    return '<div class="mapview" id="replayview" role="dialog" aria-label="Hole replay"><div class="rpsticky"><div class="maphead"><b>Hole ' + hNo(hi) + ' replay</b><button class="close" data-act="rpclose" aria-label="Close replay">✕ Close</button></div>' +
       '<div class="seg rpnav"><button data-act="rphole" data-v="' + (hi - 1) + '"' + (hi > 0 ? '' : ' disabled') + ' aria-label="Previous hole">‹ ' + (hi > 0 ? 'Hole ' + hi : 'Hole') + '</button><span class="rpinfo" id="rpinfo">Par ' + h.par + ' · ' + R.yd + ' yd' +
       '<small class="rpround" id="rpround" style="display:block;font-weight:600;opacity:.85">' + (A.complete ? 'Score ' + A.strokes + ' (' + toPar(A.strokes - h.par) + ')' : (A.shots || []).length + ' shots so far') + rpRoundTxt(r, hi) + '</small></span><button data-act="rphole" data-v="' + (hi + 1) + '"' + (hi < n - 1 ? '' : ' disabled') + ' aria-label="Next hole">Hole ' + (hi + 2) + ' ›</button></div></div>' +
       (!(A.shots || []).length ? '<p class="notice">No shots entered on this hole yet.</p>' : view.rpGreen ? '<div class="row"><button class="big" data-act="rpgreenback" id="rpgreenback">‹ Back to hole</button></div><h3>Hole ' + (hi + 1) + ' – on the green</h3>' + R.green + (R.nPutts ? '' : '<p class="notice">No putts on this hole.</p>') + '<p class="help">Drawn to true scale in feet (rings every few ft). White = putts: numbered ball = where each putt started, small white ball + ft = where a missed putt finished, dashed white line = the putt that went in; black dot = the cup. The coloured dashed line is the shot that arrived on the green.</p>' : '<div class="rpplayrow" style="display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 6px"><button type="button" class="rpplay" id="rpplay" aria-pressed="false" data-geo="' + esc(JSON.stringify(R.geo)) + '" style="flex:none;min-height:40px;padding:6px 16px;border-radius:20px;border:0;background:#1f5f3a;color:#fff;font-size:15px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer">▶ Play</button>' +
@@ -7290,7 +7341,11 @@
       case 'archive': view.screen = 'archive'; view.hmenu = null; render(); window.scrollTo(0, 0); if (payOn()) payRefresh(); return; // v361: Settings checks the subscription
       case 'plus': view.hmenu = view.hmenu === 'menu' ? null : 'menu'; render(); return;
       case 'hnav': view.hmenu = view.hmenu === 'nav' ? null : 'nav'; render(); return; // v191: ☰ – places to go
-      case 'newform': view.hmenu = 'new'; render(); var ci = document.getElementById('course'); if (ci) ci.focus(); return;
+      case 'startask': case 'startpick': { // v372: in place – a typed course name stays
+        if (act === 'startask') { view.newStartOpen = !(view.newStartOpen || view.newStart > 0); if (!view.newStartOpen) view.newStart = 0; } else { view.newStart = +v; view.newStartOpen = true; }
+        var sp0 = document.getElementById('startpick'); if (sp0) sp0.outerHTML = startPickHTML(); return; }
+      case 'starthere': { var rs0 = round(); if (!rs0 || !inPlay(rs0)) return; rs0.start = view.hole; view.holeMenu = false; save(); toast(startTxt(view.hole)); render(); return; }
+      case 'newform': view.newStart = 0; view.newStartOpen = false; view.hmenu = 'new'; render(); var ci = document.getElementById('course'); if (ci) ci.focus(); return;
       case 'menuclose': view.hmenu = null; view.near = null; view.newC = null; view.newAdd = false; view.newName = ''; view.newBl = null; view.crsOpen = false; render(); return;
       case 'nearopen': case 'neargo': case 'nearname': case 'nearmore': case 'nearpick': case 'nearcand': case 'nearlayout': case 'nearretry': case 'nearmanual': case 'nearclose': nearAct(act, b); return;
       case 'crsopen': view.crsOpen = !view.crsOpen; render(); return;
@@ -7308,9 +7363,9 @@
         if (act === 'sopar') { hS.par = Math.max(3, Math.min(6, parS + +v)); if (!(hS.score > 0)) hS.score = null; save(); render(); return; }
         if (act === 'soscore') { hS.score = Math.max(1, Math.min(15, (hS.score > 0 ? hS.score : parS) + +v)); if (hS.putts != null && hS.putts > hS.score) hS.putts = hS.score; hS.finished = true; save(); render(); return; }
         if (act === 'soputts') { if (!(hS.score > 0)) hS.score = parS; hS.putts = hS.putts === +v ? null : +v; hS.finished = true; save(); render(); return; }
-        if (!(hS.score > 0)) hS.score = parS; hS.finished = true; save(); // Save / Next: unchanged = par
-        if (act === 'sonine') { if (rS.holes.slice(9).some(function (x) { return x.finished || x.score > 0; })) return; rS.holes = rS.holes.slice(0, 9); rS.nine = true; save(); }
-        if (act === 'sonext' && view.hole < rS.holes.length - 1) { goHole(view.hole + 1); return; }
+        if (!(hS.score > 0)) hS.score = parS; hS.finished = true; autoStart(rS, view.hole); save(); // Save / Next: unchanged = par
+        if (act === 'sonine') { if (!cutNine(rS)) return; save(); }
+        if (act === 'sonext' && holeNext() >= 0) { goHole(holeNext()); return; }
         if (live) live.finish(rS.id); if (localStorage.getItem(CUR) === rS.id) localStorage.removeItem(CUR); view.inRound = false; save(); backupDirty(1500); toast('Round saved to Rounds');
         view.screen = 'summary'; view.part = 'stats'; render(); window.scrollTo(0, 0); return; }
       case 'trackgo': view.firstTrack = view.trackSel || 'full'; view.firstMode = view.firstTrack === 'full' ? 'full' : 'stats'; render(); setTimeout(function () { var i = document.getElementById('pname'); if (i) i.focus(); }, 60); return; // v242
@@ -7561,9 +7616,9 @@
         rounds = rounds.filter(function (x) { return x !== r; }); save();
         if (localStorage.getItem(CUR) === r.id) localStorage.removeItem(CUR);
         view.screen = view.from === 'history' ? 'history' : 'home'; break;
-      case 'addback9': { var rb = round(); for (var j = 0; j < 9; j++) rb.holes.push(emptyHole()); delete rb.nine; save(); goHole(9, true); return; } // v219: changed your mind
-      case 'finish9': { var r9 = round(), h9 = r9.holes[8], a9 = SG.analyzeHole(h9); if (r9.holes.slice(9).some(played9)) return; // v219: keep the 9 played, mark it a 9-hole round
-        if (!h9.finished && h9.par && a9.complete) h9.finished = true; r9.holes = r9.holes.slice(0, 9); r9.nine = true; save(); }
+      case 'addback9': { var rb = round(); if (rb.back) { for (var j9 = 0; j9 < 9; j9++) rb.holes.unshift(emptyHole()); delete rb.back; delete rb.nine; rb.start = 9; save(); goHole(0, true); return; } for (var j = 0; j < 9; j++) rb.holes.push(emptyHole()); delete rb.nine; save(); goHole(9, true); return; } // v219: changed your mind
+      case 'finish9': { var r9 = round(), h9 = r9.holes[view.hole], a9 = SG.analyzeHole(h9); if (!nineEnd(r9)) return; // v219: keep the 9 played, mark it a 9-hole round
+        if (!h9.finished && h9.par && a9.complete) h9.finished = true; cutNine(r9); save(); }
         /* falls through: finish the round */
       case 'summary':
         if (b.getAttribute('data-end') === '1' || act === 'finish9') { // Finish round: mark every holed-out hole finished, keep the round in History, clear 'Continue round'
@@ -7584,8 +7639,8 @@
       case 'nostats': { if (roGuard()) return; var rn = round(), hn = rn && rn.holes[+b.getAttribute('data-i')]; if (!hn) return; // v254: leave a hole out of stats (score still counts)
         if (hn.nostats) delete hn.nostats; else hn.nostats = true; save(); render(); toast('Hole ' + (+b.getAttribute('data-i') + 1) + (hn.nostats ? ' left out of stats – its score still counts' : ' back in stats')); return; }
       case 'goHole': view.holeFrom = view.screen === 'summary' ? { y: window.scrollY } : null; goHole(+b.getAttribute('data-i')); return; // v154: remember the way back
-      case 'prev': goHole(view.hole - 1); return;
-      case 'next': goHole(view.hole + 1, true); return;
+      case 'prev': if (holePrev() >= 0) goHole(holePrev()); return;
+      case 'next': if (holeNext() >= 0) goHole(holeNext(), true); return;
       case 'par': h.par = +v; view.parEdit = null; save(); break;
       case 'paredit': view.parEdit = view.parEdit === view.hole ? null : view.hole; break;
       case 'rowedit': view.menu = null; view.dirk = null; view.stUndo = false;
@@ -7612,8 +7667,8 @@
       case 'stundono': view.stUndo = false; break;
       case 'stundo': { var ut1 = undoTarget(); view.stUndo = false; if (!ut1) break; applyUndo(ut1.hole); toast('Undone'); break; }
       case 'stmode': if (localStorage.getItem('golfsg.steps.v1') === 'off') localStorage.removeItem('golfsg.steps.v1'); else localStorage.setItem('golfsg.steps.v1', 'off'); view.holeMenu = false; view.st = null; view.stOff = null; break;
-      case 'stdone': case 'stdoneonly': { var ad = SG.analyzeHole(h); if (!ad.complete) { toast(hintText(h, ad)); return; } h.finished = true; save(); backupDirty(1500); view.st = null;
-        toast('Hole ' + (view.hole + 1) + ': ' + ad.strokes + ' (' + toPar(ad.strokes - h.par) + ')'); if (act === 'stdone' && view.hole < round().holes.length - 1) { goHole(view.hole + 1, true); return; } break; }
+      case 'stdone': case 'stdoneonly': { var ad = SG.analyzeHole(h); if (!ad.complete) { toast(hintText(h, ad)); return; } h.finished = true; autoStart(round(), view.hole); save(); backupDirty(1500); view.st = null;
+        toast('Hole ' + hNo(view.hole) + ': ' + ad.strokes + ' (' + toPar(ad.strokes - h.par) + ')'); if (act === 'stdone' && holeNext() >= 0) { goHole(holeNext(), true); return; } break; }
       case 'clubq': if (roGuard()) return; { var cr = h.rows[k]; cr.club = v; delete cr.clubAuto; save(); } break; // v293: a club tapped = the player's pick // v290: a quick-pick Finished button
       case 'hz': { var hr = h.rows[k]; if (!hr) return; view.hzPend = null;
         if (v === 'retee') { hr.retee = true; hr.pen = true; hr.dist = ''; } else if (v === 'drop') { delete hr.retee; hr.pen = true; } else { delete hr.retee; hr.pen = false; }
@@ -7632,8 +7687,8 @@
       case 'finish': {
         var af = SG.analyzeHole(h);
         if (!af.complete) { toast(hintText(h, af)); return; }
-        h.finished = true; save(); backupDirty(1500); view.menu = null;
-        toast('Hole ' + (view.hole + 1) + ': ' + af.strokes + ' (' + toPar(af.strokes - h.par) + ')');
+        h.finished = true; autoStart(round(), view.hole); save(); backupDirty(1500); view.menu = null;
+        toast('Hole ' + hNo(view.hole) + ': ' + af.strokes + ' (' + toPar(af.strokes - h.par) + ')');
         break;
       }
       case 'reopen': h.finished = false; view.edk = null; save(); break;
@@ -7864,10 +7919,7 @@
       var tl = document.querySelector('.tline[data-k="' + k + '"]'); if (tl) { var tmp = document.createElement('div'); tmp.innerHTML = tightHTML(h, a, k, !!h.finished && a.complete); tl.parentNode.replaceChild(tmp.firstChild, tl); } // v115: Hit fills in as the next distance is typed
     });
   }
-  function firstOpenHole(r) {
-    for (var i = 0; i < r.holes.length; i++) { if (!SG.analyzeHole(r.holes[i]).done) return i; }
-    return r.holes.length - 1;
-  }
+  function firstOpenHole(r) { return SG.firstOpen(r); }
   // Apple Watch link (watch-app branch): the few things native/watch.js needs from the app. Only the iPhone app's watch build loads watch.js;
   // on the website nothing calls these, so they change nothing.
   window.STROKEWISE_APP = {
@@ -7876,7 +7928,7 @@
     // … and one from the watch: the newer one wins. A finished one (not discarded) is logged once (entry ids come from the timer's id).
     ptimerIn: function (t) {
       var inc = PTIMER.valid(t); if (!inc) return { ok: false, reason: 'bad' };
-      if (typeof roGuard === 'function' && roGuard()) return { ok: false, retry: true };
+      if ((typeof roGuard === 'function' && roGuard()) || payLocked()) return { ok: false, retry: true }; // v372: waits on the phone until subscribed
       var mine = PTIMER.valid(ptLoad());
       if (mine && !((inc.u || 0) > (mine.u || 0))) return { ok: true, old: true }; // ours is newer (or the same): keep it
       try { localStorage.setItem(PTK, JSON.stringify(inc)); } catch (e) {}
@@ -7890,13 +7942,13 @@
       return { id: t.id, u: t.u || Date.parse(t.date) || 0, cur: nx ? nx.n : -1, total: SGTEST.totalOf(t), entered: SGTEST.entered(t), steps: S.map(function (p) { var o = Object.assign({}, p); delete o.si; return o; }) }; },
     // a step entered (or a station skipped) on the watch
     sgtIn: function (e) {
-      if (typeof roGuard === 'function' && roGuard()) return { ok: false, retry: true };
+      if ((typeof roGuard === 'function' && roGuard()) || payLocked()) return { ok: false, retry: true }; // v372: waits on the phone until subscribed
       var all = sgTests(), t = all.filter(function (x) { return x.id === e.test; })[0]; if (!t) return { ok: false, reason: 'notest' };
       var why = e.skip ? SGTEST.skipStation(t, e.skip) : SGTEST.applyStep(t, Math.round(Number(e.step)), e.val); if (why) return { ok: false, reason: why };
       t.u = Date.now(); saveSgTests(all); render(); return { ok: true };
     },
     // v326: Putting tempo (beta) – on for this phone? (sent to the watch) … and a trainer session from the watch (kept, newest 40)
-    tempoOn: function () { return tempoOn(); },
+    tempoOn: function () { return tempoOn() && !payLocked(); }, // v372
     tempoRoundOn: function () { return tempoRoundOn(); }, // v352
     // v360: the watch's "Putt" screen – listen | caught | skip
     puttStateIn: function (e) {
@@ -7907,6 +7959,7 @@
     tempoAim: function () { return tempoAimGet().sent || null; }, // v350
     // v329: one practice stroke from the watch, live – kept (newest 200) and shown on Tempo practice after the chosen delay
     tempoStrokeIn: function (e) {
+      if (payLocked()) return { ok: false, reason: 'locked' }; // v372
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
       if (!o || (o.kind === 'reject' ? !(o.ph === 'validate' && o.at != null && o.why) : !(o.b > 0) || !(o.f > 0))) return { ok: false, reason: 'bad' }; // v339: Validate also sends what it threw out
       var jt = o.jt; if (jt && !(Array.isArray(jt.j) && jt.j.length >= 10 && jt.j.length <= 2400 && Array.isArray(jt.i) && jt.i.length === 4 && jt.i.every(function (x) { return x >= 0 && x < jt.j.length; }) && jt.pk >= 0 && jt.pk < jt.j.length && jt.thr > 0)) o.jt = null; // v334: Validate's raw jolt
@@ -7917,6 +7970,7 @@
       if (view.screen === 'tempolive') TLUI.arrived(e.id); else if (view.screen === 'ptimer') render(); return { ok: true }; // v356: the practice screen's Tempo panel
     },
     tempoIn: function (e) {
+      if (payLocked()) return { ok: false, retry: true }; // v372
       var o; try { o = JSON.parse(e.tp || 'null'); } catch (x) { return { ok: false, reason: 'bad' }; }
       if (!o || !(Array.isArray(o.hits) || (o.kind === 'validate' && Array.isArray(o.strokes)))) return { ok: false, reason: 'bad' };
       var L = tempoLog().filter(function (x) { return x.id !== e.id; }); o.id = e.id; o.t = e.t || Date.now(); o.player = playerName();
@@ -7948,7 +8002,7 @@
     // { retry: true } = not now (a coach is viewing an athlete on this phone): the message stays queued and comes back later.
     logDrill: function (e) {
       if (typeof DRILLS === 'undefined' || !e) return { ok: false, reason: 'bad' };
-      if (typeof roGuard === 'function' && roGuard()) return { ok: false, retry: true };
+      if ((typeof roGuard === 'function' && roGuard()) || payLocked()) return { ok: false, retry: true }; // v372: waits on the phone until subscribed
       var who = playerName(), id = 'pr-w-' + String(e.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40), lst = practice();
       if (!who) return { ok: false, retry: true };
       if (lst.some(function (x) { return x.id === id; })) return { ok: true };
@@ -7976,8 +8030,8 @@
       // v363 (Scott: the watch was on hole 4, the phone still showed hole 1 – holes 2–4 filled in behind it): the phone's hole screen follows the
       // watch forward – to the hole just played on, or the next one once it's holed out. Never back, never while typing or mid-edit.
       if (!typing && !view.preview && view.roundId === r.id && view.screen === 'hole' && !view.stEdit && hole >= 0 && hole < r.holes.length) {
-        var tgt = r.holes[hole] && r.holes[hole].finished && hole + 1 < r.holes.length ? hole + 1 : hole;
-        if (tgt > view.hole) { view.hole = tgt; view.stUndo = false; moved = true; }
+        var nx9 = SG.holeAfter(r, hole), tgt = r.holes[hole] && r.holes[hole].finished && nx9 >= 0 ? nx9 : hole;
+        if (SG.holePos(r, tgt) > SG.holePos(r, view.hole)) { view.hole = tgt; view.stUndo = false; moved = true; }
       }
       save();
       if (!typing) { render(); if (moved) window.scrollTo(0, 0); }
