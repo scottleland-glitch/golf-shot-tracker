@@ -136,13 +136,13 @@ enum Rules {
     struct Result: Equatable { var ok: Bool; var reason: String; var hole: Int }
 
     /// Applies one event to the round's holes (a dictionary by hole number). `pars` fills in a hole the phone has not described yet.
-    static func apply(_ ev: WatchEvent, holes: inout [Int: HoleState], pars: [Int]) -> Result {
+    static func apply(_ ev: WatchEvent, holes: inout [Int: HoleState], pars: [Int], start: Int = 0) -> Result {
         let hi = ev.hole
         func fail(_ why: String) -> Result { Result(ok: false, reason: why, hole: -1) }
         if ev.type == "end" { return Result(ok: true, reason: "", hole: hi) }   // "the golfer ended the round on the watch": information only, the rows don't change
         if ev.type == "undo" {
             guard hi >= 0 && hi <= 17 else { return fail("badhole") }
-            return undo(&holes, hi, pars)
+            return undo(&holes, hi, pars, start)
         }
         guard hi >= 0 && hi <= 17 else { return fail("badhole") }
         var h = holes[hi] ?? blankHole(hi, pars)
@@ -228,11 +228,12 @@ enum Rules {
         if let d = ev.dist, h.rows[n].loc != "ob", !isRetee(h.rows[n]) { h.rows[n].dist = d }
         return ""
     }
-    private static func undo(_ holes: inout [Int: HoleState], _ hi: Int, _ pars: [Int]) -> Result {
+    private static func undo(_ holes: inout [Int: HoleState], _ hi: Int, _ pars: [Int], _ start: Int) -> Result {
         var h = holes[hi] ?? blankHole(hi, pars)
         let last = h.rows.count - 1
         if h.rows.count == 1 && !isHoled(h.rows[0], 0) {
-            if hi > 0, let p = holes[hi - 1], p.fin || p.complete, !p.rows.isEmpty { return undo(&holes, hi - 1, pars) }
+            let before = (hi + 17) % 18   // v372: the hole played before this one
+            if hi != start, let p = holes[before], p.fin || p.complete, !p.rows.isEmpty { return undo(&holes, before, pars, start) }
             return Result(ok: false, reason: "stale", hole: -1)
         }
         if isHoled(h.rows[last], last) {
@@ -273,20 +274,22 @@ struct RoundModel {
     var course: String = ""
     var pars: [Int] = Array(repeating: 4, count: 18)
     var holes: [Int: HoleState] = [:]
+    var start: Int = 0          // v372: the hole the round started on
 
     init() {}
     init(state: PhoneState) {
         roundId = state.roundId ?? ""
         course = state.course ?? ""
         if let p = state.pars, p.count == 18 { pars = p }
+        if let s = state.start, (0..<18).contains(s) { start = s }
         for h in state.holes ?? [] { holes[h.i] = h }
     }
-    mutating func apply(_ ev: WatchEvent) -> Rules.Result { Rules.apply(ev, holes: &holes, pars: pars) }
+    mutating func apply(_ ev: WatchEvent) -> Rules.Result { Rules.apply(ev, holes: &holes, pars: pars, start: start) }
     func hole(_ i: Int) -> HoleState { holes[i] ?? Rules.blankHole(i, pars) }
-    /// The first hole that is not done: where the next shot goes (same as the phone's Resume).
+    /// The first hole that is not done, in the order of play (from the starting hole, 18 → 1): where the next shot goes (same as the phone's Resume).
     var currentHole: Int {
-        for i in 0..<18 { if !(holes[i]?.done ?? false) { return i } }
-        return 17
+        for j in 0..<18 { let i = (start + j) % 18; if !(holes[i]?.done ?? false) { return i } }
+        return (start + 17) % 18
     }
     var roundOver: Bool { (0..<18).allSatisfy { holes[$0]?.done ?? false } }
     var holesDone: Int { holes.values.filter { $0.done }.count }

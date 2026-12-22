@@ -322,8 +322,9 @@ final class WatchStore: ObservableObject {
             let k = last - 1
             return (c, "Hole \(c + 1): shot \(k + 1) · \(Labels.lie(rows[k].loc)) → \(Labels.outcome(rows, k))")
         }
-        if c > 0, let p = model.holes[c - 1], p.fin || p.complete, !p.rows.isEmpty {
-            return (c - 1, "Reopen hole \(c): \(Labels.score(p))")
+        let before = (c + 17) % 18   // v372: the hole played before this one
+        if c != model.start, let p = model.holes[before], p.fin || p.complete, !p.rows.isEmpty {
+            return (before, "Reopen hole \(before + 1): \(Labels.score(p))")
         }
         return nil
     }

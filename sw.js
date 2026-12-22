@@ -257,7 +257,9 @@
 // v369: the paywall from Home › Start round scrolls (Home's scroll lock no longer carries over)
 // v370: Settings › Subscription › Manage opens Apple's in-app subscription sheet (TestFlight subscriptions show there, with Cancel); Delete account says it doesn't cancel the subscription; "Apple account" row renamed "Strokewise account"
 // v371: the round bar (Back · Scorecard · Stats · Holes) lives on <body> so it stays pinned to the bottom in the web app
-const CACHE = 'golf-sg-v371';
+// v372: without a subscription every page opens but only its top shows, the rest is blurred; adding or changing data opens the subscription screen (iPhone app only)
+// v372: a round can start on any hole (off 10, a shotgun): Not starting on hole 1? in New round; next, Resume, undo, the watch and live sharing follow the order of play; End round after 9 for a back 9
+const CACHE = 'golf-sg-v372';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

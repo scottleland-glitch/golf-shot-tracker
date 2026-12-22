@@ -45,6 +45,7 @@
       holes.push(e);
     });
     cur = firstLive >= 0 ? firstLive + 1 : Math.min(holes.length, lastDone + 2);
+    if (SGx.startOf && SGx.startOf(r) && firstLive < 0) cur = SGx.firstOpen(r) + 1; // v372: a round that didn't start on hole 1
     var s = { v: 1, name: String(o.name || r.player || '').slice(0, 40), course: String(r.course || '').slice(0, 80), tee: String(r.tee || '').slice(0, 30),
       date: r.date || '', cur: cur || 1, thru: thru, strokes: st, par: pr, toPar: st - pr, fin: (o.fin || (holes.length > 0 && thru === holes.length)) ? 1 : 0,
       at: o.now != null ? o.now : Date.now(), h: holes };

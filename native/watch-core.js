@@ -31,7 +31,7 @@
   function num(v) { if (v == null || v === '') return null; var n = Math.round(Number(v)); return n >= 1 && n <= 999 ? n : NaN; }
   function blank(v) { return v === '' || v == null; }
 
-  function firstOpenHole(r) { var SG = SGx(); for (var i = 0; i < 18; i++) { if (!r.holes[i] || !SG.analyzeHole(r.holes[i]).done) return i; } return 17; }
+  function firstOpenHole(r) { var SG = SGx(); if (SG.startOf(r)) return SG.firstOpen(r); /* v372: off 10 or a shotgun start */ for (var i = 0; i < 18; i++) { if (!r.holes[i] || !SG.analyzeHole(r.holes[i]).done) return i; } return 17; }
 
   // ---- the hole-out (app.js setHoleOut without the confirm: the watch asked first) ----
   function holeOut(h, k) {
@@ -137,7 +137,7 @@
   function applyUndo(round, hi) {
     var SG = SGx(), h = round.holes[hi], rows = h.rows, last = rows.length - 1, row = rows[last];
     if (rows.length === 1 && !isHoleOutRow(row, 0)) {
-      if (hi > 0) { var p = round.holes[hi - 1]; if (p && (p.finished || SG.analyzeHole(p).complete) && p.rows.length > 0) return applyUndo(round, hi - 1); }
+      var bi = SG.holeBefore(round, hi); if (bi >= 0) { var p = round.holes[bi]; if (p && (p.finished || SG.analyzeHole(p).complete) && p.rows.length > 0) return applyUndo(round, bi); }
       return { why: 'stale' };
     }
     if (isHoleOutRow(row, last)) {
@@ -233,7 +233,7 @@
       if (i === cur || i === cur + 1 || h.rows.length > 1 || h.finished) holes.push(holeOut1(h, i));
     });
     return { v: VERSION, ts: Date.now(), roundId: round.id, course: round.course || '', tee: round.tee || '', player: round.player || '',
-      upd: Date.parse(round.updated || round.date) || 0, over: done >= 18, hole: cur, pars: round.holes.map(function (h) { return h.par || 4; }), holes: holes, holesDone: done, strokesDone: strokes, parDone: par,
+      upd: Date.parse(round.updated || round.date) || 0, over: done >= 18, hole: cur, start: SG.startOf(round) || undefined, pars: round.holes.map(function (h) { return h.par || 4; }), holes: holes, holesDone: done, strokesDone: strokes, parDone: par,
       acks: (acks || []).slice(-ACK_SENT), clubs: clubsOut(extra.clubs), tempo: extra.tempo ? true : undefined, tempoRound: extra.tempoRound === undefined ? undefined : !!extra.tempoRound }; // v352
   }
   function pushAck(acks, id, ok, why) { acks = (acks || []).filter(function (a) { return a.id !== id; }); acks.push(ok ? { id: id, ok: 1 } : { id: id, ok: 0, why: why || '' }); return acks.slice(-ACK_MAX); }
