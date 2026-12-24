@@ -262,7 +262,8 @@
 // v373: lag putts (20 ft+) finishing within 3 ft are good speed – left / right misses only; short / long count outside 3 ft (Putting page, practice plan, reports, round takeaway)
 // v374: the round report is four pages – summary, tee to green, short game and putting, hole by hole (every shot)
 // v375: Speed by slope is scaled to the longest miss, circles = holed, crosses = missed, the average is a labelled triangle
-const CACHE = 'golf-sg-v375';
+// v376: one set of putt finish rules – good speed is up to 12 in long from 8 ft and in, 18 in from 9–15 ft, 1 ft short to 2 ft long from 16–29 ft, within 3 ft from 30 ft; inside it a miss is left / right (still drawn where it stopped)
+const CACHE = 'golf-sg-v376';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

@@ -14,10 +14,10 @@ function round(id, holes) { return { id, date: '2026-12-0' + (id.length % 9 + 1)
 const run = rounds => PUTT.analyse(PUTT.collect(rounds, SG, 'pga'), SG, 'pga');
 const times = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
-test('pace: within 18 in past or beside = line, 2 ft past = firm, 3 ft+ past or short = speed', () => {
+test('pace: under 15 ft within 18 in long or beside = line, longer or short = speed', () => {
   const p = (endFt, dir) => PUTT.pace({ made: false, endFt, dir }).k;
   assert.deepStrictEqual([p(1, 'long'), p(2, 'long'), p(3, 'long'), p(8, 'longleft'), p(2, 'short'), p(1, 'left'), p(4, 'right'), p(2, '')],
-    ['dead', 'firm', 'hot', 'hot', 'short', 'dead', 'wide', 'nodir']);
+    ['dead', 'hot', 'hot', 'hot', 'short', 'dead', 'wide', 'nodir']);
   assert.strictEqual(PUTT.pace({ made: true }).k, 'holed');
 });
 
@@ -192,7 +192,7 @@ test('v342: 0–3 ft range of its own; misses split short / hole high / long wit
     [[20, 'down-s', 'left'], [1, 'down-s', '']],                         // hole high, 2-putt
     [[20, 'flat-s', 'short'], [2, 'flat-s', '']],                        // short, 2-putt
     [[20, 'flat-s', '']], [[3, 'flat-s', '']], [[2, 'flat-s', '']]])]);
-  assert.deepStrictEqual(A.ranges.map((g) => g.name), ['0–3 ft', '4–8 ft', '8–15 ft', '15–30 ft', '30 ft+']);
+  assert.deepStrictEqual(A.ranges.map((g) => g.name), ['0–3 ft', '4–8 ft', '9–15 ft', '16–29 ft', '30 ft+']);
   const tap = A.ranges.find((g) => g.id === 'tap'); assert.strictEqual(tap.n, 6, 'the 3 ft and 2 ft first putts and the four short second and third putts');
   const G = A.ranges.find((g) => g.id === 'mid');
   assert.deepStrictEqual(G.split, { short: 2, high: 1, long: 1, t3: 2, t3Short: 1, t3High: 0, t3Long: 1 });
@@ -215,24 +215,27 @@ test('v352: stroke ratio by slope – putts with tempo by distance group and slo
   assert.deepStrictEqual([1.95, 2.1, 1.84, 2.16, 1.74].map(PUTT.ratioGrade), [0, 0, 1, 1, 2]);
 });
 
-test('v373 (Scott): a lag putt that finishes within 3 ft had good speed – left / right only, never long or short', () => {
-  // his round: 7 lags, 6 misses inside 3 ft beside the hole, one left wide
-  const A = run([round('l', [].concat(times(4, () => [[22, 'down-r', 'left'], [1, '', '']]), times(2, () => [[32, 'up-l', 'right'], [1, '', '']]), [[[24, 'flat-l', 'right'], [4, '', '']]]))]);
-  assert.deepStrictEqual([A.lag.n, A.lag.short, A.lag.long, A.lag.lean, A.lag.near, A.lag.nearLeft, A.lag.nearRight], [7, 0, 0, '', 6, 4, 2]);
-  assert.ok(!A.findings.some((f) => f.k === 'lag')); assert.strictEqual(A.causes.problem, false);
-  // long or short by up to 3 ft is still good speed, on every slope
-  for (const [d, e] of [['long', 3], ['longleft', 2], ['short', 3], ['short', 1]]) {
-    const B = run([round('m', times(6, () => [[30, 'down-s', d], [e, '', '']]))]);
-    assert.deepStrictEqual([B.lag.short, B.lag.long, B.lag.lean], [0, 0, ''], d + e); assert.strictEqual(B.speed[2].issue, 'ok', d + e);
-    assert.ok(!B.findings.some((f) => f.k === 'lag' || /^slope/.test(f.k)), d + e);
-  }
-  assert.strictEqual(run([round('m', times(6, () => [[30, 'down-s', 'longleft'], [2, '', '']]))]).lag.nearLeft, 6);
-  // outside 3 ft it counts
-  const C = run([round('o', times(5, () => [[30, 'down-s', 'long'], [5, '', '']]))]), f = C.findings.find((x) => x.k === 'lag');
-  assert.strictEqual(C.lag.lean, 'long'); assert.match(f.text, /5 of 5 left outside 3 ft were long/); assert.strictEqual(C.speed[2].issue, 'long');
-});
-
 test('v375: the speed chart reaches the longest miss, never tighter than the green zone', () => {
   const A = run([round('s', [[[22, 'up-s', 'short'], [3, '', '']], [[22, 'flat-s', 'left'], [1, '', '']], [[10, 'up-s', 'short'], [1, '', '']], [[40, 'down-s', 'long'], [14, '', '']]])]), g = (id) => PUTT.chartMax(A.ranges.find((x) => x.id === id));
   assert.deepStrictEqual([g('mid'), g('make'), g('lag'), g('short')], [3, 2, 14, 2]);
+});
+
+test('v376 (Scott): good speed by length – 8 ft and in, 9–15 ft, 16–29 ft, 30 ft+; inside it a miss is left / right, still drawn where it stopped', () => {
+  const k = (ft, dir, endFt) => PUTT.pace({ made: false, ft, dir, endFt });
+  assert.deepStrictEqual([PUTT.zoneFor(8), PUTT.zoneFor(9)], [[0, 1], [0, 1.5]]); assert.strictEqual(k(8, 'long', 1).k, 'dead'); assert.strictEqual(k(8, 'long', 1.5).k, 'hot'); assert.strictEqual(k(9, 'long', 1.5).k, 'dead');
+  assert.deepStrictEqual(k(10, 'longright', 1), { k: 'dead', signed: 1 }); assert.deepStrictEqual(k(15, 'longleft', 2), { k: 'hot', signed: 2 }); assert.strictEqual(k(15, 'short', 1).k, 'short');
+  assert.deepStrictEqual(k(16, 'longright', 2), { k: 'dead', signed: 2 }); assert.strictEqual(k(16, 'long', 3).k, 'hot'); assert.deepStrictEqual(k(29, 'shortleft', 1), { k: 'dead', signed: -1 }); assert.strictEqual(k(29, 'short', 2).k, 'short');
+  assert.strictEqual(k(30, 'long', 3).k, 'dead'); assert.strictEqual(k(30, 'short', 3).k, 'dead'); assert.strictEqual(k(40, 'long', 4).k, 'hot');
+  // sg.js (putt miss map, plan, takeaway) and putting.js use the same zones
+  for (let ft = 1; ft <= 60; ft++) for (const d of ['short', 'shortleft', 'long', 'longright', 'left']) for (let e = 1; e <= 5; e++) assert.strictEqual(SG.puttGood(ft, d, e), !['hot', 'short'].includes(k(ft, d, e).k), [ft, d, e].join(' '));
+  const A = run([round('z', [[[20, 'up-r', 'longright'], [2, '', '']], [[20, 'up-r', 'longleft'], [1, '', '']], [[20, 'up-r', 'long'], [4, '', '']], [[15, 'up-r', 'longright'], [1, '', '']], [[10, 'up-r', 'longright'], [2, '', '']], [[10, 'up-r', 'short'], [1, '', '']]])]);
+  const mid = A.ranges.find((g) => g.id === 'mid'), make = A.ranges.find((g) => g.id === 'make');
+  assert.deepStrictEqual([mid.n, mid.split.short, mid.split.high, mid.split.long, mid.inZone], [3, 0, 2, 1, 2]); assert.deepStrictEqual(mid.rows[0].pts.map((p) => p.signed), [2, 1, 4]);
+  assert.deepStrictEqual([make.n, make.split.short, make.split.high, make.split.long, make.inZone], [3, 1, 1, 1, 1]);
+});
+test('v376: the Lag putts card – inside 3 ft from 20 ft+, misses with good speed by side, too short / too long', () => {
+  const A = run([round('l', [].concat(times(4, () => [[22, 'down-r', 'left'], [1, '', '']]), times(2, () => [[32, 'up-l', 'longright'], [3, '', '']]), [[[24, 'flat-l', 'right'], [4, '', '']]]))]);
+  assert.deepStrictEqual([A.lag.n, A.lag.in3, A.lag.short, A.lag.long, A.lag.lean, A.lag.nearLeft, A.lag.nearRight], [7, 6, 0, 0, '', 4, 3]); assert.ok(!A.findings.some((f) => f.k === 'lag'));
+  const C = run([round('o', times(5, () => [[30, 'down-s', 'long'], [5, '', '']]))]), f = C.findings.find((x) => x.k === 'lag');
+  assert.strictEqual(C.lag.lean, 'long'); assert.match(f.text, /5 of 5 speed misses were long/); assert.strictEqual(C.speed[2].issue, 'long');
 });

@@ -120,7 +120,7 @@
   // up and down: missed the green in regulation, then holed in two or fewer from the first short-game shot (the scorecard's rule)
   function upDown(S) { var o = { n: 0, of: 0 }; (S.holes || []).forEach(function (a) { if (!a || !a.done || a.off || a.gir || !a.shots) return; for (var j = 0; j < a.shots.length; j++) if (a.shots[j].cat === 'short' || a.shots[j].cat === 'bunker') { o.of++; if (sum(a.shots.slice(j), function (x) { return 1 + (x.penStrokes || 0); }) <= 2) o.n++; return; } }); return o; }
   // strokes gained by start distance: approach in the Dispersion groups, putting in the Putting page's ranges
-  var AP = [{ n: '31–119 yd', lo: 0, hi: 120 }, { n: '120–169 yd', lo: 120, hi: 170 }, { n: '170 yd +', lo: 170, hi: 1e9 }], PT = [{ n: '0–3\'', lo: 0, hi: 3.5 }, { n: '4–8\'', lo: 3.5, hi: 8 }, { n: '8–15\'', lo: 8, hi: 15 }, { n: '15–30\'', lo: 15, hi: 30 }, { n: '30\' +', lo: 30, hi: 1e9 }];
+  var AP = [{ n: '31–119 yd', lo: 0, hi: 120 }, { n: '120–169 yd', lo: 120, hi: 170 }, { n: '170 yd +', lo: 170, hi: 1e9 }], PT = [{ n: '0–3\'', lo: 0, hi: 3.5 }, { n: '4–8\'', lo: 3.5, hi: 8.5 }, { n: '9–15\'', lo: 8.5, hi: 15.5 }, { n: '16–29\'', lo: 15.5, hi: 30 }, { n: '30\' +', lo: 30, hi: 1e9 }];
   function byDist(sums) {
     var holes = sum(sums, nH), mk = function (B) { return B.map(function (b) { return { n: b.n, shots: 0, sg: 0 }; }); }, o = { ap: mk(AP), pt: mk(PT) };
     var put = function (B, L, d, v) { for (var i = 0; i < B.length; i++) if (d >= B[i].lo && d < B[i].hi) { L[i].shots++; L[i].sg += v; return; } };
@@ -175,21 +175,21 @@
   }
   // putts from 8 ft and over: where they finished. Rows by slope when the reads were entered, else by length.
   function speedRows(putts, PUTT) {
-    var L = putts.filter(function (p) { return p.ft >= 8; }).map(function (p) { var q = PUTT.pace(p); return { ft: p.ft, slope: p.slope, v: q.signed }; }).filter(function (p) { return p.v != null; }), withS = L.filter(function (p) { return p.slope; });
-    var mk = function (n, A) { return { n: n, pts: A.map(function (p) { return p.v; }), avg: mean(A.map(function (p) { return p.v; })) }; }, sl = withS.length >= 5 && withS.length >= L.length * 0.6;
+    var L = putts.filter(function (p) { return p.ft >= 8; }).map(function (p) { var q = PUTT.pace(p); return { ft: p.ft, slope: p.slope, v: q.signed, out: q.k === 'hot' || q.k === 'short' }; }).filter(function (p) { return p.v != null; }), withS = L.filter(function (p) { return p.slope; });
+    var mk = function (n, A) { return { n: n, pts: A.map(function (p) { return p.v; }), out: A.map(function (p) { return p.out; }), avg: mean(A.map(function (p) { return p.v; })) }; }, sl = withS.length >= 5 && withS.length >= L.length * 0.6;
     return { slope: sl, n: L.length, rows: sl ? [['Uphill', 'up'], ['Flat', 'flat'], ['Downhill', 'down']].map(function (s) { return mk(s[0], L.filter(function (p) { return p.slope === s[1]; })); })
-      : [['8–15\'', 8, 15], ['15–30\'', 15, 30], ['30\' +', 30, 1e9]].map(function (s) { return mk(s[0], L.filter(function (p) { return p.ft >= s[1] && p.ft < s[2]; })); }) };
+      : [['8–15\'', 8, 15.5], ['16–29\'', 15.5, 30], ['30\' +', 30, 1e9]].map(function (s) { return mk(s[0], L.filter(function (p) { return p.ft >= s[1] && p.ft < s[2]; })); }) };
   }
   function speedPic(P, x, y, w, h, R) {
     var x0 = x + 62, x1 = x + w - 12, X = function (f) { return x0 + (Math.max(-5, Math.min(9, f)) + 5) / 14 * (x1 - x0); }, t = y + 20, rh = (h - 40) / 3;
-    P.box(X(0), t, X(2) - X(0), h - 40, C.zone); P.t(X(0) - 5, y + 12, 'short', { a: 'r' }); P.t(X(2) + 6, y + 12, 'long');
+    P.t(X(0) - 5, y + 12, 'short', { a: 'r' }); P.t(X(2) + 6, y + 12, 'long');
     R.rows.forEach(function (r, i) { var m = t + rh * (i + 0.5), bad = r.pts.length >= 3 && (r.avg >= 2.5 || r.avg <= -2.5), seen = {}; P.line(x0, m, x1, m); P.t(x, m + 4, r.n, { s: 13, c: bad ? C.loss : C.ink, b: bad });
-      r.pts.forEach(function (f) { var q = Math.round(X(f) / 8), z = seen[q] || 0; seen[q] = z + 1; P.dot(X(f), m - (z % 4) * 8, 4.5, Math.abs(f) > 3 ? C.loss : C.gain, '#ffffff'); }); });
+      r.pts.forEach(function (f, fi) { var q = Math.round(X(f) / 8), z = seen[q] || 0; seen[q] = z + 1; P.dot(X(f), m - (z % 4) * 8, 4.5, r.out[fi] ? C.loss : C.gain, '#ffffff'); }); });
     P.line(X(0), t, X(0), y + h - 20, C.ink, 1.5); P.t(X(0), y + h - 4, 'hole', { a: 'm' }); P.t(X(4), y + h - 4, '4\'', { a: 'm' }); P.t(X(8), y + h - 4, '8\'', { a: 'm' });
     if (!R.n) return 'No putts from 8\' and over with a direction.';
     var bad2 = R.rows.filter(function (r) { return r.pts.length >= 3 && Math.abs(r.avg) >= 2.5; }).sort(function (a, b) { return Math.abs(b.avg) - Math.abs(a.avg); })[0];
-    var far = sum(R.rows, function (q) { return q.pts.filter(function (f) { return Math.abs(f) > 3; }).length; });
-    return bad2 ? (R.slope ? bad2.n + ' putts' : 'From ' + bad2.n + ', putts') + ' finished ' + r1(bad2.avg) + '\' ' + (bad2.avg > 0 ? 'long' : 'short') + ' on average.' : far ? far + ' of ' + R.n + ' finished more than 3\' from the hole.' : 'Speed was good' + (R.slope ? ' on every slope.' : '.');
+    var far = sum(R.rows, function (q) { return q.out.filter(Boolean).length; });
+    return bad2 ? (R.slope ? bad2.n + ' putts' : 'From ' + bad2.n + ', putts') + ' finished ' + r1(bad2.avg) + '\' ' + (bad2.avg > 0 ? 'long' : 'short') + ' on average.' : far ? far + ' of ' + R.n + ' finished too short or too long.' : 'Speed was good' + (R.slope ? ' on every slope.' : '.');
   }
   function bars(P, x, y, w, L, rh, lw) { // strokes gained by distance: bars out from a zero line
     lw = lw || 78; var x0 = x + lw, x1 = x + w - 44, mx = Math.max.apply(null, [0.5].concat(L.map(function (q) { return Math.abs(q.per || 0); }))), any = L.some(function (q) { return q.per > 0.05; }), z = any ? x0 + (x1 - x0) * 0.62 : x1, k = Math.min(z - x0, any ? (x1 - z) / Math.max(0.01, Math.max.apply(null, L.map(function (q) { return (q.per || 0) / mx; }))) : 1e9), y0 = y;
@@ -339,7 +339,7 @@
     if (ch.length) y3 = P.table(M, y, lw, [{ h: 'Hole', w: 12 }, { h: 'From', w: 37, a: 'l' }, { h: 'Finished', w: 37, a: 'l' }, { h: 'SG', w: 14 }], capRows(ch.map(function (q) { var s = q.s; return [no(q.h), startSay(s) + ', ' + (LIE[s.start.lie] || s.start.lie), { t: endSay(s), c: s.end.lie === 'holed' || (s.end.lie === 'green' && s.end.dist <= 3) ? C.gain : s.end.lie !== 'green' ? C.loss : C.ink }, sgc(s.sg)]; }), mxC, 4), rhC); else { P.t(M, y + 14, 'No chips or bunker shots.', { s: 13 }); y3 += 22; }
     P.h2(M, y3 + 37, 'Putting, by distance', lw, 'strokes gained'); bars(P, M, y3 + 46, lw, D.pt, 23, 58); y3 += 46 + 115;
     var SL = { up: 'up', flat: 'flat', down: 'down' }, BR = { l: 'breaks left', r: 'breaks right', s: 'straight' };
-    if (fp.length) { var rd = fp.some(function (q) { return q.s.rd; }); y = P.table(rx, y, rw, [{ h: 'Hole', w: 10 }, { h: 'Length', w: 12 }, { h: '', w: 3 }].concat(rd ? [{ h: 'Read', w: 34, a: 'l' }] : [], [{ h: 'Finished', w: 24, a: 'l' }, { h: 'Putts', w: 10 }, { h: 'SG', w: 11 }]), fp.map(function (q) { var s = q.s, b = String(s.rd || '').split('-'), bad = s.end.lie !== 'holed' && (s.end.lie !== 'green' || s.end.dist > 3);
+    if (fp.length) { var rd = fp.some(function (q) { return q.s.rd; }); y = P.table(rx, y, rw, [{ h: 'Hole', w: 10 }, { h: 'Length', w: 12 }, { h: '', w: 3 }].concat(rd ? [{ h: 'Read', w: 34, a: 'l' }] : [], [{ h: 'Finished', w: 24, a: 'l' }, { h: 'Putts', w: 10 }, { h: 'SG', w: 11 }]), fp.map(function (q) { var s = q.s, b = String(s.rd || '').split('-'), pk = s.end.lie === 'holed' ? 'holed' : s.end.lie !== 'green' ? 'hot' : X.PUTT.pace({ ft: s.start.dist, endFt: s.end.dist, dir: s.dir }).k, bad = pk === 'hot' || pk === 'short' || pk === 'wide';
       return [no(q.h), startSay(s), ''].concat(rd ? [{ t: [SL[b[0]], BR[b[1]]].filter(Boolean).join(', ') || '–', c: C.mute }] : [], [{ t: endSay(s), c: s.end.lie === 'holed' ? C.gain : bad ? C.loss : C.ink }, { t: String(q.n), c: q.n >= 3 ? C.loss : C.ink, b: q.n >= 3 }, sgc(q.sg)]); }), rhP); }
     y = Math.max(y, y3) + 20;
     if (panels) { P.h2(M, y + 13, 'Speed by slope', CW); var kx = W - M; P.t(kx, y + 13, 'average', { a: 'r' }); kx -= tw('average', 12) + 6; P.line(kx, y + 3, kx, y + 15, C.ink, 2.2); kx -= 14; P.t(kx, y + 13, 'target', { a: 'r' }); kx -= tw('target', 12) + 16; P.box(kx, y + 4, 11, 10, C.zone); kx -= 12; P.t(kx, y + 13, 'dot = holed, cross = missed', { a: 'r' }); slopePanels(P, y + 22, A, rhS, X.PUTT); }

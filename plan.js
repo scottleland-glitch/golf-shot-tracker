@@ -91,7 +91,7 @@
     var ids = {}; out.forEach(function (e) { ids[e.rid] = 1; });
     return { E: out, rounds: n, label: n === 1 ? 'Last round' : 'Last 2 rounds', older: E.filter(function (e) { return !ids[e.rid]; }) };
   }
-  function roundFindings(A) {
+  function roundFindings(A, SG) {
     var F = {}, push = function (k, focus, why, x, n, f, more) { var c = conf(x, n), o = { k: k, focus: focus, why: why, conf: c, src: 'rounds', fam: f };
       for (var m in more || {}) o[m] = more[m]; if (o.confMul) { o.conf = c * o.confMul; delete o.confMul; } if (o.confMax != null) { o.conf = Math.min(o.conf, o.confMax); delete o.confMax; }
       if (!F[k] || F[k].conf < o.conf) F[k] = o; };
@@ -141,11 +141,12 @@
     // bunker: still in the sand
     var B = recent('bunker'), stay = B.filter(function (x) { return (x.s.end || {}).lie === 'bunker'; }).length;
     if (B.length >= 4 && stay >= 2 && stay / B.length >= 0.25) push('bunker', 'Getting out first time', stay + ' of ' + B.length + ' bunker shots stayed in the sand', 0.6 + stay / B.length * 0.4, B.length + 4, 'bunker:in the sand', { source: srcText('bunker shots', ent(B, function () { return null; })) });
-    // lag putts (20 ft+): speed, and speed by slope when the read is entered (v233: inside 3 ft = a good lag, not counted)
+    // lag putts (20 ft+): speed, and speed by slope when the read is entered (v376: good speed for its length – SG.puttGood – is not counted)
+    var okLag = function (q) { var e = q.end || {}; return e.lie === 'holed' || (e.lie === 'green' && e.dist != null && (SG && SG.puttGood ? SG.puttGood(q.start.dist, q.dir, e.dist) : good(q))); };
     var P = recent('lag').filter(function (x) { return x.s.start.dist >= 20 && (x.s.end || {}).lie !== 'holed'; }), dn = [0, 0], up = [0, 0], psrc = srcText('lag putts', ent(P, function () { return null; }));
-    P.forEach(function (x) { if (good(x.s)) return; var sh = has(x.s.dir, 'short'), lo = has(x.s.dir, 'long'); var sl = String(x.s.rd || '').split('-')[0];
+    P.forEach(function (x) { if (okLag(x.s)) return; var sh = has(x.s.dir, 'short'), lo = has(x.s.dir, 'long'); var sl = String(x.s.rd || '').split('-')[0];
       if (sl === 'down') { if (lo) dn[1]++; else if (sh) dn[0]++; } if (sl === 'up') { if (sh) up[0]++; else if (lo) up[1]++; } });
-    detect(ent(P, function (x) { return good(x.s) ? null : has(x.s.dir, 'short') ? 0 : has(x.s.dir, 'long') ? 1 : null; }),
+    detect(ent(P, function (x) { return okLag(x.s) ? null : has(x.s.dir, 'short') ? 0 : has(x.s.dir, 'long') ? 1 : null; }),
       { k: 'lag', noun: 'lag putts', rnoun: 'lag putts', words: ['short', 'long'], min: 6, focus: function (s) { return 'Lag speed – finishing ' + SL[s]; },
         why: function (s, x, n) { return x + ' of ' + n + ' first putts from 20 ft+ finished ' + SL[s]; }, fam: function (s) { return 'lag:' + SL[s]; } });
     if (dn[0] + dn[1] >= 4 && dn[1] / (dn[0] + dn[1]) >= CFG.lean) push('lag', 'Downhill speed', dn[1] + ' of ' + (dn[0] + dn[1]) + ' downhill lag putts ran long', dn[1] / (dn[0] + dn[1]) + 0.05, dn[0] + dn[1] + 4, 'lag:long', { source: psrc });
@@ -248,7 +249,7 @@
     var BS = ctx.baseline; if (BS && BS.sg && BS.share > 0) keys.forEach(function (k) { var a = A[k]; if (BS.sg[k] == null) return;
       a.value = (1 - BS.share) * (a.value || 0) + BS.share * BS.sg[k]; a.lost = Math.max(0, -a.value); a.fromBase = BS.share; });
     // 2. cause – rounds, then the test's notes; agreeing on the same fault = surer
-    var F = roundFindings(A);
+    var F = roundFindings(A, ctx.SG);
     puttFindings(ctx, F, now); // v325: the Putting page's findings (not green reading – Scott)
     if (test && tw > 0) (test.coach || []).forEach(function (n) { var k = TEST_NOTE[n.k]; if (!k) return; var f = fam(k, n.text), cur = F[k];
       var tsrc = 'your skill test (' + dstr(Date.parse(test.date)) + ')';
