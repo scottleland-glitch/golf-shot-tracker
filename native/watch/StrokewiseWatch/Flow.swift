@@ -20,7 +20,6 @@ struct ShotDraft: Hashable {
     var pre = false               // in the steps before the putt (distance → read → Putt)
     var asked = false             // the read was asked before the putt (not again after the finish)
     var noTp = false              // Skip on the Putt screen, or nothing caught: no tempo for this putt
-    var tapIn = false             // v377: missed, and the next putt is a tap-in – after the direction it is added (1 ft) and holed
 }
 
 /// v289 (Scott): the read of a putt, asked as two quick questions after the result is tapped – Uphill / Flat / Downhill, then the break.
@@ -171,7 +170,7 @@ func afterRead(_ d: ShotDraft, store: WatchStore, nav: Nav) {
     if fin == "in" && !d.edit && !d.needsOwnDistance {
         store.send(d.makeEvent(store))     // one tap: holed out
         nav.home()
-    } else if !d.tapIn && PinAsk.wanted(d, store) {
+    } else if PinAsk.wanted(d, store) {
         nav.push(.pin(d))                  // v233: onto the green with no pin yet → one tap on the 3×3, then on as usual
     } else {
         nav.push(d.afterLie())
