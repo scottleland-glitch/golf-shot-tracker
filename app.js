@@ -482,7 +482,7 @@
       return Promise.all(jobs);
     });
   }
-  // ---------- v352 (Scott): the short reports (reports.js) – the round report is one page, the coach report three ----------
+  // ---------- v352 (Scott): the short reports (reports.js) – the round report is four pages (v374), the coach report three ----------
   function reportPdf(pages, title, who, name, kind) {
     return loadJsPDF().then(function () {
       var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' }); doc.setProperties({ title: title, author: who, creator: 'Strokewise' });

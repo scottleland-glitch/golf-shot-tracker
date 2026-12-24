@@ -1,7 +1,9 @@
 /* reports.js – v354 (Scott): the two short reports. Pages are 816 x 1056 (US Letter at 96 px an inch).
  *
- *   ROUND REPORT, one page: the verdict, the numbers, strokes gained by area against your normal, the scorecard,
- *     three pictures (tee, approach, putting speed by slope) and what to work on next.
+ *   ROUND REPORT, four pages (v374, Scott: one page was too short): 1 the summary – the verdict, the numbers, strokes gained by area against
+ *     your normal, the scorecard, three pictures and what to work on next; 2 tee to green – every tee shot and approach, strokes gained and
+ *     proximity by distance; 3 short game and putting – every chip and first putt, strokes gained by distance, speed by slope; 4 hole by
+ *     hole – the best and costliest shots, and the strokes gained of every shot. A score-only round has page 1 alone.
  *   COACH REPORT, three pages for a month (or the last 3 months): 1 playing – the My Game spider, against the month before, approach by
  *     distance, proximity to the pin, every round, three things for the next lesson; 2 short game and putting – strokes gained by distance,
  *     speed by slope, the short game test, putting tempo; 3 training – practice by week and by what was practiced, strokes lost vs
@@ -139,7 +141,7 @@
   function areaKey(P, y, normal) { P.t(W - M, y, 'this round', { a: 'r' }); var x = W - M - tw('this round', 12) - 11; P.dot(x, y - 4, 5, C.ink); if (normal) { x -= 14; P.t(x, y, 'your normal range', { a: 'r' }); x -= tw('your normal range', 12) + 24; P.box(x, y - 8.5, 18, 9, C.band, 4.5); } }
   function scorecard(P, y, r, S) {
     var n = r.holes.length, lw = 60, tot = 56, cw = (CW - lw - tot) / n, cx = function (i) { return M + lw + cw * (i + 0.5); }, tx = W - M - tot / 2, row = function (name, rh, cell, total, o) { P.t(M, y + rh / 2 + 4, name); for (var i = 0; i < n; i++) cell(i, y + rh / 2); P.t(tx, y + rh / 2 + 4.5, total, Object.assign({ a: 'm', s: 13, c: C.ink }, o || {})); y += rh; P.line(M, y, W - M, y); };
-    P.t(M, y + 11, 'Hole'); for (var h = 0; h < n; h++) P.t(cx(h), y + 11, String(h + 1), { a: 'm' }); P.t(tx, y + 11, 'Total', { a: 'm' }); y += 17; P.line(M, y, W - M, y, C.head);
+    P.t(M, y + 11, 'Hole'); for (var h = 0; h < n; h++) P.t(cx(h), y + 11, String(h + 1 + (r.back ? 9 : 0)), { a: 'm' }); P.t(tx, y + 11, 'Total', { a: 'm' }); y += 17; P.line(M, y, W - M, y, C.head);
     row('Par', 22, function (i, m) { P.t(cx(i), m + 4, String(r.holes[i].par || ''), { a: 'm', c: C.ink }); }, String(sum(r.holes, function (x) { return Number(x.par) || 0; })));
     row('Score', 31, function (i, m) { var a = S.holes[i]; if (!a || !a.done) return; var d = a.strokes - Number(r.holes[i].par), x = cx(i);
       if (d <= -1) { P.dot(x, m, 11, null, C.gain); if (d <= -2) P.dot(x, m, 8.5, null, C.gain); } if (d === 1) P.box(x - 11, m - 11, 22, 22, null, 0, C.loss); if (d >= 2) P.box(x - 11, m - 11, 22, 22, C.loss, 0);
@@ -182,12 +184,12 @@
     var x0 = x + 62, x1 = x + w - 12, X = function (f) { return x0 + (Math.max(-5, Math.min(9, f)) + 5) / 14 * (x1 - x0); }, t = y + 20, rh = (h - 40) / 3;
     P.box(X(0), t, X(2) - X(0), h - 40, C.zone); P.t(X(0) - 5, y + 12, 'short', { a: 'r' }); P.t(X(2) + 6, y + 12, 'long');
     R.rows.forEach(function (r, i) { var m = t + rh * (i + 0.5), bad = r.pts.length >= 3 && (r.avg >= 2.5 || r.avg <= -2.5), seen = {}; P.line(x0, m, x1, m); P.t(x, m + 4, r.n, { s: 13, c: bad ? C.loss : C.ink, b: bad });
-      r.pts.forEach(function (f) { var q = Math.round(X(f) / 8), z = seen[q] || 0; seen[q] = z + 1; P.dot(X(f), m - (z % 4) * 8, 4.5, f >= 3 || f <= -3 ? C.loss : C.gain, '#ffffff'); }); });
+      r.pts.forEach(function (f) { var q = Math.round(X(f) / 8), z = seen[q] || 0; seen[q] = z + 1; P.dot(X(f), m - (z % 4) * 8, 4.5, Math.abs(f) > 3 ? C.loss : C.gain, '#ffffff'); }); });
     P.line(X(0), t, X(0), y + h - 20, C.ink, 1.5); P.t(X(0), y + h - 4, 'hole', { a: 'm' }); P.t(X(4), y + h - 4, '4\'', { a: 'm' }); P.t(X(8), y + h - 4, '8\'', { a: 'm' });
     if (!R.n) return 'No putts from 8\' and over with a direction.';
     var bad2 = R.rows.filter(function (r) { return r.pts.length >= 3 && Math.abs(r.avg) >= 2.5; }).sort(function (a, b) { return Math.abs(b.avg) - Math.abs(a.avg); })[0];
-    var far = sum(R.rows, function (q) { return q.pts.filter(function (f) { return Math.abs(f) >= 3; }).length; });
-    return bad2 ? (R.slope ? bad2.n + ' putts' : 'From ' + bad2.n + ', putts') + ' finished ' + r1(bad2.avg) + '\' ' + (bad2.avg > 0 ? 'long' : 'short') + ' on average.' : far ? far + ' of ' + R.n + ' finished 3\' or more from the hole.' : 'Speed was good' + (R.slope ? ' on every slope.' : '.');
+    var far = sum(R.rows, function (q) { return q.pts.filter(function (f) { return Math.abs(f) > 3; }).length; });
+    return bad2 ? (R.slope ? bad2.n + ' putts' : 'From ' + bad2.n + ', putts') + ' finished ' + r1(bad2.avg) + '\' ' + (bad2.avg > 0 ? 'long' : 'short') + ' on average.' : far ? far + ' of ' + R.n + ' finished more than 3\' from the hole.' : 'Speed was good' + (R.slope ? ' on every slope.' : '.');
   }
   function bars(P, x, y, w, L, rh, lw) { // strokes gained by distance: bars out from a zero line
     lw = lw || 78; var x0 = x + lw, x1 = x + w - 44, mx = Math.max.apply(null, [0.5].concat(L.map(function (q) { return Math.abs(q.per || 0); }))), any = L.some(function (q) { return q.per > 0.05; }), z = any ? x0 + (x1 - x0) * 0.62 : x1, k = Math.min(z - x0, any ? (x1 - z) / Math.max(0.01, Math.max.apply(null, L.map(function (q) { return (q.per || 0) / mx; }))) : 1e9), y0 = y;
@@ -289,8 +291,78 @@
         var x = M + i * (pw + gap); P.h2(x, y + 13, q[0], pw); P.para(x, y + 24 + ph + 17, q[1](x), pw, { s: 13, lh: 17, max: 2 }); });
       y = P.darkBox(1004 - bh, X.recs === false ? 'Miss patterns' : 'Work on next', items, { max: 3 });
     }
-    P.foot('Strokes gained are against ' + B.name + '.' + (X.rating ? ' Course rating ' + X.rating.rating.toFixed(1) + ' · slope ' + X.rating.slope + (X.diff != null ? ' · differential ' + X.diff.toFixed(1) : '') + '.' : ''), '1 of 1');
-    return [P];
+    P.foot('Strokes gained are against ' + B.name + '.' + (X.rating ? ' Course rating ' + X.rating.rating.toFixed(1) + ' · slope ' + X.rating.slope + (X.diff != null ? ' · differential ' + X.diff.toFixed(1) : '') + '.' : ''), S.scoreOnly ? '1 of 1' : '1 of 4');
+    return S.scoreOnly ? [P] : [P].concat(roundDetail(X, S, past, B));
+  }
+  // ---- v374: pages 2 to 4 of the round report ----
+  var LIE = { fairway: 'fairway', rough: 'rough', bunker: 'bunker', sand: 'bunker', green: 'green', deep: 'deep rough', trees: 'trees', recovery: 'trees', hazard: 'hazard', ob: 'OB' };
+  function dirSay(d) { return String(d || '').replace(/^(long|short)(left|right)$/, '$1 $2'); }
+  function away(e) { return e.dist + (e.lie === 'green' ? '\'' : ' yd'); }
+  function pens(s) { return s.ob ? 'OB' : s.penStrokes > 0 ? 'penalty' : ''; }
+  function endSay(s) { var pn = pens(s), d = dirSay(s.dir); if (s.end.lie === 'holed') return 'holed'; if (pn) return pn + (d ? ', ' + d : ''); return s.end.lie === 'green' ? away(s.end) + (d ? ' ' + d : '') : (LIE[s.end.lie] || s.end.lie) + (d ? ', ' + d : ''); }
+  function startSay(s) { return s.start.dist + (s.start.lie === 'green' ? '\'' : ' yd'); }
+  function lostSay(v) { return Math.abs(v) < 0.05 ? 'was level' : (v < 0 ? 'lost ' : 'gained ') + r1(v); }
+  function capRows(L, n, cols) { if (L.length <= n) return L; var e = []; for (var i = 2; i < cols; i++) e.push(''); return L.slice(0, n - 1).concat([[{ t: '+' + (L.length - n + 1), c: C.mute }, { t: 'more', c: C.mute }].concat(e)]); }
+  function roundDetail(X, S, past, B) {
+    var SG = X.SG, r = X.round, bn = SHORT[X.bl] || B.name, sub0 = [X.who, r.course || 'Round', dstr(r.date, 1)].filter(Boolean).join(' · '), no = function (i) { return String(i + 1 + (r.back ? 9 : 0)); }, all = [], par = X.INSIGHTS.parLeaveFt;
+    S.holes.forEach(function (a, i) { if (!a || !a.done || a.off || !a.shots) return; a.shots.forEach(function (s, j) { all.push({ h: i, j: j, s: s, a: a }); }); });
+    var one = function (L) { L.forEach(function (q) { q.per = q.shots ? q.sg : null; }); return L; }, D = byDist([S]); one(D.ap); one(D.pt); // this round's own strokes, not per 18
+    var norm = function (f, show) { var L = past.map(function (q) { return f(q); }).filter(function (v) { return v != null && isFinite(v); }); return L.length < 3 ? '' : 'normal ' + (show || Math.round)(mean(L)); }, sgc = function (v) { return { t: sg(v), b: 1, c: tone(v) }; }, foot = 'Strokes gained are against ' + B.name + ', for this round.';
+    var h2k = function (P, x, w, y, t, k) { P.h2(x, y, t, w); P.t(x + w, y, k, { a: 'r' }); P.line(x + w - tw(k, 12) - 7, y - 10, x + w - tw(k, 12) - 7, y + 2, C.ink, 2); };
+
+    // ---- page 2: tee to green ----
+    var P = page(), y, tee = all.filter(function (q) { return q.s.cat === 'tee'; }), ap = all.filter(function (q) { return q.s.cat === 'approach' && q.s.start.lie !== 'green'; }), low = function (L) { return L.slice().sort(function (a, b) { return a.s.sg - b.s.sg; })[0]; }, at = S.cats.tee.sg, aa = S.cats.approach.sg, w1 = low(tee.concat(ap));
+    P.top('Round report · Tee to green', sub0);
+    y = P.head(70, 'Off the tee ' + lostSay(at) + '. Approach ' + lostSay(aa) + '.', w1 && w1.s.sg <= -0.3 ? 'Costliest shot: hole ' + no(w1.h) + ', ' + (w1.s.cat === 'tee' ? 'a tee shot' : startSay(w1.s) + ' from the ' + (LIE[w1.s.start.lie] || w1.s.start.lie)) + ' (' + endSay(w1.s) + '), ' + r1(w1.s.sg) + ' lost.' : 'No single shot lost more than a third of a stroke.', 24) + 14;
+    var drv = function (Z) { return Z.teeMap.filter(function (m) { return !m.layup && m.hit > 0 && m.kind !== 'ob'; }).map(function (m) { return m.hit; }); }, dr = drv(S), on = function (Z) { return Z.girMap.filter(function (m) { return m.ft != null; }).map(function (m) { return m.ft; }); }, g = on(S), PRX = proximity([S], SG, X.bl, par), ft = function (v) { return Math.round(v) + '\''; };
+    y = P.tiles(y, [['Fairways', S.fwHit + '/' + S.fwTotal, norm(function (q) { return q.S.fwTotal ? 100 * q.S.fwHit / q.S.fwTotal : null; }, function (v) { return Math.round(v) + '%'; })], ['Average drive', dr.length ? Math.round(mean(dr)) + ' yd' : '–', norm(function (q) { return mean(drv(q.S)); }, function (v) { return Math.round(v) + ' yd'; })], ['Longest drive', dr.length ? Math.max.apply(null, dr) + ' yd' : '–', ''],
+      ['Greens', S.girHoles ? S.gir + '/' + S.girHoles : '–', norm(function (q) { return q.S.girHoles ? 100 * q.S.gir / q.S.girHoles : null; }, function (v) { return Math.round(v) + '%'; })], ['Avg on green', g.length ? ft(mean(g)) : '–', norm(function (q) { return mean(on(q.S)); }, ft)], ['Penalties', String(S.penalties || 0), '']]) + 17;
+    var lw = 316, rx = M + lw + 30, rw = CW - lw - 30, bot = 22 + 126 + 6, room = 1000 - y - bot - 22 - 26, nT = Math.max(tee.length, 1), nA = Math.max(ap.length, 1), rhA = Math.max(19, Math.min(26, (room - 18) / nA)), mxA = Math.floor((room - 18) / rhA), rhT = Math.max(19, Math.min(27, (room - 18) / nT));
+    P.h2(M, y + 13, 'Every tee shot', lw, 'par 4s and 5s'); P.h2(rx, y + 13, 'Every approach', rw, 'over 30 yd'); y += 20;
+    if (tee.length) P.table(M, y, lw, [{ h: 'Hole', w: 13 }, { h: 'Club', w: 15, a: 'l' }, { h: 'Yards', w: 15 }, { h: '', w: 3 }, { h: 'Finished', w: 38, a: 'l' }, { h: 'SG', w: 16 }], tee.map(function (q) { var s = q.s, ok = s.end.lie === 'fairway' || s.end.lie === 'green' || s.end.lie === 'holed'; return [no(q.h), { t: s.club || '–', c: C.mute }, s.hit > 0 && !s.ob && !s.retee ? String(s.hit) : '–', '', { t: endSay(s) + (s.layup ? ', layup' : ''), c: ok ? C.gain : pens(s) ? C.loss : C.ink }, sgc(s.sg)]; }), rhT); else P.t(M, y + 14, 'No par 4s or 5s.', { s: 13 });
+    var clb = ap.some(function (q) { return q.s.club; });
+    if (ap.length) P.table(rx, y, rw, [{ h: 'Hole', w: 11 }, { h: 'From', w: 34, a: 'l' }].concat(clb ? [{ h: 'Club', w: 11, a: 'l' }] : [], [{ h: 'Finished', w: 32, a: 'l' }, { h: 'SG', w: 12 }]), capRows(ap.map(function (q) { var s = q.s, ok = s.end.lie === 'green' || s.end.lie === 'holed'; return [no(q.h), startSay(s) + ', ' + (LIE[s.start.lie] || s.start.lie)].concat(clb ? [{ t: s.club || '–', c: C.mute }] : [], [{ t: endSay(s) + (s.layup ? ', layup' : ''), c: ok ? C.gain : pens(s) ? C.loss : C.ink }, sgc(s.sg)]); }), mxA, clb ? 5 : 4), rhA); else P.t(rx, y + 14, 'No approach shots.', { s: 13 });
+    y += Math.max(18 + tee.length * rhT, 18 + Math.min(ap.length, mxA) * rhA) + 24;
+    var hw = (CW - 36) / 2, px = M + hw + 36; P.h2(M, y + 13, 'Approach, by distance', hw, 'strokes gained'); bars(P, M, y + 26, hw, D.ap, 32); h2k(P, px, hw, y + 13, 'Proximity to the pin', bn); proxChart(P, px, y + 22, hw, PRX, null, 42);
+    P.foot(foot + ' Proximity: shorter is better, (' + bn + ') in brackets.', '2 of 4'); var out = [P];
+
+    // ---- page 3: short game and putting ----
+    P = page(); P.top('Round report · Short game and putting', sub0);
+    var A = X.PUTT.analyse(X.PUTT.collect([r], SG, X.bl), SG, X.bl), PA = past.filter(function (q) { return !q.S.scoreOnly; }).map(function (q) { return X.PUTT.analyse(X.PUTT.collect([q.r], SG, X.bl), SG, X.bl); }), normA = function (f, show) { var L = PA.map(f).filter(function (v) { return v != null; }); return L.length < 3 ? '' : 'normal ' + show(mean(L)); }, pc = function (v) { return Math.round(v) + '%'; }, ud = upDown(S), arg = S.cats.short.sg + S.cats.bunker.sg;
+    var fd = (A.findings || []).filter(function (f) { return f.sev > 0 && !/green reading/i.test(f.title) && f.focus !== 'Green reading'; })[0], fdt = fd ? say(fd.title) + '. ' + say(fd.text).replace(/ ?Costs about [\d.]+ strokes a round\./, '').replace(/ ?Enter the read on more straight putts[^.]*\./, '') : 'No repeated putting miss this round.';
+    y = P.head(70, 'Around the green ' + lostSay(arg) + '. Putting ' + lostSay(S.cats.putting.sg) + '.', fdt, 24) + 14;
+    var holed = sum(all.filter(function (q) { return q.s.cat === 'putting' && q.s.end.lie === 'holed'; }), function (q) { return Number(q.s.start.dist) || 0; }), pm = function (Z) { return sum(Z.holes, function (a) { return !a || !a.done || a.off || !a.shots ? 0 : sum(a.shots, function (s) { return s.cat === 'putting' && s.end.lie === 'holed' ? Number(s.start.dist) || 0 : 0; }); }); }, three = S.holes.filter(function (a) { return a && a.done && !a.off && a.putts >= 3; }).length;
+    y = P.tiles(y, [['Up and down', ud.n + '/' + ud.of, norm(function (q) { var u = upDown(q.S); return u.of ? 100 * u.n / u.of : null; }, pc)], ['Putts', S.puttHoles ? String(S.putts) : '–', norm(function (q) { return q.S.puttHoles ? q.S.putts / q.S.puttHoles * S.puttHoles : null; })], ['3-putts', String(three), normA(function (a) { return a.threeRound; }, r1)], ['Made from 3–5\'', A.made35.made + '/' + A.made35.n, normA(function (a) { return a.made35.pct; }, pc)], ['Lags inside 3\'', A.lag.in3 + '/' + A.lag.n, normA(function (a) { return a.lag.in3Pct; }, pc)], ['Putts holed, total', ft(holed), norm(function (q) { return q.S.puttHoles ? pm(q.S) / q.S.puttHoles * S.puttHoles : null; }, ft)]]) + 17;
+    var ch = all.filter(function (q) { return q.s.cat === 'short' || q.s.cat === 'bunker'; }), fp = []; S.holes.forEach(function (a, i) { if (!a || !a.done || a.off || !a.shots) return; var L = a.shots.filter(function (s) { return s.start.lie === 'green' && !s.layup; }); if (L.length) fp.push({ h: i, s: L[0], n: L.length, sg: sum(L, function (s) { return s.sg; }) }); });
+    var panels = A.ranges.some(function (q) { return q.id !== 'tap' && q.n; }), none = A.ranges.some(function (q) { return q.rows[3] && q.rows[3].n; }), rhS = none ? 34 : 42, sh = panels ? 22 + 18 + rhS * (none ? 4 : 3) + 58 + 8 : 0, blk = 1000 - y - sh - 20 - 14, rhP = Math.max(18, Math.min(25, (blk - 18) / Math.max(1, fp.length))), chRoom = blk - 18 - (24 + 22 + 115), rhC = Math.max(18, Math.min(25, chRoom / Math.max(1, ch.length))), mxC = Math.max(3, Math.floor(chRoom / rhC));
+    P.h2(M, y + 13, 'Every chip and bunker shot', lw + 20); lw += 20; rx = M + lw + 30; rw = CW - lw - 30; P.h2(rx, y + 13, 'First putt on every hole', rw); y += 20; var y3 = y;
+    if (ch.length) y3 = P.table(M, y, lw, [{ h: 'Hole', w: 12 }, { h: 'From', w: 37, a: 'l' }, { h: 'Finished', w: 37, a: 'l' }, { h: 'SG', w: 14 }], capRows(ch.map(function (q) { var s = q.s; return [no(q.h), startSay(s) + ', ' + (LIE[s.start.lie] || s.start.lie), { t: endSay(s), c: s.end.lie === 'holed' || (s.end.lie === 'green' && s.end.dist <= 3) ? C.gain : s.end.lie !== 'green' ? C.loss : C.ink }, sgc(s.sg)]; }), mxC, 4), rhC); else { P.t(M, y + 14, 'No chips or bunker shots.', { s: 13 }); y3 += 22; }
+    P.h2(M, y3 + 37, 'Putting, by distance', lw, 'strokes gained'); bars(P, M, y3 + 46, lw, D.pt, 23, 58); y3 += 46 + 115;
+    var SL = { up: 'up', flat: 'flat', down: 'down' }, BR = { l: 'breaks left', r: 'breaks right', s: 'straight' };
+    if (fp.length) { var rd = fp.some(function (q) { return q.s.rd; }); y = P.table(rx, y, rw, [{ h: 'Hole', w: 10 }, { h: 'Length', w: 12 }, { h: '', w: 3 }].concat(rd ? [{ h: 'Read', w: 34, a: 'l' }] : [], [{ h: 'Finished', w: 24, a: 'l' }, { h: 'Putts', w: 10 }, { h: 'SG', w: 11 }]), fp.map(function (q) { var s = q.s, b = String(s.rd || '').split('-'), bad = s.end.lie !== 'holed' && (s.end.lie !== 'green' || s.end.dist > 3);
+      return [no(q.h), startSay(s), ''].concat(rd ? [{ t: [SL[b[0]], BR[b[1]]].filter(Boolean).join(', ') || '–', c: C.mute }] : [], [{ t: endSay(s), c: s.end.lie === 'holed' ? C.gain : bad ? C.loss : C.ink }, { t: String(q.n), c: q.n >= 3 ? C.loss : C.ink, b: q.n >= 3 }, sgc(q.sg)]); }), rhP); }
+    y = Math.max(y, y3) + 20;
+    if (panels) { P.h2(M, y + 13, 'Speed by slope', CW); var kx = W - M; P.t(kx, y + 13, 'average', { a: 'r' }); kx -= tw('average', 12) + 6; P.line(kx, y + 3, kx, y + 15, C.ink, 2.2); kx -= 14; P.t(kx, y + 13, 'target', { a: 'r' }); kx -= tw('target', 12) + 16; P.box(kx, y + 4, 11, 10, C.zone); kx -= 12; P.t(kx, y + 13, 'each dot is where a putt finished', { a: 'r' }); slopePanels(P, y + 22, A, rhS); }
+    P.foot('SG beside a first putt = all the putts on that hole. Lags = first putts from 20\' and over.', '3 of 4'); out.push(P);
+
+    // ---- page 4: hole by hole ----
+    P = page(); P.top('Round report · Hole by hole', sub0); var rank = all.filter(function (q) { return !q.s.layup; }).sort(function (a, b) { return b.s.sg - a.s.sg; }), best = rank.filter(function (q) { return q.s.sg >= 0.05; }).slice(0, 5), worst = rank.slice().reverse().filter(function (q) { return q.s.sg <= -0.05; }).slice(0, 5), NM = { tee: 'Tee shot', approach: 'Approach', short: 'Chip', bunker: 'Bunker', putting: 'Putt' };
+    var hs = S.holes.map(function (a, i) { return { a: a, i: i }; }).filter(function (q) { return q.a && q.a.done && !q.a.off && q.a.shots; }), hi = hs.slice().sort(function (a, b) { return b.a.sg - a.a.sg; });
+    y = P.head(70, worst.length ? (worst.length === 1 ? 'One shot' : worst.length + ' shots') + ' lost ' + r1(sum(worst, function (q) { return q.s.sg; })) + ' strokes' : 'No shot lost strokes', hi.length > 1 ? 'Best hole: ' + no(hi[0].i) + ' (' + sg(hi[0].a.sg) + '). Costliest hole: ' + no(hi[hi.length - 1].i) + ' (' + sg(hi[hi.length - 1].a.sg) + ').' : '', 24) + 14;
+    var byPar = function (Z, R2, f) { var n = 0, t = 0; Z.holes.forEach(function (a, i) { if (!a || !a.done || !f(Number(R2.holes[i].par), i)) return; n++; t += a.strokes - Number(R2.holes[i].par); }); return n ? { n: n, t: t } : null; }, avg = function (v) { return (Math.abs(v) < 0.05 ? 'E' : (v > 0 ? '+' : '−') + r1(v)); };
+    var pt = [3, 4, 5].map(function (k) { var f = function (p) { return p === k; }, q = byPar(S, r, f); return ['Par ' + k + 's', q ? toPar(q.t) : '–', q ? norm(function (z) { var u = byPar(z.S, z.r, f); return u ? u.t / u.n * q.n : null; }, avg) : '']; });
+    if (r.holes.length > 9) [['Front 9', function (p, i) { return i < 9; }], ['Back 9', function (p, i) { return i >= 9; }]].forEach(function (h) { var q = byPar(S, r, h[1]); pt.push([h[0], q ? toPar(q.t) : '–', q ? norm(function (z) { var u = z.r.holes.length > 9 ? byPar(z.S, z.r, h[1]) : null; return u ? u.t / u.n * q.n : null; }, avg) : '']); });
+    var cn = [0, 0, 0]; S.holes.forEach(function (a, i) { if (!a || !a.done) return; var d = a.strokes - Number(r.holes[i].par); if (d < 0) cn[0]++; else if (d === 0) cn[1]++; else cn[2]++; }); pt.push(['Under / par / over', cn.join(' / '), '']);
+    y = P.tiles(y, pt) + 17; var cols = [{ h: 'Hole', w: 11 }, { h: 'Shot', w: 41, a: 'l' }, { h: 'Finished', w: 36, a: 'l' }, { h: 'SG', w: 12 }], mk = function (L) { return L.map(function (q) { return [no(q.h), NM[q.s.cat] + ', ' + startSay(q.s), endSay(q.s), sgc(q.s.sg)]; }); };
+    P.h2(M, y + 13, 'Best shots', hw); P.h2(px, y + 13, 'Costliest shots', hw); y += 20; if (best.length) P.table(M, y, hw, cols, mk(best), 22); if (worst.length) P.table(px, y, hw, cols, mk(worst), 22); y += 18 + 22 * Math.max(best.length, worst.length) + 22;
+    P.h2(M, y + 13, 'Every shot', CW, 'where it was hit from, and its strokes gained'); y += 22; P.line(M, y, W - M, y, C.head);
+    var mxS = Math.max.apply(null, [6].concat(hs.map(function (q) { return q.a.shots.length; }))), x0 = M + 138, bw = (W - M - 46 - x0) / mxS, rh = Math.min(40, (1004 - y) / Math.max(1, hs.length)), fs = bw < 50 ? 10 : 12;
+    hs.forEach(function (q) { var a = q.a, R3 = r.holes[q.i], m = y + rh / 2, d = a.strokes - Number(R3.par); P.t(M + 3, m + 5, no(q.i), { s: 15, b: 1, c: C.ink }); P.t(M + 28, m - 2, 'Par ' + R3.par); if (R3.yards) P.t(M + 28, m + 11, R3.yards + ' yd');
+      P.t(M + 104, m + 5, a.strokes + ' ', { s: 15, b: 1, a: 'm', c: d > 0 ? C.loss : d < 0 ? C.gain : C.ink });
+      a.shots.forEach(function (s, j) { var bx = x0 + j * bw, v = s.sg, f = v >= 0.3 ? '#bfe3cb' : v >= 0.05 ? '#e3f3e8' : v <= -0.3 ? '#f3c9c0' : v <= -0.05 ? '#fae8e4' : '#f0f3f1'; P.box(bx, y + 2, bw - 3, rh - 4, f, 4);
+        P.t(bx + (bw - 3) / 2, m - 2, fit(startSay(s), bw - 6, fs), { a: 'm', s: fs, c: C.ink }); P.t(bx + (bw - 3) / 2, m + 11, sg(v), { a: 'm', s: fs, b: 1, c: tone(v) }); });
+      P.t(W - M - 3, m + 5, sg(a.sg), { s: 14, b: 1, c: tone(a.sg), a: 'r' }); y += rh; P.line(M, y, W - M, y); });
+    P.foot(foot + ' Dark boxes are 0.3 or more.', '4 of 4'); out.push(P); return out;
   }
   // "Putting" on its own says little: when this round's putts ran long (or short) on one slope, the practice is that slope
   function sharper(p, SR) {
