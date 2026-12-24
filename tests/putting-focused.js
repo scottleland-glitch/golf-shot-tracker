@@ -31,7 +31,7 @@ const ROOT = path.join(__dirname, '..'), ARC = require('./fixtures/arcade-78.js'
   await page.click('#mgqrow [data-act="puaopen"]'); await page.waitForSelector('#puapage');
   assert.match(await page.textContent('#puapage .title'), /Putting/); assert.match(await page.textContent('#puapage .title span'), /8 rounds/); ok('opens with 8 rounds');
   assert.ok(await page.$('#puafind .puaf[data-k="slope"]'), 'same-speed finding'); ok('finds downhill long + uphill short');
-  assert.strictEqual(await page.$$eval('.puaslope .puadot', e => e.length) > 5, true); ok('slope chart has dots'); assert.strictEqual(await page.$$eval('#puaband button', e => e.length), 5); ok('five distance ranges');
+  assert.strictEqual(await page.$$eval('.puaslope .puadot, .puaslope .puax', e => e.length) > 5, true); ok('slope chart has dots'); assert.strictEqual(await page.$$eval('#puaband button', e => e.length), 5); ok('five distance ranges');
   if (OUT) { await page.screenshot({ path: OUT + '/putting-1.png', fullPage: true }); }
   if (OUT) { const el = await page.$('#puaspeed'); if (el) await el.screenshot({ path: OUT + '/putting-speed.png' }); }
   assert.ok(await page.$('#puawhy .puac[data-k="pressure"]'), 'pressure named'); ok('Why the speed is off: pressure from tournament rounds');

@@ -233,7 +233,7 @@
       y += rh; }); return y;
   }
 
-  // speed by slope (the Putting page's chart): one panel a distance range, a row a slope. Dots = where each putt finished, green inside that
+  // speed by slope (the Putting page's chart): one panel a distance range, a row a slope. Where each putt finished: a dot = holed, a cross = missed, green inside that
   // range's target (shaded), black mark = the average. Each panel reaches its longest miss (v375). Returns the y under it.
   function slopePanels(P, y, A, rh, PUTT) {
     var G = A.ranges.filter(function (g) { return g.id !== 'tap'; }), none = G.some(function (g) { return g.rows[3] && g.rows[3].n; }), names = ['Uphill', 'Flat', 'Downhill'].concat(none ? ['No slope'] : []), lw = 66, gap = 16, w = (CW - lw - gap * G.length) / G.length, h = rh * names.length;
@@ -241,7 +241,7 @@
     G.forEach(function (g, k) { var x = M + lw + gap + k * (w + gap), mx = PUTT.chartMax(g), X = function (f) { return x + 7 + (f + mx) / (2 * mx) * (w - 14); }, t = y + 18, small = g.n > 45;
       P.t(x, y + 11, g.name.replace(' ft+', '\' +').replace(' ft', '\''), { s: 13, b: 1, c: C.ink }); P.t(x + w, y + 11, plural(g.n, 'putt'), { a: 'r' }); P.box(x, t, w, h, '#f5f7f5', 4); P.box(X(g.zone[0]), t, X(g.zone[1]) - X(g.zone[0]), h, C.zone);
       names.forEach(function (n, i) { var row = g.rows[i], m = t + rh * (i + 0.5); if (i) P.line(x, t + rh * i, x + w, t + rh * i); if (!row || !row.n) return; var f = Math.min(1, (rh / 2 - 5) / 9);
-        row.pts.forEach(function (q, j) { var ok = q.signed >= g.zone[0] && q.signed <= g.zone[1]; P.dot(X(q.signed), m + ((j * 5) % 7 - 3) * 3 * f, small ? 2.6 : 3.6, ok ? C.gain : C.loss, '#ffffff', small ? 0.5 : 0.8); });
+        row.pts.forEach(function (q, j) { var ok = q.signed >= g.zone[0] && q.signed <= g.zone[1]; var px = X(q.signed), py = m + ((j * 5) % 7 - 3) * 3 * f, a = small ? 2 : 3, k2 = ok ? C.gain : C.loss; if (q.made) P.dot(px, py, small ? 2.6 : 3.8, C.gain, '#ffffff', small ? 0.5 : 0.8); else { P.line(px - a, py - a, px + a, py + a, k2, small ? 1.1 : 1.7); P.line(px + a, py - a, px - a, py + a, k2, small ? 1.1 : 1.7); } });
         if (row.n >= 3) P.line(X(row.avg), m - rh / 2 + 4, X(row.avg), m + rh / 2 - 4, C.ink, 2.2); });
       P.line(X(0), t, X(0), t + h, C.axis); P.t(x, t + h + 14, mx + '\' short'); P.t(X(0), t + h + 14, 'hole', { a: 'm' }); P.t(x + w, t + h + 14, mx + '\' long', { a: 'r' });
       var bad = g.rows.slice(0, 3).filter(function (q) { return q.issue === 'long' || q.issue === 'short'; }).sort(function (a, b) { return Math.abs(b.avg) - Math.abs(a.avg); })[0];
@@ -342,7 +342,7 @@
     if (fp.length) { var rd = fp.some(function (q) { return q.s.rd; }); y = P.table(rx, y, rw, [{ h: 'Hole', w: 10 }, { h: 'Length', w: 12 }, { h: '', w: 3 }].concat(rd ? [{ h: 'Read', w: 34, a: 'l' }] : [], [{ h: 'Finished', w: 24, a: 'l' }, { h: 'Putts', w: 10 }, { h: 'SG', w: 11 }]), fp.map(function (q) { var s = q.s, b = String(s.rd || '').split('-'), bad = s.end.lie !== 'holed' && (s.end.lie !== 'green' || s.end.dist > 3);
       return [no(q.h), startSay(s), ''].concat(rd ? [{ t: [SL[b[0]], BR[b[1]]].filter(Boolean).join(', ') || '–', c: C.mute }] : [], [{ t: endSay(s), c: s.end.lie === 'holed' ? C.gain : bad ? C.loss : C.ink }, { t: String(q.n), c: q.n >= 3 ? C.loss : C.ink, b: q.n >= 3 }, sgc(q.sg)]); }), rhP); }
     y = Math.max(y, y3) + 20;
-    if (panels) { P.h2(M, y + 13, 'Speed by slope', CW); var kx = W - M; P.t(kx, y + 13, 'average', { a: 'r' }); kx -= tw('average', 12) + 6; P.line(kx, y + 3, kx, y + 15, C.ink, 2.2); kx -= 14; P.t(kx, y + 13, 'target', { a: 'r' }); kx -= tw('target', 12) + 16; P.box(kx, y + 4, 11, 10, C.zone); kx -= 12; P.t(kx, y + 13, 'each dot is where a putt finished', { a: 'r' }); slopePanels(P, y + 22, A, rhS, X.PUTT); }
+    if (panels) { P.h2(M, y + 13, 'Speed by slope', CW); var kx = W - M; P.t(kx, y + 13, 'average', { a: 'r' }); kx -= tw('average', 12) + 6; P.line(kx, y + 3, kx, y + 15, C.ink, 2.2); kx -= 14; P.t(kx, y + 13, 'target', { a: 'r' }); kx -= tw('target', 12) + 16; P.box(kx, y + 4, 11, 10, C.zone); kx -= 12; P.t(kx, y + 13, 'dot = holed, cross = missed', { a: 'r' }); slopePanels(P, y + 22, A, rhS, X.PUTT); }
     P.foot('SG beside a first putt = all the putts on that hole. Lags = first putts from 20\' and over.', '3 of 4'); out.push(P);
 
     // ---- page 4: hole by hole ----
@@ -482,7 +482,7 @@
         if (TP) tl2.push(['Putting tempo', TP.r.toFixed(1) + ' : 1', 'goal 2 : 1']);
         y = Q.tiles(y, tl2) + 18; var D2 = byDist(N.sums), par2 = X.INSIGHTS.parLeaveFt, w1 = 206, x2 = M + w1 + 26, w2 = 232, x3 = x2 + w2 + 24, w3 = W - M - x3, AG = aroundGreen(N.sums, X.SG, X.bl, par2), AGO = O && O.sums.length ? aroundGreen(O.sums, X.SG, X.bl, par2) : null; Q.h2(M, y + 13, 'Putting', w1, 'strokes gained a round'); Q.h2(x2, y + 13, 'Chips', w2, 'strokes gained a round'); Q.h2(x3, y + 13, 'Chip proximity', w3); Q.t(W - M, y + 13, bn2, { a: 'r' }); Q.line(W - M - tw(bn2, 12) - 6, y + 3, W - M - tw(bn2, 12) - 6, y + 15, C.ink, 2);
         bars(Q, M, y + 22, w1, D2.pt, 23, 58); bars(Q, x2, y + 22, w2, AG, 28.75, 72); chipProx(Q, x3, y + 22, w3, AG, AGO, 28.75); y += 22 + 115 + 20;
-        if (A.ranges.some(function (g) { return g.id !== 'tap' && g.n; })) { Q.h2(M, y + 13, 'Speed by slope', CW); var kx2 = W - M; Q.t(kx2, y + 13, 'average', { a: 'r' }); kx2 -= tw('average', 12) + 6; Q.line(kx2, y + 3, kx2, y + 15, C.ink, 2.2); kx2 -= 14; Q.t(kx2, y + 13, 'target', { a: 'r' }); kx2 -= tw('target', 12) + 16; Q.box(kx2, y + 4, 11, 10, C.zone); kx2 -= 12; Q.t(kx2, y + 13, 'each dot is where a putt finished', { a: 'r' }); y = slopePanels(Q, y + 22, A, A.ranges.some(function (g) { return g.rows[3] && g.rows[3].n; }) ? 38 : 48, X.PUTT) + 8; }
+        if (A.ranges.some(function (g) { return g.id !== 'tap' && g.n; })) { Q.h2(M, y + 13, 'Speed by slope', CW); var kx2 = W - M; Q.t(kx2, y + 13, 'average', { a: 'r' }); kx2 -= tw('average', 12) + 6; Q.line(kx2, y + 3, kx2, y + 15, C.ink, 2.2); kx2 -= 14; Q.t(kx2, y + 13, 'target', { a: 'r' }); kx2 -= tw('target', 12) + 16; Q.box(kx2, y + 4, 11, 10, C.zone); kx2 -= 12; Q.t(kx2, y + 13, 'dot = holed, cross = missed', { a: 'r' }); y = slopePanels(Q, y + 22, A, A.ranges.some(function (g) { return g.rows[3] && g.rows[3].n; }) ? 38 : 48, X.PUTT) + 8; }
       } else y = Q.head(70, 'Short game test', 'No rounds with every shot in this time frame.', 24) + 18;
       if (TS) { var n = TS.rows.length, r2 = Math.max(20, Math.min(30, (1000 - y - 18) / n)); testTable(Q, y, TS, B, Math.min(n, Math.floor((1000 - y - 18) / r2)), r2); }
       else { Q.h2(M, y + 13, 'Short game test', CW); Q.para(M, y + 34, 'No finished test yet. It takes about 45 minutes and shows which short game shots to work on.', CW, { s: 13 }); }

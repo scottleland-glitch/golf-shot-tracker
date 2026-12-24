@@ -4522,6 +4522,12 @@ body.hastab #paypeek .pkcard { bottom: calc(env(safe-area-inset-bottom) + 104px)
 .startgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .startgrid button { min-height: 44px; border: 0; border-radius: 12px; background: rgba(23, 48, 31, .08); color: #17301f; font-size: 17px; font-weight: 600; padding: 0; } .startgrid button.sel { background: #2f6b3f; color: #fff; }
 .startpick p { margin: 8px 4px 0; font-size: 14px; color: #47604f; }
 html.dark .startpick .startask { color: #6fcf8a; } html.dark .startgrid button { background: rgba(255, 255, 255, .12); color: #f3f1ea; } html.dark .startgrid button.sel { background: #299e45; color: #fff; } html.dark .startpick p { color: #c4c1b8; }
-/* v375: Speed by slope – the average is a small triangle under the dots */
-.puapage .puaavgt { fill: #1f2d38; } .puapage .puaavgt.bad { fill: #c2452f; } .puapage .puakey i.short { background: #e0a43a; } .puapage .puakey i.hot { background: #d0604f; } .puapage .puaslope .puadot { fill-opacity: 1; }
-html.dark .puapage .puaavgt { fill: #f3f1ea; } html.dark .puapage .puaavgt.bad { fill: #f48b7b; } html.dark .puapage .puakey i.made { background: #98ecbc; }
+/* v375: Speed by slope – circle = holed, cross = missed, the average is a triangle; smaller text, bigger graph */
+.puapage .puaavgt { fill: #1f2d38; } .puapage .puaavgt.bad { fill: #c2452f; } .puapage .puadot.made { fill: #146c3a; }
+.puapage .puax { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke: #178a49; } .puapage .puax.short { stroke: #c97f10; } .puapage .puax.hot { stroke: #c94f3c; }
+#puaspeed .puacap { font-size: 11.5px; margin-bottom: 6px; } #puaspeed .puaslope { width: calc(100% + 12px); margin: 0 -6px; } #puaspeed .puahole { stroke-width: 1.2; stroke-opacity: .6; }
+#puaspeed .puarl { font-size: 10.5px; } #puaspeed .puarn, #puaspeed .puarc { font-size: 8.8px; } #puaspeed .puatick, #puaspeed .puaend { font-size: 8.8px; }
+#puaspeed .puakey { font-size: 10.5px; gap: 3px 10px; } #puaspeed .puakey svg { vertical-align: -1.5px; } #puaspeed .puanote { font-size: 10.5px; }
+#puaspeed .puasum { font-size: 12px; row-gap: 3px; margin-top: 6px; padding-top: 6px; } #puaspeed .puasum .mut { font-size: 10.5px; }
+.puapage #puaspeed .puaband button { font-size: 12px !important; min-height: 32px; } #puaspeed .puaband button small { font-size: 10px; }
+html.dark .puapage .puaavgt { fill: #f3f1ea; } html.dark .puapage .puaavgt.bad { fill: #f48b7b; } html.dark .puapage .puax { stroke: #4fcf83; } html.dark .puapage .puax.short { stroke: #f0b04a; } html.dark .puapage .puax.hot { stroke: #f48b7b; }
