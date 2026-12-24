@@ -16,6 +16,18 @@ struct LieGrid: View {
             Button("More") { nav.push(.moreLies(draft)) }.buttonStyle(TileStyle())
             Button("In the hole") { pickLie("in", draft: draft, store: store, nav: nav) }.buttonStyle(TileStyle(fill: Theme.green))
         }
+        if tapOk {   // v377 (Scott): a missed putt left next to the hole
+            Button("Tap-in") {
+                var d = draft
+                d.tapIn = true
+                pickLie("green", draft: d, store: store, nav: nav)
+            }.buttonStyle(TileStyle(fill: Theme.green))
+        }
+    }
+    /// Only for the putt being played (never when an earlier shot is edited).
+    private var tapOk: Bool {
+        let rows = store.model.hole(draft.hole).rows
+        return !draft.edit && draft.k > 0 && draft.k == rows.count - 1 && Rules.lieOf(rows, draft.k) == "green"
     }
     private func tile(_ title: String, _ fin: String) -> some View {
         Button(title) { pickLie(fin, draft: draft, store: store, nav: nav) }.buttonStyle(TileStyle())

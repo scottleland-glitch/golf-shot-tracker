@@ -205,6 +205,7 @@ struct ClubScreen: View {
 
 struct DirectionScreen: View {
     let draft: ShotDraft
+    @EnvironmentObject var store: WatchStore
     @EnvironmentObject var nav: Nav
     private var needsSide: Bool { draft.fin == "ob" || draft.fin == "lost" }   // OB / lost ball: a side is required (not short or long)
     private var noLong: Bool { Rules.noLong(draft.fin) }   // v235: Long = past the green, so it is off on the fairway
@@ -261,6 +262,13 @@ struct DirectionScreen: View {
     private func choose(_ d: String) {
         var x = draft
         x.dir = d          // "" = skipped
+        if x.tapIn {       // v377: the miss with 1 ft left, then the tap-in holed – two ordinary shots, and the hole is done
+            x.dist = 1
+            store.send(x.makeEvent(store))
+            store.send(store.makeEvent("shot", hole: x.hole, k: x.k + 1, fin: "in"))
+            nav.home()
+            return
+        }
         nav.push(x.afterDirection())
     }
 }

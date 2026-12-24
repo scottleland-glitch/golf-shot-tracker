@@ -4531,3 +4531,5 @@ html.dark .startpick .startask { color: #6fcf8a; } html.dark .startgrid button {
 #puaspeed .puasum { font-size: 12px; row-gap: 3px; margin-top: 6px; padding-top: 6px; } #puaspeed .puasum .mut { font-size: 10.5px; }
 .puapage #puaspeed .puaband button { font-size: 12px !important; min-height: 32px; } #puaspeed .puaband button small { font-size: 10px; }
 html.dark .puapage .puaavgt { fill: #f3f1ea; } html.dark .puapage .puaavgt.bad { fill: #f48b7b; } html.dark .puapage .puax { stroke: #4fcf83; } html.dark .puapage .puax.short { stroke: #f0b04a; } html.dark .puapage .puax.hot { stroke: #f48b7b; }
+/* v377: Tap-in on the distance pad */
+html body .stepcard .stkey.stktap { background: #0b5d1e !important; font-size: 18px !important; font-weight: 700 !important; }

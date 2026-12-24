@@ -4966,6 +4966,11 @@
   // State: view.st = { h, k, s } – the shot being entered, and s only when the player went back to a step; skipped optional steps in view.stSkip.
   var ST_FIN_NODIR = { 'in': 1 }; // v294 (Scott): direction after every finish, like the full card – fairway (left / right), the green (long / short / left / right of the pin), putts
   function stKey() { var r = round(); return (r ? r.id : '') + ':' + view.hole; } // v295: keys carry the round – a 'full card' / skip / save in one round never carries into the next
+  // v377 Tap-in: offered on the last putt being entered (not when an earlier shot is edited)
+  function tapOk(h, k) { return k > 0 && SG.lieOf(h.rows, k) === 'green' && view.stEdit !== k && (k === h.rows.length - 1 || (k === h.rows.length - 2 && tapOn(k))); }
+  function tapOn(k) { return view.stTap === stKey() + ':' + k; }
+  function tapOff(h, k) { if (!tapOn(k)) return; view.stTap = null; if (k === h.rows.length - 2) h.rows.pop(); } // Back from Tap-in, then another finish: the tap-in goes
+  function tapDone(h, k) { if (!tapOn(k)) return false; view.stTap = null; var t = h.rows[k + 1]; if (!t || t.loc !== 'green' || k + 1 !== h.rows.length - 1) return false; t.dist = 1; view.st = null; setHoleOut(h, k + 1, true); return true; }
   function stSkipped(k, s) { return !!(view.stSkip && view.stSkip[stKey() + ':' + k + ':' + s]); }
   function stReadOk(h, k) { var row = h.rows[k]; return SG.lieOf(h.rows, k) === 'green' && (SG.lieOf(h.rows, k - 1) !== 'green' || +row.dist > 3); }
   function stSteps(h, k) {
@@ -5084,7 +5089,7 @@
     else     if (s === 'from') out += '<div class="stgrid g2">' + FROM_LOCS.filter(function (l) { return l[0] !== 'hazard' && l[0] !== 'green'; }).map(function (l) { return '<button class="stb' + (row.loc === l[0] ? ' sel' : '') + '" data-act="stfrom" data-k="' + k + '" data-v="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>';
     else if (s === 'dist') {
       out += '<div class="stnum" id="stnum"><b>' + (blank0(row.dist) ? '<i>–</i>' : esc(row.dist)) + '</b><span>' + (unit === 'ft' ? 'feet' : 'yards') + '</span></div><div class="stpad">' +
-        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(function (d) { return d === '' ? '<span></span>' : '<button class="stkey" data-act="stkey" data-k="' + k + '" data-v="' + d + '" aria-label="' + (d === 'del' ? 'Delete' : d) + '">' + (d === 'del' ? '⌫' : d) + '</button>'; }).join('') +
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(function (d) { return d === '' ? (green && k > 0 && k === rows.length - 1 ? '<button class="stkey stktap" data-act="sttapin" data-k="' + k + '" aria-label="Tap-in: 1 foot, holed">Tap-in</button>' : '<span></span>') : '<button class="stkey" data-act="stkey" data-k="' + k + '" data-v="' + d + '" aria-label="' + (d === 'del' ? 'Delete' : d) + '">' + (d === 'del' ? '⌫' : d) + '</button>'; }).join('') +
         '</div><button class="stnext" data-act="stnext" data-k="' + k + '" id="stnext"' + (+row.dist > 0 ? '' : ' disabled') + '>Next ›</button>';
     } else if (s === 'club') {
       clubAuto(h, k, row); // the likely club is filled in when the step opens
@@ -5104,7 +5109,8 @@
       out += '<button class="stlink" data-act="stskip" data-k="' + k + '" data-s="read">Skip the read</button>';
     } else if (s === 'fin') {
       var Qf = green ? FINQ_GREEN : FINQ, restf = FIN_LIST.concat([['in', k === 0 ? 'In the hole (ace!)' : 'In the hole']]).filter(function (c) { return !Qf.some(function (q) { return q[0] === c[0]; }); });
-      out += green ? '<div class="stgrid g1"><button class="stb tall go' + (fv === 'in' ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="in">⛳ In the hole</button></div><div class="stgrid g3">' + Qf.slice(1).map(function (q) { return '<button class="stb tall go' + (fv === q[0] ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>'
+      out += green ? '<div class="stgrid ' + (tapOk(h, k) ? 'g2' : 'g1') + '"><button class="stb tall go' + (fv === 'in' ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="in">⛳ In the hole</button>' +
+        (tapOk(h, k) ? '<button class="stb tall go" data-act="sttap" data-k="' + k + '" id="sttap">Tap-in<small>missed, 1 ft left</small></button>' : '') + '</div><div class="stgrid g3">' + Qf.slice(1).map(function (q) { return '<button class="stb tall go' + (fv === q[0] ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>'
         : '<div class="stgrid g2">' + [['green', 'Green'], ['fairway', 'Fairway'], ['rough', 'Rough'], ['bunker', 'Bunker']].map(function (q) { return '<button class="stb tall go' + (fv === q[0] ? ' sel' : '') + '" data-act="stfin" data-k="' + k + '" data-v="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>';
       out += '<span class="ddwrap stmore"><span class="stb more" aria-hidden="true">More ▾ <small>' + (green ? 'fringe, trees, hazard…' : 'deep rough, trees, hazard, OB…') + '</small></span><select class="ddover" data-f="stfin" data-k="' + k + '" aria-label="More places it finished"><option value="" selected disabled>More…</option>' +
         restf.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + (c[2] ? '  +1' : '') + '</option>'; }).join('') + '</select></span>';
@@ -7654,11 +7660,14 @@
       case 'stnext': { if (!(+h.rows[k].dist > 0)) return; clubAuto(h, k, h.rows[k]); view.st = null; stAdvance(h, k); break; }
       case 'stgo': view.st = { h: view.hole, k: k, s: b.getAttribute('data-s') }; view.menu = null; break;
       case 'stclub': { var cr2 = h.rows[k]; cr2.club = v; delete cr2.clubAuto; delete cr2.wedgeY; delete cr2.wedgeF; delete cr2.wedgeClock; delete cr2.wedgeLad; save(); view.st = null; stAdvance(h, k); break; }
-      case 'stskip': { (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; stAdvance(h, k); break; }
+      case 'stskip': { (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; if (b.getAttribute('data-s') === 'dir' && tapDone(h, k)) return; stAdvance(h, k); break; }
       case 'stread': { var part = b.getAttribute('data-part'); setReadPart(h, k, part, v); if (part === 'sl' && !h.rows[k].rd) { view.st = { h: view.hole, k: k, s: 'read' }; break; } view.st = null; stAdvance(h, k); break; }
       case 'stfrom': { var fr = h.rows[k]; fr.loc = v; save(); view.st = null; stAdvance(h, k); break; }
-      case 'stfin': { view.st = null; chooseFinish(h, k, v); view.edk = null; /* v302: chooseFinish opens the full card for that shot – not in the steps */ if (v !== 'in') { stAdvance(h, k); if (view.stEdit === k && stSteps(h, k).indexOf('dir') >= 0) view.st = { h: view.hole, k: k, s: 'dir' }; /* v302: a changed finish asks the direction again */ } else view.st = null; render(); return; }
-      case 'stdir': { var dn = h.rows[k + 1]; if (!dn) return; dn.dir = v; save(); view.st = null; stAdvance(h, k); break; }
+      case 'stfin': { view.st = null; tapOff(h, k); chooseFinish(h, k, v); view.edk = null; /* v302: chooseFinish opens the full card for that shot – not in the steps */ if (v !== 'in') { stAdvance(h, k); if (view.stEdit === k && stSteps(h, k).indexOf('dir') >= 0) view.st = { h: view.hole, k: k, s: 'dir' }; /* v302: a changed finish asks the direction again */ } else view.st = null; render(); return; }
+      case 'stdir': { var dn = h.rows[k + 1]; if (!dn) return; dn.dir = v; save(); view.st = null; if (tapDone(h, k)) return; stAdvance(h, k); break; }
+      // v377 (Scott): Tap-in – the putt missed and the next one is a tap-in: pick the direction, and the 1 ft putt is added and holed
+      case 'sttap': { if (!tapOk(h, k)) return; view.st = null; chooseFinish(h, k, 'green'); view.edk = null; var tn = h.rows[k + 1]; if (!tn) return; tn.dist = 1; save(); view.stTap = stKey() + ':' + k; view.st = { h: view.hole, k: k, s: 'dir' }; break; }
+      case 'sttapin': { if (k !== h.rows.length - 1) return; h.rows[k].dist = 1; view.st = null; (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':read'] = 1; /* a tap-in has no read */ setHoleOut(h, k, true); return; } // from the distance pad (a chip or lag to tap-in range)
       case 'stfull': (view.stOff = view.stOff || {})[stKey() + ':' + k] = 1; view.st = null; view.stEdit = null; view.edk = { h: view.hole, k: k }; break; // v296: the full card for exactly this shot
       case 'stpin': h.pin = SG.normPin(v); save(); view.stPinAsked = stKey() + ':' + k; view.st = null; stAdvance(h, k); break; // v294
       case 'stresume': localStorage.removeItem('golfsg.steps.v1'); view.stOff = null; view.edk = null; view.st = null; view.menu = null; break; // v294: back to step-by-step from the full card
