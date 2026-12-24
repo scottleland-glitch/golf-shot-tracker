@@ -440,4 +440,5 @@ struct WatchEvent: Codable, Equatable, Identifiable {
     var skip: String? = nil
     // v326: putting tempo (beta). shot: the putt's stroke as JSON ({b, f, r, sz, src, n}); type "tempo": a trainer session as JSON
     var tp: String? = nil
+    var tap: Bool? = nil    // v377: shot "in" only – entered with Tap-in (1 ft): the phone leaves it off the speed chart
 }

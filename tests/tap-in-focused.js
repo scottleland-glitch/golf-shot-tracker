@@ -7,7 +7,7 @@ const hole = (rows) => ({ par: 3, yards: 140, finished: false, pin: 'center', ro
 const R = { v: 3, dv: 2, id: 'tap1', date: new Date().toISOString(), course: 'T', player: 'Scott', baseline: 'pga', holes: Array.from({ length: 18 }, (_, i) => hole(i === 1 ? [{ dist: 12, loc: 'rough', dir: 'short', pen: false, club: 'SW' }] : [G(20, { rd: 'up-r' })])) };
 (async () => {
   { const w = JSON.parse(JSON.stringify(R)), e = (x) => W.applyEvent(w, Object.assign({ id: Math.random() + '', roundId: 'tap1', type: 'shot', hole: 0 }, x));
-    assert.ok(e({ k: 1, fin: 'green', dir: 'longright' }).ok && e({ type: 'setdist', k: 2, dist: 1 }).ok && e({ k: 2, fin: 'in' }).ok); const a = SG.analyzeHole(w.holes[0], 'pga'); assert.ok(w.holes[0].finished); assert.strictEqual(a.strokes, 3); assert.strictEqual(a.putts, 2); ok('watch: what it sends finishes the hole, 2 putts'); }
+    assert.ok(e({ k: 1, fin: 'green', dir: 'longright' }).ok && e({ type: 'setdist', k: 2, dist: 1 }).ok && e({ k: 2, fin: 'in', tap: true }).ok); const a = SG.analyzeHole(w.holes[0], 'pga'); assert.ok(w.holes[0].finished); assert.strictEqual(a.strokes, 3); assert.strictEqual(a.putts, 2); assert.strictEqual(w.holes[0].rows[2].tap, 1); ok('watch: what it sends finishes the hole, 2 putts'); }
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 1200)); const errs = [];
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   try {
@@ -22,6 +22,7 @@ const R = { v: 3, dv: 2, id: 'tap1', date: new Date().toISOString(), course: 'T'
     await tap('.stktap'); await p.waitForTimeout(200); if (OUT) await p.screenshot({ path: OUT + '/tap-2-done.png' });
     assert.deepStrictEqual((await rows(0)).slice(1), [['green', 20, 'short', false], ['green', 1, 'longright', true]]); ok('Green → Long right → Save → Tap-in: 1 ft, holed');
     await next(2); assert.ok((await hl(0)).finished); const a = SG.analyzeHole(await hl(0), 'pga'); assert.strictEqual(a.strokes, 3); assert.strictEqual(a.putts, 2);
+    assert.strictEqual((await hl(0)).rows[2].tap, 1); assert.strictEqual(PUTT.analyse(PUTT.collect([{ id: 'x', holes: [await hl(0)] }], SG, 'pga'), SG, 'pga').ranges[0].n, 0, 'off the 1–3 ft chart');
     const q = PUTT.collect([{ id: 'x', holes: [await hl(0)] }], SG, 'pga').putts[0]; assert.strictEqual(PUTT.pace(q).signed, 1); ok('par 3 in 3, 2 putts; the miss counts 1 ft long on the speed chart');
     // 2. a chip next to the hole
     await tap('[data-act="stfin"][data-v="green"]'); await tap('[data-act="stdir"][data-v="left"]'); await tap('#stok'); await tap('.stktap'); await p.waitForTimeout(200);

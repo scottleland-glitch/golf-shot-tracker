@@ -6,7 +6,7 @@ Phone web app for tracking every golf shot and strokes gained against a selectab
 Static files only: no backend, no build step. Data is stored on the phone (localStorage).
 
 ## Tap-in (v377)
-- One place only (Scott): the **Tap-in** key on a putt's *How far to the pin?* – 1 ft, holed, no read or finish asked. Green and the direction before it are entered as always, so the miss keeps its stats. Tests: `tests/tap-in-focused.js`.
+- One place only (Scott): the **Tap-in** key on a putt's *How far to the pin?* – 1 ft, holed, no read or finish asked. Green and the direction before it are entered as always, so the miss keeps its stats. The putt is saved with `tap: 1` and left off Speed by slope (it still counts as a putt, in strokes gained and in the make rates). Older 1 ft putts typed by hand stay on. Tests: `tests/tap-in-focused.js`.
 - **Watch:** a Tap-in button on the putt's distance screen; it sends the ordinary `setdist` (1 ft) and `shot` (in) events.
 
 ## Putt finish rules (v376)

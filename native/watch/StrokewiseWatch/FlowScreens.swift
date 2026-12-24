@@ -356,7 +356,9 @@ struct DistanceScreen: View {
     /// 1 ft, holed: the ordinary distance and "in the hole" events. No read, no Putt screen.
     private func tapIn() {
         store.send(store.makeEvent("setdist", hole: draft.hole, k: draft.k, dist: 1))
-        store.send(store.makeEvent("shot", hole: draft.hole, k: draft.k, fin: "in"))
+        var holed = store.makeEvent("shot", hole: draft.hole, k: draft.k, fin: "in")
+        holed.tap = true
+        store.send(holed)
         nav.home()
     }
 

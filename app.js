@@ -7653,7 +7653,7 @@
         var nm = document.getElementById('stnum'), nb2 = document.getElementById('stnext'); if (nm) { nm.querySelector('b').innerHTML = d0 === '' ? '<i>–</i>' : d0; if (nb2) nb2.disabled = !(+d0 > 0); return; } break; }
       case 'stnext': { if (!(+h.rows[k].dist > 0)) return; clubAuto(h, k, h.rows[k]); view.st = null; stAdvance(h, k); break; }
       // v377 (Scott): Tap-in on a putt's distance pad = 1 ft, holed – no read or finish to enter
-      case 'sttapin': { if (k !== h.rows.length - 1) return; h.rows[k].dist = 1; view.st = null; (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':read'] = 1; setHoleOut(h, k, true); return; }
+      case 'sttapin': { if (k !== h.rows.length - 1) return; h.rows[k].dist = 1; h.rows[k].tap = 1; view.st = null; (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':read'] = 1; setHoleOut(h, k, true); return; }
       case 'stgo': view.st = { h: view.hole, k: k, s: b.getAttribute('data-s') }; view.menu = null; break;
       case 'stclub': { var cr2 = h.rows[k]; cr2.club = v; delete cr2.clubAuto; delete cr2.wedgeY; delete cr2.wedgeF; delete cr2.wedgeClock; delete cr2.wedgeLad; save(); view.st = null; stAdvance(h, k); break; }
       case 'stskip': { (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; stAdvance(h, k); break; }
