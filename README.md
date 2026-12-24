@@ -5,6 +5,11 @@ Renamed to **Pin High** (title, home-screen label, header, PDF). Storage keys (`
 Phone web app for tracking every golf shot and strokes gained against a selectable baseline (PGA Tour by default).
 Static files only: no backend, no build step. Data is stored on the phone (localStorage).
 
+## Putt finish rules (v376)
+- **Good speed:** 8 ft and in, up to 12 in long; 9–15 ft, up to 18 in long (short is always a miss for both); 16–29 ft, 1 ft short to 2 ft long; 30 ft and over, within 3 ft short or long. Entered in whole feet, so from 15 ft and in 1 ft long is good and 2 ft is too long. From coaches (Pelz 17 in, AimPoint 6–12 in, Sweeney up to 18 in) for the first two; the other two are a judgment from Tour make and short rates (Broadie, Stagner).
+- A miss inside the zone counts as **left / right**, never short or long, but every chart draws it where it really stopped. Nothing extra to enter: Long left / Long right already say it.
+- Used by putting.js (`pace`), plan.js, reports.js, insights.js and the putt miss map (`SG.pmissClass`). Replaces the v325 "touch firm" band and the v373 flat 3 ft rule. The Lag putts card still counts first putts from 20 ft+ that stop inside 3 ft, and Round stats' "Lag putts (>10 ft)" count is unchanged.
+
 ## Round report, four pages (v374)
 - One page (v354) was too short. Page 1 is still the summary; 2 *Tee to green* (every tee shot and approach, strokes gained and proximity by distance); 3 *Short game and putting* (every chip and first putt, by distance, speed by slope); 4 *Hole by hole* (par 3/4/5 and nines, five best and costliest shots, every shot with its strokes gained). Numbers on pages 2–4 are for the round itself, not per 18. Score-only rounds: page 1 alone. Code: `roundDetail()` in reports.js; same file on the coach site.
 

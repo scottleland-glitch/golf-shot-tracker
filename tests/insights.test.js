@@ -55,14 +55,14 @@ test('compared with their own normal: extra 3-putts make putting the thing to wo
   assert.ok(!t.good.includes('no 3-putts'));
 });
 
-// v373 (Scott): only a putt left outside 3 ft is short or long
+// v376 (Scott): only a putt with bad speed for its length is short or long
 const leave = (r, ft) => { r.holes.forEach((h) => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k - 1].loc === 'green' && h.rows[k - 1].dist >= 15) h.rows[k].dist = ft; }); return r; };
 test('putt speed: long misses that keep finishing short', () => {
-  assert.ok(!I.checks(SG.summarize(leave(tagPutts(copy('ok'), 'short'), 3), 'pga'), SG, 'pga', 'PGA Tour').some((x) => x.id === 'puttspeed'), 'inside 3 ft is good speed');
+  assert.ok(!I.checks(SG.summarize(leave(tagPutts(copy('ok'), 'longleft'), 1), 'pga'), SG, 'pga', 'PGA Tour').some((x) => x.id === 'puttspeed'), 'a foot long is good speed');
   const S = SG.summarize(leave(tagPutts(copy('now'), 'short'), 5), 'pga');
   const f = I.checks(S, SG, 'pga', 'PGA Tour').find((x) => x.id === 'puttspeed');
   assert.ok(f, 'found');
-  assert.match(f.text, /^\d+ of \d+ putts from 15 ft and over left outside 3 ft finished short\.$/);
+  assert.match(f.text, /^\d+ of \d+ speed misses from 15 ft and over finished short\.$/);
   assert.match(f.drill, /18 in long/);
   const mixed = leave(copy('m'), 5); let flip = 0;
   mixed.holes.forEach((h) => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k - 1].loc === 'green' && h.rows[k - 1].dist >= 15) h.rows[k].dir = flip++ % 2 ? 'short' : 'long'; });

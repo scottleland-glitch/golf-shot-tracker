@@ -76,12 +76,12 @@
     var all = shotsOf(S), F = [];
     var putts = all.filter(function (s) { return s.cat === 'putting'; });
     // Putting speed: putts from 15 ft and over that missed, finishing short vs long (needs the miss direction tagged).
-    // v373 (Scott): inside 3 ft is good speed, so only putts left outside 3 ft count as short or long.
-    var longMiss = putts.filter(function (s) { return s.start.dist >= 15 && s.end.lie === 'green' && s.end.dist > 3; });
+    // v376 (Scott): good speed for the putt's length (SG.puttGood) is not short or long.
+    var longMiss = putts.filter(function (s) { return s.start.dist >= 15 && s.end.lie === 'green' && !SG.puttGood(s.start.dist, s.dir, s.end.dist); });
     var sp = lean(longMiss.filter(function (s) { return depth(s.dir) === 'short'; }).length, longMiss.filter(function (s) { return depth(s.dir) === 'long'; }).length, 4);
     var p15 = putts.filter(function (s) { return s.start.dist >= 15; });
     if (sp) F.push({ area: 'putting', id: 'puttspeed', title: 'Putting speed', lost: lost(p15),
-      text: sp.n + ' of ' + sp.of + ' putts from 15 ft and over left outside 3 ft finished ' + (sp.which ? 'long' : 'short') + '.',
+      text: sp.n + ' of ' + sp.of + ' speed misses from 15 ft and over finished ' + (sp.which ? 'long' : 'short') + '.',
       drill: sp.which ? 'From 20–40 ft, putt to stop on the fringe edge, not past it. Then die putts at the hole.' : 'From 20–40 ft, put a tee 18 in long of the hole. Every putt should finish between the hole and the tee.' });
     // Lag putting (works without directions): first putts from 25 ft and over that missed, how far they finished.
     var lags = putts.filter(function (s) { return s.start.dist >= 25 && s.end.lie === 'green'; });
@@ -193,7 +193,7 @@
     };
     var putts = shots.filter(function (s) { return s.cat === 'putting' && s.end.lie === 'green'; });
     var isD = function (d) { return function (s) { return depth(s.dir) === d; }; }, isS = function (d) { return function (s) { return side(s.dir) === d; }; };
-    add('putting', 'puttspeed', putts.filter(function (s) { return s.start.dist >= 15 && s.end.dist > 3; }), isD('short'), isD('long'), 'finished short', 'finished long', 'putts from 15 ft and over left outside 3 ft', 4,
+    add('putting', 'puttspeed', putts.filter(function (s) { return s.start.dist >= 15 && !SG.puttGood(s.start.dist, s.dir, s.end.dist); }), isD('short'), isD('long'), 'finished short', 'finished long', 'speed misses from 15 ft and over', 4,
       ['Speed, not line: check stroke length and tempo on long putts.', 'Speed, not line: check for a hit at the ball on long putts.']);
     add('putting', 'puttline', putts.filter(function (s) { return s.start.dist >= 4 && s.start.dist < 15; }), isS('left'), isS('right'), 'missed left', 'missed right', 'missed putts from 4-15 ft', 4,
       ['Start line: check aim and face angle at impact.', 'Start line: check aim and face angle at impact.']);

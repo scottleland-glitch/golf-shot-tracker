@@ -45,7 +45,7 @@ test('coach report: three pages – playing, short game and putting, training', 
   L.forEach(p => { const pages = R.coach(X, p); assert.strictEqual(pages.length, 3); sound(pages, p.id); });
   const [a, s2, b] = R.coach(X, L[0]).map(P => words(P).join('\n'));
   for (const s of ['For the next lesson', 'Strokes gained a round', 'Approach, by distance', 'change', 'My Game', 'Irons 100+', 'Lag putts', 'Proximity to the pin', '30–60 yd', '60–100 yd', '100 yd +']) assert.ok(a.includes(s), 'playing has ' + s);
-  for (const s of ['Speed by slope', 'Uphill', 'Flat', 'Downhill', '4–8\'', '15–30\'', 'Chips', 'Chip proximity', '10–20 yd', 'Bunker', 'Made from 3–5\'', 'Putting tempo', 'Short game test', 'Scratch men']) assert.ok(s2.includes(s), 'short game page has ' + s);
+  for (const s of ['Speed by slope', 'Uphill', 'Flat', 'Downhill', '4–8\'', '16–29\'', 'Chips', 'Chip proximity', '10–20 yd', 'Bunker', 'Made from 3–5\'', 'Putting tempo', 'Short game test', 'Scratch men']) assert.ok(s2.includes(s), 'short game page has ' + s);
   assert.ok(!/Chip proximity|Short game test|Speed by slope/.test(a + b), 'short game and putting are on their own page');
   for (const s of ['Practice by week', 'Lost vs practiced', 'What was practiced', 'Gate drill, medium', 'Homework and plan', 'Practice plan now']) assert.ok(b.includes(s), 'training has ' + s);
   assert.match(b, /Since the Nov 1[01] lesson/);

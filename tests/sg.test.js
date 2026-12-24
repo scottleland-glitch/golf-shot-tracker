@@ -733,7 +733,8 @@ test('PDF-report helper (not used by the map): SG distance groups + distinct col
   assert.deepStrictEqual(SGm.pmissList(PL).map(p => p.ft), [8, 10]); assert.deepStrictEqual(SGm.lagList(PL).map(p => p.ft), [12, 25, 40]);
   assert.deepStrictEqual(PL.map(SGm.firstPutt), [true, true, true, true, true, false, false]);
   const c = (d, ft) => SGm.pmissClass({ endDir: d, endFt: ft });
-  assert.deepStrictEqual([c('short', 1), c('shortleft', 5), c('long', 4), c('long', 3), c('longleft', 2), c('longright', 5), c('left', 1), c('', 2)], ['short', 'short', 'long', 'nearlong', 'left', 'long', 'left', 'nodir']);
+  assert.deepStrictEqual([c('short', 1), c('shortleft', 5), c('long', 4), c('long', 3), c('longleft', 2), c('longright', 5), c('left', 1), c('', 2)], ['short', 'short', 'long', 'long', 'long', 'long', 'left', 'nodir']);
+  assert.deepStrictEqual([c('long', 1), c('longleft', 1), SGm.pmissClass({ ft: 9, endDir: 'longright', endFt: 1.5 }), SGm.pmissClass({ ft: 20, endDir: 'longright', endFt: 2 })], ['nearlong', 'left', 'right', 'right'], 'v376: 12 in from 8 ft and in, 18 in from 9–15 ft, 2 ft from 16–29 ft');
   const st = SGm.pmissStats([{ made: true }, { made: false, endDir: 'short', endFt: 2 }, { made: false, endDir: 'right', endFt: 1 }]);
   assert.deepStrictEqual([st.attempts, st.made, st.misses, st.pct.short, st.pct.right], [3, 1, 2, 50, 50]); console.log('pmiss ok'); })();
 
