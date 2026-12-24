@@ -82,6 +82,8 @@
   }
   // v373 (Scott): a lag putt (20 ft+) that finished within 3 ft had good speed – never a short or a long miss
   function goodLag(p) { return !p.made && p.ft >= CFG.LAG_FT && p.endFt <= CFG.LAG_GOOD_FT; }
+  // v375 (Scott): how far the speed chart reaches each way: the longest miss, at least the green zone
+  function chartMax(G) { var m = Math.max(Math.abs(G.zone[0]), Math.abs(G.zone[1])); G.rows.forEach(function (o) { o.pts.forEach(function (p) { m = Math.max(m, Math.abs(p.signed)); }); }); return Math.ceil(m); }
   function side(p) { return /left$/.test(p.dir) ? 'left' : /right$/.test(p.dir) ? 'right' : ''; }
   // breaking putts: "breaks right" = the ball curves right, so finishing left of the hole is the high side
   function highLow(p) { var s = side(p); if (!s || (p.brk !== 'l' && p.brk !== 'r')) return ''; return (p.brk === 'r') === (s === 'left') ? 'high' : 'low'; }
@@ -408,18 +410,31 @@
         '<div class="puakey">' + parts.map(function (p) { return '<span><u class="ps-' + p[0] + '"></u>' + esc(p[1]) + '</span>'; }).join('') + '</div>';
     }
     // speed by slope: one row per slope, each putt a dot on short ← hole → past (±10 ft), the average a bar
+    // v375 (Scott): scaled to the longest miss (never tighter than the green zone); dots side by side, not on top of each other; the average is a labelled ▲ under the dots
     function slopeSVG(G) {
-      var SP = G.rows, W = 340, rowH = 38, top = 18, H = top + rowH * SP.length + 16, x0 = 96, x1 = W - 10, M = G.axis, X = function (v) { return x0 + (Math.max(-M, Math.min(M, v)) + M) / (2 * M) * (x1 - x0); };
-      var h = '<svg class="puaslope" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Where putts from ' + esc(G.name) + ' finished, by slope">';
+      var SP = G.rows, W = 340, rowH = 56, top = 18, H = top + rowH * SP.length + 18, x0 = 92, x1 = W - 4, M = chartMax(G), pad = 14, X = function (v) { return x0 + pad + (v + M) / (2 * M) * (x1 - x0 - 2 * pad); }, ft = (x1 - x0 - 2 * pad) / (2 * M);
+      var st = M <= 4 ? 1 : M <= 8 ? 2 : M <= 20 ? 5 : 10, T = [0]; for (var v = st; v <= M; v += st) T.push(v, -v);
+      var h = '<svg class="puaslope" viewBox="0 0 ' + W + ' ' + H + '" data-max="' + M + '" role="img" aria-label="Where putts from ' + esc(G.name) + ' finished, by slope">';
       h += '<rect x="' + X(G.zone[0]).toFixed(1) + '" y="' + top + '" width="' + (X(G.zone[1]) - X(G.zone[0])).toFixed(1) + '" height="' + rowH * SP.length + '" class="puazone"/>';
-      [-M, -M / 2, 0, M / 2, M].forEach(function (v) { h += '<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + top + '" y2="' + (top + rowH * SP.length) + '" class="' + (v ? 'puagrid' : 'puahole') + '"/><text x="' + X(v) + '" y="' + (H - 3) + '" class="puatick">' + (v ? Math.abs(v) + ' ft' : 'hole') + '</text>'; });
+      T.forEach(function (v) { h += '<line x1="' + X(v).toFixed(1) + '" x2="' + X(v).toFixed(1) + '" y1="' + top + '" y2="' + (top + rowH * SP.length) + '" class="' + (v ? 'puagrid' : 'puahole') + '"/><text x="' + X(v).toFixed(1) + '" y="' + (H - 4) + '" class="puatick">' + (v ? Math.abs(v) + ' ft' : 'hole') + '</text>'; });
       h += '<text x="' + x0 + '" y="11" class="puaend">← short</text><text x="' + x1 + '" y="11" class="puaend r">long →</text>';
-      SP.forEach(function (o, i) { var cy = top + rowH * i + rowH / 2;
-        h += '<text x="4" y="' + (cy - 2) + '" class="puarl">' + esc(o.name) + '<tspan class="puarc" dx="4">(' + o.n + ')</tspan></text><text x="4" y="' + (cy + 11) + '" class="puarn' + (o.issue === 'long' || o.issue === 'short' ? ' bad' : '') + '">' + (!o.n ? 'no putts' : o.avg >= G.zone[0] && o.avg <= G.zone[1] ? 'in the zone' : f1(o.avg) + ' ft ' + (o.avg > 0 ? 'long' : 'short')) + '</text>';
-        o.pts.forEach(function (p, j) { var inz = p.signed >= G.zone[0] && p.signed <= G.zone[1], jy = cy + ((j * 7) % 5 - 2) * 3;
-          h += '<circle cx="' + X(p.signed).toFixed(1) + '" cy="' + jy + '" r="3.2" class="puadot ' + (p.made ? 'made' : p.side ? 'side' : inz ? 'inz' : p.signed < 0 ? 'short' : 'hot') + '"/>'; });
-        if (o.n) h += '<line x1="' + X(o.avg).toFixed(1) + '" x2="' + X(o.avg).toFixed(1) + '" y1="' + (cy - 13) + '" y2="' + (cy + 13) + '" class="puaavg ' + (o.issue === 'long' || o.issue === 'short' ? 'bad' : '') + '"/>'; });
+      // the dot size for this chart: as big as lets every stack of putts stay within its own foot
+      var stack = function (o) { var by = {}; o.pts.forEach(function (p) { var k = Math.round(p.signed * 2) / 2; (by[k] = by[k] || []).push(p); }); return by; }, most = 1; SP.forEach(function (o) { var by = stack(o); Object.keys(by).forEach(function (k) { most = Math.max(most, by[k].length); }); });
+      var R = 4, per = 3; [4, 3.2, 2.5, 2, 1.6, 1.3].some(function (q) { R = q; per = Math.floor(32 / (2 * q + 1.6)); return Math.ceil(most / per) * (2 * q + 1.6) <= Math.max(10, ft * 0.92); }); var gapD = 2 * R + 1.6;
+      SP.forEach(function (o, i) { var y0 = top + rowH * i, cy = y0 + 23, by = stack(o), bad = o.issue === 'long' || o.issue === 'short';
+        if (i) h += '<line x1="4" x2="' + x1 + '" y1="' + y0 + '" y2="' + y0 + '" class="puagrid"/>';
+        h += '<text x="4" y="' + (y0 + 25) + '" class="puarl">' + esc(o.name) + '<tspan class="puarc" dx="4">(' + o.n + ')</tspan></text><text x="4" y="' + (y0 + 39) + '" class="puarn' + (bad ? ' bad' : '') + '">' + (!o.n ? 'no putts' : Math.abs(o.avg) < 0.05 ? 'avg at the hole' : 'avg ' + f1(o.avg) + ' ft ' + (o.avg > 0 ? 'long' : 'short')) + '</text>';
+        // putts that finished in the same place: columns, side by side, kept within their own foot
+        Object.keys(by).forEach(function (k) { var L = by[k].sort(function (a, b) { return (b.made ? 1 : 0) - (a.made ? 1 : 0); }), nc = Math.ceil(L.length / per), dx = Math.min(gapD, Math.max(10, ft * 0.92) / nc);
+          L.forEach(function (p, j) { var c = Math.floor(j / per), inC = Math.min(per, L.length - c * per), inz = p.signed >= G.zone[0] && p.signed <= G.zone[1];
+            h += '<circle cx="' + (X(p.signed) + (c - (nc - 1) / 2) * dx).toFixed(1) + '" cy="' + (cy + (j % per - (inC - 1) / 2) * gapD).toFixed(1) + '" r="' + (p.side ? R - 0.4 : R) + '"' + (p.side && R < 3 ? ' style="stroke-width:1"' : '') + ' class="puadot ' + (p.made ? 'made' : p.side ? 'side' : inz ? 'inz' : p.signed < 0 ? 'short' : 'hot') + '"/>'; }); });
+        if (o.n) { var ax = X(o.avg), ay = y0 + rowH - 12; h += '<path d="M' + ax.toFixed(1) + ' ' + ay + ' l5.5 9 l-11 0 z" class="puaavgt' + (bad ? ' bad' : '') + '"/>'; } });
       return h + '</svg>';
+    }
+    function slopeKey(G) { // only what is on the chart
+      var has = function (f) { return G.rows.some(function (o) { return o.pts.some(f); }); }, inz = function (p) { return p.signed >= G.zone[0] && p.signed <= G.zone[1]; }, K = function (c, t) { return '<span><i class="' + c + '"></i>' + t + '</span>'; };
+      return '<p class="puakey">' + (has(function (p) { return p.made; }) ? K('made', 'holed') : '') + (has(function (p) { return p.side; }) ? K('side', 'missed hole high') : '') + (has(function (p) { return !p.made && !p.side && inz(p); }) ? K('inz', 'missed, in the zone') : '') +
+        (has(function (p) { return !inz(p) && p.signed < 0; }) ? K('short', 'too short') : '') + (has(function (p) { return !inz(p) && p.signed > 0; }) ? K('hot', 'too long') : '') + '<span><svg width="11" height="10" viewBox="0 0 11 10" aria-hidden="true"><path d="M5.5 0 L11 9 L0 9 z" class="puaavgt"/></svg> average</span></p>';
     }
     // v352 (Scott): stroke ratio by slope – 1.5 to 2.5 (beyond sits on the edge as an arrow), every 0.1 gridded, 1.8–2.2 and 1.9–2.1 shaded
     function ratioSVG(G) {
@@ -520,11 +535,11 @@
         '<div class="puasec"><p class="puagrp">Start line check · straight putts from 3 to 8 ft</p>' + (st.n ? '<p class="puanum">' + st.made + ' of ' + st.n + ' made (' + pc(st.madePct) + ', ' + esc(d.blName) + ' ' + pc(st.benchPct) + ')' + (st.lineMiss ? ' · line misses ' + st.left + ' left / ' + st.right + ' right' : '') + '</p>' +
           '<p class="puaverd ' + st.status + '">' + ({ good: 'Start line is good – breaking line misses point to the read.', fair: 'A little under the benchmark – the start line may be part of it.', poor: 'Straight putts miss too – work on start line before blaming the read.', few: 'A few more straight putts with the read entered will make this call (' + CFG.MIN_STRAIGHT + ' needed).' })[st.status] + '</p>' : '<p class="muted">No straight putts from 3–8 ft with the read entered yet.</p>') + '</div></div>'; // v337: closes the start line section
       // speed by slope
-      h += '<div class="frostcard bzcard" id="puaspeed"><h3 class="bzh">Speed by slope ' + tip('speed', 'About this chart') + '</h3>' + tipBody('speed', 'Each dot is a putt: where it stopped – short of the hole to the left, long to the right (beyond the edge sits on the edge). The green zone is a good finish for that range: from 8–15 ft you are trying to hole it, so just long; from 30 ft+ you are trying to two-putt, so within 3 ft either side is good. The tick is the average.') +
+      h += '<div class="frostcard bzcard" id="puaspeed"><h3 class="bzh">Speed by slope ' + tip('speed', 'About this chart') + '</h3>' + tipBody('speed', 'Each dot is a putt: where it stopped – short of the hole to the left, long to the right. The scale reaches your longest miss. The green zone is a good finish for that range: from 8–15 ft you are trying to hole it, so just long; from 30 ft+ you are trying to two-putt, so within 3 ft either side is good. The ▲ is the average finish on that slope.') +
         (function () { var G = R.ranges.filter(function (g) { return g.id === S().band; })[0] || R.ranges.filter(function (g) { return g.n; })[0] || R.ranges[0]; S().band = G.id;
           return '<div class="bzseg puaband" id="puaband" role="group" aria-label="Distance">' + R.ranges.map(function (g) { var on = g.id === G.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="puaband" data-v="' + g.id + '" aria-pressed="' + on + '">' + g.name + '<small>n=' + g.n + '</small></button>'; }).join('') + '</div>' + // v331 (Scott): how many putts in each range
             '<p class="puacap"><b>' + esc(G.goal) + '.</b> Green zone: ' + esc(G.zoneTxt) + '.</p>' + slopeSVG(G) +
-            (G.n ? '<p class="puakey"><span><i class="made"></i>holed</span><span><i class="side"></i>missed hole high</span><span><i class="inz"></i>missed, in the zone</span></p>' + // v331; v342 hole high
+            (G.n ? slopeKey(G) + // v331; v342 hole high
               // v342 (Scott): one line per count; the misses split short / hole high / long, each with its 3-putts
               (function () { var X = G.split, n3 = function (v, b) { return '<span class="r' + (v ? ' bad' : ' mut') + (b ? ' b' : '') + '">' + v + '</span>'; };
                 return '<div class="puasum" role="table" aria-label="Putts from ' + esc(G.name) + '"><span class="b">' + G.n + ' putt' + (G.n === 1 ? '' : 's') + '</span><span class="r mut">putts</span><span class="r mut">3-putts</span>' +
@@ -570,6 +585,6 @@
     return { html: html, act: act, data: data };
   }
 
-  var api = { CFG: CFG, CAUSE: CAUSE, RANGES: RANGES, tempoStats: tempoStats, ratioGrade: ratioGrade, SLOPES: SLOPES, collect: collect, analyse: analyse, pace: pace, highLow: highLow, ui: ui };
+  var api = { CFG: CFG, CAUSE: CAUSE, RANGES: RANGES, tempoStats: tempoStats, ratioGrade: ratioGrade, SLOPES: SLOPES, collect: collect, analyse: analyse, pace: pace, chartMax: chartMax, highLow: highLow, ui: ui };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PUTT = api;
 })(this);

@@ -4522,3 +4522,6 @@ body.hastab #paypeek .pkcard { bottom: calc(env(safe-area-inset-bottom) + 104px)
 .startgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .startgrid button { min-height: 44px; border: 0; border-radius: 12px; background: rgba(23, 48, 31, .08); color: #17301f; font-size: 17px; font-weight: 600; padding: 0; } .startgrid button.sel { background: #2f6b3f; color: #fff; }
 .startpick p { margin: 8px 4px 0; font-size: 14px; color: #47604f; }
 html.dark .startpick .startask { color: #6fcf8a; } html.dark .startgrid button { background: rgba(255, 255, 255, .12); color: #f3f1ea; } html.dark .startgrid button.sel { background: #299e45; color: #fff; } html.dark .startpick p { color: #c4c1b8; }
+/* v375: Speed by slope – the average is a small triangle under the dots */
+.puapage .puaavgt { fill: #1f2d38; } .puapage .puaavgt.bad { fill: #c2452f; } .puapage .puakey i.short { background: #e0a43a; } .puapage .puakey i.hot { background: #d0604f; } .puapage .puaslope .puadot { fill-opacity: 1; }
+html.dark .puapage .puaavgt { fill: #f3f1ea; } html.dark .puapage .puaavgt.bad { fill: #f48b7b; } html.dark .puapage .puakey i.made { background: #98ecbc; }
