@@ -5,6 +5,9 @@ Renamed to **Pin High** (title, home-screen label, header, PDF). Storage keys (`
 Phone web app for tracking every golf shot and strokes gained against a selectable baseline (PGA Tour by default).
 Static files only: no backend, no build step. Data is stored on the phone (localStorage).
 
+## Round report, four pages (v374)
+- One page (v354) was too short. Page 1 is still the summary; 2 *Tee to green* (every tee shot and approach, strokes gained and proximity by distance); 3 *Short game and putting* (every chip and first putt, by distance, speed by slope); 4 *Hole by hole* (par 3/4/5 and nines, five best and costliest shots, every shot with its strokes gained). Numbers on pages 2–4 are for the round itself, not per 18. Score-only rounds: page 1 alone. Code: `roundDetail()` in reports.js; same file on the coach site.
+
 ## Lag speed (v373)
 - **Scott's rule:** a lag putt (20 ft+) that finishes within 3 ft had good speed, short or long: it is a left / right miss only. Short and long are counted only outside 3 ft. A ball beside the hole is never long (before v373 it was counted as long).
 - Used by the Putting page (Lag putts, speed by slope findings, Why the speed is off), the practice plan, the reports and the round takeaway (insights.js, putts from 15 ft+). Tests: `tests/putting.test.js`, `tests/insights.test.js`.

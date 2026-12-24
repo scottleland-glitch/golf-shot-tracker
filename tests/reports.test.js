@@ -1,4 +1,4 @@
-// v352: the short reports (reports.js) – one page for a round, three for a coach. Run: node tests/reports.test.js
+// v352: the short reports (reports.js) – four pages for a round, three for a coach. Run: node tests/reports.test.js
 // Every page is checked the way a reader would see it: nothing outside the margins, no two pieces of text on top of each other, the
 // numbers add up, and the wording rules hold – for a full player, a new player, 9 holes, score only, no practice, no test, a busy month.
 'use strict';
@@ -17,9 +17,9 @@ function sound(pages, what) {
   });
 }
 
-test('round report: one page that holds together over 40 made-up rounds', () => {
+test('round report: four pages that hold together over 40 made-up rounds', () => {
   for (let seed = 1; seed <= 10; seed++) { const p = F.make({ now: NOW, seed: seed * 97, rounds: 14 });
-    for (let i = 0; i < 4; i++) { const pages = round(p.rounds[i], p.rounds.slice(i + 1), i % 2 ? { rating: { rating: 72.1, slope: 131 }, diff: 4.2 } : { recs: i === 2 ? false : true }); assert.strictEqual(pages.length, 1); sound(pages, 'seed ' + seed + ' round ' + i); } }
+    for (let i = 0; i < 4; i++) { const pages = round(p.rounds[i], p.rounds.slice(i + 1), i % 2 ? { rating: { rating: 72.1, slope: 131 }, diff: 4.2 } : { recs: i === 2 ? false : true }); assert.strictEqual(pages.length, 4); sound(pages, 'seed ' + seed + ' round ' + i); } }
 });
 test('round report: the numbers are the app\'s own', () => {
   const p = F.make({ now: NOW }), r = p.rounds[0], S = SG.summarize(r, 'scm'), t = words(round(r, p.rounds.slice(1))[0]);
@@ -30,6 +30,15 @@ test('round report: new player, 9 holes, score only, an unfinished round', () =>
   const part = Object.assign({}, r, { holes: r.holes.map((h, i) => i < 4 ? h : { par: h.par, rows: [{ loc: 'tee', dist: 400, dir: '', pen: false }] }) });
   const N = round(r, []); sound(N, 'new'); assert.match(all(N), /Still learning/); assert.ok(!/your normal range/.test(all(N)));
   sound(round(nine, p.rounds.slice(2)), 'nine'); const Q = round(so, p.rounds.slice(2)); sound(Q, 'score only'); assert.match(all(Q), /Score only/); sound(round(part, p.rounds.slice(2)), 'unfinished');
+});
+test('v374: the detail pages have every shot, and they add up to the round', () => {
+  const p = F.make({ now: NOW }), r = p.rounds[0], S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)), [, a, b, c] = pages.map(P => words(P).join('\n'));
+  for (const s of ['Every tee shot', 'Every approach', 'Average drive', 'Proximity to the pin', 'Approach, by distance']) assert.ok(a.includes(s), s);
+  for (const s of ['Every chip and bunker shot', 'First putt on every hole', 'Putting, by distance', 'Speed by slope', 'Lags inside 3\'']) assert.ok(b.includes(s), s);
+  for (const s of ['Best shots', 'Costliest shots', 'Every shot', 'Par 3s', 'Back 9']) assert.ok(c.includes(s), s);
+  assert.strictEqual(pages[3].ops.filter(o => o.k === 'r').length, S.holes.reduce((t, h) => t + h.shots.length, 0), 'one box a shot');
+  const nine = Object.assign({}, r, { back: true, holes: r.holes.slice(9) }); assert.ok(words(round(nine, [])[3]).includes('18'), 'a back nine keeps its hole numbers');
+  const so = Object.assign({}, r, { scoreOnly: true, holes: r.holes.map(h => ({ par: h.par, so: true, score: h.par + 1, putts: 2, finished: true, rows: [] })) }); assert.strictEqual(round(so, []).length, 1, 'score only: one page');
 });
 test('coach report: three pages – playing, short game and putting, training', () => {
   const X = ctx(F.make({ now: NOW })), L = R.periods(X, NOW); assert.deepStrictEqual(L.map(p => p.id), ['2026-11', '2026-10', '2026-09', '2026-08', '3m']);

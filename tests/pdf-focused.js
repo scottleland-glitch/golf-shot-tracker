@@ -13,14 +13,14 @@ const ROOT = path.join(__dirname, '..'), OUT = process.env.SHOTS || '/tmp/pdf-v3
     localStorage.setItem('golfsg.courses.v1', JSON.stringify([{ id: 'c-lake', name: 'Lakeridge', pars: PAR, tees: [{ name: 'Blue', yards: PAR.map(() => 0), rt: [{ g: 'M', rating: 72.1, slope: 131 }] }] }])); }, { R: p.rounds, PAR: F.PAR });
   await page.reload(); await page.waitForSelector('#tbplus'); await page.click('#navbtn'); await page.click('[data-act="history"]'); await page.click('#histlist [data-act="open"][data-id="rp0"]');
   await page.click('[data-act="pdf"][data-at="bottom"]'); await page.waitForSelector('#pdfname');
-  assert.match(await page.textContent('#pdfname'), /^Golf-Round-\d{4}-\d\d-\d\d-Lakeridge-Scott\.pdf · 1 page$/); await (await page.$('#pdfsheet')).scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + '/app-round-pdf-ready.png' });
+  assert.match(await page.textContent('#pdfname'), /^Golf-Round-\d{4}-\d\d-\d\d-Lakeridge-Scott\.pdf · 4 pages$/); await (await page.$('#pdfsheet')).scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + '/app-round-pdf-ready.png' });
   const shared = await page.evaluate(async () => { let got = null; const os = navigator.share, oc = navigator.canShare; navigator.canShare = () => true; navigator.share = d => { got = { keys: Object.keys(d), type: d.files[0].type, size: d.files[0].size }; return Promise.resolve(); };
     document.querySelector('[data-act="pdfshare"]').click(); await new Promise(r => setTimeout(r, 300)); navigator.share = os; navigator.canShare = oc; return got; });
-  assert.deepStrictEqual([shared.keys, shared.type], [['files'], 'application/pdf']); assert.ok(shared.size < 200000, 'size ' + shared.size);
+  assert.deepStrictEqual([shared.keys, shared.type], [['files'], 'application/pdf']); assert.ok(shared.size < 400000, 'size ' + shared.size);
   const L = await page.evaluate(async () => { const o = window.__golf.lastPdf; return { b: Array.from(new Uint8Array(await o.blob.arrayBuffer())), l: o.layout, S: (r => { const S = SG.summarize(r, r.baseline); return { strokes: S.strokes, fw: S.fwHit + '/' + S.fwTotal, gir: S.gir + '/' + S.girHoles }; })(window.__golf.rounds().find(r => r.id === 'rp0')) }; });
-  const f = OUT + '/round-report.pdf'; fs.writeFileSync(f, Buffer.from(L.b)); const info = execSync('pdfinfo ' + f).toString(); assert.ok(/Page size:\s+612 x 792/.test(info)); assert.match(info, /Pages:\s+1\n/);
+  const f = OUT + '/round-report.pdf'; fs.writeFileSync(f, Buffer.from(L.b)); const info = execSync('pdfinfo ' + f).toString(); assert.ok(/Page size:\s+612 x 792/.test(info)); assert.match(info, /Pages:\s+4\n/);
   const txt = execSync('pdftotext -layout ' + f + ' -').toString(); for (const s of ['Round report', 'Scott', 'Lakeridge', String(L.S.strokes), L.S.fw, L.S.gir, 'Strokes gained by area', 'your normal range', 'Off the tee', 'Approach', 'Putting speed', 'Work on next', 'Course rating 72.1', 'slope 131', 'differential']) assert.ok(txt.includes(s), 'PDF has ' + s);
   assert.deepStrictEqual(L.l.text.filter(t => t.x1 > L.l.PW - L.l.M + 1.5 || t.x0 < L.l.M - 1.5 || t.y > L.l.PH - 10), [], 'all text inside the margins');
   if (process.env.SHOTS) execSync('pdftoppm -png -r 110 ' + f + ' ' + OUT + '/round');
-  assert.deepStrictEqual(errors, []); assert.deepStrictEqual(outside, [], 'no outside requests'); await browser.close(); srv.kill(); console.log('PDF OK – 1 page, ' + shared.size + ' bytes');
+  assert.deepStrictEqual(errors, []); assert.deepStrictEqual(outside, [], 'no outside requests'); await browser.close(); srv.kill(); console.log('PDF OK – 4 pages, ' + shared.size + ' bytes');
 })().catch(e => { console.error(e); process.exit(1); });
