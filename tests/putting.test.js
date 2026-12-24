@@ -214,3 +214,20 @@ test('v352: stroke ratio by slope – putts with tempo by distance group and slo
   const S = A.ratio.find((g) => g.id === 'tap'); assert.strictEqual(S.n, 0); assert.ok(S.noTempo > 0, 'the short second putts had no tempo');
   assert.deepStrictEqual([1.95, 2.1, 1.84, 2.16, 1.74].map(PUTT.ratioGrade), [0, 0, 1, 1, 2]);
 });
+
+test('v373 (Scott): a lag putt that finishes within 3 ft had good speed – left / right only, never long or short', () => {
+  // his round: 7 lags, 6 misses inside 3 ft beside the hole, one left wide
+  const A = run([round('l', [].concat(times(4, () => [[22, 'down-r', 'left'], [1, '', '']]), times(2, () => [[32, 'up-l', 'right'], [1, '', '']]), [[[24, 'flat-l', 'right'], [4, '', '']]]))]);
+  assert.deepStrictEqual([A.lag.n, A.lag.short, A.lag.long, A.lag.lean, A.lag.near, A.lag.nearLeft, A.lag.nearRight], [7, 0, 0, '', 6, 4, 2]);
+  assert.ok(!A.findings.some((f) => f.k === 'lag')); assert.strictEqual(A.causes.problem, false);
+  // long or short by up to 3 ft is still good speed, on every slope
+  for (const [d, e] of [['long', 3], ['longleft', 2], ['short', 3], ['short', 1]]) {
+    const B = run([round('m', times(6, () => [[30, 'down-s', d], [e, '', '']]))]);
+    assert.deepStrictEqual([B.lag.short, B.lag.long, B.lag.lean], [0, 0, ''], d + e); assert.strictEqual(B.speed[2].issue, 'ok', d + e);
+    assert.ok(!B.findings.some((f) => f.k === 'lag' || /^slope/.test(f.k)), d + e);
+  }
+  assert.strictEqual(run([round('m', times(6, () => [[30, 'down-s', 'longleft'], [2, '', '']]))]).lag.nearLeft, 6);
+  // outside 3 ft it counts
+  const C = run([round('o', times(5, () => [[30, 'down-s', 'long'], [5, '', '']]))]), f = C.findings.find((x) => x.k === 'lag');
+  assert.strictEqual(C.lag.lean, 'long'); assert.match(f.text, /5 of 5 left outside 3 ft were long/); assert.strictEqual(C.speed[2].issue, 'long');
+});

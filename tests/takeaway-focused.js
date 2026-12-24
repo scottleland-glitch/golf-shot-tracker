@@ -45,7 +45,7 @@ today.holes.forEach(h => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k 
     assert.strictEqual(await page.textContent('#tkheadline'), 'Putting cost you the most.');
     assert.match(await page.textContent('#tklede'), /^You lost \d\.\d more strokes on the greens than you usually do\.$/);
     assert.strictEqual(await page.textContent('#tkfocus h3'), 'Putting speed');
-    assert.match(await page.textContent('#tkfocus'), /13 of 13 missed putts from 15 ft and over finished short\./);
+    assert.match(await page.textContent('#tkfocus'), /4 of 4 putts from 15 ft and over left outside 3 ft finished short\./);
     assert.strictEqual(await page.textContent('#tkbasis'), '✓ Compared with your normal (last 6 rounds)');
     assert.strictEqual(await page.$$eval('.tkusual', x => x.length), 4);
     // v163: the putting tile shows Where putting strokes go – SG by first-putt distance, bars add up to the putting SG

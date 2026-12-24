@@ -5,6 +5,10 @@ Renamed to **Pin High** (title, home-screen label, header, PDF). Storage keys (`
 Phone web app for tracking every golf shot and strokes gained against a selectable baseline (PGA Tour by default).
 Static files only: no backend, no build step. Data is stored on the phone (localStorage).
 
+## Lag speed (v373)
+- **Scott's rule:** a lag putt (20 ft+) that finishes within 3 ft had good speed, short or long: it is a left / right miss only. Short and long are counted only outside 3 ft. A ball beside the hole is never long (before v373 it was counted as long).
+- Used by the Putting page (Lag putts, speed by slope findings, Why the speed is off), the practice plan, the reports and the round takeaway (insights.js, putts from 15 ft+). Tests: `tests/putting.test.js`, `tests/insights.test.js`.
+
 ## Starting on any hole (v372)
 - New round › *Not starting on hole 1?* picks the hole (`round.start`, 0-based; missing = hole 1). Order of play is start … 18, 1 … (`SG.holeAfter / holeBefore / firstOpen / holePos`); Resume, next / previous, undo, the watch and live sharing all use it. Holes keep their own numbers, so the scorecard and stats don't change.
 - Forgot to pick it? The first hole finished sets it if no other hole has shots, or hole ☰ › *I started on hole n*.
