@@ -231,3 +231,8 @@ test('v373 (Scott): a lag putt that finishes within 3 ft had good speed – left
   const C = run([round('o', times(5, () => [[30, 'down-s', 'long'], [5, '', '']]))]), f = C.findings.find((x) => x.k === 'lag');
   assert.strictEqual(C.lag.lean, 'long'); assert.match(f.text, /5 of 5 left outside 3 ft were long/); assert.strictEqual(C.speed[2].issue, 'long');
 });
+
+test('v375: the speed chart reaches the longest miss, never tighter than the green zone', () => {
+  const A = run([round('s', [[[22, 'up-s', 'short'], [3, '', '']], [[22, 'flat-s', 'left'], [1, '', '']], [[10, 'up-s', 'short'], [1, '', '']], [[40, 'down-s', 'long'], [14, '', '']]])]), g = (id) => PUTT.chartMax(A.ranges.find((x) => x.id === id));
+  assert.deepStrictEqual([g('mid'), g('make'), g('lag'), g('short')], [3, 2, 14, 2]);
+});
