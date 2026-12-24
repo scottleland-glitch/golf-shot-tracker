@@ -5084,7 +5084,7 @@
     else     if (s === 'from') out += '<div class="stgrid g2">' + FROM_LOCS.filter(function (l) { return l[0] !== 'hazard' && l[0] !== 'green'; }).map(function (l) { return '<button class="stb' + (row.loc === l[0] ? ' sel' : '') + '" data-act="stfrom" data-k="' + k + '" data-v="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>';
     else if (s === 'dist') {
       out += '<div class="stnum" id="stnum"><b>' + (blank0(row.dist) ? '<i>–</i>' : esc(row.dist)) + '</b><span>' + (unit === 'ft' ? 'feet' : 'yards') + '</span></div><div class="stpad">' +
-        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(function (d) { return d === '' ? '<span></span>' : '<button class="stkey" data-act="stkey" data-k="' + k + '" data-v="' + d + '" aria-label="' + (d === 'del' ? 'Delete' : d) + '">' + (d === 'del' ? '⌫' : d) + '</button>'; }).join('') +
+        ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(function (d) { return d === '' ? (green && k > 0 && k === rows.length - 1 ? '<button class="stkey stktap" data-act="sttapin" data-k="' + k + '" aria-label="Tap-in: 1 foot, holed">Tap-in</button>' : '<span></span>') : '<button class="stkey" data-act="stkey" data-k="' + k + '" data-v="' + d + '" aria-label="' + (d === 'del' ? 'Delete' : d) + '">' + (d === 'del' ? '⌫' : d) + '</button>'; }).join('') +
         '</div><button class="stnext" data-act="stnext" data-k="' + k + '" id="stnext"' + (+row.dist > 0 ? '' : ' disabled') + '>Next ›</button>';
     } else if (s === 'club') {
       clubAuto(h, k, row); // the likely club is filled in when the step opens
@@ -7652,6 +7652,8 @@
       case 'stkey': { var sr = h.rows[k], d0 = String(blank0(sr.dist) ? '' : sr.dist); d0 = v === 'del' ? d0.slice(0, -1) : (d0 + v).replace(/^0+/, '').slice(0, 3); sr.dist = d0 === '' ? '' : +d0; save();
         var nm = document.getElementById('stnum'), nb2 = document.getElementById('stnext'); if (nm) { nm.querySelector('b').innerHTML = d0 === '' ? '<i>–</i>' : d0; if (nb2) nb2.disabled = !(+d0 > 0); return; } break; }
       case 'stnext': { if (!(+h.rows[k].dist > 0)) return; clubAuto(h, k, h.rows[k]); view.st = null; stAdvance(h, k); break; }
+      // v377 (Scott): Tap-in on a putt's distance pad = 1 ft, holed – no read or finish to enter
+      case 'sttapin': { if (k !== h.rows.length - 1) return; h.rows[k].dist = 1; h.rows[k].tap = 1; view.st = null; (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':read'] = 1; setHoleOut(h, k, true); return; }
       case 'stgo': view.st = { h: view.hole, k: k, s: b.getAttribute('data-s') }; view.menu = null; break;
       case 'stclub': { var cr2 = h.rows[k]; cr2.club = v; delete cr2.clubAuto; delete cr2.wedgeY; delete cr2.wedgeF; delete cr2.wedgeClock; delete cr2.wedgeLad; save(); view.st = null; stAdvance(h, k); break; }
       case 'stskip': { (view.stSkip = view.stSkip || {})[stKey() + ':' + k + ':' + b.getAttribute('data-s')] = 1; if (b.getAttribute('data-s') === 'club' && h.rows[k].clubAuto) { delete h.rows[k].club; delete h.rows[k].clubAuto; save(); } view.st = null; stAdvance(h, k); break; }

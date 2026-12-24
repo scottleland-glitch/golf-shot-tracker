@@ -34,7 +34,7 @@
   // 40-footers short on purpose – from long range a two-putt is the goal, so short is fine inside the zone.
   var RANGES = [
     // v342 (Scott, after the Michigan State coach: be great at 3 ft and at lagging): tap-in range on its own; 3.5 splits whole-foot entries 0–3 | 4–8
-    { id: 'tap', name: '0–3 ft', lo: 0, hi: 3.5, goal: 'Hole it – firm, into the back of the cup', zoneTxt: 'long, up to 12 in', zone: [0, 1], axis: 3 },
+    { id: 'tap', name: '1–3 ft', lo: 0, hi: 3.5, goal: 'Hole it – firm, into the back of the cup', zoneTxt: 'long, up to 12 in', zone: [0, 1], axis: 3 },
     { id: 'short', name: '4–8 ft', lo: 3.5, hi: 8.5, goal: 'Get it to the hole – short never goes in', zoneTxt: 'long, up to 12 in', zone: [0, 1], axis: 4 },
     { id: 'make', name: '9–15 ft', lo: 8.5, hi: 15.5, goal: 'Give it a real chance', zoneTxt: 'long, up to 18 in', zone: [0, 1.5], axis: 8 },
     { id: 'mid', name: '16–29 ft', lo: 15.5, hi: 30, goal: 'Give it a chance without a 3-putt', zoneTxt: '1 ft short to 2 ft long', zone: [-1, 2], axis: 10 },
@@ -63,6 +63,7 @@
           out.putts.push({ rid: rd.id, date: rd.date, hole: hi + 1, n: k + 1, of: P.length, ft: num(r.start.dist), made: made,
             endFt: made ? 0 : r.end.lie === 'green' ? num(r.end.dist) : num(r.end.dist) * 3, dir: made ? '' : normDir(SG, r.dir),
             slope: parts[0] || '', brk: parts[1] || '', sg: num(r.sg),
+            tap: made && num(r.start.dist) === 1 && !!((rd.holes[hi].rows || [])[at] || {}).tap, // v377: entered with the Tap-in key – left off the speed chart
             play: rd.play === 'tournament' || rd.play === 'practice' ? rd.play : '', back: hi >= 9, course: String(rd.course || ''),
             tp: ((rd.holes[hi].rows || [])[at] || {}).tp || null, /* v327: the putt's tempo from the watch (Settings › Beta › Putting tempo) */ forPar: before + 1 - num((rd.holes[hi] || {}).par || 4) });
         });
@@ -179,7 +180,7 @@
       var hasSlope = function (p) { return SLOPES.some(function (sl) { return sl.id === p.slope; }); };
       // v331 (Scott): a fourth row for putts with no slope entered (older rounds), so every putt is on the chart
       var all = [], rows = SLOPES.concat([{ id: 'none', name: 'No slope' }]).map(function (sl) {
-        var L = P.filter(function (p) { return (sl.id === 'none' ? !hasSlope(p) : p.slope === sl.id) && p.ft >= g.lo && p.ft < g.hi; }).map(function (p) { var q = pace(p); return { ft: p.ft, k: q.k, signed: q.signed, made: p.made, side: !p.made && q.signed === 0, t3: p.n === 1 && p.of >= 3 }; })
+        var L = P.filter(function (p) { return (sl.id === 'none' ? !hasSlope(p) : p.slope === sl.id) && !p.tap && p.ft >= g.lo && p.ft < g.hi; }).map(function (p) { var q = pace(p); return { ft: p.ft, k: q.k, signed: q.signed, made: p.made, side: !p.made && q.signed === 0, t3: p.n === 1 && p.of >= 3 }; })
           .filter(function (x) { return x.signed != null; });
         all = all.concat(L);
         var avg = L.length ? L.reduce(function (t, x) { return t + x.signed; }, 0) / L.length : null;
@@ -537,7 +538,7 @@
         '<div class="puasec"><p class="puagrp">Start line check · straight putts from 3 to 8 ft</p>' + (st.n ? '<p class="puanum">' + st.made + ' of ' + st.n + ' made (' + pc(st.madePct) + ', ' + esc(d.blName) + ' ' + pc(st.benchPct) + ')' + (st.lineMiss ? ' · line misses ' + st.left + ' left / ' + st.right + ' right' : '') + '</p>' +
           '<p class="puaverd ' + st.status + '">' + ({ good: 'Start line is good – breaking line misses point to the read.', fair: 'A little under the benchmark – the start line may be part of it.', poor: 'Straight putts miss too – work on start line before blaming the read.', few: 'A few more straight putts with the read entered will make this call (' + CFG.MIN_STRAIGHT + ' needed).' })[st.status] + '</p>' : '<p class="muted">No straight putts from 3–8 ft with the read entered yet.</p>') + '</div></div>'; // v337: closes the start line section
       // speed by slope
-      h += '<div class="frostcard bzcard" id="puaspeed"><h3 class="bzh">Speed by slope ' + tip('speed', 'About this chart') + '</h3>' + tipBody('speed', 'Each mark is a putt: a circle went in, a cross missed. It shows where the ball stopped – short of the hole to the left, long to the right. The scale reaches your longest miss. The green zone is a good finish for that range: from 15 ft and in you are trying to hole it, so up to 12 in long from 8 ft and in and 18 in from 9–15 ft; from 16–29 ft, 1 ft short to 2 ft long; from 30 ft and over you are trying to two-putt, so within 3 ft either side. A miss inside the zone counts as left / right, not short or long. The ▲ is the average finish on that slope.') +
+      h += '<div class="frostcard bzcard" id="puaspeed"><h3 class="bzh">Speed by slope ' + tip('speed', 'About this chart') + '</h3>' + tipBody('speed', 'Each mark is a putt: a circle went in, a cross missed. It shows where the ball stopped – short of the hole to the left, long to the right. The scale reaches your longest miss. Putts entered with Tap-in are left off. The green zone is a good finish for that range: from 15 ft and in you are trying to hole it, so up to 12 in long from 8 ft and in and 18 in from 9–15 ft; from 16–29 ft, 1 ft short to 2 ft long; from 30 ft and over you are trying to two-putt, so within 3 ft either side. A miss inside the zone counts as left / right, not short or long. The ▲ is the average finish on that slope.') +
         (function () { var G = R.ranges.filter(function (g) { return g.id === S().band; })[0] || R.ranges.filter(function (g) { return g.n; })[0] || R.ranges[0]; S().band = G.id;
           return '<div class="bzseg puaband" id="puaband" role="group" aria-label="Distance">' + R.ranges.map(function (g) { var on = g.id === G.id; return '<button class="' + (on ? 'sel' : '') + '" data-act="puaband" data-v="' + g.id + '" aria-pressed="' + on + '">' + g.name + '<small>n=' + g.n + '</small></button>'; }).join('') + '</div>' + // v331 (Scott): how many putts in each range
             '<p class="puacap"><b>' + esc(G.goal) + '.</b> Green zone: ' + esc(G.zoneTxt) + '.</p>' + slopeSVG(G) +

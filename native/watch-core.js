@@ -120,6 +120,7 @@
       if (k > 0 && !rows[k].loc) return 'bad';
       clubOf(rows[k], ev); readOf(rows, k, ev); tempoOf(rows, k, ev);
       if (dist != null && blank(rows[k].dist)) rows[k].dist = dist;
+      if (ev.tap === true && SG.lieOf(rows, k) === 'green' && Number(rows[k].dist) === 1) rows[k].tap = 1; // v377: the watch's Tap-in – left off the speed chart
       finish(h, k, 'in'); return '';
     }
     clubOf(rows[k], ev); readOf(rows, k, ev); tempoOf(rows, k, ev);

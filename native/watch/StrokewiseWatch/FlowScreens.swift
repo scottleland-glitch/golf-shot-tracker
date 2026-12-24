@@ -338,6 +338,7 @@ struct DistanceScreen: View {
             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.green.opacity(0.35)))
             HStack(spacing: 6) {
                 Button("−10") { value = max(1, value - 10) }.buttonStyle(TileStyle(small: true))
+                if tapOk { Button("Tap-in") { tapIn() }.buttonStyle(TileStyle(fill: Theme.green, small: true)) }   // v377
                 Button("+10") { value = min(999, value + 10) }.buttonStyle(TileStyle(small: true))
             }
             Text("Turn the Digital Crown").font(.system(size: 9)).foregroundColor(.secondary)
@@ -348,6 +349,17 @@ struct DistanceScreen: View {
         .digitalCrownRotation($value, from: 1, through: 999, by: 1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
         .onAppear { if !ready { value = Double(initial); ready = true } }
         .navigationTitle("Shot \(draft.k + 1)")
+    }
+
+    /// v377 (Scott): Tap-in – only when the watch asks how far the next putt is, never when an earlier shot is edited.
+    private var tapOk: Bool { draft.mode == "set" && draft.pre && !draft.edit && unit == "ft" && draft.k == rows.count - 1 }
+    /// 1 ft, holed: the ordinary distance and "in the hole" events. No read, no Putt screen.
+    private func tapIn() {
+        store.send(store.makeEvent("setdist", hole: draft.hole, k: draft.k, dist: 1))
+        var holed = store.makeEvent("shot", hole: draft.hole, k: draft.k, fin: "in")
+        holed.tap = true
+        store.send(holed)
+        nav.home()
     }
 
     private func set() {

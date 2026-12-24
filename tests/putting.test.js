@@ -185,14 +185,14 @@ test('v337: there is always one thing going well – and only a true one', () =>
   assert.strictEqual(pos.length, 1, 'one positive'); assert.strictEqual(pos[0].k, 'good-35'); assert.match(pos[0].text, /^80% of putts from 3–5 ft found the hole \(4 of 5\)/);
 });
 
-test('v342: 0–3 ft range of its own; misses split short / hole high / long with the 3-putts each led to', () => {
+test('v342: 1–3 ft range of its own; misses split short / hole high / long with the 3-putts each led to', () => {
   const A = run([round('c', [
     [[20, 'flat-s', 'short'], [5, 'flat-s', 'long'], [1, 'flat-s', '']], // 3-putt from a short miss
     [[20, 'up-s', 'long'], [4, 'up-s', 'short'], [2, 'up-s', '']],       // 3-putt from a long miss
     [[20, 'down-s', 'left'], [1, 'down-s', '']],                         // hole high, 2-putt
     [[20, 'flat-s', 'short'], [2, 'flat-s', '']],                        // short, 2-putt
     [[20, 'flat-s', '']], [[3, 'flat-s', '']], [[2, 'flat-s', '']]])]);
-  assert.deepStrictEqual(A.ranges.map((g) => g.name), ['0–3 ft', '4–8 ft', '9–15 ft', '16–29 ft', '30 ft+']);
+  assert.deepStrictEqual(A.ranges.map((g) => g.name), ['1–3 ft', '4–8 ft', '9–15 ft', '16–29 ft', '30 ft+']);
   const tap = A.ranges.find((g) => g.id === 'tap'); assert.strictEqual(tap.n, 6, 'the 3 ft and 2 ft first putts and the four short second and third putts');
   const G = A.ranges.find((g) => g.id === 'mid');
   assert.deepStrictEqual(G.split, { short: 2, high: 1, long: 1, t3: 2, t3Short: 1, t3High: 0, t3Long: 1 });
@@ -238,4 +238,10 @@ test('v376: the Lag putts card – inside 3 ft from 20 ft+, misses with good spe
   assert.deepStrictEqual([A.lag.n, A.lag.in3, A.lag.short, A.lag.long, A.lag.lean, A.lag.nearLeft, A.lag.nearRight], [7, 6, 0, 0, '', 4, 3]); assert.ok(!A.findings.some((f) => f.k === 'lag'));
   const C = run([round('o', times(5, () => [[30, 'down-s', 'long'], [5, '', '']]))]), f = C.findings.find((x) => x.k === 'lag');
   assert.strictEqual(C.lag.lean, 'long'); assert.match(f.text, /5 of 5 speed misses were long/); assert.strictEqual(C.speed[2].issue, 'long');
+});
+
+test('v377: a putt entered with Tap-in is left off the speed chart, but still counts as a putt', () => {
+  const rd = round('t', [[[20, 'up-s', 'long'], [1, '', '']], [[20, 'up-s', 'long'], [1, '', '']], [[3, 'flat-s', '']]]); rd.holes[0].rows[2].tap = 1;
+  const A = run([rd]), tap = A.ranges.find((g) => g.id === 'tap'); assert.strictEqual(A.putts, 5); assert.strictEqual(tap.n, 2, 'the typed 1 ft putt and the 3-footer');
+  rd.holes[0].rows[2].dist = 2; assert.strictEqual(run([rd]).ranges.find((g) => g.id === 'tap').n, 3, 'changed to 2 ft afterwards: no longer a tap-in');
 });

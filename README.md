@@ -5,6 +5,10 @@ Renamed to **Pin High** (title, home-screen label, header, PDF). Storage keys (`
 Phone web app for tracking every golf shot and strokes gained against a selectable baseline (PGA Tour by default).
 Static files only: no backend, no build step. Data is stored on the phone (localStorage).
 
+## Tap-in (v377)
+- One place only (Scott): the **Tap-in** key on a putt's *How far to the pin?* – 1 ft, holed, no read or finish asked. Green and the direction before it are entered as always, so the miss keeps its stats. The putt is saved with `tap: 1` and left off Speed by slope (it still counts as a putt, in strokes gained and in the make rates). Older 1 ft putts typed by hand stay on. Tests: `tests/tap-in-focused.js`.
+- **Watch:** a Tap-in button on the putt's distance screen; it sends the ordinary `setdist` (1 ft) and `shot` (in) events.
+
 ## Putt finish rules (v376)
 - **Good speed:** 8 ft and in, up to 12 in long; 9–15 ft, up to 18 in long (short is always a miss for both); 16–29 ft, 1 ft short to 2 ft long; 30 ft and over, within 3 ft short or long. Entered in whole feet, so from 15 ft and in 1 ft long is good and 2 ft is too long. From coaches (Pelz 17 in, AimPoint 6–12 in, Sweeney up to 18 in) for the first two; the other two are a judgment from Tour make and short rates (Broadie, Stagner).
 - A miss inside the zone counts as **left / right**, never short or long, but every chart draws it where it really stopped. Nothing extra to enter: Long left / Long right already say it.

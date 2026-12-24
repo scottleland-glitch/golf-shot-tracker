@@ -120,7 +120,7 @@
   // up and down: missed the green in regulation, then holed in two or fewer from the first short-game shot (the scorecard's rule)
   function upDown(S) { var o = { n: 0, of: 0 }; (S.holes || []).forEach(function (a) { if (!a || !a.done || a.off || a.gir || !a.shots) return; for (var j = 0; j < a.shots.length; j++) if (a.shots[j].cat === 'short' || a.shots[j].cat === 'bunker') { o.of++; if (sum(a.shots.slice(j), function (x) { return 1 + (x.penStrokes || 0); }) <= 2) o.n++; return; } }); return o; }
   // strokes gained by start distance: approach in the Dispersion groups, putting in the Putting page's ranges
-  var AP = [{ n: '31–119 yd', lo: 0, hi: 120 }, { n: '120–169 yd', lo: 120, hi: 170 }, { n: '170 yd +', lo: 170, hi: 1e9 }], PT = [{ n: '0–3\'', lo: 0, hi: 3.5 }, { n: '4–8\'', lo: 3.5, hi: 8.5 }, { n: '9–15\'', lo: 8.5, hi: 15.5 }, { n: '16–29\'', lo: 15.5, hi: 30 }, { n: '30\' +', lo: 30, hi: 1e9 }];
+  var AP = [{ n: '31–119 yd', lo: 0, hi: 120 }, { n: '120–169 yd', lo: 120, hi: 170 }, { n: '170 yd +', lo: 170, hi: 1e9 }], PT = [{ n: '1–3\'', lo: 0, hi: 3.5 }, { n: '4–8\'', lo: 3.5, hi: 8.5 }, { n: '9–15\'', lo: 8.5, hi: 15.5 }, { n: '16–29\'', lo: 15.5, hi: 30 }, { n: '30\' +', lo: 30, hi: 1e9 }];
   function byDist(sums) {
     var holes = sum(sums, nH), mk = function (B) { return B.map(function (b) { return { n: b.n, shots: 0, sg: 0 }; }); }, o = { ap: mk(AP), pt: mk(PT) };
     var put = function (B, L, d, v) { for (var i = 0; i < B.length; i++) if (d >= B[i].lo && d < B[i].hi) { L[i].shots++; L[i].sg += v; return; } };
