@@ -6,6 +6,7 @@
 //   past the hole by 18 in or less, or beside it .. pace was right – a LINE miss (read or start line)
 //   past by 2 ft .................................. a touch firm (shown, but not blamed on either)
 //   past by 3 ft or more .......................... a SPEED miss (too firm)
+// Lag putts (20 ft+, v373): finishing within 3 ft is good speed, short or long – that miss is left / right only. Short / long needs more than 3 ft.
 // Breaking putts that miss with the right pace are green reading OR start line. Straight putts (no break) tell which:
 // if straight 3–8 footers go in at least as often as the benchmark, the start line is fine, so the breaking misses are the
 // read; if straight putts miss too, the breaking misses are probably start line. Uphill / downhill: the average finish
@@ -79,6 +80,8 @@
     if (/^long/.test(d)) return { k: p.endFt <= CFG.DEAD_FT ? 'dead' : p.endFt < CFG.HOT_FT ? 'firm' : 'hot', signed: p.endFt };
     return { k: p.endFt <= CFG.SIDE_FT ? 'dead' : 'wide', signed: 0 };
   }
+  // v373 (Scott): a lag putt (20 ft+) that finished within 3 ft had good speed – never a short or a long miss
+  function goodLag(p) { return !p.made && p.ft >= CFG.LAG_FT && p.endFt <= CFG.LAG_GOOD_FT; }
   function side(p) { return /left$/.test(p.dir) ? 'left' : /right$/.test(p.dir) ? 'right' : ''; }
   // breaking putts: "breaks right" = the ball curves right, so finishing left of the hole is the high side
   function highLow(p) { var s = side(p); if (!s || (p.brk !== 'l' && p.brk !== 'r')) return ''; return (p.brk === 'r') === (s === 'left') ? 'high' : 'low'; }
@@ -146,12 +149,12 @@
 
     // 4. speed by slope: putts from 8 ft+, the average finish (short = minus, past = plus; holed and beside = 0)
     R.speed = SLOPES.map(function (s) {
-      var L = withRd.filter(function (p) { return p.slope === s.id && p.ft >= CFG.SPEED_FT; }).map(function (p) { var q = pace(p); return { ft: p.ft, k: q.k, signed: q.signed, made: p.made, side: !p.made && q.signed === 0 }; })
+      var L = withRd.filter(function (p) { return p.slope === s.id && p.ft >= CFG.SPEED_FT; }).map(function (p) { var q = pace(p); return { ft: p.ft, k: q.k, signed: q.signed, made: p.made, side: !p.made && q.signed === 0, ok: goodLag(p) }; })
         .filter(function (x) { return x.signed != null; });
-      var miss = L.filter(function (x) { return !x.made; }), sh = miss.filter(function (x) { return x.k === 'short'; }).length, hot = miss.filter(function (x) { return x.k === 'hot'; }).length;
+      var miss = L.filter(function (x) { return !x.made; }), sh = miss.filter(function (x) { return x.k === 'short' && !x.ok; }).length, hot = miss.filter(function (x) { return x.k === 'hot' && !x.ok; }).length;
       var avg = L.length ? sum(L, function (x) { return x.signed; }) / L.length : null, o = { id: s.id, name: s.name, n: L.length, avg: avg, short: sh, hot: hot, misses: miss.length, pts: L };
-      o.issue = L.length < CFG.MIN_SLOPE ? 'few' : (avg >= CFG.SLOPE_FT || (miss.length >= 3 && hot / miss.length >= CFG.LEAN)) ? 'long'
-        : (avg <= -CFG.SLOPE_FT || (miss.length >= 3 && sh / miss.length >= CFG.LEAN)) ? 'short' : 'ok';
+      o.issue = L.length < CFG.MIN_SLOPE ? 'few' : ((avg >= CFG.SLOPE_FT && hot) || (miss.length >= 3 && hot / miss.length >= CFG.LEAN)) ? 'long'
+        : ((avg <= -CFG.SLOPE_FT && sh) || (miss.length >= 3 && sh / miss.length >= CFG.LEAN)) ? 'short' : 'ok';
       return o;
     });
     // v352 (Scott): stroke ratio by slope – the same distance groups and slope rows as speed, each putt placed by its tempo (back ÷ through).
@@ -197,10 +200,12 @@
     // 5. lag: first putts from 20 ft+
     var LG = P.filter(function (p) { return p.n === 1 && p.ft >= CFG.LAG_FT; }), lm = LG.filter(function (p) { return !p.made; });
     var in3 = LG.filter(function (p) { return p.made || p.endFt <= CFG.LAG_GOOD_FT; }).length, l3 = LG.filter(function (p) { return p.of >= 3; }).length;
-    var lsh = lm.filter(function (p) { return pace(p).k === 'short'; }).length, llo = lm.filter(function (p) { var k = pace(p).k; return k === 'firm' || k === 'hot' || k === 'dead'; }).length;
-    R.lag = { n: LG.length, in3: in3, in3Pct: pct(in3, LG.length), three: l3, threePct: pct(l3, LG.length), short: lsh, long: llo,
+    // v373 (Scott): inside 3 ft = good speed, so only left / right; short and long count outside 3 ft only. Beside the hole is never long.
+    var near = lm.filter(goodLag), far = lm.filter(function (p) { return !goodLag(p) && p.dir; }), nl = near.filter(function (p) { return side(p) === 'left'; }).length, nr = near.filter(function (p) { return side(p) === 'right'; }).length;
+    var lsh = far.filter(function (p) { return /^short/.test(p.dir); }).length, llo = far.filter(function (p) { return /^long/.test(p.dir); }).length;
+    R.lag = { n: LG.length, in3: in3, in3Pct: pct(in3, LG.length), three: l3, threePct: pct(l3, LG.length), short: lsh, long: llo, far: far.length, near: near.length, nearLeft: nl, nearRight: nr,
       leave: lm.length ? sum(lm, function (p) { return p.endFt; }) / lm.length : null, perRound: perRound(sum(LG, function (p) { return p.sg; })) };
-    var ll = lsh + llo; R.lag.lean = ll >= 4 && Math.max(lsh, llo) / ll >= CFG.LEAN ? (lsh > llo ? 'short' : 'long') : '';
+    R.lag.lean = far.length >= 4 && Math.max(lsh, llo) / far.length >= CFG.LEAN ? (lsh > llo ? 'short' : 'long') : '';
 
     R.tempo = tempoStats(P);
     R.causes = causes(R, P, opts);
@@ -344,7 +349,7 @@
         text: o.name + ' putts from ' + CFG.SPEED_FT + ' ft+ finish ' + f1(o.avg) + ' ft ' + (o.avg >= 0 ? 'long' : 'short') + ' on average; ' + (o.issue === 'long' ? o.hot + ' of ' + o.misses + ' misses went 3 ft+ long.' : o.short + ' of ' + o.misses + ' misses were short.') }); });
     var L = R.lag;
     if (L.n >= 5 && (L.in3Pct < 50 || L.threePct >= 12 || L.lean)) F.push({ k: 'lag', sev: L.perRound < -0.3 || L.threePct >= 15 ? 2 : 1, title: 'Lag putting' + (L.lean ? ': leaving them ' + L.lean : ''), focus: L.lean === 'long' ? 'Lag speed – finishing long' : L.lean === 'short' ? 'Lag speed – finishing short' : 'Lag putting', cost: L.perRound,
-      text: 'From 20 ft+: ' + pc(L.in3Pct) + ' finish inside 3 ft, ' + pc(L.threePct) + ' 3-putt' + (L.leave != null ? ', average leave ' + f1(L.leave) + ' ft' : '') + (L.lean ? '; ' + (L.lean === 'short' ? L.short : L.long) + ' of ' + (L.short + L.long) + ' misses ' + (L.lean === 'short' ? 'short' : 'long') : '') + '.' + cost(L.perRound) });
+      text: 'From 20 ft+: ' + pc(L.in3Pct) + ' finish inside 3 ft, ' + pc(L.threePct) + ' 3-putt' + (L.leave != null ? ', average leave ' + f1(L.leave) + ' ft' : '') + (L.lean ? '; ' + (L.lean === 'short' ? L.short : L.long) + ' of ' + L.far + ' left outside 3 ft were ' + L.lean : '') + '.' + cost(L.perRound) });
     // v337 (Scott): always one thing going well, in green – the best true one, never invented
     if (!F.some(function (f) { return !f.sev; })) { var gd = good(R); if (gd) F.push(gd); }
     // same weight: a specific cause (the read, start line, a slope) before lag in general – it is usually why the lag putts suffer
@@ -543,7 +548,8 @@
       // lag
       var L = R.lag;
       h += '<div class="frostcard bzcard" id="pualag"><h3 class="bzh">Lag putts</h3><p class="puacap">First putts from 20 ft or longer.</p>' + (L.n ? '<div class="puatiles"><span><b>' + pc(L.in3Pct) + '</b><small>Inside 3 ft</small></span><span><b class="' + (L.threePct >= 12 ? 'bad' : '') + '">' + pc(L.threePct) + '</b><small>3-putt</small></span>' +
-        '<span><b>' + (L.leave == null ? '–' : f1(L.leave) + '′') + '</b><small>Avg leave</small></span><span><b>' + L.short + ' / ' + L.long + '</b><small>Short / long</small></span></div>' : '<p class="muted">No first putts from 20 ft or more yet.</p>') + '</div>';
+        '<span><b>' + (L.leave == null ? '–' : f1(L.leave) + '′') + '</b><small>Avg leave</small></span><span><b>' + L.short + ' / ' + L.long + '</b><small>Short / long, over 3 ft</small></span></div>' +
+        (L.nearLeft + L.nearRight ? '<p class="puarowl" id="pualagline"><span>Line</span> <b>' + L.nearLeft + ' left · ' + L.nearRight + ' right</b> <small>(misses inside 3 ft: good speed)</small></p>' : '') : '<p class="muted">No first putts from 20 ft or more yet.</p>') + '</div>';
       var cv = R.coverage;
       if (cv.n) h += '<p class="muted puacov' + (cv.pct < 60 ? ' low' : '') + '" id="puacov">The read (uphill / downhill, break) is entered on ' + cv.read + ' of ' + cv.n + ' putts (' + pc(cv.pct) + ').' + (cv.pct < 60 ? ' Tap the read on a putt’s card – breaking, straight and slope need it.' : '') + '</p>';
       return h + '</div>';

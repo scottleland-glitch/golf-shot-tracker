@@ -55,13 +55,16 @@ test('compared with their own normal: extra 3-putts make putting the thing to wo
   assert.ok(!t.good.includes('no 3-putts'));
 });
 
+// v373 (Scott): only a putt left outside 3 ft is short or long
+const leave = (r, ft) => { r.holes.forEach((h) => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k - 1].loc === 'green' && h.rows[k - 1].dist >= 15) h.rows[k].dist = ft; }); return r; };
 test('putt speed: long misses that keep finishing short', () => {
-  const S = SG.summarize(tagPutts(copy('now'), 'short'), 'pga');
+  assert.ok(!I.checks(SG.summarize(leave(tagPutts(copy('ok'), 'short'), 3), 'pga'), SG, 'pga', 'PGA Tour').some((x) => x.id === 'puttspeed'), 'inside 3 ft is good speed');
+  const S = SG.summarize(leave(tagPutts(copy('now'), 'short'), 5), 'pga');
   const f = I.checks(S, SG, 'pga', 'PGA Tour').find((x) => x.id === 'puttspeed');
   assert.ok(f, 'found');
-  assert.match(f.text, /^\d+ of \d+ missed putts from 15 ft and over finished short\.$/);
+  assert.match(f.text, /^\d+ of \d+ putts from 15 ft and over left outside 3 ft finished short\.$/);
   assert.match(f.drill, /18 in long/);
-  const mixed = copy('m'); let flip = 0;
+  const mixed = leave(copy('m'), 5); let flip = 0;
   mixed.holes.forEach((h) => { for (let k = 1; k < h.rows.length; k++) if (h.rows[k - 1].loc === 'green' && h.rows[k - 1].dist >= 15) h.rows[k].dir = flip++ % 2 ? 'short' : 'long'; });
   assert.ok(!I.checks(SG.summarize(mixed, 'pga'), SG, 'pga', 'PGA Tour').some((x) => x.id === 'puttspeed'), 'an even split is not a pattern');
 });
@@ -135,7 +138,7 @@ test('verdict: bad putting four rounds running is slipping', () => {
   assert.ok(V.coach.some((c) => c.area === 'putting'), JSON.stringify(V.coach));
 });
 test('patterns: a one-way miss over several rounds becomes a coach note', () => {
-  const rounds = [copy('a'), copy('b'), copy('c')].map((r) => tagPutts(r, 'short')), sums = rounds.map((r) => SG.summarize(r, 'pga'));
+  const rounds = [copy('a'), copy('b'), copy('c')].map((r) => leave(tagPutts(r, 'short'), 5)), sums = rounds.map((r) => SG.summarize(r, 'pga'));
   const P = I.patterns(sums, SG, 'pga'), sp = P.find((x) => x.id === 'puttspeed');
   assert.ok(sp, JSON.stringify(P)); assert.equal(sp.dir, 'finished short'); assert.match(sp.text, /over your last 3 rounds\.$/);
 });
