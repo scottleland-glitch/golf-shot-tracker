@@ -50,36 +50,44 @@
     var dx = H.hole[0] - p.a[0], dy = H.hole[1] - p.a[1], L = Math.hypot(dx, dy) || 1, u = [dx / L, dy / L], r = [u[1], -u[0]], up = p.slope === 'up' ? 0.1 : p.slope === 'down' ? -0.1 : 0, sd = p.brk === 'l' ? 0.09 : p.brk === 'r' ? -0.09 : 0;
     return [u[0] * up + r[0] * sd, u[1] * up + r[1] * sd]; // breaks left = the right side is the high side
   }
+  var HOLD = 0.6, ZOOM = 0.85; // v379 (Scott): nothing moves but the ball until the first putt stops; then one zoom in
   function rollSecs(ft) { return clamp(0.5 + 0.24 * Math.sqrt(ft), 0.65, 2.1); }
   // ---------- seconds ----------
   function timeline(R) {
     var t = 0; R.holes.forEach(function (h) {
       h.t0 = t; if (!h.putts.length) { t += 1.3; h.t1 = t; return; }
-      t += 0.65; h.putts.forEach(function (p, k) { p.t0 = t; t += rollSecs(p.ft); p.t1 = t; t += p.made ? 0.95 : k === 0 ? 0.6 : 0.35; });
+      h.z0 = h.z1 = Infinity; t += 0.8; h.putts.forEach(function (p, k) { p.c0 = k ? t - 0.3 : h.t0; p.t0 = t; t += rollSecs(p.ft); p.t1 = t; if (p.made) t += 1; else if (k) t += 0.95; else { h.z0 = t + HOLD; h.z1 = h.z0 + ZOOM; t = h.z1 + 0.4; } });
       h.t1 = t; });
     R.total = t; return R;
   }
   function holeAt(R, t) { for (var i = 0; i < R.holes.length; i++) if (t < R.holes[i].t1) return i; return R.holes.length - 1; }
   // ---------- camera: { x, y, span } = the point in the middle and how many feet fit across ----------
-  function camAt(h, t, asp) {
-    var full = { x: 0, y: -2, span: Math.max(2 * RX * h.scale + 12, (2 * RY * h.scale * 0.8 + 16) / asp) }, p0 = h.putts[0]; if (!p0) return full;
-    var mid = function (p) { return { x: (p.a[0] + h.hole[0]) / 2, y: (p.a[1] + h.hole[1]) / 2 }; }, wide = Math.abs(p0.a[0] - h.hole[0]) + 7, tall = Math.abs(p0.a[1] - h.hole[1]) * 0.8 + 9, f = mid(p0); f.span = clamp(Math.max(wide, tall / asp) * 1.35, 13, full.span);
-    var k = ease((t - (h.t0 + 0.4)) / 0.9), c = mix(full, f, k);
-    for (var i = 0; i < h.putts.length; i++) { var p = h.putts[i], nx = h.putts[i + 1]; if (!nx) break;
-      var z = mid(nx); z.span = clamp(Math.max(Math.abs(nx.a[0] - h.hole[0]), Math.abs(nx.a[1] - h.hole[1]) * 0.8 / asp) * 2 + 4.5, 7, f.span);
-      c = mix(c, z, ease((t - (p.t1 - 0.12)) / 0.62)); }
-    return c;
+  // v379 (Scott: "the zoom is disorienting"): two still pictures a hole – the green for the first putt, then the hole for every putt that is left –
+  // with one zoom between them. The hole itself glides in a straight line on the screen while it happens. A first putt inside 15 ft starts a bit closer.
+  function views(h, asp) {
+    if (h.vw && h.vw.asp === asp) return h.vw;
+    var full = { x: 0, y: -2, span: Math.max(2 * RX * h.scale + 12, (2 * RY * h.scale * 0.8 + 16) / asp) }, p0 = h.putts[0], A = full, B = null;
+    if (p0) { var k = clamp(p0.ft / 15, 0.55, 1), mx = full.span * (1 - k) / 2, my = mx * asp / 0.8; A = { x: clamp((p0.a[0] + h.hole[0]) / 2, -mx, mx), y: clamp((p0.a[1] + h.hole[1]) / 2, -my - 2, my - 2), span: full.span * k };
+      if (h.putts.length > 1) { var x0 = h.hole[0], x1 = x0, y0 = h.hole[1], y1 = y0; h.putts.slice(1).forEach(function (p) { p.path.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); });
+        B = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, span: clamp(Math.max((x1 - x0) * 1.5 + 5, ((y1 - y0) * 0.8 * 1.5 + 5) / asp), 9, A.span) }; } }
+    return (h.vw = { asp: asp, A: A, B: B });
   }
-  function mix(a, b, k) { return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, span: Math.exp(Math.log(a.span) + (Math.log(b.span) - Math.log(a.span)) * k) }; }
+  function camAt(h, t, asp) {
+    var v = views(h, asp), k = v.B ? ease((t - h.z0) / (h.z1 - h.z0)) : 0; if (k <= 0) return v.A; if (k >= 1) return v.B;
+    var s = Math.exp(Math.log(v.A.span) + (Math.log(v.B.span) - Math.log(v.A.span)) * k), on = function (c, i) { return (h.hole[i] - (i ? c.y : c.x)) / c.span; }, m = function (i) { var a = on(v.A, i); return a + (on(v.B, i) - a) * k; };
+    return { x: h.hole[0] - m(0) * s, y: h.hole[1] - m(1) * s, span: s };
+  }
   function ballAt(p, t) { // [x, y, how far along 0..1]; friction slows it to a stop, a made putt still has some pace at the cup
     var q = clamp((t - p.t0) / (p.t1 - p.t0), 0, 1), v = p.made ? 0.8 : 1, s = (1 - Math.pow(1 - q * v, 2)) / (1 - Math.pow(1 - v, 2)), n = p.path.length - 1, i = Math.min(n - 1, Math.floor(s * n)), f = s * n - i, A = p.path[i], B = p.path[i + 1];
     return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, s];
   }
   // ---------- picture ----------
+  function proj(h, cam, W, H) { // green (feet) → screen
+    var ph = 0.92 /* ~53° above the green */, D = cam.span * 2.1, F = W / cam.span * D, cs = Math.cos(ph), sn = Math.sin(ph), gx = h.tilt[0], gy = h.tilt[1], z = function (x, y) { return gx * (x - h.hole[0]) + gy * (y - h.hole[1]); }, cz = z(cam.x, cam.y);
+    var P = function (x, y, up) { var X = x - cam.x, Y = y - cam.y, Z = z(x, y) - cz + (up || 0), d = Math.max(D * 0.15, D + Y * cs - Z * sn), q = F / d; return [W / 2 + X * q, H * 0.5 - (Y * sn + Z * cs) * q, q]; }; P.cs = cs; P.sn = sn; return P;
+  }
   function draw(ctx, W, H, R, t) {
-    var hi = holeAt(R, t), h = R.holes[hi], cam = camAt(h, t, H / W), ph = 0.92 /* ~53° above the green */, D = cam.span * 2.1, F = W / cam.span * D, cs = Math.cos(ph), sn = Math.sin(ph), k = ease((t - h.t0) / 0.6), gx = h.tilt[0] * k, gy = h.tilt[1] * k;
-    var z = function (x, y) { return gx * (x - h.hole[0]) + gy * (y - h.hole[1]); }, cz = z(cam.x, cam.y);
-    var P = function (x, y, up) { var X = x - cam.x, Y = y - cam.y, Z = z(x, y) - cz + (up || 0), d = Math.max(D * 0.15, D + Y * cs - Z * sn), q = F / d; return [W / 2 + X * q, H * 0.5 - (Y * sn + Z * cs) * q, q]; };
+    var hi = holeAt(R, t), h = R.holes[hi], cam = camAt(h, t, H / W), P = proj(h, cam, W, H), cs = P.cs, sn = P.sn, gx = h.tilt[0], gy = h.tilt[1];
     var rx = RX * h.scale, ry = RY * h.scale, oval = function (g, up) { ctx.beginPath(); for (var i = 0; i <= 72; i++) { var a = i / 72 * Math.PI * 2, q = P(Math.cos(a) * (rx + g), Math.sin(a) * (ry + g), up); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.closePath(); };
     ctx.fillStyle = '#16301d'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#0d2013'; oval(5, -3.2); ctx.fill(); // the side of the green complex: shows the tilt
@@ -92,8 +100,9 @@
       for (i = ay; i * st + h.hole[1] < cam.y + R0; i++) { q = P(cam.x - R0, i * st + h.hole[1]); ctx.moveTo(q[0], q[1]); q = P(cam.x + R0, i * st + h.hole[1]); ctx.lineTo(q[0], q[1]); } ctx.stroke(); };
     grid(6, 0.13); grid(1, clamp((pf - 16) / 26, 0, 1) * 0.12);
     // small arrows drifting downhill
-    if (g > 0.002) { var st = cam.span / 6.5, dn = [-gx / g, -gy / g], dr = (t * 0.35) % 1; ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.6; ctx.lineCap = ctx.lineJoin = 'round';
-      for (var i = -5; i <= 5; i++) for (var j = -6; j <= 6; j++) { var al = Math.sin(Math.PI * dr), ox = cam.x + (i + (j & 1) * 0.5) * st + dn[0] * (dr - 0.5) * st * 0.7, oy = cam.y + j * st + dn[1] * (dr - 0.5) * st * 0.7, e = st * 0.1, tip = P(ox + dn[0] * e, oy + dn[1] * e), l = P(ox - dn[0] * e - dn[1] * e, oy - dn[1] * e + dn[0] * e), r = P(ox - dn[0] * e + dn[1] * e, oy - dn[1] * e - dn[0] * e); ctx.globalAlpha = al * m; ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(r[0], r[1]); ctx.stroke(); } ctx.globalAlpha = 1; }
+    var vw = views(h, H / W), zk = clamp((t - h.z0) / (h.z1 - h.z0), 0, 1), av = zk > 0.5 ? vw.B : vw.A, aa = !vw.B || !(zk > 0) ? 1 : clamp(Math.abs(zk - 0.5) * 4 - 1, 0, 1); // the arrows fade away for the zoom
+    if (g > 0.002 && aa > 0) { var st = av.span / 6.5, dn = [-gx / g, -gy / g], dr = (t * 0.35) % 1; ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.6; ctx.lineCap = ctx.lineJoin = 'round';
+      for (var i = -5; i <= 5; i++) for (var j = -6; j <= 6; j++) { var al = Math.sin(Math.PI * dr), ox = av.x + (i + (j & 1) * 0.5) * st + dn[0] * (dr - 0.5) * st * 0.7, oy = av.y + j * st + dn[1] * (dr - 0.5) * st * 0.7, e = st * 0.1, tip = P(ox + dn[0] * e, oy + dn[1] * e), l = P(ox - dn[0] * e - dn[1] * e, oy - dn[1] * e + dn[0] * e), r = P(ox - dn[0] * e + dn[1] * e, oy - dn[1] * e - dn[0] * e); ctx.globalAlpha = al * m * aa; ctx.beginPath(); ctx.moveTo(l[0], l[1]); ctx.lineTo(tip[0], tip[1]); ctx.lineTo(r[0], r[1]); ctx.stroke(); } ctx.globalAlpha = 1; }
     ctx.restore();
     // cup
     var cp = P(h.hole[0], h.hole[1]), cr = Math.max(0.177 * cp[2], 4.4); ctx.fillStyle = 'rgba(255,255,255,.75)'; oval2(ctx, cp[0], cp[1], cr + 1.3, sn); ctx.fillStyle = '#0a0f0b'; oval2(ctx, cp[0], cp[1], cr, sn);
@@ -102,7 +111,7 @@
       if (q[2] > 0) { ctx.beginPath(); var s0 = P(p.a[0], p.a[1]); ctx.moveTo(s0[0], s0[1]); for (var i = 1; i <= Math.floor(upto); i++) { var w = P(p.path[i][0], p.path[i][1]); ctx.lineTo(w[0], w[1]); } var e = P(q[0], q[1]); ctx.lineTo(e[0], e[1]); ctx.lineCap = 'round'; ctx.lineWidth = 3.2; ctx.strokeStyle = done && p.made ? '#c9f7d6' : 'rgba(255,255,255,' + (done ? 0.5 : 0.85) + ')'; ctx.stroke(); }
       if (done && p.made) drop = clamp((t - p.t1) / 0.22, 0, 1); });
     // flag: up while the ball is away, out of the way in the close-up
-    var fa = clamp(1 - (pf - 14) / 16, 0, 1); if (fa > 0.02) { var tp = P(h.hole[0], h.hole[1], Math.min(11, 62 / cp[2] / cs)), fh = clamp(cp[1] - tp[1], 20, 60); ctx.globalAlpha = fa; ctx.strokeStyle = '#f4f4ee'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cp[0], cp[1]); ctx.lineTo(cp[0], cp[1] - fh); ctx.stroke(); ctx.fillStyle = '#e4473a'; ctx.beginPath(); ctx.moveTo(cp[0] + 1, cp[1] - fh); ctx.lineTo(cp[0] + 19, cp[1] - fh + 6.5); ctx.lineTo(cp[0] + 1, cp[1] - fh + 13); ctx.fill(); ctx.globalAlpha = 1; }
+    var fa = clamp((cam.span * Math.min(1, H / W) - 13) / 9, 0, 1); if (fa > 0.02) { var tp = P(h.hole[0], h.hole[1], Math.min(11, 62 / cp[2] / cs)), fh = clamp(cp[1] - tp[1], 20, 60); ctx.globalAlpha = fa; ctx.strokeStyle = '#f4f4ee'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cp[0], cp[1]); ctx.lineTo(cp[0], cp[1] - fh); ctx.stroke(); ctx.fillStyle = '#e4473a'; ctx.beginPath(); ctx.moveTo(cp[0] + 1, cp[1] - fh); ctx.lineTo(cp[0] + 19, cp[1] - fh + 6.5); ctx.lineTo(cp[0] + 1, cp[1] - fh + 13); ctx.fill(); ctx.globalAlpha = 1; }
     if (ball && drop < 1) { var bp = P(ball[0], ball[1]), br = Math.max(0.07 * bp[2], 4.6) * (1 - drop * 0.75); ctx.fillStyle = 'rgba(0,0,0,.32)'; oval2(ctx, bp[0] + br * 0.35, bp[1] + br * 0.3, br, 0.7); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bp[0], bp[1] - br * 0.55 * (1 - drop), br, 0, 7); ctx.fill(); }
     if (drop > 0) { var last = h.putts[h.putts.length - 1], rg = clamp((t - last.t1) / 0.6, 0, 1); ctx.strokeStyle = 'rgba(160,240,185,' + (1 - rg) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cp[0], cp[1], cr + 26 * rg, (cr + 26 * rg) * sn, 0, 0, 7); ctx.stroke(); }
     // a quick dip to dark between holes
@@ -114,11 +123,25 @@
   // ---------- words ----------
   function readSay(p) { return [{ up: 'uphill', flat: 'flat', down: 'downhill' }[p.slope], { l: 'breaks left', r: 'breaks right', s: 'straight' }[p.brk]].filter(Boolean).join(', '); }
   function dirSay(d) { return d.replace(/^(long|short)(left|right)$/, '$1 $2'); }
-  function capAt(h, t) { // [small line, big line, class]
+  function capAt(h, t) { // [small line, big line, class]; the box shows the read under the distance
     if (!h.putts.length) return ['', 'No putts – holed from off the green', 'ok'];
-    var p = h.putts[0]; h.putts.forEach(function (q, k) { var nxt = h.putts[k - 1]; if (k && t >= nxt.t1 + 0.42) p = q; });
-    var top = 'Putt ' + p.n + ' of ' + p.of + (readSay(p) ? ' · ' + readSay(p) : ''); if (t < p.t1) return [top, p.ft + ' ft', ''];
-    return p.made ? [top, 'Holed from ' + p.ft + ' ft', 'ok'] : [top, 'Missed, ' + p.left + ' ft ' + (p.dir ? dirSay(p.dir) : 'to go'), 'miss'];
+    var p = h.putts[putNow(h, t)], top = 'Putt ' + p.n + ' of ' + p.of, r = readSay(p); if (t < p.t1) return [top, p.ft + ' ft', '', r];
+    return p.made ? [top, 'Holed from ' + p.ft + ' ft', 'ok', r] : [top, p.left + ' ft ' + (p.dir ? dirSay(p.dir) : 'to go'), 'miss', r];
+  }
+  // v379 (Scott): the box sits next to the putt, tied to it by a thin line. One spot per putt, so it never moves while the ball rolls.
+  function putNow(h, t) { var i = 0; h.putts.forEach(function (q, k) { if (k && t >= (k === 1 ? (h.z0 + h.z1) / 2 : q.c0)) i = k; }); return i; }
+  function capAlpha(h, t) { return t > h.z0 && t < h.z1 ? Math.max(clamp(1 - (t - h.z0) / 0.18, 0, 1), clamp((t - h.z1 + 0.12) / 0.12, 0, 1)) : 1; }
+  function spot(h, i, W, H, bw, bh) { // where the box goes: near the middle of the line, never on a line, the hole or the flag
+    var v = views(h, H / W), cam = i && v.B ? v.B : v.A, P = proj(h, cam, W, H), O = [], p = h.putts[i], cup = P(h.hole[0], h.hole[1]), an = p ? P(p.path[24][0], p.path[24][1]) : cup, best = null, x, y, j;
+    h.putts.slice(0, i + 1).forEach(function (q) { for (j = 0; j <= 48; j += 2) O.push(P(q.path[j][0], q.path[j][1])); }); for (j = 0; j <= 60; j += 15) O.push([cup[0], cup[1] - (i ? 0 : j)], [cup[0] + 18, cup[1] - (i ? 0 : j)]);
+    for (x = 8; x <= W - bw - 8; x += 8) for (y = 8; y <= H - bh - 8; y += 8) {
+      var dx = Math.max(x - an[0], 0, an[0] - x - bw), dy = Math.max(y - an[1], 0, an[1] - y - bh), d = Math.hypot(dx, dy), c = Math.abs(d - 34) + Math.abs(x + bw / 2 - an[0]) * 0.04 + Math.abs(y + bh / 2 - an[1]) * 0.04;
+      for (j = 0; j < O.length; j++) if (O[j][0] > x - 14 && O[j][0] < x + bw + 14 && O[j][1] > y - 14 && O[j][1] < y + bh + 14) c += 60; if (!best || c < best.c) best = { c: c, x: x, y: y }; }
+    return best || { x: 8, y: 8 };
+  }
+  function leader(ctx, h, i, t, W, H, b, al) { // from the edge of the box to the ball, then to the middle of the line once the ball is past it
+    if (al <= 0) return; var P = proj(h, camAt(h, t, H / W), W, H), p = h.putts[i], q = p ? ballAt(p, t) : null, e = !p ? P(h.hole[0], h.hole[1]) : q[2] < 0.5 ? P(q[0], q[1]) : P(p.path[24][0], p.path[24][1]), sx = clamp(e[0], b.x + 10, b.x + b.w - 10), sy = clamp(e[1], b.y + 8, b.y + b.h - 8); if (e[0] < b.x) sx = b.x; else if (e[0] > b.x + b.w) sx = b.x + b.w; else sy = e[1] < b.y ? b.y : b.y + b.h;
+    ctx.globalAlpha = al; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.25; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e[0], e[1], 2.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   }
   function sums(R) { var o = { putts: R.putts, one: 0, three: 0, feet: 0, sg: 0, best: null }; R.holes.forEach(function (h) { if (h.putts.length === 1) o.one++; if (h.putts.length >= 3) o.three++; h.putts.forEach(function (p) { o.sg += p.sg; if (p.made) { o.feet += p.ft; if (!o.best || p.ft > o.best.ft) o.best = { ft: p.ft, no: h.no }; } }); }); return o; }
 
@@ -130,7 +153,7 @@
     close(); opt = opt || {}; var R = timeline(build(rd, SG, bl)); if (!R.putts) return false;
     var el = document.createElement('div'); el.id = 'puttrp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Putt replay');
     el.innerHTML = '<div class="ppr-top"><div><b id="pprhole"></b><span id="pprsub"></span></div><button type="button" id="pprx" aria-label="Close">✕</button></div>' +
-      '<div class="ppr-stage"><canvas id="pprc" aria-hidden="true"></canvas><div class="ppr-cap" id="pprcap" aria-live="off"><small></small><b></b></div><button type="button" id="pprtap" aria-label="Pause or play"></button><div class="ppr-pause" id="pprpause" hidden>▶</div><div class="ppr-end" id="pprend" hidden></div></div>' +
+      '<div class="ppr-stage"><canvas id="pprc" aria-hidden="true"></canvas><div class="ppr-cap" id="pprcap" aria-live="off"><small></small><b></b><i></i></div><button type="button" id="pprtap" aria-label="Pause or play"></button><div class="ppr-pause" id="pprpause" hidden>▶</div><div class="ppr-end" id="pprend" hidden></div></div>' +
       '<div class="ppr-pips" id="pprpips">' + R.holes.map(function (h, i) { return '<button type="button" data-i="' + i + '" aria-label="Hole ' + h.no + '"><small>' + h.no + '</small><b></b></button>'; }).join('') + '</div>' +
       '<div class="ppr-ctl"><button type="button" id="pprprev" aria-label="Previous hole">‹</button><button type="button" id="pprplay">Pause</button><button type="button" id="pprnext" aria-label="Next hole">›</button><button type="button" id="pprspd" aria-label="Speed">1×</button></div>';
     document.body.appendChild(el); document.body.classList.add('noscroll');
@@ -142,9 +165,12 @@
     function paint() {
       if (!x.W) return; var end = x.t >= R.total, hi = draw(ctx, x.W, x.H, R, Math.min(x.t, R.total - 0.2)), h = R.holes[hi], c = capAt(h, x.t);
       if (hi !== x.hi) { x.hi = hi; $('pprhole').textContent = 'Hole ' + h.no; $('pprsub').textContent = 'Par ' + h.par + (h.pinName ? ' · Pin ' + h.pinName.toLowerCase() : ''); }
-      var cap = $('pprcap'); if (cap.dataset.k !== c.join('|')) { cap.dataset.k = c.join('|'); cap.className = 'ppr-cap ' + c[2]; cap.children[0].textContent = c[0]; cap.children[1].textContent = c[1]; }
+      var cap = $('pprcap'); if (cap.dataset.k !== c.join('|')) { cap.dataset.k = c.join('|'); cap.className = 'ppr-cap ' + c[2]; cap.children[0].textContent = c[0]; cap.children[1].textContent = c[1]; cap.children[2].textContent = c[3] || ''; cap.children[2].hidden = !c[3]; }
+      if (!end) { // place it once per putt (and again if the screen turns)
+        var pi = h.putts.length ? putNow(h, x.t) : 0, key = [hi, pi, x.W, x.H].join('|'), al = capAlpha(h, x.t); if (x.bk !== key) { x.bk = key; cap.style.minWidth = ''; var w0 = 0, was = cap.children[1].textContent, pp = h.putts[pi]; (pp ? [capAt(h, pp.t0)[1], capAt(h, pp.t1)[1]] : [was]).forEach(function (s) { cap.children[1].textContent = s; w0 = Math.max(w0, cap.offsetWidth); }); cap.children[1].textContent = was; cap.style.minWidth = w0 + 'px'; var s = spot(h, pi, x.W, x.H, w0, cap.offsetHeight); x.box = { x: s.x, y: s.y, w: w0, h: cap.offsetHeight }; cap.style.left = s.x + 'px'; cap.style.top = s.y + 'px'; }
+        cap.style.opacity = al; leader(ctx, h, pi, x.t, x.W, x.H, x.box, al); }
       pips.forEach(function (b, i) { var q = R.holes[i], n = q.putts.length, shut = x.t >= (n ? q.putts[n - 1].t1 : q.t0 + 0.4); b.className = (i === hi && !end ? 'on ' : '') + (shut ? (n <= 1 ? 'one' : n >= 3 ? 'three' : 'two') : ''); b.children[1].textContent = shut ? n : ''; });
-      var E = $('pprend'); if (end && E.hidden) { E.innerHTML = endHTML(R, rd); E.hidden = false; } else if (!end && !E.hidden) E.hidden = true; cap.hidden = end;
+      var E = $('pprend'); if (end && E.hidden) { E.innerHTML = endHTML(R, rd, opt.who); E.hidden = false; } else if (!end && !E.hidden) E.hidden = true; cap.hidden = end;
       $('pprplay').textContent = end ? 'Play again' : x.on ? 'Pause' : 'Play'; $('pprpause').hidden = x.on || end;
     }
     function set(on) { x.on = on; x.last = 0; paint(); if (on) { cancelAnimationFrame(x.raf); x.raf = requestAnimationFrame(step); } }
@@ -160,10 +186,10 @@
     window.addEventListener('popstate', close); window.addEventListener('resize', x.size); document.addEventListener('visibilitychange', x.vis);
     x.size(); $('pprplay').focus({ preventScroll: true }); set(true); return true;
   }
-  function endHTML(R, rd) {
+  function endHTML(R, rd, who) {
     var s = sums(R), sg = (s.sg >= 0.05 ? '+' : s.sg <= -0.05 ? '−' : '') + Math.abs(s.sg).toFixed(1), T = function (v, l, c) { return '<div><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b><small>' + l + '</small></div>'; };
-    return '<h3>' + s.putts + ' putts</h3><p>' + esc(rd.course || 'Round') + '</p><div class="ppr-sum">' + T(sg, 'Strokes gained putting', s.sg >= 0.05 ? 'ok' : s.sg <= -0.05 ? 'miss' : '') + T(s.one, '1-putts') + T(s.three, '3-putts') + T(s.best ? s.best.ft + ' ft' : '–', s.best ? 'Longest made, hole ' + s.best.no : 'Longest made') + '</div><p class="ppr-note">The curve and tilt follow the read you entered. How much it broke is a picture, not a measurement.</p>';
+    return '<h3>' + s.putts + ' putts</h3><p>' + esc(rd.course || 'Round') + '</p><div class="ppr-sum">' + T(sg, 'Strokes gained putting', s.sg >= 0.05 ? 'ok' : s.sg <= -0.05 ? 'miss' : '') + T(s.one, '1-putts') + T(s.three, '3-putts') + T(s.best ? s.best.ft + ' ft' : '–', s.best ? 'Longest made, hole ' + s.best.no : 'Longest made') + '</div><p class="ppr-note">The curve and tilt follow the read ' + (who || 'you') + ' entered. How much it broke is a picture, not a measurement.</p>';
   }
-  var api = { build: build, timeline: timeline, draw: draw, camAt: camAt, ballAt: ballAt, capAt: capAt, sums: sums, open: open, close: close, current: function () { return X; } };
+  var api = { build: build, timeline: timeline, draw: draw, camAt: camAt, ballAt: ballAt, capAt: capAt, putNow: putNow, spot: spot, proj: proj, views: views, sums: sums, open: open, close: close, current: function () { return X; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PUTTRP = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -19,14 +19,19 @@ test('every putt of a round ends where it finished; a miss never rolls over the 
   for (const seed of [97, 5, 41]) F.make({ now: Date.now(), seed, rounds: 4 }).rounds.forEach((q) => { const B = R.timeline(R.build(q, SG, 'scm')), S = SG.summarize(q, 'scm'); assert.strictEqual(B.putts, S.putts); assert.strictEqual(B.holes.length, 18);
     B.holes.forEach((h) => h.putts.forEach((p, k) => { near(p.path[0], p.a, 'start'); near(p.path[48], p.b, 'end'); assert.ok(Math.abs(len(p.b, h.hole) - p.left) < 0.01); if (k) near(p.a, h.putts[k - 1].b, 'chain');
       if (!p.made) assert.ok(Math.min(...p.path.map((c) => len(c, h.hole))) > 0.25, 'over the cup: hole ' + h.no); assert.ok([p.a, p.b].every((c) => Math.hypot(c[0] / (39 * h.scale), c[1] / (48 * h.scale)) < 1), 'on the green'); }));
-    assert.ok(B.total > 50 && B.total < 110, 'quick: ' + B.total.toFixed(0) + ' s'); });
+    assert.ok(B.total > 50 && B.total < 125, 'quick: ' + B.total.toFixed(0) + ' s'); });
 });
 test('the picture zooms in on the hole after the first putt', () => {
-  const h = build([hole([[30, 'up-r', 'long'], [3, '', '']], 'center')]).holes[0], a = R.camAt(h, h.t0, 1.6), b = R.camAt(h, h.putts[0].t1 - 0.2, 1.6), c = R.camAt(h, h.putts[1].t0 + 0.1, 1.6);
-  assert.ok(a.span > 80 && b.span < a.span && c.span < 14 && c.span < b.span / 2, [a.span, b.span, c.span].join(' '));
+  const h = build([hole([[30, 'up-r', 'long'], [3, '', '']], 'center')]).holes[0], a = R.camAt(h, h.t0, 1.6), b = R.camAt(h, h.putts[0].t1 - 0.2, 1.6), c = R.camAt(h, h.putts[1].t0, 1.6), d = R.camAt(h, h.putts[1].t1, 1.6);
+  assert.deepStrictEqual(a, b, 'v379: nothing moves until the first putt has stopped'); assert.deepStrictEqual(R.camAt(h, h.putts[0].t1 + 0.5, 1.6), a, 'and a moment longer'); assert.deepStrictEqual(c, d, 'still for the second putt'); assert.ok(a.span > 80 && c.span < 14);
+  let last = null; for (let t = h.z0; t <= h.z1; t += 0.05) { const cam = R.camAt(h, t, 1.6), q = R.proj(h, cam, 390, 624)(0, 0); assert.ok(q[0] > 0 && q[0] < 390 && q[1] > 0 && q[1] < 624, 'the hole stays on screen'); if (last) assert.ok(cam.span <= last + 1e-9, 'only ever closer'); last = cam.span; }
 });
 test('words: length and read, then the result; holed out from off the green; back nine numbers', () => {
   const B = build([hole([[22, 'up-r', 'longright'], [2, '', '']], 'center'), { par: 3, yards: 140, finished: true, rows: [row(140, 'tee'), row(10, 'rough', 'short', { holeOut: true })] }], { back: true }), h = B.holes[0], p = h.putts;
-  assert.deepStrictEqual(R.capAt(h, p[0].t0), ['Putt 1 of 2 · uphill, breaks right', '22 ft', '']); assert.deepStrictEqual(R.capAt(h, p[0].t1)[1], 'Missed, 2 ft long right'); assert.strictEqual(R.capAt(h, p[1].t1)[1], 'Holed from 2 ft');
+  assert.deepStrictEqual(R.capAt(h, p[0].t0), ['Putt 1 of 2', '22 ft', '', 'uphill, breaks right']); assert.deepStrictEqual(R.capAt(h, p[0].t1)[1], '2 ft long right'); assert.strictEqual(R.capAt(h, p[1].t1)[1], 'Holed from 2 ft');
   assert.strictEqual(h.no, 10); assert.match(R.capAt(B.holes[1], B.holes[1].t0)[1], /No putts/); assert.deepStrictEqual([R.sums(B).putts, R.sums(B).best.ft], [2, 2]);
+});
+test('v379: the distance box is on screen, beside the putt, and never on a line or the hole', () => {
+  let n = 0, bad = 0; for (const [W, H] of [[390, 614], [375, 437], [1280, 712]]) F.make({ now: Date.now(), seed: 41, rounds: 2 }).rounds.forEach((q) => R.timeline(R.build(q, SG, 'scm')).holes.forEach((h) => h.putts.forEach((p, i) => { const bw = 150, bh = 62, s = R.spot(h, i, W, H, bw, bh), v = R.views(h, H / W), P = R.proj(h, i ? v.B : v.A, W, H), hit = (c) => c[0] > s.x && c[0] < s.x + bw && c[1] > s.y && c[1] < s.y + bh; n++;
+    assert.ok(s.x >= 0 && s.y >= 0 && s.x + bw <= W && s.y + bh <= H); const m = P(...p.path[24]), d = Math.hypot(Math.max(s.x - m[0], 0, m[0] - s.x - bw), Math.max(s.y - m[1], 0, m[1] - s.y - bh)); if (d > 130 || hit(P(...h.hole)) || p.path.some((c) => hit(P(...c)))) bad++; }))); assert.ok(n > 150 && bad === 0, bad + ' of ' + n);
 });
