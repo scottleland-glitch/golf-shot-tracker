@@ -28,10 +28,10 @@ test('the picture zooms in on the hole after the first putt', () => {
 });
 test('words: length and read, then the result; holed out from off the green; back nine numbers', () => {
   const B = build([hole([[22, 'up-r', 'longright'], [2, '', '']], 'center'), { par: 3, yards: 140, finished: true, rows: [row(140, 'tee'), row(10, 'rough', 'short', { holeOut: true })] }], { back: true }), h = B.holes[0], p = h.putts;
-  assert.deepStrictEqual(R.capAt(h, p[0].t0), ['Putt 1 of 2', '22 ft', '', 'uphill, breaks right']); assert.deepStrictEqual(R.capAt(h, p[0].t1)[1], '2 ft long right'); assert.strictEqual(R.capAt(h, p[1].t1)[1], 'Holed from 2 ft');
+  assert.deepStrictEqual(R.capAt(h, p[0].t0), ['1 of 2', '22 ft', '', 'uphill, breaks right']); assert.deepStrictEqual(R.capAt(h, p[0].t1)[1], '2 ft long right'); assert.strictEqual(R.capAt(h, p[1].t1)[1], 'Holed 2 ft');
   assert.strictEqual(h.no, 10); assert.match(R.capAt(B.holes[1], B.holes[1].t0)[1], /No putts/); assert.deepStrictEqual([R.sums(B).putts, R.sums(B).best.ft], [2, 2]);
 });
 test('v379: the distance box is on screen, beside the putt, and never on a line or the hole', () => {
-  let n = 0, bad = 0; for (const [W, H] of [[390, 614], [375, 437], [1280, 712]]) F.make({ now: Date.now(), seed: 41, rounds: 2 }).rounds.forEach((q) => R.timeline(R.build(q, SG, 'scm')).holes.forEach((h) => h.putts.forEach((p, i) => { const bw = 150, bh = 62, s = R.spot(h, i, W, H, bw, bh), v = R.views(h, H / W), P = R.proj(h, i ? v.B : v.A, W, H), hit = (c) => c[0] > s.x && c[0] < s.x + bw && c[1] > s.y && c[1] < s.y + bh; n++;
+  let n = 0, bad = 0; for (const [W, H] of [[390, 614], [375, 437], [1280, 712]]) F.make({ now: Date.now(), seed: 41, rounds: 2 }).rounds.forEach((q) => R.timeline(R.build(q, SG, 'scm')).holes.forEach((h) => h.putts.forEach((p, i) => { const bw = 130, bh = 44, s = R.spot(h, i, W, H, bw, bh), v = R.views(h, H / W), P = R.proj(h, i ? v.B : v.A, W, H), hit = (c) => c[0] > s.x && c[0] < s.x + bw && c[1] > s.y && c[1] < s.y + bh; n++;
     assert.ok(s.x >= 0 && s.y >= 0 && s.x + bw <= W && s.y + bh <= H); const m = P(...p.path[24]), d = Math.hypot(Math.max(s.x - m[0], 0, m[0] - s.x - bw), Math.max(s.y - m[1], 0, m[1] - s.y - bh)); if (d > 130 || hit(P(...h.hole)) || p.path.some((c) => hit(P(...c)))) bad++; }))); assert.ok(n > 150 && bad === 0, bad + ' of ' + n);
 });
