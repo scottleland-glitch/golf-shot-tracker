@@ -1445,3 +1445,5 @@ Open from the **+** menu → **Stats** (New round · Rounds · Stats · My Bag �
 - Tests: `tests/reports.test.js` (layout, sums, wording, missing data), `tests/pdf-focused.js`, `tests/gamereport-focused.js`.
 - **Tiger 5 is gone** (Scott): the Round stats card, the Stats section and row, the reports, the coach site and the counting code in sg.js.
 - Proximity: every approach shot, in feet, against what the benchmark leaves from the same spots. Left out: layups, penalties and OB, and shots from over 100 yd that stop 30+ yd from the pin.
+
+**v378 – Putt replay** (`putt-replay.js`): ▶ Putt replay on Round stats plays every putt of the round, hole by hole (about 75 seconds, 2× speed available). The pin sits where it was set, or in the middle. The picture zooms in on the hole after the first putt. The ball curves and the green tilts with the read entered; the app saves which way it breaks, not how much, so the size of the curve is a picture. Tests: `tests/putt-replay.test.js`, `tests/putt-replay-focused.js`.

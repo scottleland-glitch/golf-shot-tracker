@@ -5608,7 +5608,7 @@
     // v191: the quick view sits right under the score; the benchmark warning (if any) next; then the takeaway
     // v317 (Scott): tight and in this order – score, Quick view, the takeaway, the strokes gained tiles, then Work on next
     out += rsTopHTML(r, S) + quickViewHTML(S) + notMineHTML(bl, r.player || playerName(), 'blmineround') + takeawayHTML(r, false); // v190: round type is set when the round starts; change it after the round
-    if (!part) out += scorecardHTML(r, S) + '<button class="big rpbtn" data-act="replay" data-v="0" id="sumreplay">▶ Hole replay (hole by hole)</button>'; // v188: during a round the scorecard has its own screen
+    if (!part) out += scorecardHTML(r, S) + '<button class="big rpbtn" data-act="replay" data-v="0" id="sumreplay">▶ Hole replay (hole by hole)</button>' + (S.puttHoles && !S.scoreOnly ? '<button class="big rpbtn" data-act="puttrp" id="sumputtrp">▶ Putt replay (all holes)</button>' : ''); // v188: during a round the scorecard has its own screen
     var B = SG.baseline(bl), main = out; out = '';
     out += '<h2>Strokes gained: <span class="' + sgCls(S.sgTotal) + '" id="sgtotal">' + fmtSG(S.sgTotal) + '</span></h2>' +
       '<div class="blbox"><p class="help muted" id="blnote">Benchmark: average player in ' + esc(B.name) +
@@ -7567,6 +7567,7 @@
       case 'cmpgrp': view.cmpGrp = v; render(); return;
       case 'cmpside': view.cmpSide = v; render(); return;
       case 'heat': view.heat = v; render(); return;
+      case 'puttrp': if (!PUTTRP.open(round(), SG, blOf(round()), { from: b })) toast('No putts to play in this round'); return; // v378
       case 'replay': view.replay = Math.max(0, +v || 0); render(); return;
       case 'rpgreen': view.rpGreen = true; render(); return;
       case 'rpgreenback': view.rpGreen = false; render(); return;
