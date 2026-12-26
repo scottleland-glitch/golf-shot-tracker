@@ -27,6 +27,39 @@
   // v269 (Scott): tournament rounds as practice (2.5 h each, split by the round's shots) – built from the rounds, never saved
   function tourPracOf(who) { return MYGAME.tourPractice ? MYGAME.tourPractice(finishedRoundsOf(who), SG, null, practiceOf(who)) : []; } // v272: your 2-week average on tournament days
   function tourDaysOf(who) { var o = {}; finishedRoundsOf(who).forEach(function (r) { if (MYGAME.playOf(r) === 'tournament') o[pgIso(Date.parse(r.date))] = 1; }); return o; }
+  // v382: game changes (changes.js) – saved on the phone per player
+  function changesAll() { try { return CHANGES.valid(JSON.parse(localStorage.getItem(CHANGES.KEY) || '[]')); } catch (e) { return []; } }
+  function saveChanges(L) { if (typeof roGuard === 'function' && roGuard()) return; localStorage.setItem(CHANGES.KEY, JSON.stringify(CHANGES.valid(L))); }
+  function changesOf(who) { return CHANGES.list(changesAll().filter(function (c) { return samePlayer(c.player || playerName(), who); }), practiceOf(who)); }
+  var CHG = null; // the changes for the page being drawn
+  function chgDay(t) { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+  // the line under a chart: what happened since the latest change. low = lower is better
+  function chgSayHTML(E, c, fmtV, fmtD, low) {
+    if (E.d == null) return E.na ? '' : '<p class="chgsay"><b>' + esc(c.what) + '</b> from ' + esc(chgDay(c.t)) + ' – shows after your next round.</p>';
+    var good = low ? E.d < 0 : E.d > 0, flat = E.steady || fmtD(E.d) === fmtD(0);
+    return '<p class="chgsay"><span class="chgd ' + (flat ? '' : good ? 'up' : 'down') + '">' + esc(fmtD(E.d)) + '</span><span><b>Since ' + esc(c.what.charAt(0).toLowerCase() + c.what.slice(1)) + '</b>, ' + esc(chgDay(c.t)) + '<br>' + esc(fmtV(E.before)) + ' before (' + E.nb + ' round' + (E.nb === 1 ? '' : 's') + ') → ' + esc(fmtV(E.after)) + ' after (' + E.na + ')' + (flat ? ' · about the same' : '') + (E.early ? ' · early days' : '') + '</span></p>';
+  }
+  function chgFormHTML(who) {
+    var F = view.chgF; if (!F) return ''; var n = F.areas.length;
+    return '<div class="prsheet frost chgsheet" id="chgsheet"><div class="prhead"><b>' + (F.id ? 'Edit change' : 'Mark a change') + '</b><span>' + esc(who || '') + '</span></div>' +
+      '<label class="chgin">What changed?<input type="text" id="chgwhat" maxlength="30" placeholder="Left-hand low, new driver…" value="' + esc(F.what) + '"></label>' +
+      '<label class="prdate">First day with it <input type="date" id="chgdate" value="' + esc(F.date) + '" max="' + localDayISO() + '"></label>' +
+      '<p class="prq">Part of the game</p><div class="prchips" role="group" aria-label="Part of the game">' + CHANGES.AREAS.map(function (a) { var on = F.areas.indexOf(a.k) >= 0; return '<button class="prchip' + (on ? ' on' : '') + '" data-act="chgarea" data-v="' + a.k + '" aria-pressed="' + on + '">' + a.name + '</button>'; }).join('') + '</div>' +
+      '<div class="prfoot"><span></span><button class="txt" data-act="chgcancel">Cancel</button><button class="primary" data-act="chgsave" id="chgsave"' + (n && F.what.trim() ? '' : ' disabled') + '>Save</button></div></div>';
+  }
+  function chgListHTML(who) {
+    var L = changesOf(who).slice().reverse(); if (!L.length) return '';
+    return '<div class="trcard2 frost chglist"><div class="trh"><b>Changes</b></div>' + L.map(function (c) { var nm = CHANGES.AREAS.filter(function (a) { return a.spokes.some(function (k) { return c.spokes.indexOf(k) >= 0; }); }).map(function (a) { return a.name; }).join(', ');
+      return '<div class="chgrow"><span><b>' + esc(c.what) + '</b><small>' + esc(new Date(c.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + nm + (c.lesson ? ' · from a lesson' : '')) + '</small></span>' + (c.lesson ? '' : '<button class="txt" data-act="chgedit" data-v="' + esc(c.id) + '">Edit</button>') + '</div>'; }).join('') + '</div>';
+  }
+  function chgAct(act, v) {
+    var F = view.chgF, who = view.trWho || mgWho();
+    if (act === 'chgopen') { view.chgF = { what: '', date: localDayISO(), areas: [] }; render(); var el = document.getElementById('chgsheet'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); return; }
+    if (act === 'chgedit') { var c = changesAll().filter(function (x) { return x.id === v; })[0]; if (c) { view.chgF = { id: c.id, what: c.what, date: c.date, areas: c.areas.slice() }; render(); } return; }
+    if (act === 'chgcancel') { view.chgF = null; render(); return; } if (!F) return;
+    if (act === 'chgarea') { var i = F.areas.indexOf(v); if (i >= 0) F.areas.splice(i, 1); else F.areas.push(v); render(); return; }
+    if (act === 'chgsave' && F.what.trim() && F.areas.length) { saveChanges(changesAll().filter(function (x) { return x.id !== F.id; }).concat([{ id: F.id || 'gc-' + Date.now().toString(36), date: F.date, player: who, what: F.what, areas: F.areas }])); view.chgF = null; render(); toast('Change saved'); }
+  }
   function practiceOf(who) { return practice().filter(function (e) { return samePlayer(e.player || playerName(), who); }); }
   // v166 short game tests (shortgame.js): [{ id, date, player, baseline, cond, done, shots }] – per player, in the backups
   var SGK = 'golfsg.sgtests.v1';
@@ -1089,6 +1122,8 @@
   }
   // one number per round over time. All / Last 5: that line (solid) + its average (dashed). Selected round: every round in light grey,
   // the chosen round as a big dot. Compare: all rounds' average as a grey dashed line (Last 5 also shows the older rounds in grey).
+  var ST_CH = null; // the My Game spokes behind the Stats section being drawn (null = the whole game)
+  var ST_CHOF = { driver: ['drive'], approach: ['irons', 'wedges'], putting: ['lag', 'short'], chipping: ['chip'], bunker: ['bunker'], scoring: null };
   function stTrend(id, D, val, o) {
     var W = 358, H = 150, L = 34, R = 10, T = 14, B = 22, pw = W - L - R, ph = H - T - B, mode = D.mode, cmp = D.cmp;
     // v125: o.avg(list) = a weighted average (per shot / per putt) instead of the mean of the rounds; o.nOf(p) = shots behind a point;
@@ -1104,6 +1139,14 @@
     var s = '<svg class="stchart sttrend" id="' + id + 'chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title + ' per round') + '">';
     for (var v = lo; v <= hi + 1e-9; v += step) { var yy = stF(Y(v)); s += '<line class="stgrid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/><text class="sty" x="' + (L - 6) + '" y="' + stF(yy + 3.5) + '" text-anchor="end">' + (o.pct ? Math.round(v) + '%' : o.ft || o.num ? (step < 1 ? v.toFixed(1) : Math.round(v)) : (v > 0 ? '+' : '') + (step < 1 ? v.toFixed(1) : Math.round(v))) + '</text>'; }
     if (!o.pct && !o.ft && !o.num) s += '<line class="stzero" id="' + id + 'zero" x1="' + L + '" x2="' + (W - R) + '" y1="' + stF(Y(0)) + '" y2="' + stF(Y(0)) + '"/>';
+    // v382: game changes – a line where it happened, the time after it tinted, before and after averages
+    var CL = CHANGES.forSpokes(CHG, ST_CH), ci = CL.length - 1, cp = pts.map(function (p) { return { t: Date.parse(p.date), v: val(p) }; }), chgNote = '', low = !!o.ft || !!o.num;
+    var cxOf = function (c) { var i = cp.filter(function (p) { return p.t < c.t; }).length; return i === 0 || i >= n ? null : (X(i - 1) + X(i)) / 2; };
+    if (n > 1 && ci >= 0 && mode !== 'sel') { var EF = CHANGES.effect(cp, CL, ci), qx = cxOf(CL[ci]), gd = EF.steady ? '' : (low ? EF.d < 0 : EF.d > 0) ? ' up' : ' down';
+      if (qx != null) { s += '<rect x="' + stF(qx) + '" y="' + T + '" width="' + stF(W - R - qx) + '" height="' + ph + '" class="chgtint' + gd + '"/>';
+        if (EF.d != null) s += '<line x1="' + stF(X(cp.map(function (p) { return p.t; }).indexOf(EF.t0))) + '" x2="' + stF(qx) + '" y1="' + stF(Y(EF.before)) + '" y2="' + stF(Y(EF.before)) + '" class="chglv"/><line x1="' + stF(qx) + '" x2="' + (W - R) + '" y1="' + stF(Y(EF.after)) + '" y2="' + stF(Y(EF.after)) + '" class="chglv after' + gd + '"/>';
+        chgNote = chgSayHTML(EF, CL[ci], fmt, function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v)).replace(/^\+/, ''); }, low); }
+      CL.forEach(function (c) { var q = cxOf(c); if (q == null) return; var left = q > W * 0.6; s += '<line x1="' + stF(q) + '" x2="' + stF(q) + '" y1="' + (T - 2) + '" y2="' + (T + ph) + '" class="chgln"/><path d="M' + stF(q) + ' ' + (T - 9) + 'l' + (left ? '-7' : '7') + ' 3.5l' + (left ? '7' : '-7') + ' 3.5z" class="chgfl"/><text x="' + stF(q + (left ? -9 : 9)) + '" y="' + (T - 2) + '" text-anchor="' + (left ? 'end' : 'start') + '" class="chgtx">' + esc(c.what) + '</text>'; }); }
     var every = Math.max(1, Math.ceil(n / 6));
     pts.forEach(function (p, i) { if (i !== n - 1 && (i % every || (i && n - 1 - i < every * 0.6))) return;
       s += '<text class="stx" x="' + stF(X(i)) + '" y="' + (H - 6) + '" text-anchor="middle">' + stDate(p.date, true) + '</text>'; });
@@ -1111,7 +1154,7 @@
     if (solid0 > 0) s += '<path class="stline stlight" id="' + id + 'light" d="' + path(0, Math.min(solid0, n - 1)) + '"/>';
     if (solid0 < n) s += '<path class="stline" id="' + id + 'line" d="' + path(solid0, n - 1) + '" stroke="' + o.color + '"/>';
     if (cmp && avgAll != null) s += '<line class="stavgall" id="' + id + 'allavg" x1="' + L + '" x2="' + (W - R) + '" y1="' + stF(Y(avgAll)) + '" y2="' + stF(Y(avgAll)) + '"/>';
-    if (mode !== 'sel' && avgSel != null) s += '<line class="stavg" id="' + id + 'avg" x1="' + stF(n > 1 && solid0 < n - 1 ? X(solid0) : L) + '" x2="' + (W - R) + '" y1="' + stF(Y(avgSel)) + '" y2="' + stF(Y(avgSel)) + '" stroke="' + o.color + '"/>';
+    if (mode !== 'sel' && avgSel != null && !chgNote) s += '<line class="stavg" id="' + id + 'avg" x1="' + stF(n > 1 && solid0 < n - 1 ? X(solid0) : L) + '" x2="' + (W - R) + '" y1="' + stF(Y(avgSel)) + '" y2="' + stF(Y(avgSel)) + '" stroke="' + o.color + '"/>';
     pts.forEach(function (p, i) { var vv = val(p); if (vv == null || i === hl) return; var on = i >= solid0;
       s += '<circle class="stdot' + (on ? '' : ' stlight') + '" cx="' + stF(X(i)) + '" cy="' + stF(Y(vv)) + '" r="' + (on ? 3 : 2.4) + '"' + (on ? ' fill="' + o.color + '"' : '') + '/>'; });
     if (hl >= 0) { var hv = val(pts[hl]); if (hv != null) s += '<circle class="stdot sthl" id="' + id + 'hl" cx="' + stF(X(hl)) + '" cy="' + stF(Y(hv)) + '" r="5.2" fill="' + o.color + '"/><text class="stval" x="' + stF(Math.min(W - R - 14, Math.max(L + 14, X(hl)))) + '" y="' + stF(Math.max(10, Y(hv) - 9)) + '" text-anchor="middle">' + fmt(hv) + '</text>'; }
@@ -1130,11 +1173,11 @@
     // v275 (Scott: "hard to tell the grey dashed line from the regular dashed line"): the 0 line is solid now, the all-rounds average is a
     // black dotted line, and with Compare a small legend under the chart names each line
     var key = mode === 'sel' ? 'Big dot = this round; tap a grey dot to pick another.' + (cmp ? ' Black dotted = all-rounds average.' : '')
-      : 'Coloured dashed = average' + (mode === '5' ? ' of the last 5' : mode === 'pick' ? ' of the selected rounds' : '') + '.' + (cmp ? (mode === 'pick' ? ' Black dotted = all-rounds average.' : ' Grey = older rounds; black dotted = all-rounds average.') : '');
+      : chgNote ? 'Dashed = your average before and after the change.' : 'Coloured dashed = average' + (mode === '5' ? ' of the last 5' : mode === 'pick' ? ' of the selected rounds' : '') + '.' + (cmp ? (mode === 'pick' ? ' Black dotted = all-rounds average.' : ' Grey = older rounds; black dotted = all-rounds average.') : '');
     var sw = function (cls, col, txt) { return '<span><svg viewBox="0 0 24 8" aria-hidden="true"><line class="' + cls + '" x1="1" x2="23" y1="4" y2="4"' + (col ? ' stroke="' + col + '"' : '') + '/></svg>' + txt + '</span>'; };
     var leg = cmp ? '<p class="stleg" id="' + id + 'leg">' + (mode !== 'sel' && avgSel != null ? sw('stavg', o.color, mode === '5' ? 'Last 5 avg' : mode === 'pick' ? 'Selected avg' : 'Avg') : '') +
       (mode === '5' && solid0 > 0 ? sw('stline stlight', '', 'Older rounds') : '') + (avgAll != null ? sw('stavgall', '', 'All-rounds avg') : '') + '</p>' : '';
-    return '<div class="stcard stgraph" id="st-' + id + '"><div class="sth"><span>' + esc(o.title) + '</span><span class="stv" id="' + id + 'val">' + head + '</span></div>' + s + leg + nLine + few + tip +
+    return '<div class="stcard stgraph" id="st-' + id + '"><div class="sth"><span>' + esc(o.title) + '</span><span class="stv" id="' + id + 'val">' + head + '</span></div>' + s + chgNote + leg + nLine + few + tip +
       (o.helpIn && nLine ? '<p class="help stnote" id="' + id + 'help" data-infoin="' + id + 'n">' : '<p class="stnote">') + esc(o.help) + ' ' + key + '</p></div>';
   }
   // scoring curve for one par: % of finished holes at each score, Eagle (or better) … Triple (or worse)
@@ -1405,10 +1448,11 @@
     var op = view.stOpen || (view.stOpen = {});
     var catSum = function (L) { return L.map(function (x) { var v = mode === 'sel' ? (D.sel ? x[1](D.sel) : null) : SG.trendAvg(D.shown.map(x[1]));
       return x[0] + ' <em>' + (v == null ? '–' : x[2] === 'pct' ? Math.round(v) + '%' : x[2] === 'n' ? (Math.round(v * 10) / 10) : fmtSG(v)) + '</em>'; }).join(' · '); };
+    CHG = changesOf(stWho() && stWho() !== '~none' ? stWho() : playerName());
     h += '<div class="stcats" id="stcats">' + cats.map(function (c) { var on = !!op[c[0]];
       return '<section class="stcat' + (on ? ' open' : '') + '" id="stcat-' + c[0] + '" data-cat="' + c[0] + '"><button class="stcath" data-act="stcat" data-v="' + c[0] + '" aria-expanded="' + on + '" aria-controls="stcatb-' + c[0] + '">' +
         '<b>' + c[1] + '</b><span class="stcatsum" id="stcatsum-' + c[0] + '">' + catSum(c[3]) + '</span><i class="stcatc" aria-hidden="true"></i></button>' +
-        '<div class="stcatb" id="stcatb-' + c[0] + '"' + (on ? '' : ' hidden') + '>' + c[2]() + '</div></section>'; }).join('') + '</div>';
+        '<div class="stcatb" id="stcatb-' + c[0] + '"' + (on ? '' : ' hidden') + '>' + (ST_CH = ST_CHOF[c[0]], c[2]()) + '</div></section>'; }).join('') + '</div>';
     var colN = mode === 'sel' ? 'This round' : mode === '5' ? 'Last 5' : mode === 'pick' ? 'Selected' : 'All rounds', two = D.cmp;
     h += '<div class="stcard" id="sttablecard"><div class="sth"><span>Averages per round</span></div><table class="sttable" id="sttable"><thead><tr><th></th><th class="num">' + colN + '</th>' + (two ? '<th class="num">All rounds</th>' : '') + '</tr></thead><tbody>' +
       '<tr data-k="Rounds"><td>Rounds</td><td class="num">' + D.avgShown.n + '</td>' + (two ? '<td class="num">' + D.avgAll.n + '</td>' : '') + '</tr>' +
@@ -3209,8 +3253,12 @@
     var K = A.look; if (K.d == null) return K.left + ' more round' + (K.left === 1 ? '' : 's') + ' to compare with your earlier ones.';
     return (K.dir === 'steady' ? 'Holding steady' : K.dir === 'better' ? 'Improving' : 'Slipping') + ' – last 3 rounds ' + trVal(K.now, total) + ', the ' + K.nb + ' before ' + trVal(K.before, total) + '.';
   }
+  function trChanges(A) { return CHANGES.forSpokes(CHG, A.k === 'total' ? null : TRENDS.AREAS.filter(function (x) { return x.k === A.k; })[0].spokes); }
+  function trChgOn(A) { var L = trChanges(A); return L.length > 0 && CHANGES.effect(A.pts, L, L.length - 1).d != null; } // before and after shown: the usual average line and sentence step aside
+  function trChgHTML(A, total) { var L = trChanges(A); if (!L.length) return ''; var i = L.length - 1, E = CHANGES.effect(A.pts, L, i), sg = function (v) { return Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1); };
+    return chgSayHTML(E, L[i], function (v) { return trVal(v, total); }, sg, total); }
   function trendsHTML() {
-    var who = view.trWho || mgWho(), TD = trendsData(who), np = TR_NP = !practiceOn(who), nowSet = TRD_NOW = TD.now, z = TR_ZOOM.filter(function (x) { return x[0] === view.trZoom; })[0] || TR_ZOOM[0];
+    var who = view.trWho || mgWho(), TD = trendsData(who), CHL = CHG = changesOf(who), np = TR_NP = !practiceOn(who), nowSet = TRD_NOW = TD.now, z = TR_ZOOM.filter(function (x) { return x[0] === view.trZoom; })[0] || TR_ZOOM[0];
     var h = '<div class="frostpage theme-sky mygamepage trendspage" id="trendspage"><div class="topbar frost"><button class="txt frostbtn" data-act="trback" id="trback">‹ ' + (view.trFrom === 'practice' ? 'Practice' : view.trFrom === 'home' ? 'Home' : 'My Game') + '</button><div class="title"><b>Trends</b><span>' + esc(who || '') + '</span></div><span class="tbsp"></span></div>';
     // v260 (Scott): the text about the charts sits behind (i); a tap on a chart opens it full screen (sideways on a phone)
     var trInfoTxt = '<p class="trlede" id="trlede">Each dot is a round – <span class="trkey tour"></span>tournament, <span class="trkey"></span>other. The line is the average of your last 3 rounds. The thin dashed line is your average over the last 6 months.' + (np ? '' : ' Practice underneath holds steady on playing days <span class="trkey golf"></span> – playing is practice.') + '</p>' +
@@ -3219,15 +3267,15 @@
       '<p class="help muted trnote">Under each chart, your last 3 rounds are compared with up to 10 rounds before them. Holding steady means the difference is within your usual round-to-round swing.</p>';
     h += '<div class="trtoprow"><div class="stseg mgseg trzoom" id="trzoom" role="group" aria-label="Zoom">' + TR_ZOOM.map(function (x) { var on = x === z; return '<button class="' + (on ? 'sel' : '') + '" data-act="trzoom" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="infobtn trinfobtn" id="trinfobtn" data-act="trinfo" aria-expanded="' + !!view.trInfo + '" aria-controls="trinfo" aria-label="About these charts"><span>i</span></button></div>' +
-      '<div class="infotext trinfo" id="trinfo"' + (view.trInfo ? '' : ' hidden') + '>' + trInfoTxt + '</div>';
+      '<div class="infotext trinfo" id="trinfo"' + (view.trInfo ? '' : ' hidden') + '>' + trInfoTxt + '</div>' + (view.chgF ? chgFormHTML(who) : '<button class="glass chgadd" id="chgadd" data-act="chgopen">⚑ Mark a change in your game</button>');
     var card = function (A, total) {
       var nm = total ? 'Score' : A.name;
       if (!A.pts.length) return '<div class="trcard2 frost trnone" data-k="' + A.k + '"><b>' + esc(nm) + '</b><span>' + esc(total ? 'Play a few rounds to start this trend' : 'Needs a few rounds with ' + A.name.toLowerCase() + ' shots') + '</span></div>';
       return '<div class="trcard2 frost" data-k="' + A.k + '"><div class="trh"><b>' + esc(nm) + '</b><span>' + esc(trHead(A, total)) + '</span></div>' +
-        trTap(A, trendChartSVG(A, TD.weeks, z[2], total)) + (view.trFs === A.k ? '' : trWeekHTML(TD, A, total)) + '<p class="trfoot trsay">' + esc(trSay(A, total)) + '</p></div>';
+        trTap(A, trendChartSVG(A, TD.weeks, z[2], total)) + (view.trFs === A.k ? '' : trWeekHTML(TD, A, total)) + (trChgOn(A) ? trChgHTML(A, total) : trChgHTML(A, total) + '<p class="trfoot trsay">' + esc(trSay(A, total)) + '</p>') + '</div>';
     };
     h += card(TD.total, true) + TD.areas.map(function (A) { return card(A, false); }).join('');
-    if (view.trFs) h += trFsHTML(TD, z);
+    h += chgListHTML(who); if (view.trFs) h += trFsHTML(TD, z);
     return h + '</div>';
   }
   // v260 (Scott): a tap on a chart opens it full screen. On a phone held upright the chart is drawn sideways (turn the phone) and wider, so
@@ -3282,7 +3330,7 @@
   function trendChartSVG(A, weeks, Z, total, cw) {
     var np = TR_NP, DAYM = 864e5, now = TRD_NOW || Date.now();
     var N0 = weeks.length, H0 = Math.max(0, N0 - Z), t0 = weeks[H0], t1 = now;
-    var CW = cw || 340, PH = 92, GAP = 18, T = 8, LX = 30, RX = 14, B = 22, H = T + PH * 2 + GAP + B, BOT = T + PH * 2 + GAP; if (np) { H = T + PH + B; BOT = T + PH; }
+    var CW = cw || 340, PH = 92, GAP = 18, T = trChanges(A).length ? 16 : 8, LX = 30, RX = 14, B = 22, H = T + PH * 2 + GAP + B, BOT = T + PH * 2 + GAP; if (np) { H = T + PH + B; BOT = T + PH; }
     var x = function (t) { return LX + (t - t0) * (CW - LX - RX) / (t1 - t0); }, xt = x(now), f1 = function (v) { return v.toFixed(1); };
     var pts = (A.pts || []).filter(function (p) { return p.t >= t0 && p.t <= now + DAYM; });
     var yv = pts.map(function (p) { return p.v; }).concat(pts.map(function (p) { return p.avg; }), A.avg == null ? [] : [A.avg]);
@@ -3296,12 +3344,20 @@
     var stp = total ? (hi - lo > 12 ? 5 : 2) : (hi - lo > 2.5 ? 1 : 0.5);
     for (var g = Math.ceil(lo / stp) * stp; g <= hi + 1e-9; g += stp) { var gy = f1(ys(g)), zero = !total && Math.abs(g) < 1e-9;
       o += '<line x1="' + LX + '" x2="' + (CW - RX) + '" y1="' + gy + '" y2="' + gy + '" class="' + (zero ? 'trzero' : 'trgrid2') + '"/><text x="' + (LX - 4) + '" y="' + f1(ys(g) + 3.5) + '" text-anchor="end" class="trax">' + (total ? g : g > 0 ? '+' + (stp < 1 ? g.toFixed(1) : g) : g < 0 ? '−' + (stp < 1 ? (-g).toFixed(1) : -g) : '0') + '</text>'; }
-    if (normY != null && isFinite(normY)) o += '<line x1="' + LX + '" x2="' + f1(xt) + '" y1="' + f1(ys(normY)) + '" y2="' + f1(ys(normY)) + '" class="trnorm"/>';
+    if (normY != null && isFinite(normY) && !trChgOn(A)) o += '<line x1="' + LX + '" x2="' + f1(xt) + '" y1="' + f1(ys(normY)) + '" y2="' + f1(ys(normY)) + '" class="trnorm"/>';
     // lessons – a marker through both panels on the lesson's day
-    var lesDone = {}; (A.lessons || []).forEach(function (Ls, i) { (Ls || []).forEach(function (L) { var lt = L.t || weeks[i]; if (lesDone[L.id] || lt < t0 || lt > now + DAYM) return; lesDone[L.id] = 1; var lx = f1(x(lt));
+    var lesDone = {}; (A.lessons || []).forEach(function (Ls, i) { (Ls || []).forEach(function (L) { var lt = L.t || weeks[i]; if (L.change === 'big' || lesDone[L.id] || lt < t0 || lt > now + DAYM) return; lesDone[L.id] = 1; var lx = f1(x(lt));
       o += '<line x1="' + lx + '" x2="' + lx + '" y1="' + (T - 2) + '" y2="' + BOT + '" class="trles' + (L.change === 'big' ? ' big' : '') + '"/><text x="' + f1(x(lt) - 3) + '" y="' + (T + PH - 3) + '" text-anchor="end" class="trlestx">' + esc(L.change === 'big' ? L.what || 'Big change' : 'Lesson') + '</text>'; }); });
+    // v382: game changes – the time since the latest one is tinted, the 3-round line starts again there, and two level lines show before and after
+    var CL = trChanges(A).filter(function (c) { return c.t <= now; }), ci = CL.length - 1, seg = function (c) { return CL.filter(function (q) { return q.t <= c; }).length; };
+    if (ci >= 0) { var EF = CHANGES.effect(A.pts, CL, ci), cx0 = Math.max(LX, x(CL[ci].t)), gd = EF.steady ? '' : (total ? EF.d < 0 : EF.d > 0) ? ' up' : ' down';
+      o += '<rect x="' + f1(cx0) + '" y="' + T + '" width="' + f1(Math.max(0, xt - cx0)) + '" height="' + PH + '" class="chgtint' + gd + '"/>';
+      if (EF.before != null && x(CL[ci].t) > LX) o += '<line x1="' + f1(Math.max(LX, x(EF.t0))) + '" x2="' + f1(cx0) + '" y1="' + f1(ys(EF.before)) + '" y2="' + f1(ys(EF.before)) + '" class="chglv"/>';
+      if (EF.after != null) o += '<line x1="' + f1(cx0) + '" x2="' + f1(xt) + '" y1="' + f1(ys(EF.after)) + '" y2="' + f1(ys(EF.after)) + '" class="chglv after' + gd + '"/>'; }
+    CL.forEach(function (c) { if (c.t < t0) return; var q = x(c.t), left = q > CW * 0.6; o += '<line x1="' + f1(q) + '" x2="' + f1(q) + '" y1="' + (T - 2) + '" y2="' + BOT + '" class="chgln"/><path d="M' + f1(q) + ' ' + (T - 6) + 'l' + (left ? '-7' : '7') + ' 3.5l' + (left ? '7' : '-7') + ' 3.5z" class="chgfl"/><text x="' + f1(q + (left ? -9 : 9)) + '" y="' + (T + 1.5) + '" text-anchor="' + (left ? 'end' : 'start') + '" class="chgtx">' + esc(c.what) + '</text>'; });
     // the solid line: the average of the last 3 rounds, at each round
-    var hist = pts.map(function (p) { return [x(p.t), ys(p.avg)]; }); if (hist.length > 1) o += '<path d="' + monoPath(hist) + '" class="trsg"/>';
+    var eras = []; pts.forEach(function (p) { var e = seg(p.t), L = eras[eras.length - 1]; if (!L || L.e !== e) { L = { e: e, v: [], h: [] }; eras.push(L); } if (e) { L.v.push(p.v); var q = L.v.slice(-3); L.h.push([x(p.t), ys(q.reduce(function (s, n) { return s + n; }, 0) / q.length)]); } else L.h.push([x(p.t), ys(p.avg)]); });
+    eras.forEach(function (L) { if (L.h.length > 1) o += '<path d="' + monoPath(L.h) + '" class="trsg"/>'; });
     // every round: gold = tournament, open = other rounds; tap for the round
     var sel = view.trTap && view.trTap.k === A.k ? view.trTap.id : null;
     pts.forEach(function (p) { if (p.base) { var bx = x(p.t), by = ys(p.v); o += '<path d="M' + f1(bx) + ' ' + f1(by - 5.5) + 'L' + f1(bx + 5.5) + ' ' + f1(by) + 'L' + f1(bx) + ' ' + f1(by + 5.5) + 'L' + f1(bx - 5.5) + ' ' + f1(by) + 'Z" class="trbase0' + (sel === p.id ? ' on' : '') + '"/>'; return; } // v305: the baseline – a diamond
@@ -7588,6 +7644,7 @@
       case 'mgpickopen': view.mgPickOpen = true; render(); return;
       case 'mgpickdone': view.mgPickOpen = false; render(); return;
       case 'mgback': mgBackToRound(); return;
+      case 'chgopen': case 'chgedit': case 'chgcancel': case 'chgarea': case 'chgsave': chgAct(act, v); return; // v382
       case 'prlog': case 'prcancel': case 'prdel': case 'prspoke': case 'prmin': case 'prsave': case 'prdrill': case 'prkind': case 'prfeel': case 'prtype': case 'prchange': case 'prwhat': case 'prlarea': case 'prlmin': prAct(act, v, k, b); return;
       case 'mgplayer': view.mgPlayer = v; render(); return;
       case 'bag': view.hmenu = null; view.screen = 'bag'; view.bagAdd = null; view.bagEdit = null; view.bagCondOpen = false; render(); window.scrollTo(0, 0); return;
@@ -7778,6 +7835,7 @@
   document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'bzslider') bzUpdate(+ev.target.value); if (ev.target && ev.target.id === 'course') view.newName = ev.target.value;
     if (ev.target && ev.target.id === 'nearq' && view.near) { view.near.q = ev.target.value; var nr = document.getElementById('nearres'), html = nearResHTML(); if (nr) nr.outerHTML = html || '<span id="nearres"></span>'; else ev.target.insertAdjacentHTML('afterend', html); } });
   document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'newbl') view.newBl = ev.target.value; });
+  document.addEventListener('input', function (ev) { if (!view.chgF || !ev.target) return; if (ev.target.id === 'chgwhat') { view.chgF.what = ev.target.value; var sv = document.getElementById('chgsave'); if (sv) sv.disabled = !(view.chgF.what.trim() && view.chgF.areas.length); } else if (ev.target.id === 'chgdate' && /^\d{4}-\d\d-\d\d$/.test(ev.target.value)) view.chgF.date = ev.target.value; }); // v382
   document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'prcoach' && view.prLog) view.prLog.coach = ev.target.value; }); // v195
   document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'tourdate' && view.tourEdit) { view.tourEdit.date = ev.target.value; var sb = document.getElementById('toursave'); if (sb) sb.disabled = !ev.target.value; } }); // v203
   document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'prdate' && view.prLog && /^\d{4}-\d\d-\d\d$/.test(ev.target.value)) view.prLog.date = ev.target.value; }); // v142
