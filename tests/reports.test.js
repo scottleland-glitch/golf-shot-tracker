@@ -43,7 +43,7 @@ test('v374: the detail pages have every shot, and they add up to the round', () 
 });
 test('v384: no direction counts on the maps; the speed panels name each range\'s own target', () => {
   const p = F.make({ now: NOW }), pages = round(p.rounds[0], p.rounds.slice(1)), one = words(pages[0]); assert.ok(!one.some(t => /^\d+ (left|right|short|long|no side)$/.test(t)), 'corner counts are gone');
-  const four = words(pages[3]); for (const t of ['Target: up to 12 in long', 'Target: up to 18 in long', 'Target: 1\' short to 2\' long', 'Target: within 3\'']) assert.ok(four.includes(t), t); assert.ok(!pages[3].ops.some(o => o.k === 't' && o.s === 12 && /^\d+' (short|long)$/.test(o.t)), 'no scale numbers that read like a limit');
+  const four = words(pages[3]); assert.ok(four.some(t => /^Around the green (lost|gained|was)[^P]*$/.test(t)) && four.some(t => /^Putting (lost|gained|was)/.test(t)), 'v385: one title a line'); for (const t of ['Target: up to 12 in long', 'Target: up to 18 in long', 'Target: 1\' short to 2\' long', 'Target: within 3\'']) assert.ok(four.includes(t), t); assert.ok(!pages[3].ops.some(o => o.k === 't' && o.s === 12 && /^\d+' (short|long)$/.test(o.t)), 'no scale numbers that read like a limit');
 });
 test('coach report: three pages – playing, short game and putting, training', () => {
   const X = ctx(F.make({ now: NOW })), L = R.periods(X, NOW); assert.deepStrictEqual(L.map(p => p.id), ['2026-11', '2026-10', '2026-09', '2026-08', '3m']);
