@@ -14,8 +14,7 @@
     { k: 'drive', name: 'Driving', spokes: ['drive'] },
     { k: 'irons', name: 'Irons 100+', spokes: ['irons'] },
     { k: 'wedges', name: 'Wedges', spokes: ['wedges'] },
-    { k: 'chip', name: 'Chipping', spokes: ['chip'] },
-    { k: 'bunker', name: 'Bunker', spokes: ['bunker'] },
+    { k: 'chip', name: 'Around the green', spokes: ['chip', 'bunker'] }, // v386: one line, like the PGA Tour's ARG
     { k: 'putt', name: 'Putting', spokes: ['lag', 'short'] }
   ];
   var CFG = { weeks: 26, minRounds: 3, lineRounds: 3, before: 10, beforeMin: 3, steadyScore: 0.75, steadySG: 0.15, practiceRound: 0.5 };

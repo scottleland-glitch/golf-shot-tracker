@@ -279,7 +279,7 @@
   // their lower number (60-100 = 60 to under 100) except the first: 30-60 = over 30 up to under 60.
   // (v101-v124 used 20 yd: 20-30 yd shots counted as Approach.)
   var SHORT_MAX_YD = 30;
-  var BUNKER_MAX_YD = 50, BUNKER_BUCKET = 'Greenside bunker'; // v157 (Scott): sand within 50 yd of the pin = Bunker; further out = an approach
+  var BUNKER_MAX_YD = 50; // v157 (Scott): sand within 50 yd of the pin = a greenside bunker (Around the green since v386); further out = an approach
   var SHORT_BUCKET = '0-' + SHORT_MAX_YD + ' yd';
   var APPR_BUCKETS = [{ id: SHORT_MAX_YD + '-60 yd', lo: SHORT_MAX_YD, hi: 60 }, { id: '60-100 yd', lo: 60, hi: 100 }, { id: '100-130 yd', lo: 100, hi: 130 },
     { id: '130-160 yd', lo: 130, hi: 160 }, { id: '160-200 yd', lo: 160, hi: 200 }, { id: '200+ yd', lo: 200, hi: Infinity }];
@@ -397,7 +397,7 @@
       } else if (start.lie === 'tee' && hole.par >= 4) {
         cat = 'tee'; bucket = 'Tee shots';
       } else if (start.lie === 'sand' && start.dist <= BUNKER_MAX_YD) {
-        cat = 'bunker'; bucket = BUNKER_BUCKET; // v157: greenside bunker shots are their own area (fairway bunkers stay approach)
+        cat = 'short'; bucket = SHORT_BUCKET; // v386 (Scott): like the PGA Tour, greenside bunker shots are Around the green (the shot is marked sand: true); fairway bunkers stay approach
       } else if (start.dist > SHORT_MAX_YD) {
         cat = 'approach'; bucket = apprBucket(start.dist);
       } else {
@@ -424,7 +424,7 @@
       out.push({
         n: i + 1, start: start, end: end, pen: pen, penStrokes: penStrokes,
         side: s.side || dirSide(hd), dir: hd, ob: !!s.ob, retee: !!s.retee, loc: s.loc || (pen === 'ob' ? 'ob' : s.lie), hk: s.hk, eStart: eStart, eEnd: eEnd, sg: sg,
-        cat: cat, bucket: bucket, hit: hit, club: clubOf(raw[i]) || (start.lie === 'green' ? 'Putter' : '') /* v266 (Scott): a shot from the green is a putt – Putter unless another club was picked */, ang: ang, fromAng: prevAng,
+        cat: cat, sand: cat === 'short' && start.lie === 'sand', bucket: bucket, hit: hit, club: clubOf(raw[i]) || (start.lie === 'green' ? 'Putter' : '') /* v266 (Scott): a shot from the green is a putt – Putter unless another club was picked */, ang: ang, fromAng: prevAng,
         rd: start.lie === 'green' && raw[i] && /^(up|flat|down)-(l|s|r)$/.test(raw[i].rd) ? raw[i].rd : '' // v202: the putt's read (slope-break), '' = not entered
       });
       if (pen !== 'ob' && end.lie !== 'holed') prevAng = aroundPin ? ang : 270;
@@ -539,10 +539,10 @@
       teeLeft: 0, teeRight: 0, apprLeft: 0, apprRight: 0, apprShort: 0, apprOver: 0, allLeft: 0, allRight: 0,
       apprMiss: [], girMap: [], teeMap: [], pinHoles: [], noPin: 0, proxList: [], puttList: [],
       sgTotal: 0, expTotal: 0, layupSG: 0, // v256: expTotal = benchmark's expected strokes for the counted holes; layupSG = raw SG of layup tee shots (left out of sgTotal)
-      cats: { tee: { sg: 0, n: 0 }, approach: { sg: 0, n: 0 }, short: { sg: 0, n: 0 }, bunker: { sg: 0, n: 0 }, putting: { sg: 0, n: 0 } },
+      cats: { tee: { sg: 0, n: 0 }, approach: { sg: 0, n: 0 }, short: { sg: 0, n: 0 }, putting: { sg: 0, n: 0 } },
       buckets: {}, holes: []
     };
-    var order = ['Tee shots'].concat(APPR_BUCKETS.map(function (b) { return b.id; }), [SHORT_BUCKET, BUNKER_BUCKET,
+    var order = ['Tee shots'].concat(APPR_BUCKETS.map(function (b) { return b.id; }), [SHORT_BUCKET,
       '0-5 ft', '5-15 ft', '15-30 ft', '30+ ft']);
     order.forEach(function (b) { S.buckets[b] = { sg: 0, n: 0, proxSum: 0, proxN: 0, proxEx: 0, proxFt: null }; });
     S.scoreOnly = !!round.scoreOnly; S.puttHoles = 0; S.statHoles = 0; S.offHoles = [];
@@ -695,7 +695,7 @@
   }
   function summarizeAll(round, baseline) {
     var cats = { tee: { sg: 0 }, approach: { sg: 0 }, short: { sg: 0 }, putting: { sg: 0 } };
-    round.holes.forEach(function (h) { analyzeHole(h, baseline).shots.forEach(function (r) { cats[r.cat === 'bunker' ? 'short' : r.cat].sg += r.sg; }); }); // v157: calibration unchanged
+    round.holes.forEach(function (h) { analyzeHole(h, baseline).shots.forEach(function (r) { cats[r.cat].sg += r.sg; }); }); // v157: calibration unchanged
     return { cats: cats };
   }
   function solve(M, y) {
@@ -924,13 +924,13 @@
   //   Bands: under 5 ft (< 5), 5-10 ft (5 to under 10), 10-25 ft (10 to 25), over 25 ft (> 25).
   // Chipping: exactly the Around the green (ARG) shots – off the green, SHORT_MAX_YD (30) yd or closer, the same cutoff as the
   //   SG totals. By lie: bunker (sand), rough (rough / deep rough), fairway; recovery / hazard lies count only in the distance
-  //   bands. By distance: 0-10 yd (10 and in), 10-20 yd (over 10 to 20), 20-30 yd (over 20 to 30). The distance bands add up to ARG.
+  //   bands. By distance: 0-10 yd (10 and in), 10-20 yd (over 10 to 20), 20 yd + (over 20). The distance bands add up to ARG.
   // Only finished holes count (like every other stat); layup tee shots are left out.
   var CHIP_MAX_YD = SHORT_MAX_YD;
   var FP_BANDS = [{ id: 'u5', name: 'Under 5 ft', test: function (f) { return f < 5; } }, { id: 'f5', name: '5\u201310 ft', test: function (f) { return f >= 5 && f < 10; } },
     { id: 'f10', name: '10\u201325 ft', test: function (f) { return f >= 10 && f <= 25; } }, { id: 'o25', name: 'Over 25 ft', test: function (f) { return f > 25; } }];
-  var CHIP_LIES = [{ id: 'rough', name: 'Rough' }, { id: 'fairway', name: 'Fairway' }]; // v157: greenside bunker shots moved to the Bunker area
-  var CHIP_BANDS = [{ id: 'c10', name: '0\u201310 yd', lo: 0, hi: 10 }, { id: 'c20', name: '10\u201320 yd', lo: 10, hi: 20 }, { id: 'c30', name: '20\u201330 yd', lo: 20, hi: 30 }];
+  var CHIP_LIES = [{ id: 'rough', name: 'Rough' }, { id: 'fairway', name: 'Fairway' }]; // bunker play is shown as sand saves and proximity, not strokes gained (v386)
+  var CHIP_BANDS = [{ id: 'c10', name: '0\u201310 yd', lo: 0, hi: 10 }, { id: 'c20', name: '10\u201320 yd', lo: 10, hi: 20 }, { id: 'c30', name: '20 yd +', lo: 20, hi: 30 }];
   function puttBand(ft) { for (var i = 0; i < FP_BANDS.length; i++) if (FP_BANDS[i].test(ft)) return FP_BANDS[i].id; return null; }
   function chipLie(lie) { return lie === 'sand' ? 'sand' : lie === 'rough' || lie === 'deep' ? 'rough' : lie === 'fairway' ? 'fairway' : null; }
   function chipBand(yd) { if (!(yd >= 0) || yd > CHIP_MAX_YD) return null; for (var i = 0; i < CHIP_BANDS.length; i++) if (yd <= CHIP_BANDS[i].hi) return CHIP_BANDS[i].id; return null; }
@@ -946,12 +946,12 @@
       if (putts.length) { var B = o.putt[puttBand(putts[0].start.dist)]; if (B) { B.n++; B.sg += putts.reduce(function (t, r) { return t + r.sg; }, 0); if (putts[0].end.lie === 'holed') B.made++; } }
       // v157 bunker: every greenside bunker shot; a sand save = from the hole's first greenside bunker shot, in the hole within 2 strokes
       var bk = o.bunker, firstB = -1;
-      a.shots.forEach(function (r, k) { if (r.cat !== 'bunker') return; bk.n++; bk.sg += r.sg; if (firstB < 0) firstB = k;
+      a.shots.forEach(function (r, k) { if (!r.sand) return; bk.n++; bk.sg += r.sg; if (firstB < 0) firstB = k;
         if (r.end.lie !== 'sand' || r.penStrokes) bk.outN++;
         if (r.end.lie === 'green' || r.end.lie === 'holed') { bk.leaveN++; bk.leaveFt += r.end.lie === 'holed' ? 0 : Number(r.end.dist) || 0; } });
       if (firstB >= 0) { bk.tries++; if (a.shots.length - firstB <= 2 && !a.shots.slice(firstB).some(function (r) { return r.penStrokes > 0; })) bk.saves++; }
       a.shots.forEach(function (r) { if (r.layup || !isChip(r)) return;
-        var L = o.chipLie[chipLie(r.start.lie)], D = o.chipDist[chipBand(r.start.dist)];
+        var L = o.chipLie[chipLie(r.start.lie)], D = o.chipDist[chipBand(r.sand ? Math.min(r.start.dist, CHIP_MAX_YD) : r.start.dist)] /* v386: a greenside bunker shot from 30–50 yd is in the longest band, so the bands add up to ARG */;
         if (L) { L.n++; L.sg += r.sg; } if (D) { D.n++; D.sg += r.sg; } });
     });
     return o;
@@ -981,7 +981,7 @@
   }
   // weighted strokes gained per entry over several rounds' buckets (null when there are none)
   function bucketAvg(list) { var n = 0, sg = 0; (list || []).forEach(function (b) { if (b && b.n) { n += b.n; sg += b.sg; } }); return n ? sg / n : null; }
-  var api = { puttGood: puttGood, slug: slug, score18: score18, puttMissGrid: puttMissGrid, statsFileName: statsFileName, CHIP_MAX_YD: CHIP_MAX_YD, BUNKER_MAX_YD: BUNKER_MAX_YD, BUNKER_BUCKET: BUNKER_BUCKET, CHIP_LIES: CHIP_LIES, CHIP_BANDS: CHIP_BANDS, FP_BANDS: FP_BANDS, puttBand: puttBand, chipLie: chipLie, chipBand: chipBand, statBuckets: statBuckets, bucketAvg: bucketAvg, PMISS_GROUPS: PMISS_GROUPS, puttsInside10: puttsInside10, trendAvg: trendAvg, lastN: lastN, PMISS_MAX_FT: PMISS_MAX_FT, LAG_INSIDE_FT: LAG_INSIDE_FT, lagPutt: lagPutt, lagGood: lagGood, lagStats: lagStats, firstPutt: firstPutt, pmissList: pmissList, lagList: lagList, pmissGroup: pmissGroup, pmissClass: pmissClass, pmissStats: pmissStats, pmissScale: pmissScale, CLUBS: CLUBS, arrivalDepth: arrivalDepth, roundEmpty: roundEmpty, foldStubs: foldStubs, pdfSafe: pdfSafe, reportFileName: reportFileName, pinSegments: pinSegments, REPORT_GROUPS: REPORT_GROUPS, reportGroup: reportGroup, SHORT_MAX_YD: SHORT_MAX_YD, SHORT_BUCKET: SHORT_BUCKET, APPR_BUCKETS: APPR_BUCKETS, apprBucket: apprBucket, proxAfterFt: proxAfterFt, puttKind: puttKind, threePutts: threePutts, puttScale: puttScale, puttRadius: puttRadius, puttPlace: puttPlace, PUTT_BANDS: PUTT_BANDS, puttGroup: puttGroup, puttStats: puttStats, makeBackup: makeBackup, parseBackup: parseBackup, mergeRounds: mergeRounds, conflictsOf: conflictsOf, PROX_LIES: PROX_LIES, lieGroup: lieGroup, proxByLie: proxByLie, proxWarnings: proxWarnings, PROX_BUCKETS: PROX_BUCKETS, inBucket: inBucket, roundYd: roundYd, proxStats: proxStats, reachedGreen: reachedGreen, PIN_GRID: PIN_GRID, PIN_NAME: PIN_NAME, normPin: normPin, DIR8: DIR8, DIR_NAME: DIR_NAME, DIR_ANGLE: DIR_ANGLE, normDir: normDir, expected: expected, expectedPGA: expectedPGA, BASELINES: BASELINES, baseline: function (id) { return BL[id] || BL.pga; },
+  var api = { puttGood: puttGood, slug: slug, score18: score18, puttMissGrid: puttMissGrid, statsFileName: statsFileName, CHIP_MAX_YD: CHIP_MAX_YD, BUNKER_MAX_YD: BUNKER_MAX_YD, CHIP_LIES: CHIP_LIES, CHIP_BANDS: CHIP_BANDS, FP_BANDS: FP_BANDS, puttBand: puttBand, chipLie: chipLie, chipBand: chipBand, statBuckets: statBuckets, bucketAvg: bucketAvg, PMISS_GROUPS: PMISS_GROUPS, puttsInside10: puttsInside10, trendAvg: trendAvg, lastN: lastN, PMISS_MAX_FT: PMISS_MAX_FT, LAG_INSIDE_FT: LAG_INSIDE_FT, lagPutt: lagPutt, lagGood: lagGood, lagStats: lagStats, firstPutt: firstPutt, pmissList: pmissList, lagList: lagList, pmissGroup: pmissGroup, pmissClass: pmissClass, pmissStats: pmissStats, pmissScale: pmissScale, CLUBS: CLUBS, arrivalDepth: arrivalDepth, roundEmpty: roundEmpty, foldStubs: foldStubs, pdfSafe: pdfSafe, reportFileName: reportFileName, pinSegments: pinSegments, REPORT_GROUPS: REPORT_GROUPS, reportGroup: reportGroup, SHORT_MAX_YD: SHORT_MAX_YD, SHORT_BUCKET: SHORT_BUCKET, APPR_BUCKETS: APPR_BUCKETS, apprBucket: apprBucket, proxAfterFt: proxAfterFt, puttKind: puttKind, threePutts: threePutts, puttScale: puttScale, puttRadius: puttRadius, puttPlace: puttPlace, PUTT_BANDS: PUTT_BANDS, puttGroup: puttGroup, puttStats: puttStats, makeBackup: makeBackup, parseBackup: parseBackup, mergeRounds: mergeRounds, conflictsOf: conflictsOf, PROX_LIES: PROX_LIES, lieGroup: lieGroup, proxByLie: proxByLie, proxWarnings: proxWarnings, PROX_BUCKETS: PROX_BUCKETS, inBucket: inBucket, roundYd: roundYd, proxStats: proxStats, reachedGreen: reachedGreen, PIN_GRID: PIN_GRID, PIN_NAME: PIN_NAME, normPin: normPin, DIR8: DIR8, DIR_NAME: DIR_NAME, DIR_ANGLE: DIR_ANGLE, normDir: normDir, expected: expected, expectedPGA: expectedPGA, BASELINES: BASELINES, baseline: function (id) { return BL[id] || BL.pga; },
     CALIB_ROUND: CALIB_ROUND, catLoss: catLoss, analyzeHole: analyzeHole, summarize: summarize,
     rowsToShots: rowsToShots, shotsToRows: shotsToRows, migrateV2Rows: migrateV2Rows, v1ToRows: v1ToRows, holeYards: holeYards,
     rowUnit: rowUnit, isHoled: isHoled, isRetee: isRetee, holedKind: holedKind, lieOf: lieOf, distOf: distOf, rowStrokes: rowStrokes, isPenalty: isPenalty,
@@ -991,7 +991,7 @@
     LONG_PAST_MAX_YD: LONG_PAST_MAX_YD,
     // v372 (Scott): a round can start on any hole (shotgun, or off 10) – r.start = that hole (0 = hole 1). Play goes start … 18, 1 … the hole before.
     startOf: startOf, holeAfter: function (r, i) { var N = r.holes.length, s = startOf(r); return (i - s + N) % N >= N - 1 ? -1 : (i + 1) % N; }, holeBefore: function (r, i) { var N = r.holes.length; return i === startOf(r) ? -1 : (i - 1 + N) % N; },
-    holePos: function (r, i) { var N = r.holes.length; return (i - startOf(r) + N) % N; }, firstOpen: function (r) { var N = r.holes.length, s = startOf(r); for (var j = 0; j < N; j++) { var i = (s + j) % N; if (!analyzeHole(r.holes[i]).done) return i; } return (s + N - 1) % N; }, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v385' };
+    holePos: function (r, i) { var N = r.holes.length; return (i - startOf(r) + N) % N; }, firstOpen: function (r) { var N = r.holes.length, s = startOf(r); for (var j = 0; j < N; j++) { var i = (s + j) % N; if (!analyzeHole(r.holes[i]).done) return i; } return (s + N - 1) % N; }, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v386' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SG = api;
 })(this);

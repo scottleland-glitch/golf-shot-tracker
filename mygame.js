@@ -12,8 +12,8 @@
     { k: 'drive', name: 'Driving', need: 20, span: 3, test: function (s) { return s.cat === 'tee'; } },
     { k: 'irons', name: 'Irons 100+', need: 15, span: 5, test: function (s) { return s.cat === 'approach' && s.start.lie !== 'green' && s.start.dist > 100; } },
     { k: 'wedges', name: 'Wedges', need: 10, span: 3, test: function (s) { return s.cat === 'approach' && !(s.start.lie !== 'green' && s.start.dist > 100); } },
-    { k: 'chip', name: 'Chipping', need: 12, span: 3, test: function (s) { return s.cat === 'short'; } },
-    { k: 'bunker', name: 'Bunker', need: 6, span: 3, test: function (s) { return s.cat === 'bunker'; } }, // v157: greenside bunker shots (50 yd and in)
+    { k: 'chip', name: 'Chipping', need: 12, span: 3, test: function (s) { return s.cat === 'short' && !s.sand; } },
+    { k: 'bunker', name: 'Bunker', need: 6, span: 3, test: function (s) { return !!s.sand; } }, // v157: greenside bunker shots (50 yd and in)
     { k: 'lag', name: 'Lag putts', need: 20, span: 2.5, test: function (s) { return s.cat === 'putting' && s.start.dist >= 10; } },
     { k: 'short', name: 'Short putts', need: 25, span: 2.5, test: function (s) { return s.cat === 'putting' && s.start.dist < 10; } }
   ];
@@ -569,7 +569,7 @@
   }
 
   // Tournament vs practice: per-18 score and strokes gained by area. Needs MIN_EACH finished rounds of each type.
-  var MIN_EACH = 2, CMP_AREAS = [['tee', 'Off the tee'], ['approach', 'Approach'], ['short', 'Around the green'], ['bunker', 'Bunker'], ['putting', 'Putting']];
+  var MIN_EACH = 2, CMP_AREAS = [['tee', 'Off the tee'], ['approach', 'Approach'], ['short', 'Around the green'], ['putting', 'Putting']];
   function kindAvg(list, SG, bl) {
     if (!list.length) return null;
     var a = { score: 0, toPar: 0, sg: 0, cats: {} }; CMP_AREAS.forEach(function (c) { a.cats[c[0]] = 0; });

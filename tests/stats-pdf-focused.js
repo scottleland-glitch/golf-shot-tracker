@@ -47,7 +47,7 @@ const CATS = ['driver', 'approach', 'putting', 'chipping', 'bunker', 'scoring'];
   const txt = execSync('pdftotext -layout ' + f + ' -').toString(), flat = txt.replace(/\s+/g, ' ');
   const titles = await page.$$eval('.stcatb .stcard.stgraph .sth > span:first-child', e => e.map(x => x.textContent.replace(/[–—]/g, '-')));
   ['Summary', 'Scott - All rounds', 'Strokes gained compared with PGA Tour' /* v176: Stats starts on the player's benchmark (was each round's own) */, 'Averages per round', 'Strokes gained - TOT', 'Putts per round',
-    'Driver', 'Approach', 'Putting', 'Chipping', 'Scoring', 'Putt misses · All distances', 'Putt misses · Under 5 ft', 'Putt misses · 5-10 ft', 'Putt misses · 10-25 ft', 'Putt misses · Over 25 ft',
+    'Driver', 'Approach', 'Putting', 'Around the green', 'Scoring', 'Putt misses · All distances', 'Putt misses · Under 5 ft', 'Putt misses · 5-10 ft', 'Putt misses · 10-25 ft', 'Putt misses · Over 25 ft',
     'Par 3 scores', 'Par 4 scores', 'Par 5 scores',
     'Page ' + R.pages + ' of ' + R.pages].concat(titles).forEach(s => assert.ok(flat.includes(s), 'missing in PDF: ' + s));
   assert.ok(!/LAST ROUND|grey dashed\)|this round \(dashed\)/i.test(flat), 'v137: Stats PDF scoring curves are all rounds only');
@@ -65,11 +65,11 @@ const CATS = ['driver', 'approach', 'putting', 'chipping', 'bunker', 'scoring'];
     assert.ok(a.y1 <= b.y0 || b.y1 <= a.y0 || a.x1 <= b.x0 || b.x1 <= a.x0, 'cards overlap on page ' + p + ': ' + a.id + ' / ' + b.id);
   const pagesTxt = txt.split('\f').slice(0, R.pages); assert.ok(!pagesTxt[0].trim(), 'page 1 = the cover picture');
   // v137: every category starts on a new page – no category shares a page with the one before
-  { const firstPg = ['Driver', 'Approach', 'Putting', 'Chipping', 'Scoring'].map(h => pagesTxt.findIndex(t => new RegExp('\\n\\s*' + h + '\\s*\\n').test(t))); firstPg.forEach((p, k) => assert.ok(p > 1 && (!k || p > firstPg[k - 1]), 'category page ' + firstPg));
-    firstPg.slice(1).forEach((p, k) => assert.ok(!new RegExp('\\n\\s*' + ['Driver', 'Approach', 'Putting', 'Chipping'][k] + '( \\(continued\\))?\\s*\\n').test(pagesTxt[p]), 'blended page ' + p)); }
+  { const firstPg = ['Driver', 'Approach', 'Putting', 'Around the green', 'Scoring'].map(h => pagesTxt.findIndex(t => new RegExp('\\n\\s*' + h + '\\s*\\n').test(t))); firstPg.forEach((p, k) => assert.ok(p > 1 && (!k || p > firstPg[k - 1]), 'category page ' + firstPg));
+    firstPg.slice(1).forEach((p, k) => assert.ok(!new RegExp('\\n\\s*' + ['Driver', 'Approach', 'Putting', 'Around the green'][k] + '( \\(continued\\))?\\s*\\n').test(pagesTxt[p]), 'blended page ' + p)); }
   pagesTxt.forEach((t, i) => { if (!i) return; assert.ok(t.includes('Scott · Stats · All rounds'), 'header p' + (i + 1)); assert.ok(t.includes('Page ' + (i + 1) + ' of ' + R.pages)); });
   // headings never sit alone at a page bottom: a category heading is followed by a graph on the same page
-  ['Driver', 'Approach', 'Putting', 'Chipping', 'Scoring'].forEach(h => { const pg = L.text.find(t => t.t === h); assert.ok(pg && L.cards.some(c => c.p === pg.p && c.y0 > pg.y), 'heading alone: ' + h); });
+  ['Driver', 'Approach', 'Putting', 'Around the green', 'Scoring'].forEach(h => { const pg = L.text.find(t => t.t === h); assert.ok(pg && L.cards.some(c => c.p === pg.p && c.y0 > pg.y), 'heading alone: ' + h); });
 
   // 4. share sheet (files only) and the download fallback, same as the round report
   await page.click('#stpdf'); await page.waitForSelector('#pdfname');

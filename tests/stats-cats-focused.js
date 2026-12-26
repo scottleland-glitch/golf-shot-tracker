@@ -24,7 +24,7 @@ const CATS = ['driver', 'approach', 'putting', 'chipping', 'bunker', 'scoring'];
 
   // 1. five categories in order, all closed; a thin-bordered header row each with a chevron and a short summary
   assert.deepStrictEqual(await state(), CATS.map(c => [c, 'false', true]));
-  assert.deepStrictEqual(await page.$$eval('.stcath b', e => e.map(x => x.textContent)), ['Driver', 'Approach', 'Putting', 'Chipping', 'Bunker', 'Scoring']);
+  assert.deepStrictEqual(await page.$$eval('.stcath b', e => e.map(x => x.textContent)), ['Driver', 'Approach', 'Putting', 'Around the green', 'Bunker', 'Scoring']);
   assert.match(await page.textContent('#stcatsum-driver'), /^OTT [+\-]?\d\.\d\d · FW \d+%$/);
   assert.match(await page.textContent('#stcatsum-putting'), /^PUTT [+\-]?\d\.\d\d$/);
   assert.ok(await page.$('#stcat-driver .stcatc'));

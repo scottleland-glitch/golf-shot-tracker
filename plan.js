@@ -35,7 +35,7 @@
   // the test's areas → plan areas, and shots a round of each (if your rounds can't say)
   var TEST_CAT = { putting: ['lag', 'short'], chipping: ['chip'], bunker: ['bunker'], wedge: ['wedges'] }, PER_ROUND = { lag: 14, short: 16, chip: 5, bunker: 1.5, wedges: 6 };
   var TEST_NOTE = { lag: 'lag', speed: 'lag', short: 'short', /* v325: no 'brk' – the test's breaking-putt (read) note stays on the test */ wedge: 'wedges', flop: 'chip' };
-  var TREND_K = { drive: 'drive', irons: 'irons', wedges: 'wedges', chip: 'chip', bunker: 'bunker', lag: 'putt', short: 'putt' };
+  var TREND_K = { drive: 'drive', irons: 'irons', wedges: 'wedges', chip: 'chip', bunker: 'chip', lag: 'putt', short: 'putt' };
   var SHARPEN = { lag: 1.5, short: 1.5, chip: 1.3, wedges: 1.3, bunker: 1.1, drive: 0.6, irons: 0.7 };
   var GROUPS = [['putt', 'Putting', ['lag', 'short']], ['short', 'Short game', ['chip', 'bunker']], ['wedge', 'Wedges', ['wedges']], ['full', 'Full swing', ['drive', 'irons']]];
   var SHARPEN_G = { putt: 1.5, short: 1.3, wedge: 1.3, full: 0.4 };

@@ -68,7 +68,7 @@ test('par 3 tee shot = approach; short game within 30 yd', () => {
     { lie: 'sand', dist: 15, side: 'L', pen: 'none' },
     { lie: 'green', dist: 4, pen: 'none' },
     { lie: 'holed', dist: 0, pen: 'none' }] });
-  assert.deepStrictEqual(a.shots.map(s => s.cat), ['approach', 'bunker', 'putting']); // v157: greenside sand = Bunker
+  assert.deepStrictEqual(a.shots.map(s => s.cat), ['approach', 'short', 'putting']); assert.deepStrictEqual(a.shots.map(s => s.sand), [false, true, false]); // v386: greenside sand = Around the green, marked sand
   assert.strictEqual(a.shots[0].bucket, '160-200 yd');
   assert.strictEqual(a.fairway, null);
   assert.strictEqual(a.gir, false);
@@ -797,10 +797,10 @@ test('v125 stats: SG by first-putt distance and by short-game lie / distance', (
   near(B.putt.f5.sg, sgOf(1, onG) + sgOf(5, onG), '5-10 ft = all putts on holes whose 1st putt was 7 and 9.9 ft');
   near(B.putt.f10.sg, sgOf(3, onG) + sgOf(4, onG), '10-25 ft: 25 (included) and 10 (included)');
   near(B.putt.o25.sg, sgOf(2, onG), 'over 25 ft');
-  assert.deepStrictEqual(['rough', 'fairway'].map(k => B.chipLie[k].n), [2, 1]); // v157: bunker shots are their own area now
+  assert.deepStrictEqual(['rough', 'fairway'].map(k => B.chipLie[k].n), [2, 1]); // bunker shots are not in By lie
   assert.strictEqual(B.bunker.n, 1); near(B.bunker.sg, A[0].shots[1].sg, 'bunker'); assert.deepStrictEqual([B.bunker.tries, B.bunker.saves], [1, 1], 'out of the sand to 4 ft and in = a sand save'); near(B.chipLie.rough.sg, A[1].shots[1].sg + A[5].shots[2].sg, 'rough + deep rough');
-  assert.deepStrictEqual(['c10', 'c20', 'c30'].map(k => B.chipDist[k].n), [1, 1, 2]); // v157: the 15 yd bunker shot is a Bunker shot now
-  near(B.chipDist.c20.sg, A[4].shots[1].sg, '10-20 yd: the recovery shot');
+  assert.deepStrictEqual(['c10', 'c20', 'c30'].map(k => B.chipDist[k].n), [1, 2, 2]); // v386: with the 15 yd bunker shot
+  near(B.chipDist.c20.sg, A[4].shots[1].sg + A[0].shots[1].sg, '10-20 yd: the recovery shot and the bunker shot');
   assert.strictEqual(SG.chipBand(10), 'c10'); assert.strictEqual(SG.chipBand(10.5), 'c20'); assert.strictEqual(SG.chipBand(30), 'c30'); assert.strictEqual(SG.chipBand(30.5), null);
   assert.strictEqual(SG.puttBand(4.9), 'u5'); assert.strictEqual(SG.puttBand(5), 'f5'); assert.strictEqual(SG.puttBand(25), 'f10'); assert.strictEqual(SG.puttBand(25.1), 'o25');
   assert.strictEqual(SG.CHIP_MAX_YD, 30); assert.strictEqual(SG.SHORT_MAX_YD, 30);
@@ -1015,4 +1015,13 @@ test('v231: Long + non-fairway short leftover is past the green; Long + fairway 
 
   // 450 / 40 guard still applies to a through-the-green drive
   assert.strictEqual(SG.analyzeHole(hole(4, [R(320, 'tee'), R(50, 'rough', 'long'), R(8, 'green'), R(2, 'holed')]), 'pga').shots[0].hit, null);
+});
+
+test('v386: strokes gained in four areas like the PGA Tour; the total is unchanged and sand from 30-50 yd stays in the distance bands', () => {
+  const R = (d, l) => ({ dist: d, loc: l, dir: '', pen: false }), r = { holes: [
+    { par: 4, finished: true, rows: [R(400, 'tee'), R(42, 'bunker'), R(12, 'bunker'), R(6, 'green'), R(1, 'holed')] },
+    { par: 4, finished: true, rows: [R(400, 'tee'), R(60, 'bunker'), R(20, 'rough'), R(3, 'holed')] }] };
+  const S = SG.summarize(r, 'pga'), B = SG.statBuckets(S); assert.deepStrictEqual(Object.keys(S.cats), ['tee', 'approach', 'short', 'putting']);
+  near(Object.values(S.cats).reduce((t, c) => t + c.sg, 0), S.sgTotal, 'areas add up to the total'); assert.strictEqual(S.cats.short.n, 3); assert.strictEqual(S.cats.approach.n, 1, 'a 60 yd bunker shot is an approach');
+  near(['c10', 'c20', 'c30'].reduce((t, k) => t + B.chipDist[k].sg, 0), S.cats.short.sg, 'bands add up to ARG'); assert.deepStrictEqual([B.bunker.n, B.bunker.tries, B.bunker.saves], [2, 1, 0]);
 });
