@@ -47,3 +47,8 @@ html.dark body .num.pos, html.dark body .num .pos { color: #6fcf8a; }
 html.dark body .mapview text.ring { fill: #fff !important; stroke: #1d5a24 !important; }
 html.dark body .statspage .stbrk .stbn, html.dark body .rspm .stbrk .stbn, html.dark body .plseason .plyr, html.dark body .plyax .plyr { fill: #b5b2aa; }
 html.dark #toast { background: #3a3936; color: #f3f1ea; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 8px 24px rgba(0, 0, 0, .5); }
+/* v383 (Scott): the gradient maps' distance tags – light tags, dark red words, like in Light (they were dark red on charcoal) */
+html.dark body .mapview svg :is(.hotspot, .island) rect { fill: #fff !important; stroke: #c62832 !important; }
+html.dark body .mapview svg :is(.hotspot, .island) text { fill: #9b1c26 !important; }
+/* v383: approach misses – quiet lines between the rows */
+html.dark body .mapview.lightmap :is(.misstab, .missdirs) :is(td, th) { border-bottom-color: rgba(255, 255, 255, .12); }

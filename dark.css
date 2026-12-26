@@ -3672,15 +3672,32 @@ html.dark .mapview.lightmap #girmap text.farlbl {
   fill: #e7e6e5;
   stroke: #272623;
 }
-html.dark .mapview.lightmap #missmap line[stroke="#8fb486"] {
-  stroke: #8dbb84;
+html.dark .mapview.lightmap .missread {
+  color: #e7e6e5;
 }
-html.dark .mapview.lightmap #missmap .mcount circle[fill="#000"] {
-  fill: #e7e6e5;
-  stroke: #e7e6e5;
+html.dark .mapview.lightmap .missread + .mapsum {
+  color: #cecdc9;
 }
-html.dark .mapview.lightmap #missmap .mcount circle[fill="#fff"] {
-  stroke: #484641;
+html.dark .mapview.lightmap .misskey .dot {
+  border: 1px solid rgba(182, 180, 175, 1);
+}
+html.dark .mapview.lightmap .misskey b {
+  color: #e7e6e5;
+}
+html.dark .mapview.lightmap .missnd {
+  color: #cecdc9;
+}
+html.dark .mapview.lightmap .misstab small {
+  color: #cecdc9;
+}
+html.dark .mapview.lightmap .misstab .mhole {
+  box-shadow: inset 0 0 0 1px rgba(120, 130, 125, 0.45);
+}
+html.dark .mapview.lightmap .missdirs .mbar i {
+  background: #3f9a4a;
+}
+html.dark .mapview.lightmap .missdirs .pct {
+  color: #cecdc9;
 }
 html.dark .mapview.lightmap #puttmap circle.pdot2[stroke="#d0312d"] {
   stroke: #e0313f;
@@ -9197,6 +9214,328 @@ html.dark .tktile .tkratio b.rg1 {
 html.dark .tktile .tkratio b.rg2 {
   color: #f48b7b;
 }
+html.dark body #toursheet .tour.ct .tourpic {
+  background: linear-gradient(#353430, #333e23);
+}
+html.dark .ctcode {
+  background: #2b2a27;
+  border: 1px solid rgba(169, 214, 183, 0.45);
+}
+html.dark .ctcode small {
+  color: #cecdc9;
+}
+html.dark .ctcode em {
+  color: #ffffff;
+  background: #1f6f4a;
+}
+html.dark .ctempty {
+  border: 1.5px dashed #928f87;
+}
+html.dark .ctempty small {
+  color: #cccbc7;
+}
+html.dark .ctrow {
+  border-bottom: 1px solid #8d8a81;
+}
+html.dark .ctrow:last-child {
+  border-bottom: 0;
+}
+html.dark .ctrow > i {
+  color: #ffffff;
+}
+html.dark .ctrow small {
+  color: #cccbc7;
+}
+html.dark .cttags .n {
+  background: #1f2f41;
+  color: #92bbeb;
+}
+html.dark .cttags .r {
+  background: #41231f;
+  color: #f48b7b;
+}
+html.dark .cttags .a {
+  background: #433820;
+  color: #eccd96;
+}
+html.dark .ctsw {
+  color: #9ee4c4;
+}
+html.dark .ctsw b {
+  color: #e9e8e6;
+}
+html.dark .ctro {
+  color: #cccbc7;
+}
+html.dark .ctweb {
+  background: #2d2c29;
+}
+html.dark .ctweb span {
+  background: #3b3935;
+}
+html.dark .ctweb small {
+  color: #cccbc7;
+}
+html.dark body #toursheet .ttlink {
+  color: #9ee4c4;
+}
+html.dark #paypeek .pkcard {
+  background: #6c6962;
+  color: #ffffff;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.3);
+}
+html.dark #paypeek .pkcard p {
+  color: #b8b6b1;
+}
+html.dark #paypeek .pkcard button {
+  border: 0;
+  background: #299e45;
+  color: #ffffff;
+}
+html.dark .startpick .startask {
+  border: 0;
+  background: none;
+  color: #d7d6d3;
+}
+html.dark .startgrid button {
+  border: 0;
+  background: rgba(23, 48, 31, 0.08);
+  color: #e9e8e6;
+}
+html.dark .startgrid button.sel {
+  background: #2f6b3f;
+  color: #ffffff;
+}
+html.dark .startpick p {
+  color: #d4d3d0;
+}
+html.dark.dark .startpick .startask {
+  color: #6fcf8a;
+}
+html.dark.dark .startgrid button {
+  background: rgba(39, 38, 35, 0.12);
+  color: #f3f1ea;
+}
+html.dark.dark .startgrid button.sel {
+  background: #299e45;
+  color: #ffffff;
+}
+html.dark.dark .startpick p {
+  color: #c1c0bb;
+}
+html.dark .puapage .puaavgt {
+  fill: #e5e4e2;
+}
+html.dark .puapage .puaavgt.bad {
+  fill: #c2452f;
+}
+html.dark .puapage .puadot.made {
+  fill: #98ecbc;
+}
+html.dark .puapage .puax {
+  fill: none;
+  stroke: #178a49;
+}
+html.dark .puapage .puax.short {
+  stroke: #c97f10;
+}
+html.dark .puapage .puax.hot {
+  stroke: #c94f3c;
+}
+html.dark.dark .puapage .puaavgt {
+  fill: #3d3823;
+}
+html.dark.dark .puapage .puaavgt.bad {
+  fill: #f48b7b;
+}
+html.dark.dark .puapage .puax {
+  stroke: #4fcf83;
+}
+html.dark.dark .puapage .puax.short {
+  stroke: #f0b04a;
+}
+html.dark.dark .puapage .puax.hot {
+  stroke: #f48b7b;
+}
+html.dark body .stepcard .stkey.stktap {
+  background: #0b5d1e !important;
+}
+html.dark #puttrp {
+  background: #0c140f;
+  color: #f3f1ea;
+}
+html.dark #puttrp button {
+  color: inherit;
+  box-shadow: none;
+}
+html.dark #puttrp .ppr-top span {
+  color: #c2c0bb;
+}
+html.dark #puttrp #pprx {
+  border: 0;
+  background: #6a6760;
+}
+html.dark #puttrp #pprtap {
+  background: none;
+  border: 0;
+}
+html.dark #puttrp .ppr-cap {
+  background: rgba(109, 106, 98, 0.46);
+  border: 1px solid rgba(139, 136, 126, 1);
+}
+html.dark #puttrp .ppr-cap small, html.dark #puttrp .ppr-cap i {
+  color: #eaeae8;
+}
+html.dark #puttrp .ppr-cap.ok b {
+  color: #b9f6cb;
+}
+html.dark #puttrp .ppr-cap.miss b {
+  color: #f48b7b;
+}
+html.dark #puttrp .ppr-sum .ok {
+  color: #8fe3a8 !important;
+}
+html.dark #puttrp .ppr-sum .miss {
+  color: #f48b7b !important;
+}
+html.dark #puttrp .ppr-pause {
+  background: rgba(12, 20, 15, 0.72);
+}
+html.dark #puttrp .ppr-pips button {
+  border: 1px solid transparent;
+  background: #6b6860;
+}
+html.dark #puttrp .ppr-pips small {
+  color: #b6b4ae;
+}
+html.dark #puttrp .ppr-pips .on {
+  border-color: #f3f1ea;
+}
+html.dark #puttrp .ppr-pips .one b {
+  color: #8fe3a8;
+}
+html.dark #puttrp .ppr-pips .three b {
+  color: #f48b7b;
+}
+html.dark #puttrp .ppr-ctl button {
+  border: 0;
+  background: #6a6760;
+}
+html.dark #puttrp .ppr-ctl #pprplay {
+  background: #0b5d1e;
+  color: #ffffff;
+}
+html.dark #puttrp .ppr-end {
+  background: rgba(12, 20, 15, 0.9);
+}
+html.dark #puttrp .ppr-end h3 {
+  color: inherit;
+}
+html.dark #puttrp .ppr-end p {
+  color: #c2c0bb;
+}
+html.dark #puttrp .ppr-sum div {
+  background: #6a6860;
+}
+html.dark #puttrp .ppr-sum small {
+  color: #c2c0bb;
+}
+html.dark .chgtint {
+  fill: #e9e8e6;
+}
+html.dark .chgtint.up {
+  fill: #1f8a4c;
+}
+html.dark .chgtint.down {
+  fill: #b0473f;
+}
+html.dark .chgln {
+  stroke: #c2551b;
+}
+html.dark .chgfl {
+  fill: #c2551b;
+}
+html.dark .chgtx {
+  fill: #a34312;
+}
+html.dark .chglv {
+  stroke: #e9e8e6;
+}
+html.dark .chglv.after.up {
+  stroke: #1f8a4c;
+}
+html.dark .chglv.after.down {
+  stroke: #b0473f;
+}
+html.dark body .chgsay {
+  color: #e1e1de;
+}
+html.dark body .chgsay .chgd.up {
+  color: #99e8ba;
+}
+html.dark body .chgsay .chgd.down {
+  color: #f48b7b;
+}
+html.dark body .chgadd {
+  color: #e9e8e6;
+  background: rgba(39, 38, 35, 0.62);
+  text-shadow: none;
+}
+html.dark .chgrow {
+  border-top: 1px solid rgba(169, 214, 183, 0.45);
+}
+html.dark .chgrow small {
+  color: #d2d1cd;
+}
+html.dark body .chgsheet .chgdel {
+  color: #f48b7b;
+}
+html.dark.dark body .chgsay {
+  color: #e4e4e2;
+}
+html.dark.dark body .chgsay .chgd.up {
+  color: #6fd596;
+}
+html.dark.dark body .chgsay .chgd.down {
+  color: #f48b7b;
+}
+html.dark.dark body .chgadd {
+  color: #f1f1f0;
+  background: rgba(39, 38, 35, 0.12);
+}
+html.dark.dark .chgln {
+  stroke: #f0935f;
+}
+html.dark.dark .chgfl {
+  fill: #f0935f;
+}
+html.dark.dark .chgtx {
+  fill: #f5a97e;
+}
+html.dark.dark .chglv {
+  stroke: #31302c;
+}
+html.dark.dark .chglv.after.up {
+  stroke: #6fd596;
+}
+html.dark.dark .chglv.after.down {
+  stroke: #f0948b;
+}
+html.dark.dark .chgtint {
+  fill: #272623;
+}
+html.dark.dark .chgtint.up {
+  fill: #4fc47f;
+}
+html.dark.dark .chgtint.down {
+  fill: #f0948b;
+}
+html.dark.dark .chgrow {
+  border-color: rgba(139, 136, 126, 0.49);
+}
+html.dark.dark .chgrow small {
+  color: #bebcb7;
+}
 html.dark { background-color: #262624; } /* the page behind everything: warm charcoal */
 
 /* dark-extra.css – hand-tuned */
@@ -9249,3 +9588,8 @@ html.dark body .num.pos, html.dark body .num .pos { color: #6fcf8a; }
 html.dark body .mapview text.ring { fill: #fff !important; stroke: #1d5a24 !important; }
 html.dark body .statspage .stbrk .stbn, html.dark body .rspm .stbrk .stbn, html.dark body .plseason .plyr, html.dark body .plyax .plyr { fill: #b5b2aa; }
 html.dark #toast { background: #3a3936; color: #f3f1ea; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22), 0 8px 24px rgba(0, 0, 0, .5); }
+/* v383 (Scott): the gradient maps' distance tags – light tags, dark red words, like in Light (they were dark red on charcoal) */
+html.dark body .mapview svg :is(.hotspot, .island) rect { fill: #fff !important; stroke: #c62832 !important; }
+html.dark body .mapview svg :is(.hotspot, .island) text { fill: #9b1c26 !important; }
+/* v383: approach misses – quiet lines between the rows */
+html.dark body .mapview.lightmap :is(.misstab, .missdirs) :is(td, th) { border-bottom-color: rgba(255, 255, 255, .12); }

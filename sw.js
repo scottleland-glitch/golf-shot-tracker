@@ -269,7 +269,8 @@
 // v380: putt replay – drops run downhill instead of arrows; realistic break that comes late; straight putts stay straight; the close-up uses the second putt's slope
 // v381: the version shown on Home and in Settings is right again (it had stayed at v372)
 // v382: ⚑ Mark a change in your game (changes.js) – a flag with before and after on Trends, Stats and the short game test trends
-const CACHE = 'golf-sg-v382';
+// v383: Approach misses map – readable in Dark, balls numbered by hole and coloured by lie, the side with the most misses lit up, a list of each miss
+const CACHE = 'golf-sg-v383';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './changes.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putt-replay.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

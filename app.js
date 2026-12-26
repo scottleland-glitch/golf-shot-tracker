@@ -5795,29 +5795,64 @@
   function f1(v) { return Math.round(v * 10) / 10; }
   var LIE_COL = { rough: '#1f5e1f', deep: '#0e3b0e', fairway: '#5fbf3f', sand: '#d9b44a', hazard: '#d0213a', ob: '#ffffff', recovery: '#7a4a1f', tee: '#888' };
   var LIE_NAME = { rough: 'Rough', deep: 'Deep rough', fairway: 'Fairway', sand: 'Bunker', hazard: 'Hazard', ob: 'OB', recovery: 'Trees' };
+  // v383 (Scott): approach misses – one picture, the same in Light and Dark (class nodark: theme.js leaves its colours alone).
+  // Ball colours for this map only: each reads on the dark rough and in the key under it. [fill, number on it]
+  var MISS_COL = { rough: ['#3f9a4a', '#fff'], deep: ['#1f6b34', '#fff'], fairway: ['#b9ec8f', '#17301c'], sand: ['#f2d58b', '#3a2a08'], hazard: ['#4a9af0', '#fff'], ob: ['#ffffff', '#17301c'], recovery: ['#a8703c', '#fff'], tee: ['#c9c9c9', '#17301c'] };
+  function missYd(m) { var d = Number(m.dist) || 0; return m.unit === 'ft' ? d / 3 : d; }
   function missSVG(list) {
-    var C = 180, CY = 200, c = countDirs(list), out = '<svg id="missmap" viewBox="0 0 360 400" role="img" aria-label="Approach misses around the green">' +
-      '<rect width="360" height="400" fill="#cfe8c4"/>';
-    SG.DIR8.forEach(function (d) { var q = pt(C, CY, 260, SG.DIR_ANGLE[d] + 22.5);
-      out += '<line x1="' + C + '" y1="' + CY + '" x2="' + f1(q[0]) + '" y2="' + f1(q[1]) + '" stroke="#8fb486" stroke-width="2" stroke-dasharray="6 5"/>'; });
-    out += '<ellipse cx="180" cy="200" rx="64" ry="78" fill="#3da33d" stroke="#145214" stroke-width="4"/>' +
-      '<line x1="180" y1="200" x2="180" y2="168" stroke="#000" stroke-width="3"/><path d="M180 168 l22 7 l-22 7z" fill="#d0213a"/><circle cx="180" cy="200" r="5" fill="#000"/>';
-    var byDir = {}; list.forEach(function (m) { if (m.dir) (byDir[m.dir] = byDir[m.dir] || []).push(m); });
-    SG.DIR8.forEach(function (d) {
-      var a = SG.DIR_ANGLE[d], ms = byDir[d] || [], diag = d.length > 5;
-      ms.forEach(function (m, i) {
-        var ring = i % 3, col = Math.floor(i / 3) % 7, off = (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 6;
-        var p = pt(C, CY, (diag ? 96 : 92) + ring * 14, a + off);
-        out += '<circle class="mdot" data-hd="' + (m.dist || 0) + '" data-hu="' + (m.unit || 'yd') + '" cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="6" fill="' + (LIE_COL[m.lie] || '#888') + '" stroke="#000" stroke-width="2"/>';
-      });
-      var b = pt(C, CY, diag ? 172 : 150, a);
-      out += '<g class="mcount" data-dir="' + d + '"><circle cx="' + f1(b[0]) + '" cy="' + f1(b[1]) + '" r="15" fill="' + (c[d] ? '#000' : '#fff') + '" stroke="#000" stroke-width="2"/>' +
-        '<text x="' + f1(b[0]) + '" y="' + f1(b[1] + 6) + '" text-anchor="middle" font-size="17" font-weight="900" fill="' + (c[d] ? '#fff' : '#000') + '">' + c[d] + '</text></g>';
+    var C = 180, CY = 190, W = 360, H = 380, RX = 60, RY = 60, c = countDirs(list), n = list.filter(function (m) { return m.dir; }).length, top = 0;
+    SG.DIR8.forEach(function (d) { top = Math.max(top, c[d]); });
+    var out = '<svg id="missmap" class="nodark" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Approach misses around the green"><rect width="' + W + '" height="' + H + '" fill="#1f3d27"/>';
+    // the slice a miss went to is lit up: the more misses, the brighter
+    SG.DIR8.forEach(function (d) { var a = SG.DIR_ANGLE[d], p = pt(C, CY, 300, a - 22.5), q = pt(C, CY, 300, a + 22.5);
+      out += '<path class="mslice" data-dir="' + d + '" d="M' + C + ' ' + CY + ' L' + f1(p[0]) + ' ' + f1(p[1]) + ' A300 300 0 0 0 ' + f1(q[0]) + ' ' + f1(q[1]) + 'z" fill="#7fd18a" fill-opacity="' + (c[d] ? (0.1 + 0.24 * c[d] / top).toFixed(2) : 0) + '" stroke="#1a3421" stroke-width="2"/>'; });
+    out += '<ellipse cx="' + C + '" cy="' + CY + '" rx="' + (RX + 7) + '" ry="' + (RY + 7) + '" fill="#3f8a4b"/><ellipse class="mgreen" cx="' + C + '" cy="' + CY + '" rx="' + RX + '" ry="' + RY + '" fill="#69bf70"/>' +
+      '<ellipse cx="' + (C + 1) + '" cy="' + (CY + 14) + '" rx="5" ry="2.5" fill="#1b3a22"/><path d="M' + C + ' ' + (CY + 14) + ' V' + (CY - 22) + '" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M' + (C + 1) + ' ' + (CY - 22) + ' l20 7 l-20 7z" fill="#e5484d"/>';
+    // each ball: its slice, further out = further from the pin (5 to 35 yd). Few enough balls carry their hole number; they move apart rather than overlap.
+    var num = n <= 18 && list.every(function (m) { return !m.round || m.round === list[0].round; }), r = num ? 10 : n > 60 ? 4.5 : 6, put = [];
+    list.filter(function (m) { return m.dir; }).sort(function (a, b) { return missYd(a) - missYd(b); }).forEach(function (m) {
+      var a = SG.DIR_ANGLE[m.dir], R0 = 67 + r + 3, R1 = 126, want = R0 + Math.max(0, Math.min(1, (missYd(m) - 5) / 30)) * (R1 - R0), best = null;
+      for (var k = 0; k <= 12; k++) { [1, -1].forEach(function (s) { for (var t = 0; t <= 5; t++) { [1, -1].forEach(function (u) {
+        var rr = Math.max(R0, Math.min(R1, want + s * k * 4)), lim = 22.5 - Math.asin((r + 2) / rr) * 180 / Math.PI, p = pt(C, CY, rr, a + u * Math.min(t * 4, lim));
+        var gap = put.reduce(function (g, q) { return Math.min(g, Math.hypot(q[0] - p[0], q[1] - p[1])); }, 999), cost = Math.max(0, 2 * r + 2 - gap) * 20 + Math.abs(rr - want) + t;
+        if (!best || cost < best[2]) best = [p[0], p[1], cost]; }); } }); }
+      put.push(best); var col = MISS_COL[m.lie] || MISS_COL.tee, x = f1(best[0]), y = f1(best[1]);
+      out += '<g class="mdot" data-hd="' + (m.dist || 0) + '" data-hu="' + (m.unit || 'yd') + '" data-hole="' + m.hole + '" data-lie="' + (m.lie || '') + '"><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + col[0] + '" stroke="#fff" stroke-width="' + (num ? 1.5 : 1) + '"/>' +
+        (num ? '<text x="' + x + '" y="' + f1(best[1] + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + col[1] + '">' + m.hole + '</text>' : '') + '</g>';
     });
-    out += '<text x="180" y="17" text-anchor="middle" font-size="15" font-weight="800">LONG ↑ (past the green)</text>' +
-      '<text x="180" y="393" text-anchor="middle" font-size="15" font-weight="800">SHORT ↓ (toward you)</text>' +
-      '<text x="8" y="176" font-size="15" font-weight="800">◀ L</text><text x="352" y="176" text-anchor="end" font-size="15" font-weight="800">R ▶</text>';
+    // the count sits at the edge of its slice with the name under it; a side with no misses stays quiet
+    SG.DIR8.forEach(function (d) {
+      var x = { left: 26, longleft: 38, shortleft: 38, right: 334, longright: 322, shortright: 322 }[d] || C, y = /^long/.test(d) ? (d === 'long' ? 30 : 48) : /^short/.test(d) ? (d === 'short' ? 354 : 338) : CY + 2, on = c[d] > 0;
+      out += '<g class="mcount' + (on ? ' on' : '') + '" data-dir="' + d + '"><text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + (on ? 24 : 15) + '" font-weight="600" fill="#fff" fill-opacity="' + (on ? 1 : 0.6) + '">' + c[d] + '</text></g>' +
+        '<text class="mname" x="' + x + '" y="' + (y + 14) + '" text-anchor="middle" font-size="11.5" font-weight="500" fill="#fff" fill-opacity="' + (on ? 0.95 : 0.65) + '">' + SG.DIR_NAME[d] + '</text>';
+    });
     return out + '</svg>';
+  }
+  // the one-line read: a side (or depth) with more than half of 4+ misses; both when both lean
+  function missRead(list) {
+    var L = list.filter(function (m) { return m.dir; }), n = L.length; if (n < 4) return '';
+    var of = ' of ' + n + (n < list.length ? ' with a direction' : ''), k = function (rx) { return L.filter(function (m) { return rx.test(m.dir); }).length; };
+    var pick = function (a, b) { return a[1] === b[1] ? null : a[1] > b[1] ? a : b; }, dep = pick(['short', k(/^short/)], ['long', k(/^long/)]), side = pick(['left', k(/left$/)], ['right', k(/right$/)]);
+    var hit = [dep, side].filter(function (x) { return x && x[1] / n > 0.5; }).sort(function (a, b) { return b[1] - a[1]; });
+    if (!hit.length) return 'No clear pattern';
+    return hit.length === 2 && hit[0][1] === hit[1][1] ? 'Mostly ' + dep[0] + ' and ' + side[0] + ' – ' + hit[0][1] + of + ' each' : 'Mostly ' + hit[0][0] + ' – ' + hit[0][1] + of;
+  }
+  function missKey(list) {
+    return '<div class="legend misskey" id="misskey">' + ['rough', 'deep', 'fairway', 'sand', 'hazard', 'ob', 'recovery'].map(function (l) {
+      var k = list.filter(function (m) { return m.lie === l; }).length;
+      return k ? '<span data-lie="' + l + '"><i class="dot nodark" style="background:' + MISS_COL[l][0] + '"></i>' + LIE_NAME[l] + ' <b>' + k + '</b></span>' : ''; }).join('') + '</div>';
+  }
+  // this round: every miss on one line; all rounds: the directions, most misses first
+  function missList(list, all) {
+    if (!list.length) return '';
+    if (!all) return '<table class="dirtab misstab" id="misstab"><tr><th>Hole</th><th>From</th><th>Missed</th><th class="num">Left to pin</th></tr>' + list.map(function (m) {
+      var col = MISS_COL[m.lie] || MISS_COL.tee;
+      return '<tr data-hole="' + m.hole + '" data-dir="' + (m.dir || '') + '"><td><b class="mhole nodark" style="background:' + col[0] + ';color:' + col[1] + '">' + m.hole + '</b></td><td>' + (m.from ? Math.round(m.from) + ' yd' : '–') + '</td><td>' +
+        (m.dir ? ARROW[m.dir] + ' ' + SG.DIR_NAME[m.dir] : 'No direction') + ' <small>' + (LIE_NAME[m.lie] || '') + '</small></td><td class="num">' + (m.dist ? Math.round(m.dist) + ' ' + (m.unit || 'yd') : '–') + '</td></tr>'; }).join('') + '</table>';
+    var c = countDirs(list), D = SG.DIR8.filter(function (d) { return c[d]; }).sort(function (a, b) { return c[b] - c[a] || DIR_ORDER.indexOf(a) - DIR_ORDER.indexOf(b); }), top = D.length ? c[D[0]] : 1;
+    return '<table class="dirtab missdirs" id="dirtab">' + D.map(function (d) {
+      return '<tr data-dir="' + d + '"><td>' + ARROW[d] + ' ' + SG.DIR_NAME[d] + '</td><td class="mbar"><i style="width:' + Math.round(100 * c[d] / top) + '%"></i></td><td class="num">' + c[d] + '</td><td class="num pct">' + Math.round(100 * c[d] / list.length) + '%</td></tr>'; }).join('') +
+      (c[''] ? '<tr data-dir=""><td colspan="2">No direction entered (not on the map)</td><td class="num">' + c[''] + '</td><td class="num pct">' + Math.round(100 * c[''] / list.length) + '%</td></tr>' : '') + '</table>';
   }
   function girSVG(list) {
     var C = 180, CY = 200, K = 5, out = '<svg id="girmap" viewBox="0 0 360 400" role="img" aria-label="Green-in-regulation landings around the hole">' +
@@ -5956,13 +5991,13 @@
         'Holing out, or chipping in from 30 yd or closer right after, counts as hitting it (★). Bottom of the picture = short (toward you).</p>' +
         dirTable(list.filter(function (m) { return !m.holed; })).replace('(not plotted)', '(drawn as ?)').replace('</table>', (holed ? '<tr data-dir="holed"><td>★ Holed out</td><td class="num">' + holed + '</td></tr>' : '') + '</table>');
     } else {
-      out += '<p class="mapsum" id="mapsum"><b>' + list.length + '</b> approach' + (list.length === 1 ? '' : 'es') + ' missed the green' + (all ? ' in ' + D.rounds + ' round' + (D.rounds === 1 ? '' : 's') : ' this round') + '</p>' +
-        missSVG(list) + '<div class="legend">' + ['rough', 'fairway', 'sand', 'hazard', 'ob', 'recovery'].map(function (l) {
-          return '<span><i class="dot" style="background:' + LIE_COL[l] + '"></i>' + LIE_NAME[l] + '</span>'; }).join('') +
-        '<span><i class="dot num">3</i>Misses in that direction</span></div>' +
-        '<p class="help muted"><b>Approach miss</b> = a hole that was not a GIR. One per hole: the regulation shot (stroke par − 2: par 3 = tee shot, par 4 = 2nd shot, par 5 = 3rd shot), drawn where it finished. ' +
-        'A par-4 tee shot or a par-5 2nd shot short of the green is never a miss. Penalty strokes count: if stroke par − 2 was a penalty stroke, the ball struck before it is used. GIR + misses = holes. ' +
-        'Direction = where it missed the green (the Dir you entered on the next row). Only finished holes count. Bottom = short (toward you).</p>' + dirTable(list);
+      var read = missRead(list), nd = list.filter(function (m) { return !m.dir; }).length;
+      out += (read ? '<p class="missread" id="missread">' + read + '</p>' : '') +
+        '<p class="mapsum" id="mapsum"><b>' + list.length + '</b> approach' + (list.length === 1 ? '' : 'es') + ' missed the green' + (all ? ' in ' + D.rounds + ' round' + (D.rounds === 1 ? '' : 's') : ' this round') + ' ' + tipBtn('missmap', 'i', 'How this map works') + '</p>' +
+        tipText('missmap', '<b>The map:</b> each ball sits on the side where it missed the green. Further out = further from the pin. Its colour is where it finished' + (all ? '' : ', its number is the hole') + '. The bottom is short (toward you).<br>' +
+          '<b>Approach miss</b> = a hole that was not a GIR, one per hole: the regulation shot (par 3 = tee shot, par 4 = 2nd shot, par 5 = 3rd shot). A par-4 tee shot or a par-5 2nd shot short of the green is never a miss. ' +
+          'Penalty strokes count: if that stroke was a penalty, the ball struck before it is used. Only finished holes count, so GIR + misses = holes.') +
+        missSVG(list) + missKey(list) + (nd && !all ? '<p class="missnd">' + nd + ' with no direction entered – in the list, not on the map</p>' : '') + missList(list, all);
     }
     return out + '<button class="big" data-act="mapclose">Close</button></div>';
   }
@@ -6083,6 +6118,7 @@
     if (kind === 'prox') return [PX.cx, PX.cy];
     if (kind === 'putt') return [PG2.cx, PG2.cy];
     if (kind === 'fw') return [180, 532];
+    if (kind === 'miss') return [180, 190];
     if (kind === 'pin') { var f = svg.querySelector('#pinflag'); if (f) return [+f.getAttribute('cx'), +f.getAttribute('cy')]; }
     return [180, 200];
   }

@@ -267,7 +267,7 @@ let passed = 0; const ok = (m) => { passed++; console.log('  ✓', m); };
   assert.match(await page.textContent('#mapsum'), /2 approaches missed the green this round/);
   assert.strictEqual(await page.textContent('#missmap .mcount[data-dir="left"] text'), '2');
   assert.strictEqual(await page.locator('#missmap .mdot').count(), 2);
-  assert.strictEqual(await page.textContent('#dirtab tr[data-dir="left"] td.num'), '2'); ok('this round: 2 misses, plotted left of the green, counts table Left 2');
+  assert.strictEqual(await page.locator('#misstab tr[data-dir="left"]').count(), 2); ok('this round: 2 misses, plotted left of the green, both in the list');
   await act('mapscope', 'all');
   const exp = await page.evaluate(() => window.__golf.rounds().reduce((n, r) => n + SG.summarize(r).apprMiss.length, 0));
   const inv = await page.evaluate(() => window.__golf.rounds().map(r => { const S = SG.summarize(r); return [S.gir, S.apprMiss.length, S.holesDone, S.girMap.length]; }));
