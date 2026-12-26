@@ -45,8 +45,8 @@ const ok = m => console.log('✓ ' + m);
     await shot('gir-gradient', 0); await P.click('[data-act="mapscope"][data-v="round"]'); await close();
     // approach misses
     await open('miss', 'miss'); await chrome('miss');
-    const m = await P.evaluate(() => { const s = document.getElementById('missmap'); return { n: [...s.querySelectorAll('.mcount text')].reduce((a, t) => a + +t.textContent, 0), dots: s.querySelectorAll('.mdot').length, cw: getComputedStyle(s.querySelector('.mcount text')).fontWeight, cf: getComputedStyle(s.querySelector('.mcount circle[fill="#000"]')).fill, sector: getComputedStyle(s.querySelector('line[stroke="#8fb486"]')).strokeWidth }; });
-    assert.deepStrictEqual(m, { n: 6, dots: 6, cw: '600', cf: 'rgb(27, 39, 51)', sector: '1px' }, JSON.stringify(m)); ok('Approach misses: 6 misses, counts 12.5px/600 in slate bubbles, thin sector lines');
+    const m = await P.evaluate(() => { const s = document.getElementById('missmap'); return { n: [...s.querySelectorAll('.mcount text')].reduce((a, t) => a + +t.textContent, 0), dots: s.querySelectorAll('.mdot').length, holes: [...s.querySelectorAll('.mdot text')].map(x => x.textContent).sort().join(), rows: [...document.querySelectorAll('#misstab tr[data-hole]')].map(x => x.dataset.hole).sort().join() }; });
+    assert.strictEqual(m.n, 6); assert.strictEqual(m.dots, 6); assert.strictEqual(m.holes, m.rows); ok('Approach misses (v383): 6 misses, 6 balls numbered by hole, the same 6 holes in the list');
     await shot('miss', 560); await close();
     // tee shots
     await open('fw', 'fw'); await chrome('fw');

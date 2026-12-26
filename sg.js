@@ -991,7 +991,7 @@
     LONG_PAST_MAX_YD: LONG_PAST_MAX_YD,
     // v372 (Scott): a round can start on any hole (shotgun, or off 10) – r.start = that hole (0 = hole 1). Play goes start … 18, 1 … the hole before.
     startOf: startOf, holeAfter: function (r, i) { var N = r.holes.length, s = startOf(r); return (i - s + N) % N >= N - 1 ? -1 : (i + 1) % N; }, holeBefore: function (r, i) { var N = r.holes.length; return i === startOf(r) ? -1 : (i - 1 + N) % N; },
-    holePos: function (r, i) { var N = r.holes.length; return (i - startOf(r) + N) % N; }, firstOpen: function (r) { var N = r.holes.length, s = startOf(r); for (var j = 0; j < N; j++) { var i = (s + j) % N; if (!analyzeHole(r.holes[i]).done) return i; } return (s + N - 1) % N; }, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v382' };
+    holePos: function (r, i) { var N = r.holes.length; return (i - startOf(r) + N) % N; }, firstOpen: function (r) { var N = r.holes.length, s = startOf(r); for (var j = 0; j < N; j++) { var i = (s + j) % N; if (!analyzeHole(r.holes[i]).done) return i; } return (s + N - 1) % N; }, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v383' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SG = api;
 })(this);
