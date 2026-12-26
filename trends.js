@@ -84,7 +84,7 @@
     opts = opts || {}; var now = opts.now == null ? Date.now() : +opts.now;
     // v272 (Scott): tournament days count as practice at your average from the two weeks before (MYGAME.tourPractice), so a tournament
     // week doesn't read as no practice. Other round days hold the practice line flat.
-    var tourL = opts.roundsOnly || !MYGAME.tourPractice ? [] : MYGAME.tourPractice(rounds, SG, opts.bl, logs); logs = (logs || []).concat(tourL);
+    var tourL = opts.roundsOnly || !MYGAME.tourPractice ? [] : MYGAME.tourPractice(rounds, SG, opts.bl, logs).filter(function (e) { return e.play === 'tournament'; }); /* v387: other round days hold the line flat here */ logs = (logs || []).concat(tourL);
     var W = weekSeries(rounds, logs, SG, MYGAME, Object.assign({}, opts, { now: now })), from = W[0].start, golfDays = {}, tourDays = {};
     W.forEach(function (w) { w.list.forEach(function (R) { if (isNaN(R.t)) return; if (R.tour && tourL.length) tourDays[isoDay(R.t)] = 1; else golfDays[isoDay(R.t)] = 1; }); });
     var pd = function (keep) { var P = dailyPractice(opts.roundsOnly ? [] : logs, golfDays, keep, from, now, tourDays);

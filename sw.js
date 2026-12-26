@@ -273,7 +273,8 @@
 // v384: round report – five pages (off the tee and approach apart), no counts in the corners of the maps, each putt range's own target in words
 // v385: round report – the Around the green and Putting titles on their own lines
 // v386: strokes gained in four areas like the PGA Tour – greenside bunker shots are Around the green; bunker play shows as sand saves and proximity (My Game's spider keeps Bunker)
-const CACHE = 'golf-sg-v386';
+// v387: playing is practice – every finished round (not only tournaments) fills practice at your 2-week daily average, on Your week ahead too
+const CACHE = 'golf-sg-v387';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './changes.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putt-replay.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/icon-512-maskable.png'];

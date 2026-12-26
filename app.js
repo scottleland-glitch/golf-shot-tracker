@@ -25,8 +25,8 @@
   function practice() { if (typeof CO !== 'undefined' && CO && CO.ctx) return MYGAME.validPractice(CO.ctx.practice || []); try { return MYGAME.validPractice(JSON.parse(localStorage.getItem(PRK) || '[]')); } catch (e) { return []; } }
   function savePractice(list) { if (typeof roGuard === 'function' && roGuard()) return; localStorage.setItem(PRK, JSON.stringify(list)); try { if (window.STROKEWISE_WATCH) window.STROKEWISE_WATCH.changed(); } catch (e) {} /* v281: the watch's drill levels */ backupDirty(3000); }
   // v269 (Scott): tournament rounds as practice (2.5 h each, split by the round's shots) – built from the rounds, never saved
-  function tourPracOf(who) { return MYGAME.tourPractice ? MYGAME.tourPractice(finishedRoundsOf(who), SG, null, practiceOf(who)) : []; } // v272: your 2-week average on tournament days
-  function tourDaysOf(who) { var o = {}; finishedRoundsOf(who).forEach(function (r) { if (MYGAME.playOf(r) === 'tournament') o[pgIso(Date.parse(r.date))] = 1; }); return o; }
+  function tourPracOf(who) { return MYGAME.tourPractice ? MYGAME.tourPractice(finishedRoundsOf(who), SG, null, practiceOf(who)) : []; } // v272: your 2-week average on tournament days; v387: on every round day
+  function tourDaysOf(who) { var o = {}; finishedRoundsOf(who).forEach(function (r) { var k = pgIso(Date.parse(r.date)); if (MYGAME.playOf(r) === 'tournament') o[k] = 'Tournament day'; else if (!o[k]) o[k] = 'Round day'; }); return o; }
   // v382: game changes (changes.js) – saved on the phone per player
   function changesAll() { if (typeof CO !== 'undefined' && CO && CO.ctx) return CHANGES.valid(CO.ctx.profile && CO.ctx.profile.changes || []); try { return CHANGES.valid(JSON.parse(localStorage.getItem(CHANGES.KEY) || '[]')); } catch (e) { return []; } }
   function saveChanges(L) { if (typeof roGuard === 'function' && roGuard()) return; localStorage.setItem(CHANGES.KEY, JSON.stringify(CHANGES.valid(L))); backupDirty(3000); }
@@ -2908,7 +2908,7 @@
       d.g.forEach(function (m, gi) { if (!m) return; var a = y(acc), b2 = y(acc + m); o += '<rect x="' + x.toFixed(1) + '" y="' + b2.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(1, a - b2).toFixed(1) + '" class="pg' + gi + '"/>'; acc += m; });
       if (d.tot) o += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y(d.tot) - 4).toFixed(1) + '" class="wkdtot" text-anchor="middle">' + hmS(d.tot) + '</text>';
       o += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (VH - 6) + '" class="wkax' + (d.t === today.getTime() ? ' now' : '') + '" text-anchor="middle">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i] + '</text>';
-      if (TD && TD[pgIso(d.t)]) o += '<circle cx="' + (x + w / 2).toFixed(1) + '" cy="' + (Y1 + 4.5) + '" r="2.8" class="wktdot"><title>Tournament day</title></circle>';
+      if (TD && TD[pgIso(d.t)]) o += '<circle cx="' + (x + w / 2).toFixed(1) + '" cy="' + (Y1 + 4.5) + '" r="2.8" class="wktdot"><title>' + TD[pgIso(d.t)] + '</title></circle>';
       if (d.tot > d.tr) o += '<rect class="wkhit" x="' + (X0 + i * bw).toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + VH + '" data-act="wkday" data-v="' + d.t + '" role="button" aria-label="' + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i] + ': ' + hmS(d.tot) + ' – see the practice"><title>See ' + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i] + '</title></rect>'; }); // v216: tap a day for its recap
     return o + '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + Y1 + '" y2="' + Y1 + '" class="wkbase"/></svg>';
   }
@@ -3031,13 +3031,13 @@
       var tw = nr ? 100 : r.target / mx * 100, sc = nr ? 100 / mx : r.target ? 100 / r.target : 0, fw = Math.min(100, r.done * sc), tf = 0; // v272: tournament days fill like practice
       p1 += '<div class="wkrow' + (got ? ' got' : '') + '" data-k="' + r.k + '"><span class="wkname">' + esc(r.name) + '</span><span class="wkcell"><span class="wkbar" style="width:' + tw.toFixed(1) + '%"><i class="wkfill" style="width:' + fw.toFixed(1) + '%"></i>' + (tf > 0.05 ? '<i class="wkfill wktf" style="left:' + fw.toFixed(1) + '%;width:' + tf.toFixed(1) + '%"></i>' : '') + '</span></span>' +
         '<span class="wkval">' + (got ? '✓ ' : '') + (nr ? (r.done ? hmS(r.done) : '–') : hmS(r.done) + '<small> of ' + hmS(r.target) + '</small>') + '</span></div>'; });
-    p1 += '</div>' + (W.tour ? '<p class="plintro wknote wktournote" id="wktour">Includes ' + esc(hmS(W.tour)) + ' for tournament days – your average from the two weeks before.</p>' : '') + (nr ? '' : '<p class="plintro wknote" id="wkbal">' + esc(balanceLine(P)) + '</p>') + '</div>';
+    p1 += '</div>' + (W.tour ? '<p class="plintro wknote wktournote" id="wktour">Includes ' + esc(hmS(W.tour)) + ' for rounds played – your daily average from the two weeks before.</p>' : '') + (nr ? '' : '<p class="plintro wknote" id="wkbal">' + esc(balanceLine(P)) + '</p>') + '</div>';
     var p2 = '<div class="wkpage" data-p="1"><p class="wkpt">Each day, by group</p>' + weekDaysSVG(L, W, !!view.wkFull, tourDaysOf(who)) + legend + '</div>';
     var R3 = pgRange(L, view.wkSpan || 0); // v236: the chart fits the practice logged so far (up to 90 days); v238: fading average
     // v237: Fit (default) / 30 / 60 / 90 days
     var spans = '<div class="prchips wkspans" role="group" aria-label="How far back">' + [[0, 'Fit'], [30, '30d'], [60, '60d'], [90, '90d']].map(function (q) { var on = (view.wkSpan || 0) === q[0];
       return '<button class="prchip' + (on ? ' on' : '') + '" data-act="wkspan" data-v="' + q[0] + '" aria-pressed="' + on + '"' + (q[0] ? ' aria-label="Last ' + q[0] + ' days"' : ' aria-label="Fit to your practice"') + '>' + q[1] + '</button>'; }).join('') + '</div>';
-    var p3 = '<div class="wkpage" data-p="2"><p class="wkpt">' + esc(R3.label) + ' · fading average</p>' + spans + monthsSVG(L, who, P, !!view.wkFull, nr, W.target, R3) + legend + '<p class="plintro wknote">Recent days count more · <span class="tdkey"></span> tournament day (fills at your average from the two weeks before) · <span class="leskey"></span> lesson' + (nr ? '' : ' · dashed = weekly target') + '</p></div>';
+    var p3 = '<div class="wkpage" data-p="2"><p class="wkpt">' + esc(R3.label) + ' · fading average</p>' + spans + monthsSVG(L.filter(function (e) { return e.kind !== 'tour' || e.play === 'tournament'; }), who, P, !!view.wkFull, nr, W.target, R3) + legend + '<p class="plintro wknote">Recent days count more · <span class="tdkey"></span> tournament day (fills at your average from the two weeks before) · <span class="leskey"></span> lesson' + (nr ? '' : ' · dashed = weekly target') + '</p></div>';
     var full = !!view.wkFull; // v207 (Scott): tap the card → full screen; swipe down, ✕ or Back to close; left / right still swipe
     return '<div class="card frost weekcard' + (full ? ' isfull' : '') + '" id="weekcard"' + (full ? ' role="dialog" aria-modal="true" aria-label="This week, full screen"' : ' data-act="wkfull" role="button" tabindex="0" aria-label="This week – tap for full screen"') + '>' +
       (full ? '<div class="wkgrab" aria-hidden="true"></div><button class="wkx" data-act="wkclose" id="wkclose" aria-label="Close">✕</button>' : '') + '<div class="planhead">' + nav + '<small id="wktot">' + hmS(W.done) + (nr ? ' logged' : ' of ' + hmS(W.target)) + '</small></div>' +
@@ -3173,7 +3173,7 @@
     var wk = WA.mondayOf(Date.now()), A = WA.ahead({ rounds: finishedRoundsOf(who), logs: practiceOf(who), SG: SG, MYGAME: MYGAME, PLAN: PLAN, bl: myBench(who), now: Date.now(), cur: P.weekMin, last: planAt(who, wk - 7 * 864e5).weekMin });
     var d0 = new Date(wk), d1 = new Date(wk + 6 * 864e5), md = function (d) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
     var mx = Math.max.apply(null, A.rows.map(function (r) { return r.target; }).concat([10])), did = {};
-    PLAN.week(P, practiceOf(who), Date.now(), 0).rows.forEach(function (r) { did[r.k] = r.done; }); // v240: this week so far, filling each target bar
+    var WK = PLAN.week(P, practiceOf(who).concat(tourPracOf(who)), Date.now(), 0); WK.rows.forEach(function (r) { did[r.k] = r.done; }); // v240: this week so far, filling each target bar (v387: rounds count too)
     var review = !!(st.review || (typeof CO !== 'undefined' && CO && CO.view));
     var o = '<div class="card frost wacard" id="wacard" role="region" aria-label="Your week ahead">' + (review ? '' : '<button class="wax" data-act="waclose" id="waclose" aria-label="Close">✕</button>') +
       '<span class="waeye">' + (st.upd ? 'Updated after ' + esc(st.day) + '\'s round' : 'Your week ahead · ' + esc(md(d0)) + '–' + esc(d1.getMonth() === d0.getMonth() ? String(d1.getDate()) : md(d1))) + '</span><h2 id="wahead">' + esc(A.head) + '</h2>';
@@ -3185,7 +3185,7 @@
       // v240 (Scott): the bar is the target (its length), filling with what's done this week – no black marks; times as 1h 55m
       o += '<div class="warow' + (got ? ' got' : '') + '" data-k="' + r.k + '"><span class="wan">' + esc(r.name) + '</span><span class="wacol"><span class="wabar" style="width:' + (r.target / mx * 100).toFixed(1) + '%"><i class="wafill" style="width:' + Math.min(100, done / r.target * 100).toFixed(1) + '%"></i></span>' +
         '<small class="wav">' + (got ? '✓ ' : '') + hmS(done) + ' of ' + hmS(r.target) + '</small></span>' + tag + '</div>'; });
-    o += '</div><p class="wawhy" id="wawhy">' + esc(A.why) + '</p>' + (review ? '' : '<button class="primary wago" data-act="wago" id="wago">▶ Start this week</button>') + '</div>';
+    o += '</div>' + (WK.tour ? '<p class="plintro wknote" id="watour">Includes ' + esc(hmS(WK.tour)) + ' for rounds played – your daily average from the two weeks before.</p>' : '') + '<p class="wawhy" id="wawhy">' + esc(A.why) + '</p>' + (review ? '' : '<button class="primary wago" data-act="wago" id="wago">▶ Start this week</button>') + '</div>';
     return o;
   }
   function gapCardHTML(who) {
@@ -3473,13 +3473,13 @@
       svg = svg.replace(/(<text class="plv"[^>]*>)([^<]*)</g, function (m0, t, v) { return t + short(v) + '<'; });
       o += '<div class="wkpage prpage" data-p="' + W.id + '"><small class="prper">' + esc(W.label) + '</small><h2' + (i === 0 ? ' id="prhead"' : '') + ' class="prh">' + esc(W.head) + '</h2>' +
         '<p class="prlede2"' + (i === 0 ? ' id="prlede"' : '') + '>' + esc(W.lede) + (W.typicalUntil ? ' <span class="prtyp">Includes your typical week before ' + (W.typicalFirst ? 'your first log (' : '') + esc(new Date(W.typicalUntil).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + (W.typicalFirst ? ').' : ', when you entered it.') + '</span>' : '') +
-        (W.cur.tw >= 1 ? ' <span class="prtyp prtour">Includes ' + esc(MYGAME.hm(W.cur.tw)) + (W.id === 'week' ? '' : ' a week') + ' for tournament days (your average from the two weeks before).</span>' : '') + '</p>' + svg +
-        '<div class="mglegend"><span><i class="lpc"></i>' + esc(W.label) + '</span>' + (W.cur.tw >= 1 && W.id === 'week' ? '<span><i class="ltour"></i>Tournament days</span>' : '') + (W.prev ? '<span><i class="lp"></i>' + esc(W.prevName) + '</span>' : '') +
+        (W.cur.tw >= 1 ? ' <span class="prtyp prtour">Includes ' + esc(MYGAME.hm(W.cur.tw)) + (W.id === 'week' ? '' : ' a week') + ' for rounds played (your daily average from the two weeks before).</span>' : '') + '</p>' + svg +
+        '<div class="mglegend"><span><i class="lpc"></i>' + esc(W.label) + '</span>' + (W.cur.tw >= 1 && W.id === 'week' ? '<span><i class="ltour"></i>Rounds played</span>' : '') + (W.prev ? '<span><i class="lp"></i>' + esc(W.prevName) + '</span>' : '') +
         '<span><i class="lb"></i>' + esc(bw.charAt(0).toUpperCase() + bw.slice(1)) + ' a week</span></div></div>'; });
     o += '</div><div class="wkpdots prdots" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<i class="' + (i === pg ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
       '<details class="prhow" id="prhow"' + (full ? ' open' : '') + '><summary>How these work</summary><p>This week is real minutes, Monday to today. The 30-day and 3-month pages are your average a week. The grey shape is the period before, so you can see what changed.</p>' +
       '<p>Before you entered your typical week, it fills in the 30-day and 3-month pages (less anything you’d already logged), so a new start doesn’t look empty. This week is your real logs only.</p>' +
-      '<p>On a tournament day your practice fills at your own average from the two weeks before, skill by skill, so a tournament week doesn’t read as a drop. Here it shows striped; the other charts just carry on at that pace with a dot for each tournament day. Strokes lost vs practice time uses only your own practice.</p>' +
+      '<p>Playing is practice: on a day you play a round, your practice fills at your own daily average from the two weeks before, skill by skill, so a week of rounds doesn’t read as a drop. Here it shows striped; the other charts just carry on at that pace with a dot for each tournament day. Strokes lost vs practice time uses only your own practice.</p>' +
       '<p>The dashed ring is what ' + esc(bw) + ' practice in a week, about ' + LT.level.bench.h + ' h, split 40% full swing and 60% short game and putting. The average club golfer practices about ' + LT.clubH + ' h a week.</p></details>';
     o += '</div>';
     if (part === 'spider') return o; if (part === 'rest') o = '';
