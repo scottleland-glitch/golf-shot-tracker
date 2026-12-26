@@ -24,7 +24,7 @@
   // share of strokes lost by area (MYGAME spokes)
   var SHARE = { drive: 0.24, irons: 0.28, wedges: 0.12, chip: 0.12, bunker: 0.05, lag: 0.11, short: 0.08 };
   // Trends areas → spokes
-  var TREND_AREAS = { drive: ['drive'], irons: ['irons'], wedges: ['wedges'], chip: ['chip'], bunker: ['bunker'], putt: ['lag', 'short'] };
+  var TREND_AREAS = { drive: ['drive'], irons: ['irons'], wedges: ['wedges'], chip: ['chip', 'bunker'], putt: ['lag', 'short'] }; // v386: the trends' areas (Around the green = chips and bunkers)
   // what they practice today → spokes (and how a typical week splits between the areas they picked)
   var PRACTICE = [
     { k: 'range', name: 'Range', icon: '🏌️', w: 1.5, spokes: { drive: 0.4, irons: 0.6 } },
