@@ -5809,7 +5809,7 @@
     out += '<ellipse cx="' + C + '" cy="' + CY + '" rx="' + (RX + 7) + '" ry="' + (RY + 7) + '" fill="#3f8a4b"/><ellipse class="mgreen" cx="' + C + '" cy="' + CY + '" rx="' + RX + '" ry="' + RY + '" fill="#69bf70"/>' +
       '<ellipse cx="' + (C + 1) + '" cy="' + (CY + 14) + '" rx="5" ry="2.5" fill="#1b3a22"/><path d="M' + C + ' ' + (CY + 14) + ' V' + (CY - 22) + '" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M' + (C + 1) + ' ' + (CY - 22) + ' l20 7 l-20 7z" fill="#e5484d"/>';
     // each ball: its slice, further out = further from the pin (5 to 35 yd). Few enough balls carry their hole number; they move apart rather than overlap.
-    var num = n <= 18 && list.every(function (m) { return !m.round || m.round === list[0].round; }), r = num ? 10 : n > 60 ? 4.5 : 6, put = [];
+    var num = n <= 18 && list.every(function (m) { return m.round && m.round === list[0].round; }), r = num ? 10 : n > 60 ? 4.5 : 6, put = [];
     list.filter(function (m) { return m.dir; }).sort(function (a, b) { return missYd(a) - missYd(b); }).forEach(function (m) {
       var a = SG.DIR_ANGLE[m.dir], R0 = 67 + r + 3, R1 = 126, want = R0 + Math.max(0, Math.min(1, (missYd(m) - 5) / 30)) * (R1 - R0), best = null;
       for (var k = 0; k <= 12; k++) { [1, -1].forEach(function (s) { for (var t = 0; t <= 5; t++) { [1, -1].forEach(function (u) {
