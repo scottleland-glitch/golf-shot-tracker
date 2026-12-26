@@ -200,18 +200,20 @@
   // v272 (Scott): on a tournament day practice fills at your own average from the two weeks before – each skill at its own daily
   // average (other tournament days in those two weeks left out), topped up past anything you logged that day. So the charts carry on
   // at the pace of the weeks before instead of dropping while you play. Built from the rounds and logs each time (kind 'tour'), never saved.
+  // v387 (Scott: "playing is practice"): every finished round counts this way, not only tournament ones. play = 'tournament' or 'round'.
+  // A practice-round day with practice logged on it stays in the two-week average; one with nothing logged is left out, like a tournament day.
   var TOUR_WIN = 14;
   function tourPractice(rounds, SG, bl, logs) {
     var DAYMS = 864e5, iso = function (t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
-    var tdays = {}; (rounds || []).forEach(function (r) { if (!r || r.play !== 'tournament') return; var t = Date.parse(r.date); if (isNaN(t)) return; var S = SG.summarize(r, bl); if (!S || !S.holesDone) return; var k = iso(t); if (!tdays[k]) tdays[k] = String(r.id); });
+    var tdays = {}, trn = {}; (rounds || []).forEach(function (r) { if (!r) return; var t = Date.parse(r.date); if (isNaN(t)) return; var S = SG.summarize(r, bl); if (!S || !S.holesDone) return; var k = iso(t), tn = r.play === 'tournament'; if (!tdays[k] || (tn && !trn[k])) tdays[k] = String(r.id); if (tn) trn[k] = 1; });
     var keys = Object.keys(tdays); if (!keys.length) return [];
     var V = validPractice(logs || []).filter(function (e) { return e.kind !== 'tour'; }), byDay = {};
     V.forEach(function (e) { var k = iso(localDay(e.date)); (byDay[k] = byDay[k] || {})[e.spoke] = (byDay[k][e.spoke] || 0) + e.min; });
     var out = [];
     keys.sort().forEach(function (k) { var t = Date.parse(k + 'T12:00:00'), n = 0, tot = {};
-      for (var i = 1; i <= TOUR_WIN; i++) { var dk = iso(t - i * DAYMS); if (tdays[dk]) continue; n++; var b = byDay[dk]; if (b) for (var sk in b) tot[sk] = (tot[sk] || 0) + b[sk]; }
+      for (var i = 1; i <= TOUR_WIN; i++) { var dk = iso(t - i * DAYMS); var b = byDay[dk]; if (trn[dk] || (tdays[dk] && !b)) continue; n++; if (b) for (var sk in b) tot[sk] = (tot[sk] || 0) + b[sk]; }
       if (!n) return; var did = byDay[k] || {};
-      SPOKES.forEach(function (s) { var m = Math.round(Math.max(0, (tot[s.k] || 0) / n - (did[s.k] || 0)) * 10) / 10; if (m >= 0.5) out.push({ id: 'tour-' + k + '-' + s.k, date: k + 'T12:00:00', player: '', spoke: s.k, focus: 'Tournament day', min: m, kind: 'tour', round: tdays[k] }); }); });
+      SPOKES.forEach(function (s) { var m = Math.round(Math.max(0, (tot[s.k] || 0) / n - (did[s.k] || 0)) * 10) / 10; if (m >= 0.5) out.push({ id: 'tour-' + k + '-' + s.k, date: k + 'T12:00:00', player: '', spoke: s.k, focus: trn[k] ? 'Tournament day' : 'Round day', min: m, kind: 'tour', play: trn[k] ? 'tournament' : 'round', round: tdays[k] }); }); });
     return out;
   }
   // Minutes per spoke (and per focus) in a [from, to) window; sessions = distinct days.
