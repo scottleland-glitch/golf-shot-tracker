@@ -17,9 +17,9 @@ function sound(pages, what) {
   });
 }
 
-test('round report: four pages that hold together over 40 made-up rounds', () => {
+test('round report: five pages that hold together over 40 made-up rounds', () => {
   for (let seed = 1; seed <= 10; seed++) { const p = F.make({ now: NOW, seed: seed * 97, rounds: 14 });
-    for (let i = 0; i < 4; i++) { const pages = round(p.rounds[i], p.rounds.slice(i + 1), i % 2 ? { rating: { rating: 72.1, slope: 131 }, diff: 4.2 } : { recs: i === 2 ? false : true }); assert.strictEqual(pages.length, 4); sound(pages, 'seed ' + seed + ' round ' + i); } }
+    for (let i = 0; i < 4; i++) { const pages = round(p.rounds[i], p.rounds.slice(i + 1), i % 2 ? { rating: { rating: 72.1, slope: 131 }, diff: 4.2 } : { recs: i === 2 ? false : true }); assert.strictEqual(pages.length, 5); sound(pages, 'seed ' + seed + ' round ' + i); } }
 });
 test('round report: the numbers are the app\'s own', () => {
   const p = F.make({ now: NOW }), r = p.rounds[0], S = SG.summarize(r, 'scm'), t = words(round(r, p.rounds.slice(1))[0]);
@@ -32,13 +32,18 @@ test('round report: new player, 9 holes, score only, an unfinished round', () =>
   sound(round(nine, p.rounds.slice(2)), 'nine'); const Q = round(so, p.rounds.slice(2)); sound(Q, 'score only'); assert.match(all(Q), /Score only/); sound(round(part, p.rounds.slice(2)), 'unfinished');
 });
 test('v374: the detail pages have every shot, and they add up to the round', () => {
-  const p = F.make({ now: NOW }), r = p.rounds[0], S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)), [, a, b, c] = pages.map(P => words(P).join('\n'));
-  for (const s of ['Every tee shot', 'Every approach', 'Average drive', 'Proximity to the pin', 'Approach, by distance']) assert.ok(a.includes(s), s);
+  const p = F.make({ now: NOW }), r = p.rounds[0], S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)), [, t, a, b, c] = pages.map(P => words(P).join('\n'));
+  for (const s of ['Every tee shot', 'Average drive', 'Fairways']) assert.ok(t.includes(s), s); assert.ok(!t.includes('Every approach'), 'v384: tee and approach on their own pages');
+  for (const s of ['Every approach', 'Greens', 'Proximity to the pin', 'By distance']) assert.ok(a.includes(s), s);
   for (const s of ['Every chip and bunker shot', 'First putt on every hole', 'Putting, by distance', 'Speed by slope', 'Lags inside 3\'']) assert.ok(b.includes(s), s);
   for (const s of ['Best shots', 'Costliest shots', 'Every shot', 'Par 3s', 'Back 9']) assert.ok(c.includes(s), s);
-  assert.strictEqual(pages[3].ops.filter(o => o.k === 'r').length, S.holes.reduce((t, h) => t + h.shots.length, 0), 'one box a shot');
-  const nine = Object.assign({}, r, { back: true, holes: r.holes.slice(9) }); assert.ok(words(round(nine, [])[3]).includes('18'), 'a back nine keeps its hole numbers');
+  assert.strictEqual(pages[4].ops.filter(o => o.k === 'r').length, S.holes.reduce((t, h) => t + h.shots.length, 0), 'one box a shot');
+  const nine = Object.assign({}, r, { back: true, holes: r.holes.slice(9) }); assert.ok(words(round(nine, [])[4]).includes('18'), 'a back nine keeps its hole numbers');
   const so = Object.assign({}, r, { scoreOnly: true, holes: r.holes.map(h => ({ par: h.par, so: true, score: h.par + 1, putts: 2, finished: true, rows: [] })) }); assert.strictEqual(round(so, []).length, 1, 'score only: one page');
+});
+test('v384: no direction counts on the maps; the speed panels name each range\'s own target', () => {
+  const p = F.make({ now: NOW }), pages = round(p.rounds[0], p.rounds.slice(1)), one = words(pages[0]); assert.ok(!one.some(t => /^\d+ (left|right|short|long|no side)$/.test(t)), 'corner counts are gone');
+  const four = words(pages[3]); for (const t of ['Target: up to 12 in long', 'Target: up to 18 in long', 'Target: 1\' short to 2\' long', 'Target: within 3\'']) assert.ok(four.includes(t), t); assert.ok(!pages[3].ops.some(o => o.k === 't' && o.s === 12 && /^\d+' (short|long)$/.test(o.t)), 'no scale numbers that read like a limit');
 });
 test('coach report: three pages – playing, short game and putting, training', () => {
   const X = ctx(F.make({ now: NOW })), L = R.periods(X, NOW); assert.deepStrictEqual(L.map(p => p.id), ['2026-11', '2026-10', '2026-09', '2026-08', '3m']);
