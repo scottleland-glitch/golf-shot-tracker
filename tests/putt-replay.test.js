@@ -35,3 +35,14 @@ test('v379: the distance box is on screen, beside the putt, and never on a line 
   let n = 0, bad = 0; for (const [W, H] of [[390, 614], [375, 437], [1280, 712]]) F.make({ now: Date.now(), seed: 41, rounds: 2 }).rounds.forEach((q) => R.timeline(R.build(q, SG, 'scm')).holes.forEach((h) => h.putts.forEach((p, i) => { const bw = 130, bh = 44, s = R.spot(h, i, W, H, bw, bh), v = R.views(h, H / W), P = R.proj(h, i ? v.B : v.A, W, H), hit = (c) => c[0] > s.x && c[0] < s.x + bw && c[1] > s.y && c[1] < s.y + bh; n++;
     assert.ok(s.x >= 0 && s.y >= 0 && s.x + bw <= W && s.y + bh <= H); const m = P(...p.path[24]), d = Math.hypot(Math.max(s.x - m[0], 0, m[0] - s.x - bw), Math.max(s.y - m[1], 0, m[1] - s.y - bh)); if (d > 130 || hit(P(...h.hole)) || p.path.some((c) => hit(P(...c)))) bad++; }))); assert.ok(n > 150 && bad === 0, bad + ' of ' + n);
 });
+test('v380: the ball holds its line, then breaks late; the drops are back at full strength for the last third', () => {
+  const h = build([hole([[20, 'flat-l', '']])]).holes[0], p = h.putts[0], c = p.path, turn = (i, j) => Math.abs(Math.atan2(c[j][0] - c[j - 1][0], c[j][1] - c[j - 1][1]) - Math.atan2(c[i + 1][0] - c[i][0], c[i + 1][1] - c[i][1]));
+  assert.ok(turn(32, 48) > 1.1 * turn(0, 32), 'more turn in the last third than the first two'); assert.ok(turn(0, 16) < 0.25 * turn(0, 48));
+  const at = (s) => { let t = p.t0; while (R.ballAt(p, t)[2] < s) t += 0.005; return R.calm(h, t); }; assert.strictEqual(R.calm(h, p.t0), 1); assert.ok(at(0.35) < 0.5); assert.ok(at(0.72) > 0.99);
+});
+test('v380: short putts hardly bend, a straight putt is dead straight even when it slides past, and the close-up slope is the second putt\'s', () => {
+  const bend = (p) => Math.max(...p.path.map((c) => Math.abs((c[0] - p.a[0]) * (p.b[1] - p.a[1]) - (c[1] - p.a[1]) * (p.b[0] - p.a[0])) / len(p.a, p.b)));
+  const h = build([hole([[12, 'down-s', 'long'], [4, 'up-r', 'short'], [1, 'flat-r', '']])]).holes[0], [a, b, c] = h.putts;
+  assert.ok(bend(a) < 0.001, 'straight'); assert.ok(bend(b) < 0.06, '4 ft: under an inch off the straight line, ' + bend(b)); assert.ok(bend(c) < 0.01); assert.ok(bend(build([hole([[25, 'flat-l', '']])]).holes[0].putts[0]) > 0.7, 'a long one still breaks');
+  assert.ok(Math.abs(h.tilt[0]) < 0.001, 'first putt: straight down'); assert.ok(Math.abs(h.tilt2[0]) > 0.05 && Math.abs(h.tilt2[1]) > 0.05, 'second: uphill and across');
+});
