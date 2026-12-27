@@ -80,14 +80,19 @@
   function wedgesForBackup() { var w = wedges(); return WEDGES.count(w) ? w : null; } // both flights, incl. entries kept from the 5-yard draft
   function courseById(id) { return courses().filter(function (c) { return c.id === id; })[0]; }
   // v178 (Scott): the tee's course rating and slope (from the course search – GolfCore – when the course came from there), and the
-  // round's score differential = 113 / slope × (score − rating). Women's rating for a women's benchmark, else men's; either if only one.
+  // round's score differential = 113 / slope × (score − rating). v390 (Scott): men's or women's rating by the player's sex (setup, Settings › Player)
+  // (until then: women's for a women's benchmark, else men's). A tee with no rating for that side has none – never the other side's.
   // The differential uses the gross score (no per-hole caps) and only for a full 18 holes.
   var WOMEN_BL = { lpga: 1, d1w: 1, scw: 1 };
+  var SEXK = 'golfsg.sex.v1'; // { player name: 'M' | 'F' } – asked in setup, changed in Settings › Player; picks the course rating
+  function sexMap() { if (typeof CO !== 'undefined' && CO && CO.ctx) { var o0 = {}; if (CO.ctx.profile && CO.ctx.profile.sex) o0[CO.ctx.name] = CO.ctx.profile.sex; return o0; } try { var o = JSON.parse(localStorage.getItem(SEXK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function sexOf(who) { who = who || playerName() || ''; var m = sexMap(), k = Object.keys(m).filter(function (n) { return samePlayer(n, who); })[0]; return k != null && (m[k] === 'M' || m[k] === 'F') ? m[k] : ''; }
+  function setSex(who, g) { if (typeof roGuard === 'function' && roGuard()) return; if (g !== 'M' && g !== 'F') return; who = who || playerName() || ''; var m = sexMap(); Object.keys(m).forEach(function (n) { if (samePlayer(n, who)) delete m[n]; }); m[who] = g; try { localStorage.setItem(SEXK, JSON.stringify(m)); } catch (e) {} backupDirty(3000); }
+  function rateSide(who) { return sexOf(who) || (WOMEN_BL[myBench(who)] ? 'F' : 'M'); }
   function roundRating(r) {
     var c = r && (courseById(r.courseId) || courses().filter(function (x) { return String(x.name || '').trim().toLowerCase() === String(r.course || '').trim().toLowerCase(); })[0]); if (!c) return null;
     var t = (c.tees || []).filter(function (x) { return x.name === r.tee; })[0] || ((c.tees || []).length === 1 ? c.tees[0] : null); if (!t || !t.rt) return null;
-    var ok = t.rt.filter(function (x) { return x.rating != null && x.slope != null && +x.slope > 0; }); if (!ok.length) return null;
-    var want = WOMEN_BL[myBench(r.player || playerName())] ? 'F' : 'M', pick = ok.filter(function (x) { return x.g === want; })[0] || ok[0];
+    var pick = NEAR.rtFor(t, rateSide(r.player || playerName())); if (!pick) return null;
     return { rating: +pick.rating, slope: +pick.slope, g: pick.g || '' };
   }
   function roundDiff(r, S) { var R = roundRating(r); if (!R || !S || S.holesDone !== 18 || (r.holes || []).length !== 18) return null;
@@ -1844,6 +1849,7 @@
     var wasFirst = view.nameSheet === 'first';
     if (wasFirst && view.firstMode) setMode(n, view.firstMode); // v209: the first-launch choice
     if (wasFirst && view.firstTrack) { applyFirstTrack(n); view.tour = { i: 0, first: true }; } // v242: what to track, then the tour
+    if (old && sexOf(old) && !sexOf(n)) setSex(n, sexOf(old)); // v390: the same player, renamed
     localStorage.setItem(PN, n); localStorage.setItem(NA, '1'); view.editName = false; view.needName = null; view.nameSheet = null; view.newPEdit = false;
     rounds.forEach(function (r) { if (!r.player || r.player === old) r.player = n; });
     if (old && old !== n) BASELINE.rename(localStorage, old, n); // v305
@@ -1894,7 +1900,7 @@
     localStorage.setItem(PN, n); localStorage.setItem(NA, '1'); try { localStorage.setItem(ROLE, 'play'); localStorage.setItem(TRACK_ASKED, '1'); localStorage.setItem(SETUP_KEY, rec.date); } catch (e) {}
     setTrack(n, A.track === 'score' ? 'score' : 'shots'); setMode(n, A.track === 'full' ? 'full' : 'stats');
     rounds.forEach(function (r) { if (!r.player) r.player = n; }); save();
-    BASELINE.put(localStorage, n, rec);
+    BASELINE.put(localStorage, n, rec); setSex(n, A.sex); // v390
     if (rec.practice.hours > 0) setTypical(n, { weekMin: Math.round(rec.practice.hours * 60), split: typSplit(rec), roundsMonth: null, set: localDayISO(), from: 'setup' }); // v307 + split
     if (A.bag.length) bagSetCarries(A.bag, true);
     var M = syncOn() && SYNCX.me && SYNCX.me(); if (M && !samePlayer(M.player, n)) SYNCX.setPlayer(M.player, n);
@@ -1948,7 +1954,7 @@
     var parts = [], M = SG.mergeRounds(rounds, D.rounds || [], false);
     if (M.added) { localStorage.setItem(KEY, JSON.stringify(M.rounds)); rounds = load(); parts.push(M.added + ' round' + (M.added === 1 ? '' : 's')); }
     restorePractice({ practice: D.practice, sgtests: D.tests, sim: D.sim, changes: D.profile && D.profile.changes }, parts);
-    var P = D.profile || {}, who = playerName(); if (who && P.baseline && P.baseline.cur && !BASELINE.current(localStorage, who)) { BASELINE.put(localStorage, who, P.baseline.first); if (P.baseline.cur.id !== P.baseline.first.id) BASELINE.put(localStorage, who, P.baseline.cur); parts.push('your baseline'); }
+    var P = D.profile || {}, who = playerName(); if (who && P.sex && !sexOf(who)) setSex(who, P.sex); if (who && P.baseline && P.baseline.cur && !BASELINE.current(localStorage, who)) { BASELINE.put(localStorage, who, P.baseline.first); if (P.baseline.cur.id !== P.baseline.first.id) BASELINE.put(localStorage, who, P.baseline.cur); parts.push('your baseline'); }
     if (parts.length) { toast('Back from your account: ' + parts.join(', ')); render(); }
   }
   function accountCardHTML() {
@@ -3510,7 +3516,7 @@
   // ---- athlete: what goes up, and when ----
   function syncSnap(who) {
     var fill = function (x) { if (x && !x.player) { x = JSON.parse(JSON.stringify(x)); x.player = who; } return x; };
-    var bB = BASELINE.of(localStorage, who); return { profile: { bench: myBench(who), typical: typicalOf(who), tour: tourOf(who), mode: modeOf(who), baseline: bB ? { first: bB.first, cur: bB.cur } : null, changes: changesAll().filter(function (c) { return samePlayer(c.player || playerName(), who); }) }, // v305: baseline
+    var bB = BASELINE.of(localStorage, who); return { profile: { sex: sexOf(who) || undefined, bench: myBench(who), typical: typicalOf(who), tour: tourOf(who), mode: modeOf(who), baseline: bB ? { first: bB.first, cur: bB.cur } : null, changes: changesAll().filter(function (c) { return samePlayer(c.player || playerName(), who); }) }, // v305: baseline
       rounds: finishedRoundsOf(who).map(fill), tests: sgTestsOf(who).map(fill), practice: practiceOf(who).map(fill),
       sim: simSessions().filter(function (x) { return samePlayer(x.player || playerName(), who); }).map(fill) }; // v246: sim dispersion sessions go to the coach too
   }
@@ -3794,6 +3800,7 @@
       cur ? setRow('Discard round in progress', cur.course ? esc(cur.course) : '', 'discard', { cls: 'red', id: 'setdiscard', noChev: true, v: esc(cur.id) }).replace('data-act="discard" data-v=', 'data-act="discard" data-id=') : '']);
     var t = trackOf(who), m = modeOf(who), log = m !== 'stats', rec = m === 'full';
     h += setGrp('Player', [setRow('Name', who ? '<b id="pnameshow">' + esc(who) + '</b>' : 'Add your name', 'editname', { id: 'playerbox' }),
+      who ? setCtl('Sex', setSeg('setsex', sexOf(who), [['M', 'Male'], ['F', 'Female']], 'Sex', 'setsex'), { id: 'sexrow', sub: 'Picks men’s or women’s course ratings' }) : '',
       setCtl('Track', setSeg('settrack', t, [['score', 'Score only'], ['shots', 'Every shot']], 'What you track', 'settrack'), { id: 'trackrow' })]);
     if (!scoreOnly()) {
       var B = who && BASELINE.of(localStorage, who), bv = B && B.cur ? (function () { var d0 = BASELINE.describe(B.cur)[0]; return esc(d0 ? d0[1] : '') + ' · ' + new Date(B.cur.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); })() : 'Set up';
@@ -3862,7 +3869,8 @@
       tees.forEach(function (t) { if (view.newC.tee === t.name) cur = t; });
       if (tees.length === 1) cur = tees[0];
       fold = !!cur && tees.length > 1 && !!view.newC.fold; // v114: a picked (or remembered) tee folds the list to one row
-      var teeSm = function (t) { var yd = teeTot(t) || (t.total ? Number(t.total).toLocaleString('en-US') : ''), rt = NEAR.rtText(t); return (yd ? yd + ' yd' : '') + (yd && rt ? ' · ' : '') + rt; }; // v113: rating / slope when known
+      var side = rateSide(playerName()), two = ['M', 'F'].every(function (g) { return tees.some(function (t) { return (t.rt || []).some(function (x) { return x.g === g; }); }); }); // v390
+      var teeSm = function (t) { var yd = teeTot(t) || (t.total ? Number(t.total).toLocaleString('en-US') : ''), rt = NEAR.rtText(t, side); return (yd ? yd + ' yd' : '') + (yd && rt ? ' · ' : '') + rt; }; // v113: rating / slope when known
       var teeIn = function (t) { var sm = teeSm(t); return teeDot(t.name) + '<span class="tname">' + esc(t.name) + '</span>' + (sm ? '<small>' + sm + '</small>' : ''); };
       h += '<span class="lbl" id="teelbl">' + (tees.length > 1 ? 'Tee box' : 'Playing from') + '</span>';
       if (fold) h += '<div class="ntees folded" id="ntees" role="group" aria-labelledby="teelbl"><button type="button" class="ntee sel nteefold" id="nteefold" aria-expanded="false" aria-label="' + esc(cur.name) + ' – tap to change tee" data-act="nteeopen">' + teeIn(cur) + '<i class="ncaret" aria-hidden="true">▾</i></button></div>' +
@@ -3871,6 +3879,8 @@
         var on = view.newC.tee === t.name || (tees.length === 1);
         return '<button type="button" class="ntee' + (on ? ' sel' : '') + '" aria-pressed="' + on + '" data-act="ntee" data-v="' + esc(t.name) + '">' + teeIn(t) + '</button>'; }).join('') +
         '<button type="button" class="ntee naddtee" data-act="naddtee">＋ Add tee box</button></div>';
+      if (two && !sexOf(playerName())) h += '<div class="playpick" id="ratepick" role="group" aria-label="Which course ratings?"><span class="lbl">Which course ratings?</span><div class="playseg">' + [['M', 'Men'], ['F', 'Women']].map(function (g) {
+        return '<button type="button" class="' + (side === g[0] ? 'sel' : '') + '" data-act="rateside" data-v="' + g[0] + '" aria-pressed="' + (side === g[0]) + '">' + g[1] + '</button>'; }).join('') + '</div></div>';
       if (nc.src === 'golfcore') { // v113: imported course – blank holes note + credit
         var gp = NEAR.gaps(nc, view.newC.tee || (tees[0] || {}).name);
         if (gp) h += '<button type="button" class="txtlink nmiss" id="nmiss" data-act="nedit">Some holes are missing – tap to fill in</button>';
@@ -7701,6 +7711,8 @@
       case 'ncourse': { var cc = courseById(b.getAttribute('data-id')); view.crsOpen = false;
         if (cc && !(view.newC && view.newC.id === cc.id)) { var rt0 = rememberedTee(cc); view.newC = { id: cc.id, tee: rt0 || (cc.tees[0] || {}).name || '', fold: !!rt0 }; view.newAdd = false; } render(); return; }
       case 'ntee': if (view.newC) { view.newC.tee = v; view.newC.fold = true; } render(); return; // v114: picking folds the list
+      case 'rateside': setSex(playerName(), v); toast((v === 'F' ? 'Women’s' : 'Men’s') + ' ratings from now on – change it in Settings'); render(); return; // v390: New round, only until it's known
+      case 'setsex': setSex(playerName(), v); render(); return;
       case 'nteeopen': if (view.newC) view.newC.fold = false; render(); return;
       case 'crsadd': cardOpen('archive'); return;
       case 'cardmanual': cardOpen('new', COURSES.blankCourse(String(view.newName || '').trim())); return;

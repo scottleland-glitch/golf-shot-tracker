@@ -85,10 +85,15 @@
     if (d.city) c.city = d.city;
     return c;
   }
-  // a tee's rating / slope for a chip: men's first, e.g. "74.9/144"
-  function rtText(t) {
-    var r = (t && t.rt || []).slice().sort(function (a, b) { return (a.g === 'M' ? 0 : 1) - (b.g === 'M' ? 0 : 1); }).filter(function (x) { return x.rating != null && x.slope != null; })[0];
-    return r ? r.rating.toFixed(1) + '/' + r.slope : '';
+  // v390: a tee's rating for one side ('M' men, 'F' women); an unlabelled one fits both. No match → null (never the other side's number)
+  function rtFor(t, g) {
+    var ok = (t && t.rt || []).filter(function (x) { return x.rating != null && x.slope != null && +x.slope > 0; });
+    return ok.filter(function (x) { return x.g === g; })[0] || ok.filter(function (x) { return x.g !== 'M' && x.g !== 'F'; })[0] || null;
+  }
+  // rating / slope for a chip, e.g. "74.9/144"; only the other side rated → says whose it is, e.g. "men’s 74.9/144"
+  function rtText(t, g) {
+    g = g === 'F' ? 'F' : 'M'; var r = rtFor(t, g), o = r ? null : rtFor(t, g === 'F' ? 'M' : 'F'), x = r || o;
+    return x ? (o ? (g === 'F' ? 'men’s ' : 'women’s ') : '') + (+x.rating).toFixed(1) + '/' + x.slope : '';
   }
   // holes still blank (no par, or no yards for this tee) within the course's holes
   function gaps(c, teeName) {
@@ -96,7 +101,7 @@
     for (var i = 0; i < n; i++) if (c.pars[i] == null || t.yards[i] == null) m++;
     return m;
   }
-  var api = { miles: miles, fmtMi: fmtMi, nearest: nearest, search: search, key: key, norm: norm, nameScore: nameScore, match: match, fromGolfCore: fromGolfCore, rtText: rtText, gaps: gaps,
+  var api = { miles: miles, fmtMi: fmtMi, nearest: nearest, search: search, key: key, norm: norm, nameScore: nameScore, match: match, fromGolfCore: fromGolfCore, rtText: rtText, rtFor: rtFor, gaps: gaps,
     COL: { name: N, city: CITY, state: ST, lat: LAT, lng: LNG, holes: HOLES, par: PAR } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NEAR = api;
 })(this);
