@@ -16,7 +16,7 @@
     function S() { return view.setup; }
     function steps() { var s = S(); if (s.mode === 'edit') return [s.step];
       var L = ['welcome']; if (env.auth.apple()) L.push('signin'); L.push('you', 'track', 'practice', 'bag'); if ((s.ans.track || 'full') === 'full') L.push('plan'); L.push('build'); return L; }
-    function blank() { return { name: '', hcp: '', plus: false, noHcp: false, score: '', sessions: 2, hours: 3, areas: [], bag: {}, skip: {}, track: 'full', code: '' }; }
+    function blank() { return { name: '', sex: '', hcp: '', plus: false, noHcp: false, score: '', sessions: 2, hours: 3, areas: [], bag: {}, skip: {}, track: 'full', code: '' }; }
     function fromRec(rec) { var a = blank(); a.name = env.name() || ''; if (!rec) { env.bagClubs().forEach(function (c) { a.bag[c.code] = { carry: c.carry || '', total: c.total || '' }; }); return a; }
       if (rec.hcp != null) { a.hcp = String(Math.abs(rec.hcp)); a.plus = rec.hcp < 0; } else { a.noHcp = true; a.score = rec.score != null ? String(rec.score) : ''; }
       a.sessions = rec.practice.sessions; a.hours = rec.practice.hours; a.areas = rec.practice.areas.slice(); a.track = rec.track || 'full';
@@ -25,7 +25,7 @@
     function edit(step) { view.setup = { step: step, mode: 'edit', ans: fromRec(env.current()) }; }
     // the answers as baseline.make wants them
     function answers() { var a = S().ans, hv = parseFloat(String(a.hcp).replace(',', '.'));
-      return { name: String(a.name || '').trim(), hcp: a.noHcp || !isFinite(hv) ? null : (a.plus ? -hv : hv), noHcp: a.noHcp || !isFinite(hv), score: a.noHcp ? a.score : '',
+      return { name: String(a.name || '').trim(), sex: a.sex || '', hcp: a.noHcp || !isFinite(hv) ? null : (a.plus ? -hv : hv), noHcp: a.noHcp || !isFinite(hv), score: a.noHcp ? a.score : '',
         sessions: a.sessions, hours: a.hours, areas: a.areas.slice(), track: a.track, code: a.code,
         bag: BL.CLUBS.filter(function (c) { return !a.skip[c[0]] && a.bag[c[0]] && +a.bag[c[0]].carry > 0; }).map(function (c) { var b = a.bag[c[0]]; return { code: c[0], cat: c[1], carry: +b.carry, total: +b.total > 0 ? +b.total : null }; }) }; }
 
@@ -58,7 +58,9 @@
       you: function () {
         var a = S().ans, ed = S().mode === 'edit';
         return top(ed ? 'Your handicap' : 'About you', ed ? 'Your first baseline is kept, so you can see how far you\'ve come.' : 'Your handicap is the starting point for strokes gained in every area until your rounds take over.') +
-          (ed ? '' : '<label class="sulbl" for="suname">Your name</label><input class="suin" id="suname" data-su="name" value="' + esc(a.name) + '" placeholder="e.g. Quincy" autocomplete="name" maxlength="40">') +
+          (ed ? '' : '<label class="sulbl" for="suname">Your name</label><input class="suin" id="suname" data-su="name" value="' + esc(a.name) + '" placeholder="e.g. Quincy" autocomplete="name" maxlength="40">' +
+            '<p class="sulbl" id="susexl">Sex</p><div class="suchips susex" role="radiogroup" aria-labelledby="susexl">' + [['M', 'Male'], ['F', 'Female']].map(function (x) { return '<button class="suchip' + (a.sex === x[0] ? ' on' : '') + '" data-act="susex" data-v="' + x[0] + '" id="susex' + x[0] + '" role="radio" aria-checked="' + (a.sex === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+            '<p class="sunote">Courses are rated separately for men and women. This picks the right rating and slope.</p>') +
           '<label class="sulbl" for="suhcp">Handicap index</label><div class="suhcp' + (a.noHcp ? ' off' : '') + '"><button class="suplus' + (a.plus ? ' on' : '') + '" data-act="suplus" id="suplus" aria-pressed="' + a.plus + '"' + (a.noHcp ? ' disabled' : '') + '>+</button>' +
           '<input class="suin big" id="suhcp" data-su="hcp" value="' + esc(a.noHcp ? '' : a.hcp) + '" placeholder="12.4" inputmode="decimal" maxlength="5"' + (a.noHcp ? ' disabled' : '') + ' aria-describedby="suhcpn"></div>' +
           '<p class="sunote" id="suhcpn">Tap + for a plus handicap.</p>' +
@@ -135,6 +137,7 @@
             function (e) { s.busy = false; s.err = e && e.code === 'cancel' ? null : (e && e.message) || 'Couldn\'t sign in. Try again, or carry on without an account.'; env.render(); });
           return true;
         case 'suplus': s.ans.plus = !s.ans.plus; env.render(); return true;
+        case 'susex': s.ans.sex = v; env.render(); return true; // v390
         case 'sunohcp': s.ans.noHcp = !s.ans.noHcp; env.render(); if (s.ans.noHcp) setTimeout(function () { var i = document.getElementById('suscore'); if (i) i.focus(); }, 60); return true;
         case 'sutrack': s.ans.track = v; env.render(); return true;
         case 'sustep': { var p = String(v).split('|'), d = +p[1]; if (p[0] === 'susess') s.ans.sessions = Math.max(0, Math.min(14, s.ans.sessions + d)); else { var h0 = s.ans.hours, st = (d > 0 ? h0 < 3 : h0 <= 3) ? 0.5 : 1; s.ans.hours = Math.max(0, Math.min(30, h0 + d * st)); } env.render(); return true; }

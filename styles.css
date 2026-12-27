@@ -4573,3 +4573,6 @@ html.dark .chgtint { fill: #fff; opacity: .07; } html.dark .chgtint.up { fill: #
 .tktile .infobtn { min-width: 32px; min-height: 32px; margin: -9px 0 -9px -3px; }
 .tktile .infobtn span { width: 18px; height: 18px; font: italic 400 11px/17px Georgia, serif; }
 .tktile .tippop { margin: 6px 0 0; padding: 7px 9px; font-size: 12px; line-height: 1.4; }
+
+/* v390: setup – Male / Female side by side */
+.supage .susex .suchip { flex: 1 1 0; justify-content: center; border-radius: 14px; }
