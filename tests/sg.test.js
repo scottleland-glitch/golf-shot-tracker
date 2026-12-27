@@ -620,9 +620,9 @@ test('putts: every stroke from the green, numbered per hole, start ft, made, dir
   const P = SG.puttStats(S.puttList.filter(p => p.n === 1));
   assert.deepStrictEqual([P.n, P.made, Math.round(P.pct)], [3, 1, 33]); assert.ok(Math.abs(P.avgFt - (25 + 8 + 40) / 3) < 1e-9);
   const A = SG.puttStats(S.puttList);
-  assert.deepStrictEqual(A.bands.map(b => [b.id, b.n, b.made]), [['0-3', 1, 1], ['3-6', 1, 1], ['6-10', 2, 1], ['10-20', 0, 0], ['20+', 2, 0]]);
+  assert.deepStrictEqual(A.bands.map(b => [b.id, b.n, b.made]), [['1-3', 1, 1], ['4-8', 3, 2], ['9-15', 0, 0], ['16-29', 1, 0], ['30+', 1, 0]]);
   assert.strictEqual(A.bands.reduce((t, b) => t + b.n, 0), A.n, 'bands add up');
-  assert.deepStrictEqual(SG.puttStats([{ ft: 3, made: true }, { ft: 2.99, made: false }, { ft: 10, made: true }, { ft: 20, made: false }]).bands.map(b => b.n), [1, 1, 0, 1, 1], 'lower-inclusive band edges');
+  assert.deepStrictEqual(SG.puttStats([{ ft: 3, made: true }, { ft: 4, made: false }, { ft: 8, made: true }, { ft: 9, made: false }, { ft: 15, made: false }, { ft: 16, made: false }, { ft: 29, made: false }, { ft: 30, made: false }]).bands.map(b => b.n), [1, 2, 2, 2, 1], 'lower-inclusive band edges');
 });
 
 test('putting scale: 1st putts wide (10 ft = 60%), 2nd/3rd+ close-up linear 10 ft with edge clamp; placement keeps dots apart', () => {
@@ -792,17 +792,18 @@ test('v125 stats: SG by first-putt distance and by short-game lie / distance', (
   const r = { holes: holes.concat(Array.from({ length: 11 }, () => ({ par: 4, rows: [R('', 'tee')] }))) };
   const S = SG.summarize(r, 'pga'), B = SG.statBuckets(S), A = holes.map(h => SG.analyzeHole(h, 'pga'));
   const sgOf = (k, f) => A[k].shots.filter(f).reduce((t, s) => t + s.sg, 0), onG = s => s.start.lie === 'green';
-  assert.deepStrictEqual(Object.keys(B.putt), ['u5', 'f5', 'f10', 'o25']);
-  assert.deepStrictEqual(['u5', 'f5', 'f10', 'o25'].map(k => [B.putt[k].n, B.putt[k].made]), [[1, 1], [2, 1], [2, 1], [1, 0]]);
-  near(B.putt.f5.sg, sgOf(1, onG) + sgOf(5, onG), '5-10 ft = all putts on holes whose 1st putt was 7 and 9.9 ft');
-  near(B.putt.f10.sg, sgOf(3, onG) + sgOf(4, onG), '10-25 ft: 25 (included) and 10 (included)');
-  near(B.putt.o25.sg, sgOf(2, onG), 'over 25 ft');
+  assert.deepStrictEqual(Object.keys(B.putt), ['t3', 'f4', 'f9', 'f16', 'o30']);
+  assert.deepStrictEqual(['t3', 'f4', 'f9', 'f16', 'o30'].map(k => [B.putt[k].n, B.putt[k].made]), [[0, 0], [2, 1], [2, 1], [1, 1], [1, 0]]);
+  near(B.putt.f4.sg, sgOf(0, onG) + sgOf(1, onG), '4-8 ft = all putts on holes whose 1st putt was 4 and 7 ft');
+  near(B.putt.f9.sg, sgOf(4, onG) + sgOf(5, onG), '9-15 ft: 10 and 9.9'); near(B.putt.f16.sg, sgOf(3, onG), '16-29 ft: 25');
+  near(B.putt.o30.sg, sgOf(2, onG), '30 ft +');
   assert.deepStrictEqual(['rough', 'fairway'].map(k => B.chipLie[k].n), [2, 1]); // v157: bunker shots are their own area now
   assert.strictEqual(B.bunker.n, 1); near(B.bunker.sg, A[0].shots[1].sg, 'bunker'); assert.deepStrictEqual([B.bunker.tries, B.bunker.saves], [1, 1], 'out of the sand to 4 ft and in = a sand save'); near(B.chipLie.rough.sg, A[1].shots[1].sg + A[5].shots[2].sg, 'rough + deep rough');
   assert.deepStrictEqual(['c10', 'c20', 'c30'].map(k => B.chipDist[k].n), [1, 1, 2]); // v157: the 15 yd bunker shot is a Bunker shot now
   near(B.chipDist.c20.sg, A[4].shots[1].sg, '10-20 yd: the recovery shot');
   assert.strictEqual(SG.chipBand(10), 'c10'); assert.strictEqual(SG.chipBand(10.5), 'c20'); assert.strictEqual(SG.chipBand(30), 'c30'); assert.strictEqual(SG.chipBand(30.5), null);
-  assert.strictEqual(SG.puttBand(4.9), 'u5'); assert.strictEqual(SG.puttBand(5), 'f5'); assert.strictEqual(SG.puttBand(25), 'f10'); assert.strictEqual(SG.puttBand(25.1), 'o25');
+  assert.deepStrictEqual([3, 4, 8, 9, 15, 16, 29, 30].map(SG.puttBand), ['t3', 'f4', 'f4', 'f9', 'f9', 'f16', 'f16', 'o30']);
+  assert.deepStrictEqual(SG.FP_BANDS.map(b => [b.lo, b.hi === Infinity ? 1e9 : b.hi]), require('../putting.js').RANGES.map(g => [g.lo, g.hi]), 'v389: the same groups as Putting');
   assert.strictEqual(SG.CHIP_MAX_YD, 30); assert.strictEqual(SG.SHORT_MAX_YD, 30);
   // v125: one 30-yd cutoff – the chipping distance bands are exactly the ARG (short game) shots
   near(['c10', 'c20', 'c30'].reduce((t, k) => t + B.chipDist[k].sg, 0), S.cats.short.sg, 'distance bands add up to ARG');
@@ -827,9 +828,9 @@ test('v126 putt misses: first-putt miss grid by direction and distance band; sta
   near(G.pct.longright, 50, 'share of misses with a direction'); near(G.madePct, 100 / 6, 'made %');
   assert.deepStrictEqual(G.side, { left: 1, right: 2, short: 1, long: 2 });
   const B = SG.statBuckets(S);
-  for (const k of ['u5', 'f5', 'f10', 'o25']) { const g = SG.puttMissGrid(S.puttList, k); assert.deepStrictEqual([g.putts, g.made], [B.putt[k].n, B.putt[k].made], 'same first putts as SG by first-putt distance: ' + k); }
-  assert.deepStrictEqual(SG.puttMissGrid(S.puttList, 'f5').counts.longright, 2);
-  assert.strictEqual(SG.puttMissGrid(S.puttList, 'f10').nodir, 1);
+  for (const k of ['t3', 'f4', 'f9', 'f16', 'o30']) { const g = SG.puttMissGrid(S.puttList, k); assert.deepStrictEqual([g.putts, g.made], [B.putt[k].n, B.putt[k].made], 'same first putts as SG by first-putt distance: ' + k); }
+  assert.deepStrictEqual(SG.puttMissGrid(S.puttList, 'f9').counts.longright, 1);
+  assert.strictEqual(SG.puttMissGrid(S.puttList, 'f9').nodir, 1);
   assert.strictEqual(SG.puttMissGrid([], 'all').top, null);
   assert.strictEqual(SG.statsFileName('Scott', 'All rounds', '2026-11-01T18:00:00'), 'Golf-Stats-2026-11-01-All-rounds-Scott.pdf');
   assert.strictEqual(SG.statsFileName('', 'Last 5', '2026-11-01T18:00:00'), 'Golf-Stats-2026-11-01-Last-5.pdf');
@@ -842,9 +843,9 @@ test('v127 avg 2nd putt: next putt length after a missed 1st putt that stayed on
     { hole: 3, n: 1, ft: 7, made: true, endFt: 0, endLie: 'holed' },                       // made: not counted
     { hole: 4, n: 1, ft: 9, made: false, endFt: 30, endLie: 'fringe' },                    // rolled off the green: not counted
     { hole: 5, n: 1, ft: 30, made: false, endFt: 2.5, endLie: 'green' }, { hole: 5, n: 2, ft: 2.5, made: true, endFt: 0, endLie: 'holed' }];
-  assert.deepStrictEqual(SG.puttMissGrid(L, 'f5').second, { n: 2, avg: 3.5 });
+  assert.deepStrictEqual(SG.puttMissGrid(L, 'f4').second, { n: 2, avg: 3.5 });
   assert.deepStrictEqual(SG.puttMissGrid(L, 'all').second, { n: 3, avg: 9.5 / 3 });
-  assert.deepStrictEqual(SG.puttMissGrid(L, 'u5').second, { n: 0, avg: null });
+  assert.deepStrictEqual(SG.puttMissGrid(L, 't3').second, { n: 0, avg: null });
 });
 
 // v156 – Scott's beta bugs 1 + 3: a Dir is read along the player's line to the pin, not from the tee.

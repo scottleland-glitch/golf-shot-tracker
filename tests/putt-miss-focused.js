@@ -33,22 +33,22 @@ const DIR8 = ['longleft', 'long', 'longright', 'left', 'right', 'shortleft', 'sh
 
   // 1. Putting: SG graphs on top, the Putt misses sub-menu last; closed at first, same chevron
   await page.click('#stcat-putting .stcath');
-  assert.deepStrictEqual(await page.$$eval('#stcatb-putting > *', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptu5', 'st-ptf5', 'st-ptf10', 'st-pto25', 'st-ptmade5', 'stpm']);
+  assert.deepStrictEqual(await page.$$eval('#stcatb-putting > *', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptf4', 'st-ptf9', 'st-ptf16', 'st-pto30', 'st-ptmade8', 'stpm']);
   assert.strictEqual(await page.getAttribute('#stpm .stsubh', 'aria-expanded'), 'false'); assert.strictEqual(await page.$eval('#stpmb', e => e.hidden), true);
   assert.strictEqual(await page.textContent('#stpm .stsubh b'), 'Putt misses'); assert.ok(await page.$('#stpm .stsubh .stcatc'), 'chevron');
   const rot0 = await page.$eval('#stpm .stcatc', e => getComputedStyle(e).transform);
   const ids = await shownIds(), G = await expect('all', ids);
   assert.strictEqual(await page.textContent('#stpmsum'), G.misses + ' missed · most ' + { longright: 'Long right', longleft: 'Long left', long: 'Long', left: 'Left', right: 'Right', shortleft: 'Short left', short: 'Short', shortright: 'Short right' }[G.top]);
   assert.strictEqual(await page.$eval('#stpm', e => getComputedStyle(e).borderTopWidth), '1px');
-  await shot('stats-putt-misses-collapsed-v127.png', '#st-ptmade5', 120);
+  await shot('stats-putt-misses-collapsed-v127.png', '#st-ptmade8', 120);
 
   // 2. open: chips (All + the 4 SG first-putt bands), grid of 8 zones round the hole, numbers match sg.js
   await page.click('#stpm .stsubh'); assert.strictEqual(await page.getAttribute('#stpm .stsubh', 'aria-expanded'), 'true');
   assert.notStrictEqual(await page.$eval('#stpm .stcatc', e => getComputedStyle(e).transform), rot0, 'chevron turns');
-  assert.ok(await page.isVisible('#stcatb-putting #st-ptmade5'), 'SG graphs still above');
+  assert.ok(await page.isVisible('#stcatb-putting #st-ptmade8'), 'SG graphs still above');
   assert.deepStrictEqual(await page.$$eval('#stpmchips .stpmchip', e => e.map(x => [x.dataset.v, x.textContent, x.getAttribute('aria-pressed')])),
-    [['all', 'All', 'true'], ['u5', 'Under 5 ft', 'false'], ['f5', '5–10 ft', 'false'], ['f10', '10–25 ft', 'false'], ['o25', 'Over 25 ft', 'false']]);
-  const fp = await page.evaluate(() => window.SG.FP_BANDS.map(b => b.id)); assert.deepStrictEqual(fp, ['u5', 'f5', 'f10', 'o25'], 'same bands as SG by first-putt distance');
+    [['all', 'All', 'true'], ['f4', '4–8 ft', 'false'], ['f9', '9–15', 'false'], ['f16', '16–29', 'false'], ['o30', '30+', 'false']]);
+  const fp = await page.evaluate(() => window.SG.FP_BANDS.map(b => b.id)); assert.deepStrictEqual(fp, ['t3', 'f4', 'f9', 'f16', 'o30'], 'same bands as SG by first-putt distance');
   assert.strictEqual(await page.$$eval('#pmallgrid rect.stpmcell', e => e.length), 8);
   assert.deepStrictEqual(Object.keys(await grid('pmallgrid')).sort(), DIR8.slice().sort());
   const g = await grid('pmallgrid'); for (const d of DIR8) assert.deepStrictEqual(g[d], [G.counts[d], pct(G.pct[d])], d);
@@ -86,16 +86,16 @@ const DIR8 = ['longleft', 'long', 'longright', 'left', 'right', 'shortleft', 'sh
   await page.click('#pmalln .infobtn'); assert.match(await page.textContent('#pmallhelp'), /^Avg 2nd putt = average distance left for the next putt after a missed 1st putt[\s\S]*First putts only[\s\S]*toward you/);
   await page.click('#pmalln .infobtn'); assert.strictEqual(await page.isVisible('#pmallhelp'), false);
   // v127: the 4 "1st putt …" SG graphs – "Holes whose first putt was …" collapsed into the ⓘ; avg 2nd putt next to n (same band, same range)
-  for (const b of ['u5', 'f5', 'f10', 'o25']) { const gid = { u5: 'ptu5', f5: 'ptf5', f10: 'ptf10', o25: 'pto25' }[b];
+  for (const b of ['f4', 'f9', 'f16', 'o30']) { const gid = { f4: 'ptf4', f9: 'ptf9', f16: 'ptf16', o30: 'pto30' }[b];
     assert.strictEqual(await page.isVisible('#' + gid + 'help'), false, gid + ' text collapsed'); assert.strictEqual(await page.$('#st-' + gid + ' .infowrap'), null);
     assert.ok(!/whose/.test(await page.$eval('#st-' + gid, e => e.innerText)), gid + ' no "whose" text showing');
     assert.match(await page.textContent('#' + gid + 'n'), new RegExp('^n = \\d+ putts · avg 2nd putt ' + (await sec(b, ids)).replace('.', '\\.') + ' i$'), gid + ' n line'); }
-  await page.click('#ptu5n .infobtn'); assert.match(await page.textContent('#ptu5help'), /^Holes whose first putt was under 5 ft\.[\s\S]*Avg 2nd putt = /);
-  await page.click('#ptu5n .infobtn'); assert.strictEqual(await page.isVisible('#ptu5help'), false);
+  await page.click('#ptf4n .infobtn'); assert.match(await page.textContent('#ptf4help'), /^Holes whose first putt was 4–8 ft\.[\s\S]*Avg 2nd putt = /);
+  await page.click('#ptf4n .infobtn'); assert.strictEqual(await page.isVisible('#ptf4help'), false);
   await shot('stats-putt-misses-open-v127.png', '#stpm', 70);
 
   // 3. a distance chip redraws the grid for that band only
-  for (const b of ['u5', 'f5', 'f10', 'o25']) {
+  for (const b of ['f4', 'f9', 'f16', 'o30']) {
     await page.click('#stpmchips [data-v="' + b + '"]'); assert.strictEqual(await page.getAttribute('#stpmchips [data-v="' + b + '"]', 'aria-pressed'), 'true');
     const E = await expect(b, ids), gb = await grid('pm' + b + 'grid'); assert.strictEqual(await page.$('#pmallgrid'), null);
     for (const d of DIR8) assert.deepStrictEqual(gb[d], [E.counts[d], pct(E.pct[d])], b + ' ' + d);
@@ -104,12 +104,12 @@ const DIR8 = ['longleft', 'long', 'longright', 'left', 'right', 'shortleft', 'sh
     assert.ok(sgN > 0); assert.strictEqual(sgN, E.putts, 'same putts as SG by first-putt distance ' + b);
     if (E.nodir) assert.strictEqual(await page.textContent('#pm' + b + 'nodir'), 'No direction: ' + E.nodir + ' miss' + (E.nodir === 1 ? '' : 'es') + ' (not drawn)');
   }
-  await page.click('#stpmchips [data-v="f5"]'); await shot('stats-putt-misses-band-v127.png', '#stpm', 70);
-  assert.match(await page.textContent('#pmf5n'), new RegExp('avg 2nd putt ' + (await sec('f5', ids)).replace('.', '\\.') + ' i$'), 'band avg 2nd putt');
+  await page.click('#stpmchips [data-v="f4"]'); await shot('stats-putt-misses-band-v127.png', '#stpm', 70);
+  assert.match(await page.textContent('#pmf4n'), new RegExp('avg 2nd putt ' + (await sec('f4', ids)).replace('.', '\\.') + ' i$'), 'band avg 2nd putt');
 
   // 4. Last 5 + Compare: numbers for the last 5, grey "all x%" from all rounds; the open sub-menu and chip stay
   await page.click('#strange [data-v="5"]'); assert.strictEqual(await page.getAttribute('#stpm .stsubh', 'aria-expanded'), 'true');
-  assert.strictEqual(await page.getAttribute('#stpmchips [data-v="f5"]', 'aria-pressed'), 'true');
+  assert.strictEqual(await page.getAttribute('#stpmchips [data-v="f4"]', 'aria-pressed'), 'true');
   const ids5 = await shownIds(); assert.strictEqual(ids5.length, 5);
   if (await page.getAttribute('#stcmp', 'aria-pressed') !== 'true') await page.click('#stcmp');
   await page.click('#stpmchips [data-v="all"]');

@@ -69,21 +69,21 @@ const CATS = ['driver', 'approach', 'putting', 'chipping', 'bunker', 'scoring'];
 
   // 5. Putting: PUTT, SG added up per round by first-putt distance, made % under 5 ft; c3 has no first putt over 25 ft -> no point
   await toggle('putting');
-  assert.deepStrictEqual(await page.$$eval('#stcatb-putting .stgraph', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptu5', 'st-ptf5', 'st-ptf10', 'st-pto25', 'st-ptmade5']);
-  for (const k of ['u5', 'f5', 'f10', 'o25']) {
+  assert.deepStrictEqual(await page.$$eval('#stcatb-putting .stgraph', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptf4', 'st-ptf9', 'st-ptf16', 'st-pto30', 'st-ptmade8']);
+  for (const k of ['f4', 'f9', 'f16', 'o30']) {
     assert.strictEqual(await page.textContent('#pt' + k + 'val'), 'Avg ' + fmtSG(W('putt', k, H)), k);
     assert.strictEqual(await page.$$eval('#pt' + k + 'chart circle.stdot', e => e.length), 6, k + ' dots (v129: every round has a point, 0 when none)');
     assert.match(await page.textContent('#pt' + k + 'n'), new RegExp('^n = ' + H.reduce((t, h) => t + h.b.putt[k].n, 0) + ' putts'));
   }
   // v129: per round, the four first-putt-distance bands add up to the round's PUTT total
-  for (const p of D.all) { const g = ['u5', 'f5', 'f10', 'o25'].reduce((t, k) => t + p.b.putt[k].sg, 0); assert.ok(Math.abs(g - p.sg.putt) < 1e-9, p.id + ' putting bands add up to PUTT (' + g + ' vs ' + p.sg.putt + ')'); }
-  { const avgB = ['u5', 'f5', 'f10', 'o25'].reduce((t, k) => t + W('putt', k, H), 0), avgT = D.all.reduce((t, p) => t + p.sg.putt, 0) / D.all.length; assert.ok(Math.abs(avgB - avgT) < 1e-9, 'band averages add up to the PUTT average'); }
+  for (const p of D.all) { const g = ['t3', 'f4', 'f9', 'f16', 'o30'].reduce((t, k) => t + p.b.putt[k].sg, 0); assert.ok(Math.abs(g - p.sg.putt) < 1e-9, p.id + ' putting bands add up to PUTT (' + g + ' vs ' + p.sg.putt + ')'); }
+  { const avgB = ['t3', 'f4', 'f9', 'f16', 'o30'].reduce((t, k) => t + W('putt', k, H), 0), avgT = D.all.reduce((t, p) => t + p.sg.putt, 0) / D.all.length; assert.ok(Math.abs(avgB - avgT) < 1e-9, 'band averages add up to the PUTT average'); }
   // v129 "Where putting strokes go": one bar per distance group, the four values add up to the total shown
   { const vals = await page.$$eval('#st-ptbrk text.stbv', e => e.map(x => parseFloat(x.textContent))), tot = parseFloat((await page.textContent('#st-ptbrk .stv')).replace('Total', ''));
     assert.strictEqual(vals.length, 4); assert.ok(Math.abs(vals.reduce((t, x) => t + x, 0) - tot) < 0.03, 'bars add up to the total'); assert.strictEqual(tot, parseFloat(fmtSG(D.all.reduce((t, p) => t + p.sg.putt, 0) / D.all.length)));
     assert.match(await page.textContent('#st-ptbrk .stnote'), /add up to the total/); }
-  const m5 = H.reduce((t, h) => t + h.b.putt.u5.made, 0), n5 = H.reduce((t, h) => t + h.b.putt.u5.n, 0);
-  assert.strictEqual(await page.textContent('#ptmade5val'), 'Avg ' + Math.round(100 * m5 / n5) + '%');
+  const m5 = H.reduce((t, h) => t + h.b.putt.f4.made, 0), n5 = H.reduce((t, h) => t + h.b.putt.f4.n, 0);
+  assert.strictEqual(await page.textContent('#ptmade8val'), 'Avg ' + Math.round(100 * m5 / n5) + '%');
   await shot('stats-putting-v125.png', '#stcat-putting', 100);
 
   // 6. Chipping: ARG, by lie (bunker / rough / fairway) and by distance (up to 10 / 10-20 / 20-30 yd); c3 has no bunker shot -> no point
