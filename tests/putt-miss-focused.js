@@ -33,7 +33,7 @@ const DIR8 = ['longleft', 'long', 'longright', 'left', 'right', 'shortleft', 'sh
 
   // 1. Putting: SG graphs on top, the Putt misses sub-menu last; closed at first, same chevron
   await page.click('#stcat-putting .stcath');
-  assert.deepStrictEqual(await page.$$eval('#stcatb-putting > *', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptt3', 'st-ptf4', 'st-ptf9', 'st-ptf16', 'st-pto30', 'st-ptmade8', 'stpm']);
+  assert.deepStrictEqual(await page.$$eval('#stcatb-putting > *', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptf4', 'st-ptf9', 'st-ptf16', 'st-pto30', 'st-ptmade8', 'stpm']);
   assert.strictEqual(await page.getAttribute('#stpm .stsubh', 'aria-expanded'), 'false'); assert.strictEqual(await page.$eval('#stpmb', e => e.hidden), true);
   assert.strictEqual(await page.textContent('#stpm .stsubh b'), 'Putt misses'); assert.ok(await page.$('#stpm .stsubh .stcatc'), 'chevron');
   const rot0 = await page.$eval('#stpm .stcatc', e => getComputedStyle(e).transform);
@@ -47,7 +47,7 @@ const DIR8 = ['longleft', 'long', 'longright', 'left', 'right', 'shortleft', 'sh
   assert.notStrictEqual(await page.$eval('#stpm .stcatc', e => getComputedStyle(e).transform), rot0, 'chevron turns');
   assert.ok(await page.isVisible('#stcatb-putting #st-ptmade8'), 'SG graphs still above');
   assert.deepStrictEqual(await page.$$eval('#stpmchips .stpmchip', e => e.map(x => [x.dataset.v, x.textContent, x.getAttribute('aria-pressed')])),
-    [['all', 'All', 'true'], ['t3', '1–3 ft', 'false'], ['f4', '4–8', 'false'], ['f9', '9–15', 'false'], ['f16', '16–29', 'false'], ['o30', '30+', 'false']]);
+    [['all', 'All', 'true'], ['f4', '4–8 ft', 'false'], ['f9', '9–15', 'false'], ['f16', '16–29', 'false'], ['o30', '30+', 'false']]);
   const fp = await page.evaluate(() => window.SG.FP_BANDS.map(b => b.id)); assert.deepStrictEqual(fp, ['t3', 'f4', 'f9', 'f16', 'o30'], 'same bands as SG by first-putt distance');
   assert.strictEqual(await page.$$eval('#pmallgrid rect.stpmcell', e => e.length), 8);
   assert.deepStrictEqual(Object.keys(await grid('pmallgrid')).sort(), DIR8.slice().sort());
@@ -86,7 +86,7 @@ const DIR8 = ['longleft', 'long', 'longright', 'left', 'right', 'shortleft', 'sh
   await page.click('#pmalln .infobtn'); assert.match(await page.textContent('#pmallhelp'), /^Avg 2nd putt = average distance left for the next putt after a missed 1st putt[\s\S]*First putts only[\s\S]*toward you/);
   await page.click('#pmalln .infobtn'); assert.strictEqual(await page.isVisible('#pmallhelp'), false);
   // v127: the 4 "1st putt …" SG graphs – "Holes whose first putt was …" collapsed into the ⓘ; avg 2nd putt next to n (same band, same range)
-  for (const b of ['t3', 'f4', 'f9', 'f16', 'o30']) { const gid = { t3: 'ptt3', f4: 'ptf4', f9: 'ptf9', f16: 'ptf16', o30: 'pto30' }[b];
+  for (const b of ['f4', 'f9', 'f16', 'o30']) { const gid = { f4: 'ptf4', f9: 'ptf9', f16: 'ptf16', o30: 'pto30' }[b];
     assert.strictEqual(await page.isVisible('#' + gid + 'help'), false, gid + ' text collapsed'); assert.strictEqual(await page.$('#st-' + gid + ' .infowrap'), null);
     assert.ok(!/whose/.test(await page.$eval('#st-' + gid, e => e.innerText)), gid + ' no "whose" text showing');
     assert.match(await page.textContent('#' + gid + 'n'), new RegExp('^n = \\d+ putts · avg 2nd putt ' + (await sec(b, ids)).replace('.', '\\.') + ' i$'), gid + ' n line'); }
@@ -95,7 +95,7 @@ const DIR8 = ['longleft', 'long', 'longright', 'left', 'right', 'shortleft', 'sh
   await shot('stats-putt-misses-open-v127.png', '#stpm', 70);
 
   // 3. a distance chip redraws the grid for that band only
-  for (const b of ['t3', 'f4', 'f9', 'f16', 'o30']) {
+  for (const b of ['f4', 'f9', 'f16', 'o30']) {
     await page.click('#stpmchips [data-v="' + b + '"]'); assert.strictEqual(await page.getAttribute('#stpmchips [data-v="' + b + '"]', 'aria-pressed'), 'true');
     const E = await expect(b, ids), gb = await grid('pm' + b + 'grid'); assert.strictEqual(await page.$('#pmallgrid'), null);
     for (const d of DIR8) assert.deepStrictEqual(gb[d], [E.counts[d], pct(E.pct[d])], b + ' ' + d);

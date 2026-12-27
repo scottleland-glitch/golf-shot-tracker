@@ -1468,4 +1468,4 @@ Open from the **+** menu → **Stats** (New round · Rounds · Stats · My Bag �
 
 The Bunker tile on the round takeaway has an ⓘ: not an official Tour category, and why it is shown (`BNK_NOTE`, also under the Bunker chart on Stats).
 
-**v389 – One set of putting groups:** the round takeaway, Stats (graphs, Putt misses and its PDF), Round stats and the putt map table use 1–3, 4–8, 9–15, 16–29 and 30 ft + (`SG.FP_BANDS`), the same as Putting, the reports and the finish targets. "1st putts made under 5 ft" is now "made from 4–8 ft". Not changed: 1st putts made inside 10 ft, lag putts over 10 ft, and My Game's short / lag putts.
+**v389 – One set of putting groups:** the round takeaway, Stats (graphs, Putt misses and its PDF), Round stats and the putt map table use 1–3, 4–8, 9–15, 16–29 and 30 ft + (`SG.FP_BANDS`), the same as Putting, the reports and the finish targets. "1st putts made under 5 ft" is now "made from 4–8 ft". 1–3 ft has no graph or Putt misses button of its own (few first putts start there); it stays in the bars so they add up. Not changed: 1st putts made inside 10 ft, lag putts over 10 ft, and My Game's short / lag putts.

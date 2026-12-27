@@ -69,8 +69,8 @@ const CATS = ['driver', 'approach', 'putting', 'chipping', 'bunker', 'scoring'];
 
   // 5. Putting: PUTT, SG added up per round by first-putt distance, made % under 5 ft; c3 has no first putt over 25 ft -> no point
   await toggle('putting');
-  assert.deepStrictEqual(await page.$$eval('#stcatb-putting .stgraph', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptt3', 'st-ptf4', 'st-ptf9', 'st-ptf16', 'st-pto30', 'st-ptmade8']);
-  for (const k of ['t3', 'f4', 'f9', 'f16', 'o30']) {
+  assert.deepStrictEqual(await page.$$eval('#stcatb-putting .stgraph', e => e.map(x => x.id)), ['st-putt', 'st-ptbrk', 'st-ptf4', 'st-ptf9', 'st-ptf16', 'st-pto30', 'st-ptmade8']);
+  for (const k of ['f4', 'f9', 'f16', 'o30']) {
     assert.strictEqual(await page.textContent('#pt' + k + 'val'), 'Avg ' + fmtSG(W('putt', k, H)), k);
     assert.strictEqual(await page.$$eval('#pt' + k + 'chart circle.stdot', e => e.length), 6, k + ' dots (v129: every round has a point, 0 when none)');
     assert.match(await page.textContent('#pt' + k + 'n'), new RegExp('^n = ' + H.reduce((t, h) => t + h.b.putt[k].n, 0) + ' putts'));

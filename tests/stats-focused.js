@@ -64,7 +64,7 @@ const SEED = fs.readFileSync(__dirname + '/fixtures/stats-rounds.js', 'utf8');
   assert.deepStrictEqual((await page.$$eval('.stgraph .sth span:first-child', e => e.map(x => x.textContent))).slice(1),
     // v125: grouped in categories – Driver, Approach, Putting, Chipping, Scoring
     // (the first card is the drive box chart: 'Driver distance' or 'Drive distance', checked in stats-cats-focused)
-    ['Off the tee (OTT)', 'Fairways hit', 'Approach (APP)', 'Greens in regulation (GIR)', 'Approach proximity', 'Putting (PUTT)', 'Where putting strokes are gained and lost', '1st putt 1–3 ft', '1st putt 4–8 ft', '1st putt 9–15 ft', '1st putt 16–29 ft', '1st putt 30 ft+',
+    ['Off the tee (OTT)', 'Fairways hit', 'Approach (APP)', 'Greens in regulation (GIR)', 'Approach proximity', 'Putting (PUTT)', 'Where putting strokes are gained and lost', '1st putt 4–8 ft', '1st putt 9–15 ft', '1st putt 16–29 ft', '1st putt 30 ft+',
       '1st putts made from 4–8 ft', 'Around the green (ARG)', 'Where chipping strokes are gained and lost', 'From the rough', 'From the fairway', 'Up to 10 yd', '10–20 yd', '20–30 yd', 'Bunker (BNK)', 'Sand saves', 'Out of the bunker first time', 'Bunker shot proximity', 'Total (TOT)', 'Par 3 scores', 'Par 4 scores', 'Par 5 scores']);
   assert.strictEqual(await page.$('#stcmp'), null, 'no compare switch on All rounds');
   const dots = c => page.$$eval('#' + c + 'chart circle.stdot', e => e.length);
