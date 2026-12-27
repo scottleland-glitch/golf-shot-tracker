@@ -729,8 +729,8 @@
   }
 
   calibrate();
-  // Putting: bands are lower-inclusive: 0-3 = under 3 ft, 3-6, 6-10, 10-20, 20+
-  var PUTT_BANDS = [{ id: '0-3', lo: 0, hi: 3 }, { id: '3-6', lo: 3, hi: 6 }, { id: '6-10', lo: 6, hi: 10 }, { id: '10-20', lo: 10, hi: 20 }, { id: '20+', lo: 20, hi: Infinity }];
+  // Putting map table: the same groups as FP_BANDS (v389)
+  var PUTT_BANDS = [{ id: '1-3', lo: 0, hi: 3.5 }, { id: '4-8', lo: 3.5, hi: 8.5 }, { id: '9-15', lo: 8.5, hi: 15.5 }, { id: '16-29', lo: 15.5, hi: 30 }, { id: '30+', lo: 30, hi: Infinity }];
   // Putting-green scale. 1st putts: 'wide' (rings 1-10 ft then every 5 ft to maxFt, inner 10 ft = 60% of R).
   // 2nd / 3rd+ putts: 'close' – a linear 10 ft green with 1 ft rings; longer putts sit on the edge.
   function puttScale(group, list) {
@@ -921,14 +921,15 @@
   // v125 Stats page: strokes gained by first-putt distance and by short-game lie / distance, per round.
   // Putting: one entry per finished hole with a putt, bucketed by the FIRST putt's distance; sg = all putts on that hole
   //   (so the per-entry average = strokes gained per hole from that first-putt distance); made = holed with the first putt.
-  //   Bands: under 5 ft (< 5), 5-10 ft (5 to under 10), 10-25 ft (10 to 25), over 25 ft (> 25).
+  //   Bands (v389): 1-3, 4-8, 9-15, 16-29, 30 ft+.
   // Chipping: exactly the Around the green (ARG) shots – off the green, SHORT_MAX_YD (30) yd or closer, the same cutoff as the
   //   SG totals. By lie: bunker (sand), rough (rough / deep rough), fairway; recovery / hazard lies count only in the distance
   //   bands. By distance: 0-10 yd (10 and in), 10-20 yd (over 10 to 20), 20-30 yd (over 20 to 30). The distance bands add up to ARG.
   // Only finished holes count (like every other stat); layup tee shots are left out.
   var CHIP_MAX_YD = SHORT_MAX_YD;
-  var FP_BANDS = [{ id: 'u5', name: 'Under 5 ft', test: function (f) { return f < 5; } }, { id: 'f5', name: '5\u201310 ft', test: function (f) { return f >= 5 && f < 10; } },
-    { id: 'f10', name: '10\u201325 ft', test: function (f) { return f >= 10 && f <= 25; } }, { id: 'o25', name: 'Over 25 ft', test: function (f) { return f > 25; } }];
+  // v389 (Scott): the same five groups as Putting, the reports and the finish targets (putting.js RANGES) – whole feet, 3.5 splits 3 | 4
+  var FP_BANDS = [['t3', '1\u20133 ft', 0, 3.5], ['f4', '4\u20138 ft', 3.5, 8.5], ['f9', '9\u201315 ft', 8.5, 15.5], ['f16', '16\u201329 ft', 15.5, 30], ['o30', '30 ft+', 30, Infinity]]
+    .map(function (b) { return { id: b[0], name: b[1], lo: b[2], hi: b[3], test: function (f) { return f >= b[2] && f < b[3]; } }; });
   var CHIP_LIES = [{ id: 'rough', name: 'Rough' }, { id: 'fairway', name: 'Fairway' }]; // v157: greenside bunker shots moved to the Bunker area
   var CHIP_BANDS = [{ id: 'c10', name: '0\u201310 yd', lo: 0, hi: 10 }, { id: 'c20', name: '10\u201320 yd', lo: 10, hi: 20 }, { id: 'c30', name: '20\u201330 yd', lo: 20, hi: 30 }];
   function puttBand(ft) { for (var i = 0; i < FP_BANDS.length; i++) if (FP_BANDS[i].test(ft)) return FP_BANDS[i].id; return null; }
@@ -991,7 +992,7 @@
     LONG_PAST_MAX_YD: LONG_PAST_MAX_YD,
     // v372 (Scott): a round can start on any hole (shotgun, or off 10) – r.start = that hole (0 = hole 1). Play goes start … 18, 1 … the hole before.
     startOf: startOf, holeAfter: function (r, i) { var N = r.holes.length, s = startOf(r); return (i - s + N) % N >= N - 1 ? -1 : (i + 1) % N; }, holeBefore: function (r, i) { var N = r.holes.length; return i === startOf(r) ? -1 : (i - 1 + N) % N; },
-    holePos: function (r, i) { var N = r.holes.length; return (i - startOf(r) + N) % N; }, firstOpen: function (r) { var N = r.holes.length, s = startOf(r); for (var j = 0; j < N; j++) { var i = (s + j) % N; if (!analyzeHole(r.holes[i]).done) return i; } return (s + N - 1) % N; }, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v388' };
+    holePos: function (r, i) { var N = r.holes.length; return (i - startOf(r) + N) % N; }, firstOpen: function (r) { var N = r.holes.length, s = startOf(r); for (var j = 0; j < N; j++) { var i = (s + j) % N; if (!analyzeHole(r.holes[i]).done) return i; } return (s + N - 1) % N; }, effectiveDir: effectiveDir, longPastLoc: longPastLoc, VERSION: 'v389' };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SG = api;
 })(this);

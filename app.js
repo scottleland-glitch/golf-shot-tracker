@@ -1255,7 +1255,7 @@
   // ---------- v126 Putt misses (Stats > Putting, a collapsed sub-menu at the bottom) ----------
   // A top-down 3 x 3 grid around the hole: the 8 directions of the shot screen's "Shot n ended…" picker (Long = past the hole at the top,
   // Short = toward you at the bottom) and the hole in the middle. First putts only, in the SG by first-putt distance bands (SG.FP_BANDS).
-  var PM_BANDS = [{ id: 'all', name: 'All distances', chip: 'All' }].concat(SG.FP_BANDS.map(function (b) { return { id: b.id, name: b.name, chip: b.name }; }));
+  var PM_BANDS = [{ id: 'all', name: 'All distances', chip: 'All' }].concat(SG.FP_BANDS.map(function (b) { return { id: b.id, name: b.name, chip: b.id === 't3' ? b.name : b.name.replace(' ft', '') }; }));
   function stPmList(L) { var o = []; L.forEach(function (p) { (p.fp || []).forEach(function (x) { o.push(x); }); }); return o; }
   function stPmLabel(d) { return d ? SG.DIR_NAME[d] : ''; }
   // id = svg id; G = SG.puttMissGrid of the rounds shown; Z = the same for all rounds (Compare) or null
@@ -1306,7 +1306,7 @@
       (G.putts ? stPmissSVG(id + 'grid', G, Z) : '<p class="stfew" id="' + id + 'none">No first putts ' + (B.id === 'all' ? '' : B.name.toLowerCase() + ' ') + 'in ' + who + ' yet.</p>') +
       '<p class="stn" id="' + id + 'n">' + stPmStats(G) + (G.putts ? stSecTxt(G, Z) : '') + '</p>' + (G.putts ? '<p class="stn" id="' + id + 'miss">' + stPmMiss(G) + '</p>' : '') + (stPmSides(G) ? '<p class="stn stpmsides" id="' + id + 'sides">' + stPmSides(G) + '</p>' : '') +
       '<p class="stn stpmnodir" id="' + id + 'nodir">No direction: ' + G.nodir + ' miss' + (G.nodir === 1 ? '' : 'es') + ' (not drawn)' + (Z ? ' · all rounds: ' + Z.putts + ' first putts' : '') + '</p>' +
-      '<p class="help stnote stpmhelp" id="' + id + 'help" data-infoin="' + id + 'n">' + ST_2ND_HELP + ' First putts only (the first putt on each finished hole), in the same distance bands as Strokes gained by first-putt distance (under 5 ft, 5–10, 10–25, over 25 ft). ' +
+      '<p class="help stnote stpmhelp" id="' + id + 'help" data-infoin="' + id + 'n">' + ST_2ND_HELP + ' First putts only (the first putt on each finished hole), in the same distance bands as Strokes gained by first-putt distance (1–3, 4–8, 9–15, 16–29, 30 ft+). ' +
       'Direction = what was entered for where the putt finished vs the hole – the 8 choices on the shot screen (Long = past the hole, Short = toward you). Each box: misses that finished there and their share of the misses with a direction. Middle: putts holed. ' +
       'Misses with no direction are counted, not drawn. Shows ' + who + (Z ? '; grey “all” = the share over all rounds' : '') + '.</p></div>';
   }
@@ -1428,10 +1428,10 @@
           help: 'Average distance from the hole after the regulation approach from 40–200 yd, every shot (misses too) – the same shots as the Proximity page’s All button. Lower is better.',
           avg: function (L) { var n = 0, t = 0; L.forEach(function (p) { if (p.prox != null) { n += p.proxN; t += p.prox * p.proxN; } }); return n ? t / n : null; }, nOf: function (p) { return p.proxN; } }); },
         [['APP', function (p) { return p.sg.app; }], ['GIR', function (p) { return p.gir; }, 'pct']]],
-      ['putting', 'Putting', function () { var pc = ['#7c4dcc', '#9466e0', '#6a3fb5', '#5a2f9e'], hp = ' Strokes gained on those holes, added up per round (every putt on the hole counts). The four distance graphs add up to the Putting total.';
-        return sgT('putt') + brk('ptbrk', 'Where putting strokes are gained and lost', function (p) { return p.sg.putt; }, 'putt', SG.FP_BANDS) + SG.FP_BANDS.map(function (b, i) { return bT('pt' + b.id, 'putt', b.id, '1st putt ' + b.name.replace(/^Under/, 'under').replace(/^Over/, 'over'), b.name, pc[i], 'Holes whose first putt was ' + b.name.toLowerCase() + '.' + hp + ' ' + ST_2ND_HELP, 'putts', { helpIn: true, nExtra: stSecond(D, b.id) }); }).join('') +
-          stTrend('ptmade5', D, function (p) { var b = p.b.putt.u5; return b.n ? 100 * b.made / b.n : null; }, { title: '1st putts made under 5 ft', short: 'Made under 5 ft', color: '#7c4dcc', pct: true, unit: 'putts',
-            help: 'Of the first putts that started under 5 ft, the share holed.', avg: function (L) { var n = 0, m = 0; L.forEach(function (p) { n += p.b.putt.u5.n; m += p.b.putt.u5.made; }); return n ? 100 * m / n : null; }, nOf: function (p) { return p.b.putt.u5.n; } }) +
+      ['putting', 'Putting', function () { var pc = ['#7c4dcc', '#9466e0', '#6a3fb5', '#5a2f9e', '#8a5ad6'], hp = ' Strokes gained on those holes, added up per round (every putt on the hole counts). The five distance graphs add up to the Putting total.';
+        return sgT('putt') + brk('ptbrk', 'Where putting strokes are gained and lost', function (p) { return p.sg.putt; }, 'putt', SG.FP_BANDS) + SG.FP_BANDS.map(function (b, i) { return bT('pt' + b.id, 'putt', b.id, '1st putt ' + b.name, b.name, pc[i], 'Holes whose first putt was ' + b.name.toLowerCase() + '.' + hp + ' ' + ST_2ND_HELP, 'putts', { helpIn: true, nExtra: stSecond(D, b.id) }); }).join('') +
+          stTrend('ptmade8', D, function (p) { var b = p.b.putt.f4; return b.n ? 100 * b.made / b.n : null; }, { title: '1st putts made from 4–8 ft', short: 'Made 4–8 ft', color: '#7c4dcc', pct: true, unit: 'putts',
+            help: 'Of the first putts that started 4 to 8 ft from the hole, the share holed.', avg: function (L) { var n = 0, m = 0; L.forEach(function (p) { n += p.b.putt.f4.n; m += p.b.putt.f4.made; }); return n ? 100 * m / n : null; }, nOf: function (p) { return p.b.putt.f4.n; } }) +
           stPmissSub(D); },
         [['PUTT', function (p) { return p.sg.putt; }]]],
       ['chipping', 'Chipping', function () { var lc = { sand: '#d4a017', rough: '#3f8f3a', fairway: '#6cbf43' }, dc = ['#f0a040', '#e8871e', '#c96a0e'],
@@ -5564,7 +5564,7 @@
       return keep([g([A[0].id, A[1].id], '<100'), g([A[2].id], '100–130'), g([A[3].id], '130–160'), g([A[4].id, A[5].id], '160+')]); }
     var B = SG.statBuckets(S);
     if (k === 'short') return keep(SG.CHIP_BANDS.map(function (b, i) { var c = B.chipDist[b.id]; return row(['0–10 yd', '10–20', '20–30'][i], c.n, c.sg); }));
-    if (k === 'putting') return keep(SG.FP_BANDS.map(function (b, i) { var c = B.putt[b.id]; return row(['<5 ft', '5–10', '10–25', '25+'][i], c.n, c.sg); }));
+    if (k === 'putting') return keep(SG.FP_BANDS.map(function (b, i) { var c = B.putt[b.id]; return row(['1–3 ft', '4–8 ft', '9–15 ft', '16–29 ft', '30 ft+'][i], c.n, c.sg); }));
     return null;
   }
   // v317: diverging bars from a centre line – lost to the left (red), gained to the right (green); mx = the scale shared by every tile

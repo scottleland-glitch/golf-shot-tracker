@@ -117,7 +117,7 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:8765/', SHOTS = process.e
   assert.match(await page.textContent('#mapsum'), /^6 1st putts this round/);
   const st = await page.textContent('#puttstats'); assert.ok(st.includes('2 / 6 (33%)') && st.includes('19.7 ft'), st);
   const bands = await page.$$eval('#puttbands tr[data-band]', ts => ts.map(t => [...t.querySelectorAll('td')].map(d => d.textContent).join('|')));
-  assert.deepStrictEqual(bands, ['0-3 ft|0|–|–', '3-6 ft|1|1/1|100%', '6-10 ft|1|1/1|100%', '10-20 ft|1|0/1|0%', '20+ ft|3|0/3|0%']);
+  assert.deepStrictEqual(bands, ['1-3 ft|1|1/1|100%', '4-8 ft|1|1/1|100%', '9-15 ft|1|0/1|0%', '16-29 ft|1|0/1|0%', '30+ ft|2|0/2|0%']);
   const lbl = await page.$$eval('#puttmap .plbl', ts => ts.map(t => t.textContent)); assert.deepStrictEqual(lbl.slice().sort(), ['12', '25', '3', '40', '8', '30'].sort());
   const geo = await page.evaluate(() => { const c = [...document.querySelectorAll('#puttmap .pring')].map(r => [+r.getAttribute('data-ft'), +r.getAttribute('r')]); return c; });
   const r10 = geo.find(g => g[0] === 10)[1], rmax = Math.max(...geo.map(g => g[1])); assert.ok(Math.abs(r10 / rmax - 0.6) < 0.01, 'inner 10 ft = 60% of radius');

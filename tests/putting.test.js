@@ -182,7 +182,7 @@ test('v332: the 3–5 ft tile counts every putt from 3–5 ft, not just straight
 test('v337: there is always one thing going well – and only a true one', () => {
   const A = run([round('g', [[[4, 'flat-s', '']], [[3, 'up-l', '']], [[5, 'down-r', '']], [[4, 'flat-l', '']], [[3, 'flat-s', 'left'], [1, 'flat-s', '']], [[12, 'up-s', 'short'], [2, 'up-s', 'short'], [1, 'up-s', '']]])]);
   const pos = A.findings.filter((f) => f.sev === 0);
-  assert.strictEqual(pos.length, 1, 'one positive'); assert.strictEqual(pos[0].k, 'good-35'); assert.match(pos[0].text, /^80% of putts from 3–5 ft found the hole \(4 of 5\)/);
+  assert.strictEqual(pos.length, 1, 'one positive'); assert.strictEqual(pos[0].k, 'good-band'); assert.match(pos[0].text, /^You gain [\d.]+ strokes a round from 4–8 ft \(3 putts\)/); // v389: 4–8 ft is its own group (three of three made)
 });
 
 test('v342: 1–3 ft range of its own; misses split short / hole high / long with the 3-putts each led to', () => {

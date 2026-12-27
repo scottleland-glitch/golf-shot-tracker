@@ -40,23 +40,23 @@ const CATS = ['driver', 'approach', 'putting', 'chipping', 'bunker', 'scoring'];
   const D = await page.evaluate(() => { const D = window.__golf.statsData(), l = D.all[D.all.length - 1]; return { last: l.id, course: l.course, date: l.date, n: D.all.length, open: D.openP && D.openP.open ? D.openP.course : null }; });
   for (const c of onPage) {
     const got = R.cats.find(x => x.id === c.id).items.filter(i => i !== 'label' && i !== 'legend');
-    let want = c.items.slice(); if (c.id === 'putting') want = want.concat(['st-pmall', 'st-pmu5', 'st-pmf5', 'st-pmf10', 'st-pmo25']); if (c.id === 'driver') want = want.concat(['st-fwside']); // v138: sideways fairways hit / missed picture
+    let want = c.items.slice(); if (c.id === 'putting') want = want.concat(['st-pmall', 'st-pmt3', 'st-pmf4', 'st-pmf9', 'st-pmf16', 'st-pmo30']); if (c.id === 'driver') want = want.concat(['st-fwside']); // v138: sideways fairways hit / missed picture
     assert.deepStrictEqual(got, want, c.id);
   }
   assert.deepStrictEqual(R.cats.map(c => c.id), CATS); assert.strictEqual(R.last, D.last, 'the last round = the newest finished round');
   const txt = execSync('pdftotext -layout ' + f + ' -').toString(), flat = txt.replace(/\s+/g, ' ');
   const titles = await page.$$eval('.stcatb .stcard.stgraph .sth > span:first-child', e => e.map(x => x.textContent.replace(/[–—]/g, '-')));
   ['Summary', 'Scott - All rounds', 'Strokes gained compared with PGA Tour' /* v176: Stats starts on the player's benchmark (was each round's own) */, 'Averages per round', 'Strokes gained - TOT', 'Putts per round',
-    'Driver', 'Approach', 'Putting', 'Chipping', 'Scoring', 'Putt misses · All distances', 'Putt misses · Under 5 ft', 'Putt misses · 5-10 ft', 'Putt misses · 10-25 ft', 'Putt misses · Over 25 ft',
+    'Driver', 'Approach', 'Putting', 'Chipping', 'Scoring', 'Putt misses · All distances', 'Putt misses · 1-3 ft', 'Putt misses · 4-8 ft', 'Putt misses · 9-15 ft', 'Putt misses · 16-29 ft', 'Putt misses · 30 ft+',
     'Par 3 scores', 'Par 4 scores', 'Par 5 scores',
     'Page ' + R.pages + ' of ' + R.pages].concat(titles).forEach(s => assert.ok(flat.includes(s), 'missing in PDF: ' + s));
   assert.ok(!/LAST ROUND|grey dashed\)|this round \(dashed\)/i.test(flat), 'v137: Stats PDF scoring curves are all rounds only');
   // v127: avg 2nd putt in each putt-miss grid header + its count line, and the explanation (incl. the "Holes whose first putt was …" notes) still printed in the PDF
   const S2 = await page.evaluate(() => { const ids = window.__golf.statsData().shown.map(p => p.id), R = window.__golf.rounds().filter(r => ids.includes(r.id));
-    return ['all', 'u5', 'f5', 'f10', 'o25'].map(b => { const s = window.SG.puttMissGrid([].concat(...R.map(r => window.SG.summarize(r).puttList)), b).second; return s.avg == null ? '-' : s.avg.toFixed(1) + ' ft'; }); });
-  ['All distances', 'Under 5 ft', '5-10 ft', '10-25 ft', 'Over 25 ft'].forEach((b, i) => assert.ok(flat.includes('Putt misses · ' + b) && flat.includes('avg 2nd putt ' + S2[i]), 'PDF avg 2nd putt ' + b));
+    return ['all', 't3', 'f4', 'f9', 'f16', 'o30'].map(b => { const s = window.SG.puttMissGrid([].concat(...R.map(r => window.SG.summarize(r).puttList)), b).second; return s.avg == null ? '-' : s.avg.toFixed(1) + ' ft'; }); });
+  ['All distances', '1-3 ft', '4-8 ft', '9-15 ft', '16-29 ft', '30 ft+'].forEach((b, i) => assert.ok(flat.includes('Putt misses · ' + b) && flat.includes('avg 2nd putt ' + S2[i]), 'PDF avg 2nd putt ' + b));
   assert.ok((flat.match(/avg 2nd putt /g) || []).length >= 14, 'header + count line on the 5 grids, count line on the 4 "1st putt" graphs');
-  assert.ok(flat.includes('Holes whose first putt was under 5 ft') && flat.includes('Avg 2nd putt = average distance left for the next putt after a missed 1st putt'), 'explanations kept in the PDF');
+  assert.ok(flat.includes('Holes whose first putt was 4-8 ft') && flat.includes('Avg 2nd putt = average distance left for the next putt after a missed 1st putt'), 'explanations kept in the PDF');
   // 3. layout: Letter, text inside the margins, no graph or card crosses the page bottom, every page has the header + page number
   const L = R.L, out = L.text.filter(t => t.x0 < L.M - 0.5 || t.x1 > L.PW - L.M + 0.5); assert.deepStrictEqual(out, [], 'text outside the margins');
   assert.deepStrictEqual(L.images.filter(i => i.y1 > L.BOT || i.y0 < 60), [], 'no graph cut by a page break');
