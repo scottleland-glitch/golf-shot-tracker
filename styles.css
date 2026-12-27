@@ -4568,3 +4568,8 @@ html body .chgsheet .chgdel { margin-right: auto; color: #b0473f; }
 html.dark body .chgsay { color: #dfe7e1; } html.dark body .chgsay .chgd.up { color: #6fd596; } html.dark body .chgsay .chgd.down { color: #f0948b; } html.dark body .chgadd { color: #eef3ee; background: rgba(255,255,255,.12); }
 html.dark .chgln { stroke: #f0935f; } html.dark .chgfl { fill: #f0935f; } html.dark .chgtx { fill: #f5a97e; } html.dark .chglv { stroke: #dfe7e1; } html.dark .chglv.after.up { stroke: #6fd596; } html.dark .chglv.after.down { stroke: #f0948b; }
 html.dark .chgtint { fill: #fff; opacity: .07; } html.dark .chgtint.up { fill: #4fc47f; opacity: .16; } html.dark .chgtint.down { fill: #f0948b; opacity: .13; } html.dark .chgrow { border-color: rgba(255,255,255,.14); } html.dark .chgrow small { color: #b5c0b8; }
+
+/* v388: the i beside Bunker on the round takeaway */
+.tktile .infobtn { min-width: 32px; min-height: 32px; margin: -9px 0 -9px -3px; }
+.tktile .infobtn span { width: 18px; height: 18px; font: italic 400 11px/17px Georgia, serif; }
+.tktile .tippop { margin: 6px 0 0; padding: 7px 9px; font-size: 12px; line-height: 1.4; }

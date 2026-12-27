@@ -411,6 +411,8 @@
   // Small tap-to-reveal tips (Archive): an (i) or 💡 button + a hidden soft panel, toggled by the shared 'info' action
   function tipBtn(key, icon, label) { return '<button type="button" class="infobtn tipbtn" data-act="info" data-v="' + key + '" aria-controls="tip-' + key + '" aria-expanded="' + !!infoOpen[key] + '" aria-label="' + (label || 'More info') + '"><span>' + icon + '</span></button>'; }
   function tipLbl(key, text) { return '<button type="button" class="tiplbl" data-act="info" data-v="' + key + '" aria-controls="tip-' + key + '" aria-expanded="' + !!infoOpen[key] + '">' + text + '</button>'; }
+  // v388 (Scott): bunker strokes gained is ours, not a Tour category
+  var BNK_NOTE = 'Not an official PGA Tour category: the Tour counts these shots in Around the green. It is worked out the same way as every other shot, and shown on its own because it tells you if bunker play needs practice.';
   function tipText(key, html) { return '<div class="infotext tippop" id="tip-' + key + '"' + (infoOpen[key] ? '' : ' hidden') + '>' + html + '</div>'; }
   // Long explanations collapse behind a small (i) button; the first sentence stays as a short caption.
   var infoOpen = {};
@@ -1015,7 +1017,7 @@
     ['ott', 'Off the tee (OTT)', '#1f73c9', 'Tee shots on par 4s and 5s.'],
     ['app', 'Approach (APP)', '#2e9d4f', 'Shots from more than 30 yd that are not tee shots on par 4s and 5s (par-3 tee shots count here).'],
     ['arg', 'Around the green (ARG)', '#e8871e', 'Shots from 30 yd and in that are not on the green (bunker shots have their own line).'],
-    ['bnk', 'Bunker (BNK)', '#c9a227', 'Shots from a greenside bunker, 50 yd and in. Fairway bunker shots count as approach.'],
+    ['bnk', 'Bunker (BNK)', '#c9a227', 'Shots from a greenside bunker, 50 yd and in. Fairway bunker shots count as approach. ' + BNK_NOTE],
     ['putt', 'Putting (PUTT)', '#7c4dcc', 'Every stroke from the green.']];
   var ST_PCT = [ // id, title, colour, help
     ['fir', 'Fairways hit', '#1f73c9', 'Tee shots on par 4s and 5s that finished in the fairway (layups left out). A round with no par 4s or 5s has no point.'],
@@ -5538,8 +5540,8 @@
     // v317 (Scott): two columns of small tiles – each area's strokes gained, "usually", then horizontal bars of where its strokes went
     var bars = {}, bmx = 0.5; T.tiles.forEach(function (t) { var L = tkAreaRows(r, t.k); if (L && L.length < 2) L = null; bars[t.k] = L; /* one row says no more than the number: the picture instead */ (L || []).forEach(function (x) { bmx = Math.max(bmx, Math.abs(x.v)); }); });
     out += '<div class="tktiles" id="tktiles">' + T.tiles.map(function (t) { var L = bars[t.k];
-      return '<div class="tktile frost" data-area="' + t.k + '"><div class="tktop"><span class="tkth">' + esc(t.name === 'Around the green' ? 'Around green' : t.name) + '</span><span class="tksg ' + sgCls(t.sg) + '">' + fmtSG(t.sg) + '</span></div>' +
-        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (L && L.length ? tkBarsHTML(L, bmx, t.k === 'putting' ? 'tkbrk' : 'tkbars-' + t.k) : tkPic(t.pic)) + (t.k === 'putting' ? tkRatioHTML(r) : '') + (t.text ? '<p>' + esc(t.text) + '</p>' : '') + '</div>'; }).join('') + '</div>';
+      return '<div class="tktile frost" data-area="' + t.k + '"><div class="tktop"><span class="tkth">' + esc(t.name === 'Around the green' ? 'Around green' : t.name) + (t.k === 'bunker' ? ' ' + tipBtn('bnksg', 'i', 'About bunker strokes gained') : '') + '</span><span class="tksg ' + sgCls(t.sg) + '">' + fmtSG(t.sg) + '</span></div>' +
+        (t.norm != null ? '<small class="tkusual">usually ' + fmtSG(t.norm) + '</small>' : '') + (L && L.length ? tkBarsHTML(L, bmx, t.k === 'putting' ? 'tkbrk' : 'tkbars-' + t.k) : tkPic(t.pic)) + (t.k === 'putting' ? tkRatioHTML(r) : '') + (t.text ? '<p>' + esc(t.text) + '</p>' : '') + (t.k === 'bunker' ? tipText('bnksg', BNK_NOTE) : '') + '</div>'; }).join('') + '</div>';
     var F = T.focus;
     if (F) out += '<div class="tkfocus" id="tkfocus"><span class="tktag">Work on next</span><h3>' + esc(F.title) + '</h3><p>' + esc(F.text) + '</p>' +
       '<p class="tkbasis' + (F.basis.mine ? ' mine' : '') + '" id="tkbasis">' + (F.basis.mine ? '✓ ' : '') + esc(F.basis.text) + '</p>' +

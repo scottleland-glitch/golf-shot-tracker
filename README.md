@@ -1465,3 +1465,5 @@ Open from the **+** menu → **Stats** (New round · Rounds · Stats · My Bag �
 **v387 – Playing is practice:** every finished round fills that day's practice at the player's own daily average from the two weeks before (`MYGAME.tourPractice`), not only tournament rounds. Shown on Your week ahead (which ignored rounds altogether), This week, Each day and the My Practice spider. Trends and the fading average keep holding flat on practice-round days. Nothing is saved as a practice log; the plan, the gap card and the coach report's practice hours still use logged practice only.
 
 **v388 – Bunker strokes gained is back:** v386 is undone. Greenside bunker shots (sand, 50 yd and in) are their own strokes gained area again, so Around the green leaves them out, and there are five areas. Kept from v386: the Sand saves and Bunker proximity rows on Round stats, sand saves in both reports, and the stacked titles in the coach report.
+
+The Bunker tile on the round takeaway has an ⓘ: not an official Tour category, and why it is shown (`BNK_NOTE`, also under the Bunker chart on Stats).
