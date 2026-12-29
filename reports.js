@@ -160,10 +160,19 @@
       var j = (((i * 37) % 11) - 5) / 5, yd = m.hit > 0 ? m.hit : (lo + hi) / 2, py = label ? y + h * 0.62 - (yd - lo) / Math.max(1, hi - lo) * (h * 0.62 - 26) : y + 96 - (yd - lo) / Math.max(1, hi - lo) * 64, sn = m.side === 'L' ? -1 : m.side === 'R' ? 1 : 0;
       return { m: m, x: m.fairway ? c + j * 19 * k : sn ? c + sn * (46 + Math.abs(j) * 18 + (m.kind === 'ob' ? 12 : 0)) * k : c + (i % 2 ? 1 : -1) * fw, y: py, k: m.fairway ? C.gain : sn ? C.loss : C.axis }; });
     var blend = { }; blend[C.gain] = '#8fbfa1'; blend[C.loss] = '#d09a8f'; blend[C.axis] = '#b3bcb5';
-    apart(pts, label ? 21 : 10); // balls move apart rather than cover each other, and stay on their side of the fairway edge
-    pts.forEach(function (p) { var q = fw - (label ? 11 : 6); if (p.m.fairway) p.x = Math.max(c - q, Math.min(c + q, p.x)); });
+    // balls move apart rather than cover each other, and stay on their side of the fairway edge
+    for (var turn = 0, out = true; out && turn < 40; turn++) { out = false; apart(pts, label ? 21 : 10); pts.forEach(function (p) { var q = fw - (label ? 11 : 6), nx = Math.max(c - q, Math.min(c + q, p.x)); if (p.m.fairway && Math.abs(nx - p.x) > 0.01) { p.x = nx; out = true; } }); }
+    // v392 (Scott): a tee penalty (OB, hazard, drop) is a red x with a small +1, moved out until its text is clear of the other balls
+    var X = pts.filter(function (p) { return p.m.pen && !p.m.fairway; }), gx = label ? 40 : 21, gy = label ? 21 : 11, end = w / 2 - (label ? 32 : 24);
+    X.forEach(function (p) { var sn = p.x < c ? -1 : 1, best = null; p.k = C.loss; // the nearest clear spot: further out, or a little up or down
+      var hit = function (a, b) { return pts.some(function (q) { return q !== p && Math.abs(q.x - a) < (X.indexOf(q) >= 0 ? gx * 1.35 : gx) && Math.abs(q.y - b) < gy; }); };
+      for (var n = 0; n === 0 || Math.abs(p.x - c) + n <= end; n += 2) for (var v = -4; v <= 4; v++) { var a = p.x + sn * n, b = p.y + v * gy, cost = n + Math.abs(v) * gy; if (b < y + 12 || b > y + h - 40 || (best && cost >= best.cost) || hit(a, b)) continue; best = { x: a, y: b, cost: cost }; }
+      if (best) { p.x = best.x; p.y = best.y; } });
     pts.forEach(function (p) { var sx = c, sy = y + h - 10, qx = c + (p.x - c) * 0.25, qy = (p.y + sy) / 2; P.path([[sx, sy], [sx + (qx - sx) * 2 / 3, sy + (qy - sy) * 2 / 3, p.x + (qx - p.x) * 2 / 3, p.y + (qy - p.y) * 2 / 3, p.x, p.y]], { st: blend[p.k] }); });
-    pts.forEach(function (p) { var o = p.m.layup; P.dot(p.x, p.y, label ? 9.5 : 4.5, o ? '#ffffff' : p.k, o ? p.k : '#ffffff', o ? 2 : undefined); if (label) P.t(p.x, p.y + 4, label(p.m), { a: 'm', s: 11, b: 1, c: o ? p.k : '#ffffff' }); });
+    pts.forEach(function (p) { var o = p.m.layup;
+      if (X.indexOf(p) >= 0) { var z = label ? 5.5 : 4; [['#ffffff', label ? 6 : 5], [C.loss, label ? 3 : 2.2]].forEach(function (q) { P.line(p.x - z, p.y - z, p.x + z, p.y + z, q[0], q[1]); P.line(p.x - z, p.y + z, p.x + z, p.y - z, q[0], q[1]); });
+        P.t(p.x + z + 3, p.y + (label ? 4 : 3), '+1', { s: label ? 11 : 10, b: 1, c: C.loss }); if (label) P.t(p.x - z - 4, p.y + 4, label(p.m), { a: 'r', s: 11, b: 1, c: C.loss }); return; }
+      P.dot(p.x, p.y, label ? 9.5 : 4.5, o ? '#ffffff' : p.k, o ? p.k : '#ffffff', o ? 2 : undefined); if (label) P.t(p.x, p.y + 4, label(p.m), { a: 'm', s: 11, b: 1, c: o ? p.k : '#ffffff' }); });
     var t = l + r, cap2 = S.fwHit + ' of ' + S.fwTotal + ' fairways.'; if (lay) cap2 += ' Open circle' + (lay === 1 ? ': layup.' : 's: layups.'); if (t >= 3 && Math.max(l, r) / t >= 0.7) cap2 += ' Misses lean ' + (l > r ? 'left' : 'right') + '.'; if (no) cap2 += ' ' + plural(no, 'miss').replace('misss', 'misses') + ' with no side (gray).'; return cap2;
   }
   function missDirs(L) { var o = { long: 0, short: 0, left: 0, right: 0 }; L.forEach(function (m) { var d = m.dir; if (has(d, 'short')) o.short++; else if (has(d, 'long')) o.long++; else if (has(d, 'left')) o.left++; else if (has(d, 'right')) o.right++; }); return o; }
@@ -326,7 +335,7 @@
     y = P.head(70, 'Off the tee ' + lostSay(at), worst1(tee, function (s) { return (s.club && s.club !== 'Driver' ? s.club : 'driver') + ' from the tee'; }), 24) + 14;
     y = P.tiles(y, [['Strokes gained', sg(at), sgn('tee'), tone(at)], ['Fairways', S.fwHit + '/' + S.fwTotal, norm(function (q) { return q.S.fwTotal ? 100 * q.S.fwHit / q.S.fwTotal : null; }, function (v) { return Math.round(v) + '%'; })], ['Average drive', dr.length ? Math.round(mean(dr)) + ' yd' : '–', norm(function (q) { return mean(drv(q.S)); }, function (v) { return Math.round(v) + ' yd'; })], ['Longest drive', dr.length ? Math.max.apply(null, dr) + ' yd' : '–', ''], ['Tee penalties', penN(tee), '']]) + 17;
     if (tee.length) {
-      if (S.teeMap.length) { P.h2(M, y + 13, 'Where they finished', CW, 'numbers are holes'); P.para(M, y + 24 + 250 + 18, teePic(P, M, y + 24, CW, 250, S, 2, function (m) { return no(m.hole - 1); }), CW, { s: 13, max: 1 }); y += 24 + 250 + 18 + 22; }
+      if (S.teeMap.length) { P.h2(M, y + 13, 'Where they finished', CW, S.teeMap.some(function (m) { return m.pen && !m.fairway; }) ? 'numbers are holes, x +1 is a penalty' : 'numbers are holes'); P.para(M, y + 24 + 250 + 18, teePic(P, M, y + 24, CW, 250, S, 2, function (m) { return no(m.hole - 1); }), CW, { s: 13, max: 1 }); y += 24 + 250 + 18 + 22; }
       P.h2(M, y + 13, 'Every tee shot', CW, 'par 4s and 5s'); y += 20;
       P.table(M, y, CW, [{ h: 'Hole', w: 9 }, { h: 'Par', w: 9, a: 'l' }, { h: 'Club', w: 16, a: 'l' }, { h: 'Yards', w: 10 }, { h: '', w: 6 }, { h: 'Finished', w: 38, a: 'l' }, { h: 'Strokes gained', w: 14 }], tee.map(function (q) { var s = q.s, ok = s.end.lie === 'fairway' || s.end.lie === 'green' || s.end.lie === 'holed'; return [no(q.h), { t: String(r.holes[q.h].par || ''), c: C.mute }, { t: s.club || '–', c: C.mute }, s.hit > 0 && !s.ob && !s.retee ? String(s.hit) : '–', '', { t: endSay(s) + (s.layup ? ', layup' : ''), c: ok ? C.gain : pens(s) ? C.loss : C.ink }, sgc(s.sg)]; }), Math.max(18, Math.min(28, (1000 - y - 18) / tee.length)));
     } else P.t(M, y + 14, 'No par 4s or 5s.', { s: 13 });
