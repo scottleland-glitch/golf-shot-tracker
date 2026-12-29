@@ -152,17 +152,19 @@
   }
   function apart(pts, d) { for (var n = 0; n < 60; n++) { var moved = false; pts.forEach(function (a, i) { pts.slice(i + 1).forEach(function (b) { var dx = b.x - a.x, dy = b.y - a.y, g = Math.hypot(dx, dy); if (g >= d) return; moved = true; if (g < 0.5) { dx = 1; dy = 0; g = 1; } var q = (d - Math.hypot(b.x - a.x, b.y - a.y)) / 2 + 0.2; a.x -= dx / g * q; b.x += dx / g * q; a.y -= dy / g * q * 0.4; b.y += dy / g * q * 0.4; }); }); if (!moved) return; } }
   // v384 (Scott): no counts in the corners – the dots already show how many and where. k = scale; label(m) puts the hole number on each ball
+  // v391 (Scott): layups are drawn too, as open circles – they count in "10 of 14 fairways", so the dots must add up to it
   function teePic(P, x, y, w, h, S, k, label) {
-    k = k || 1; var c = x + w / 2, fw = 26 * k, L = S.teeMap.filter(function (m) { return !m.layup; }), miss = L.filter(function (m) { return !m.fairway; }), l = miss.filter(function (m) { return m.side === 'L'; }).length, r = miss.filter(function (m) { return m.side === 'R'; }).length, no = miss.length - l - r;
+    k = k || 1; var c = x + w / 2, fw = 26 * k, L = S.teeMap, lay = L.filter(function (m) { return m.layup; }).length, miss = L.filter(function (m) { return !m.fairway; }), l = miss.filter(function (m) { return m.side === 'L'; }).length, r = miss.filter(function (m) { return m.side === 'R'; }).length, no = miss.length - l - r;
     P.box(x, y, w, h, C.rough, 8); P.box(c - fw, y + 14, fw * 2, h - 14, C.green, 20 * k); P.box(c - fw, y + h - 30, fw * 2, 30, C.green);
     var D = L.map(function (m) { return m.hit; }).filter(function (v) { return v > 0; }), lo = Math.min.apply(null, D.concat([200])), hi = Math.max.apply(null, D.concat([250])), pts = L.map(function (m, i) {
       var j = (((i * 37) % 11) - 5) / 5, yd = m.hit > 0 ? m.hit : (lo + hi) / 2, py = label ? y + h * 0.62 - (yd - lo) / Math.max(1, hi - lo) * (h * 0.62 - 26) : y + 96 - (yd - lo) / Math.max(1, hi - lo) * 64, sn = m.side === 'L' ? -1 : m.side === 'R' ? 1 : 0;
       return { m: m, x: m.fairway ? c + j * 19 * k : sn ? c + sn * (46 + Math.abs(j) * 18 + (m.kind === 'ob' ? 12 : 0)) * k : c + (i % 2 ? 1 : -1) * fw, y: py, k: m.fairway ? C.gain : sn ? C.loss : C.axis }; });
     var blend = { }; blend[C.gain] = '#8fbfa1'; blend[C.loss] = '#d09a8f'; blend[C.axis] = '#b3bcb5';
+    apart(pts, label ? 21 : 10); // balls move apart rather than cover each other, and stay on their side of the fairway edge
+    pts.forEach(function (p) { var q = fw - (label ? 11 : 6); if (p.m.fairway) p.x = Math.max(c - q, Math.min(c + q, p.x)); });
     pts.forEach(function (p) { var sx = c, sy = y + h - 10, qx = c + (p.x - c) * 0.25, qy = (p.y + sy) / 2; P.path([[sx, sy], [sx + (qx - sx) * 2 / 3, sy + (qy - sy) * 2 / 3, p.x + (qx - p.x) * 2 / 3, p.y + (qy - p.y) * 2 / 3, p.x, p.y]], { st: blend[p.k] }); });
-    if (label) apart(pts, 21); // numbered balls move apart rather than cover each other
-    pts.forEach(function (p) { P.dot(p.x, p.y, label ? 9.5 : 4.5, p.k, '#ffffff'); if (label) P.t(p.x, p.y + 4, label(p.m), { a: 'm', s: 11, b: 1, c: '#ffffff' }); });
-    var t = l + r, cap2 = S.fwHit + ' of ' + S.fwTotal + ' fairways.'; if (t >= 3 && Math.max(l, r) / t >= 0.7) cap2 += ' Misses lean ' + (l > r ? 'left' : 'right') + '.'; if (no) cap2 += ' ' + plural(no, 'miss').replace('misss', 'misses') + ' with no side (gray).'; return cap2;
+    pts.forEach(function (p) { var o = p.m.layup; P.dot(p.x, p.y, label ? 9.5 : 4.5, o ? '#ffffff' : p.k, o ? p.k : '#ffffff', o ? 2 : undefined); if (label) P.t(p.x, p.y + 4, label(p.m), { a: 'm', s: 11, b: 1, c: o ? p.k : '#ffffff' }); });
+    var t = l + r, cap2 = S.fwHit + ' of ' + S.fwTotal + ' fairways.'; if (lay) cap2 += ' Open circle' + (lay === 1 ? ': layup.' : 's: layups.'); if (t >= 3 && Math.max(l, r) / t >= 0.7) cap2 += ' Misses lean ' + (l > r ? 'left' : 'right') + '.'; if (no) cap2 += ' ' + plural(no, 'miss').replace('misss', 'misses') + ' with no side (gray).'; return cap2;
   }
   function missDirs(L) { var o = { long: 0, short: 0, left: 0, right: 0 }; L.forEach(function (m) { var d = m.dir; if (has(d, 'short')) o.short++; else if (has(d, 'long')) o.long++; else if (has(d, 'left')) o.left++; else if (has(d, 'right')) o.right++; }); return o; }
   function greenPic(P, x, y, w, h, S, ANG) {
@@ -324,7 +326,7 @@
     y = P.head(70, 'Off the tee ' + lostSay(at), worst1(tee, function (s) { return (s.club && s.club !== 'Driver' ? s.club : 'driver') + ' from the tee'; }), 24) + 14;
     y = P.tiles(y, [['Strokes gained', sg(at), sgn('tee'), tone(at)], ['Fairways', S.fwHit + '/' + S.fwTotal, norm(function (q) { return q.S.fwTotal ? 100 * q.S.fwHit / q.S.fwTotal : null; }, function (v) { return Math.round(v) + '%'; })], ['Average drive', dr.length ? Math.round(mean(dr)) + ' yd' : '–', norm(function (q) { return mean(drv(q.S)); }, function (v) { return Math.round(v) + ' yd'; })], ['Longest drive', dr.length ? Math.max.apply(null, dr) + ' yd' : '–', ''], ['Tee penalties', penN(tee), '']]) + 17;
     if (tee.length) {
-      if (S.teeMap.some(function (m) { return !m.layup; })) { P.h2(M, y + 13, 'Where they finished', CW, 'numbers are holes, layups left out'); P.para(M, y + 24 + 250 + 18, teePic(P, M, y + 24, CW, 250, S, 2, function (m) { return no(m.hole - 1); }), CW, { s: 13, max: 1 }); y += 24 + 250 + 18 + 22; }
+      if (S.teeMap.length) { P.h2(M, y + 13, 'Where they finished', CW, 'numbers are holes'); P.para(M, y + 24 + 250 + 18, teePic(P, M, y + 24, CW, 250, S, 2, function (m) { return no(m.hole - 1); }), CW, { s: 13, max: 1 }); y += 24 + 250 + 18 + 22; }
       P.h2(M, y + 13, 'Every tee shot', CW, 'par 4s and 5s'); y += 20;
       P.table(M, y, CW, [{ h: 'Hole', w: 9 }, { h: 'Par', w: 9, a: 'l' }, { h: 'Club', w: 16, a: 'l' }, { h: 'Yards', w: 10 }, { h: '', w: 6 }, { h: 'Finished', w: 38, a: 'l' }, { h: 'Strokes gained', w: 14 }], tee.map(function (q) { var s = q.s, ok = s.end.lie === 'fairway' || s.end.lie === 'green' || s.end.lie === 'holed'; return [no(q.h), { t: String(r.holes[q.h].par || ''), c: C.mute }, { t: s.club || '–', c: C.mute }, s.hit > 0 && !s.ob && !s.retee ? String(s.hit) : '–', '', { t: endSay(s) + (s.layup ? ', layup' : ''), c: ok ? C.gain : pens(s) ? C.loss : C.ink }, sgc(s.sg)]; }), Math.max(18, Math.min(28, (1000 - y - 18) / tee.length)));
     } else P.t(M, y + 14, 'No par 4s or 5s.', { s: 13 });
