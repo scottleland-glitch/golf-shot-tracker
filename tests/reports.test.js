@@ -96,5 +96,5 @@ test('v392: a tee penalty is an x with +1, not a dot – OB, drop and re-tee', (
     miss.forEach((h, i) => { if (i === 0) h.rows[1].pen = true; if (i === 1) h.rows[1].loc = 'ob'; if (i === 2) { h.rows[1].loc = 'hazard'; h.rows[1].retee = true; } }); if (seed % 2) miss[0].rows[0].layup = true; if (seed % 3 === 0) miss[0].rows[1].dir = '';
     const S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)); sound(pages, 'pen ' + seed);
     [[pages[0], 4.5, o => o.x < R.M + 230], [pages[1], 9.5, () => true]].forEach(([P, rad, inPic]) => { assert.strictEqual(P.ops.filter(o => o.k === 't' && o.t === '+1' && o.b && o.s <= 11).length, miss.length, 'an x +1 each');
-      assert.strictEqual(P.ops.filter(o => o.r === rad && o.x != null && inPic(o)).length, S.fwTotal - miss.length, 'the rest are dots'); assert.ok(words(P).includes('penalty'), 'penalty in the key'); }); }
+      assert.strictEqual(P.ops.filter(o => o.r === rad && o.x != null && inPic(o)).length, S.fwTotal - (rad === 9.5 ? 0 : miss.length), 'page 1: the rest are dots; page 2: every hole number is in a ball'); assert.ok(words(P).includes('penalty'), 'penalty in the key'); }); }
 });

@@ -163,15 +163,17 @@
     // balls move apart rather than cover each other, and stay on their side of the fairway edge
     for (var turn = 0, out = true; out && turn < 40; turn++) { out = false; apart(pts, label ? 21 : 10); pts.forEach(function (p) { var q = fw - (label ? 11 : 6), nx = Math.max(c - q, Math.min(c + q, p.x)); if (p.m.fairway && Math.abs(nx - p.x) > 0.01) { p.x = nx; out = true; } }); }
     // v392 (Scott): a tee penalty (OB, hazard, drop) is a red x with a small +1, moved out until its text is clear of the other balls
-    var X = pts.filter(function (p) { return p.m.pen && !p.m.fairway; }), gx = label ? 40 : 21, gy = label ? 21 : 11, end = w / 2 - (label ? 32 : 24);
+    var X = pts.filter(function (p) { return p.m.pen && !p.m.fairway; }), gx = label ? 48 : 21, gy = label ? 21 : 11, end = w / 2 - (label ? 42 : 24);
     X.forEach(function (p) { var sn = p.x < c ? -1 : 1, best = null; p.k = C.loss; // the nearest clear spot: further out, or a little up or down
       var hit = function (a, b) { return pts.some(function (q) { return q !== p && Math.abs(q.x - a) < (X.indexOf(q) >= 0 ? gx * 1.35 : gx) && Math.abs(q.y - b) < gy; }); };
       for (var n = 0; n === 0 || Math.abs(p.x - c) + n <= end; n += 2) for (var v = -4; v <= 4; v++) { var a = p.x + sn * n, b = p.y + v * gy, cost = n + Math.abs(v) * gy; if (b < y + 12 || b > y + h - 40 || (best && cost >= best.cost) || hit(a, b)) continue; best = { x: a, y: b, cost: cost }; }
       if (best) { p.x = best.x; p.y = best.y; } });
     pts.forEach(function (p) { var sx = c, sy = y + h - 10, qx = c + (p.x - c) * 0.25, qy = (p.y + sy) / 2; P.path([[sx, sy], [sx + (qx - sx) * 2 / 3, sy + (qy - sy) * 2 / 3, p.x + (qx - p.x) * 2 / 3, p.y + (qy - p.y) * 2 / 3, p.x, p.y]], { st: blend[p.k] }); });
     pts.forEach(function (p) { var o = p.m.layup;
-      if (X.indexOf(p) >= 0) { var z = label ? 5.5 : 4; [['#ffffff', label ? 6 : 5], [C.loss, label ? 3 : 2.2]].forEach(function (q) { P.line(p.x - z, p.y - z, p.x + z, p.y + z, q[0], q[1]); P.line(p.x - z, p.y + z, p.x + z, p.y - z, q[0], q[1]); });
-        P.t(p.x + z + 3, p.y + (label ? 4 : 3), '+1', { s: label ? 11 : 10, b: 1, c: C.loss }); if (label) P.t(p.x - z - 4, p.y + 4, label(p.m), { a: 'r', s: 11, b: 1, c: C.loss }); return; }
+      if (X.indexOf(p) >= 0) { // v393 (Scott): the hole number stays in a ball like every other ("2 x +1" read like algebra); the x and +1 sit small beside it
+        var z = label ? 3 : 4, mx = label ? p.x + 16 : p.x; if (label) { P.dot(p.x, p.y, 9.5, C.loss, '#ffffff'); P.t(p.x, p.y + 4, label(p.m), { a: 'm', s: 11, b: 1, c: '#ffffff' }); }
+        [['#ffffff', label ? 4.5 : 5], [C.loss, label ? 1.8 : 2.2]].forEach(function (q) { P.line(mx - z, p.y - z, mx + z, p.y + z, q[0], q[1]); P.line(mx - z, p.y + z, mx + z, p.y - z, q[0], q[1]); });
+        P.t(mx + z + 3, p.y + (label ? 4 : 3), '+1', { s: label ? 11 : 10, b: 1, c: C.loss }); return; }
       P.dot(p.x, p.y, label ? 9.5 : 4.5, o ? '#ffffff' : p.k, o ? p.k : '#ffffff', o ? 2 : undefined); if (label) P.t(p.x, p.y + 4, label(p.m), { a: 'm', s: 11, b: 1, c: o ? p.k : '#ffffff' }); });
     var t = l + r, cap2 = S.fwHit + ' of ' + S.fwTotal + ' fairways.'; if (t >= 3 && Math.max(l, r) / t >= 0.7) cap2 += ' Misses lean ' + (l > r ? 'left' : 'right') + '.'; if (no) cap2 += ' ' + plural(no, 'miss').replace('misss', 'misses') + ' with no side (gray).'; return cap2;
   }

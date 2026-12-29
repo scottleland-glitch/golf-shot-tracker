@@ -1475,3 +1475,5 @@ The Bunker tile on the round takeaway has an ⓘ: not an official Tour category,
 **v391 – Off the tee picture adds up:** the round report left layup tee shots off its two Off the tee pictures while the fairways count included them (10 of 14 with 11 dots). They are now drawn as open circles, and dots that would cover each other move apart. The count itself is unchanged.
 
 **v392 – Tee penalties stand out:** on the round report's Off the tee pictures a tee shot with a penalty (OB, hazard, drop) is a red x with a small +1. Other misses stay red dots. A key under each picture names the marks on it (fairway, miss, layup, penalty).
+
+**v393 – Penalty hole numbers:** on page 2 of the round report a tee penalty keeps its hole number in a red ball like every other miss, with a small x +1 beside it.
