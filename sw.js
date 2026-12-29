@@ -279,7 +279,7 @@
 // v390: the player's sex (setup, Settings) picks the men's or women's course rating – tee list and the round's differential
 // v391 (Scott): round report – layup tee shots are drawn on the Off the tee pictures (open circles), so the dots add up to the fairways count
 // v392 (Scott): round report – a tee penalty is a red x with a small +1 on the Off the tee pictures, not a red dot
-// v393 (Scott): round report page 2 – a tee penalty keeps its hole number in a red ball, with a small x +1 beside it
+// v393 (Scott): round report – a tee penalty is a red ball with the word (OB, hazard, lost, drop) and +1, no x
 const CACHE = 'golf-sg-v393';
 const ASSETS = ['./', './img/home-bg.webp', './img/oriole.webp', './tour/start.webp', './tour/entry.webp', './tour/green.webp', './tour/score.webp', './tour/rounds.webp', './tour/stats.webp', './tour/review.webp', './tour/mygame.webp', './tour/practice.webp', './tour/improve.webp', './index.html', './styles.css', './sg.js', './baseline.js', './setup.js', './trends.js', './changes.js', './plan.js', './drills.js', './drillart.js', './funfacts.js', './weekahead.js', './birdie.js', './courses.js', './near.js', './bag.js', './wedges.js', './live.js', './sync.js', './share.js', './story.js', './insights.js', './mygame.js', './shortgame.js', './shortgame-ui.js', './ptimer.js', './theme.js', './dark.css', './dispersion.js', './dispersion-ui.js', './replay-anim.js', './putt-replay.js', './putting.js', './reports.js', './tempoval.js', './tempolive.js', './app.js', './config.js', './vendor/jspdf.umd.min.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png',

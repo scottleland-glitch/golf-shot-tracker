@@ -1476,4 +1476,4 @@ The Bunker tile on the round takeaway has an ⓘ: not an official Tour category,
 
 **v392 – Tee penalties stand out:** on the round report's Off the tee pictures a tee shot with a penalty (OB, hazard, drop) is a red x with a small +1. Other misses stay red dots. A key under each picture names the marks on it (fairway, miss, layup, penalty).
 
-**v393 – Penalty hole numbers:** on page 2 of the round report a tee penalty keeps its hole number in a red ball like every other miss, with a small x +1 beside it.
+**v393 – Tee penalties in a word:** on the round report's Off the tee pictures a tee penalty is a red ball like any miss, labelled OB +1, hazard +1, lost +1 (lost ball) or drop +1 (unplayable). The x is gone.

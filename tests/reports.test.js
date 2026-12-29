@@ -91,10 +91,12 @@ test('v391: every fairway tee shot counted is on the picture, layups as open cir
       assert.strictEqual(ends.length, S.fwTotal, 'a dot a tee shot'); ends.forEach((a, i) => ends.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > rad, 'no dot hides another'))); });
     for (const P of pages.slice(0, 2)) assert.ok(['fairway', 'miss', 'layup'].every(w => words(P).includes(w)) && !words(P).includes('penalty'), 'the key names what is drawn'); }
 });
-test('v392: a tee penalty is an x with +1, not a dot – OB, drop and re-tee', () => {
-  for (let seed = 1; seed <= 60; seed++) { const p = F.make({ now: NOW, seed: seed * 71 }), r = JSON.parse(JSON.stringify(p.rounds[0])), miss = r.holes.filter(h => h.par > 3 && h.rows[1].loc === 'rough').slice(0, 3); assert.ok(miss.length);
-    miss.forEach((h, i) => { if (i === 0) h.rows[1].pen = true; if (i === 1) h.rows[1].loc = 'ob'; if (i === 2) { h.rows[1].loc = 'hazard'; h.rows[1].retee = true; } }); if (seed % 2) miss[0].rows[0].layup = true; if (seed % 3 === 0) miss[0].rows[1].dir = '';
+test('v393: a tee penalty is a ball with the word and +1 – OB, hazard, lost, drop', () => {
+  for (let seed = 1; seed <= 60; seed++) { const p = F.make({ now: NOW, seed: seed * 71 }), r = JSON.parse(JSON.stringify(p.rounds[0])), miss = r.holes.filter(h => h.par > 3 && h.rows[1].loc === 'rough').slice(0, 4); assert.ok(miss.length);
+    const W = ['drop +1', 'OB +1', 'hazard +1', 'lost +1'].slice(0, miss.length); miss.forEach((h, i) => { const q = h.rows[1]; if (i === 0) q.pen = true; if (i === 1) q.loc = 'ob'; if (i === 2) { q.loc = 'hazard'; if (seed % 2) q.retee = true; else q.pen = true; } if (i === 3) { q.loc = 'ob'; q.lost = true; } });
+    if (seed % 2) miss[0].rows[0].layup = true; if (seed % 3 === 0) miss[0].rows[1].dir = '';
     const S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)); sound(pages, 'pen ' + seed);
-    [[pages[0], 4.5, o => o.x < R.M + 230], [pages[1], 9.5, () => true]].forEach(([P, rad, inPic]) => { assert.strictEqual(P.ops.filter(o => o.k === 't' && o.t === '+1' && o.b && o.s <= 11).length, miss.length, 'an x +1 each');
-      assert.strictEqual(P.ops.filter(o => o.r === rad && o.x != null && inPic(o)).length, S.fwTotal - (rad === 9.5 ? 0 : miss.length), 'page 1: the rest are dots; page 2: every hole number is in a ball'); assert.ok(words(P).includes('penalty'), 'penalty in the key'); }); }
+    [[pages[0], 4.5, o => o.x < R.M + 230], [pages[1], 9.5, () => true]].forEach(([P, rad, inPic]) => { W.forEach(w => assert.strictEqual(words(P).filter(t => t === w).length, 1, w));
+      const D = P.ops.filter(o => o.r === rad && o.x != null && inPic(o)); assert.strictEqual(D.length, S.fwTotal, 'a ball a tee shot');
+      P.ops.filter(o => o.k === 't' && W.includes(o.t)).forEach(o => { const w = R.textWidth(o.t, o.s, o.b), x = o.x - (o.a === 'r' ? w : o.a === 'm' ? w / 2 : 0); D.forEach(d => assert.ok(d.x + rad <= x || d.x - rad >= x + w || d.y + rad <= o.y - o.s * 0.72 || d.y - rad >= o.y, 'seed ' + seed + ': a ball covers "' + o.t + '"')); }); }); }
 });
