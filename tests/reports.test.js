@@ -89,5 +89,12 @@ test('v391: every fairway tee shot counted is on the picture, layups as open cir
     const S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)); sound(pages, 'layups ' + seed); assert.strictEqual(S.teeMap.filter(m => m.layup).length, 3);
     [[pages[0], 4.5, o => o.x < R.M + 230], [pages[1], 9.5, () => true]].forEach(([P, rad, inPic]) => { const ends = P.ops.filter(o => o.r === rad && inPic(o) && o.x != null);
       assert.strictEqual(ends.length, S.fwTotal, 'a dot a tee shot'); ends.forEach((a, i) => ends.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > rad, 'no dot hides another'))); });
-    assert.ok(words(pages[0]).join(' ').includes('Open circles: layups.')); }
+    for (const P of pages.slice(0, 2)) assert.ok(['fairway', 'miss', 'layup'].every(w => words(P).includes(w)) && !words(P).includes('penalty'), 'the key names what is drawn'); }
+});
+test('v392: a tee penalty is an x with +1, not a dot – OB, drop and re-tee', () => {
+  for (let seed = 1; seed <= 60; seed++) { const p = F.make({ now: NOW, seed: seed * 71 }), r = JSON.parse(JSON.stringify(p.rounds[0])), miss = r.holes.filter(h => h.par > 3 && h.rows[1].loc === 'rough').slice(0, 3); assert.ok(miss.length);
+    miss.forEach((h, i) => { if (i === 0) h.rows[1].pen = true; if (i === 1) h.rows[1].loc = 'ob'; if (i === 2) { h.rows[1].loc = 'hazard'; h.rows[1].retee = true; } }); if (seed % 2) miss[0].rows[0].layup = true; if (seed % 3 === 0) miss[0].rows[1].dir = '';
+    const S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)); sound(pages, 'pen ' + seed);
+    [[pages[0], 4.5, o => o.x < R.M + 230], [pages[1], 9.5, () => true]].forEach(([P, rad, inPic]) => { assert.strictEqual(P.ops.filter(o => o.k === 't' && o.t === '+1' && o.b && o.s <= 11).length, miss.length, 'an x +1 each');
+      assert.strictEqual(P.ops.filter(o => o.r === rad && o.x != null && inPic(o)).length, S.fwTotal - miss.length, 'the rest are dots'); assert.ok(words(P).includes('penalty'), 'penalty in the key'); }); }
 });
