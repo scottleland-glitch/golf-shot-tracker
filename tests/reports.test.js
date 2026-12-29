@@ -84,3 +84,10 @@ test('which month it opens on', () => {
   const X = ctx(F.make({ now: NOW })); assert.strictEqual(R.defaultPeriod(R.periods(X, NOW), NOW).id, '2026-11');
   const e = Date.parse('2026-12-03T12:00:00'), Y = Object.assign({}, X, { rounds: X.rounds.concat([Object.assign({}, X.rounds[0], { id: 'x', date: '2026-12-02T12:00:00Z' })]) }); assert.strictEqual(R.defaultPeriod(R.periods(Y, e), e).id, '2026-11', 'the first week of a month opens on the month before');
 });
+test('v391: every fairway tee shot counted is on the picture, layups as open circles', () => {
+  for (let seed = 1; seed <= 12; seed++) { const p = F.make({ now: NOW, seed: seed * 53 }), r = JSON.parse(JSON.stringify(p.rounds[0])), tees = r.holes.filter(h => h.par > 3); [1, 4, 8].forEach(i => { tees[i].rows[0].layup = true; });
+    const S = SG.summarize(r, 'scm'), pages = round(r, p.rounds.slice(1)); sound(pages, 'layups ' + seed); assert.strictEqual(S.teeMap.filter(m => m.layup).length, 3);
+    [[pages[0], 4.5, o => o.x < R.M + 230], [pages[1], 9.5, () => true]].forEach(([P, rad, inPic]) => { const ends = P.ops.filter(o => o.r === rad && inPic(o) && o.x != null);
+      assert.strictEqual(ends.length, S.fwTotal, 'a dot a tee shot'); ends.forEach((a, i) => ends.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > rad, 'no dot hides another'))); });
+    assert.ok(words(pages[0]).join(' ').includes('Open circles: layups.')); }
+});
